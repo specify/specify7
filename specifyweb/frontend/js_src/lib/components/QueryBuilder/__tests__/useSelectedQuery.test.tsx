@@ -127,14 +127,14 @@ test('counts duplicate result rows for the same record', () => {
   expect(result.current).toBe(1);
 });
 
-test('fetches a fresh count after refresh without counting selection changes', async () => {
+test('keeps refreshed off-page counts through local selection changes', async () => {
   const ajax = jest
     .spyOn(ajaxModule, 'ajax')
-    .mockResolvedValue(response({ count: 7 }));
+    .mockResolvedValue(response({ count: 2 }));
   const query = selectedQuery();
   const selected = {
     ...query,
-    selection: selectRecords(emptySelection(), [2], true),
+    selection: selectRecords(emptySelection(), [2, 5], true),
   };
   const { result, rerender } = renderHook(
     ({ selectedQuery, refreshToken, results }) =>
@@ -143,7 +143,7 @@ test('fetches a fresh count after refresh without counting selection changes', a
       initialProps: {
         selectedQuery: selected,
         refreshToken: 0,
-        results: [[2], [5]],
+        results: [[2]],
       },
     }
   );
@@ -154,14 +154,14 @@ test('fetches a fresh count after refresh without counting selection changes', a
   rerender({
     selectedQuery: refreshed,
     refreshToken: 1,
-    results: [[5]],
+    results: [[2]],
   });
-  await waitFor(() => expect(result.current).toBe(7));
+  await waitFor(() => expect(result.current).toBe(2));
   expect(ajax).toHaveBeenCalledTimes(1);
   expect(ajax.mock.calls[0][1]?.body).toEqual(
     expect.objectContaining({
       countonly: true,
-      selection: { mode: 'include', ids: [2] },
+      selection: { mode: 'include', ids: [2, 5] },
     })
   );
 
@@ -171,7 +171,7 @@ test('fetches a fresh count after refresh without counting selection changes', a
       selection: selectRecords(emptySelection(), [5], true),
     },
     refreshToken: 1,
-    results: [[5]],
+    results: [[2]],
   });
   expect(result.current).toBe(1);
   expect(ajax).toHaveBeenCalledTimes(1);

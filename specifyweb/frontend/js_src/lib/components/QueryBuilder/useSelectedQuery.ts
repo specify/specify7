@@ -106,10 +106,35 @@ export function useSelectedQueryCount(
     };
   }, [refreshToken, selectedQuery]);
 
+  React.useEffect(() => {
+    if (
+      selectedQuery === undefined ||
+      isSelectionEmpty(selectedQuery.selection)
+    )
+      setServerCount(undefined);
+  }, [selectedQuery]);
+
   if (selectedQuery === undefined) return undefined;
-  if (serverCount?.query === selectedQuery) return serverCount.count;
   const { mode, ids } = selectedQuery.selection;
+  if (isSelectionEmpty(selectedQuery.selection)) return 0;
   const selectedRows = countSelectedRows(results, ids);
+  if (
+    serverCount !== undefined &&
+    serverCount.query.query === selectedQuery.query &&
+    serverCount.query.selection.mode === mode
+  ) {
+    const refreshedRows = countSelectedRows(
+      results,
+      serverCount.query.selection.ids
+    );
+    // Keep the refreshed off-page rows and apply local loaded-row changes.
+    return Math.max(
+      0,
+      mode === 'include'
+        ? serverCount.count + selectedRows - refreshedRows
+        : serverCount.count - selectedRows + refreshedRows
+    );
+  }
   return mode === 'include'
     ? results === undefined
       ? ids.size
