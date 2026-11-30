@@ -15,20 +15,21 @@ export async function fetchSelectedQuery(
   { query, selection }: SelectedQuery,
   offset = 0
 ): Promise<{ readonly results: RA<QueryResultRow> }> {
-  const { data } = await ajax<
-    { readonly results: RA<QueryResultRow> }
-  >('/stored_query/ephemeral/', {
-    method: 'POST',
-    errorMode: 'dismissible',
-    headers: { Accept: 'application/json' },
-    body: keysToLowerCase({
-      ...query,
-      selection: selectionPayload(selection),
-      countOnly: false,
-      limit: fetchSize,
-      offset,
-    }),
-  });
+  const { data } = await ajax<{ readonly results: RA<QueryResultRow> }>(
+    '/stored_query/ephemeral/',
+    {
+      method: 'POST',
+      errorMode: 'dismissible',
+      headers: { Accept: 'application/json' },
+      body: keysToLowerCase({
+        ...query,
+        selection: selectionPayload(selection),
+        countOnly: false,
+        limit: fetchSize,
+        offset,
+      }),
+    }
+  );
   return data;
 }
 
