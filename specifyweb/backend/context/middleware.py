@@ -31,27 +31,39 @@ def get_collection(request):
     try:
         collection_id = int(request.COOKIES.get('collection', ''))
     except ValueError:
-        """
-        If the collection cookie is not set, try and scope the request to a
-        collection the user has access to.
-        If the user can't be inferred, default to the first collection.
-        """
-        user = request.specify_user
-        if user is None:
-            return qs.all()[0]
-        user_collections = users_collections_for_sp7(user.id)
-        # Blegh, if the user doesn't have permission to any collections, use
-        # the default behavior of the first collection.
-        # Essentially, put the burden of authorization on the view: which is
-        # much easier to slip-up and make a mistake in (especially if the
-        # author is acting on implicit assumptions about security at the time
-        # of the view)
-        # TODO: handle such cases in this middleware.
-        if len(user_collections) <= 0:
-            return qs.all()[0]
-        return user_collections[0]
-    else:
+        collection_id = None
+
+    # If the collection cookie is set, just "scope" the request to that
+    # collection
+    if collection_id is not None:
         return qs.get(id=collection_id)
+
+    """
+    If the collection cookie is NOT set, try and scope the request to a
+    collection the user has access to.
+    If the user can't be inferred, default to the first collection.
+    """
+    user = request.specify_user
+    # Belgh, if the collection cookies is not set and the user can't be
+    # inferred from the request, default to the first collection...
+    # Essentially, put the burden of authorization on the view: which is
+    # much easier to slip-up and make a mistake in (especially if the
+    # author is acting on implicit assumptions about security at the time
+    # of the view)
+    if not user:
+        return qs.all()[0]
+
+    user_collections = users_collections_for_sp7(user.id)
+    # TODO: handle such cases in this middleware.
+    # If the collection cookie is not set and the user CAN be inferred from
+    # the request but does not have any access to collections, go with the
+    # default behavior of returning the first collection
+    if len(user_collections) <= 0:
+        return qs.all()[0]
+    # Finally, if the collection cookie is not set, the user can be inferred
+    # from the request and does have access to collections, we scope the
+    # request to the first collection they have access to
+    return user_collections[0]
 
 def get_agent(request):
     try:
