@@ -48,12 +48,66 @@ export async function fetchSelectedQuery(
   return data;
 }
 
+async function fetchSelectedQueryCount({
+  query,
+  selection,
+}: SelectedQuery): Promise<number> {
+  const { data } = await ajax<{ readonly count: number }>(
+    '/stored_query/ephemeral/',
+    {
+      method: 'POST',
+      errorMode: 'dismissible',
+      headers: { Accept: 'application/json' },
+      body: keysToLowerCase({
+        ...query,
+        selection: selectionPayload(selection),
+        countOnly: true,
+      }),
+    }
+  );
+  return data.count;
+}
+
 export function useSelectedQueryCount(
   selectedQuery: SelectedQuery | undefined,
   totalCount: number | undefined,
-  results: RA<QueryResultRow | undefined> | undefined
+  results: RA<QueryResultRow | undefined> | undefined,
+  refreshToken?: number
 ): number | undefined {
+  const [serverCount, setServerCount] = React.useState<{
+    readonly query: SelectedQuery;
+    readonly count: number;
+  }>();
+  const previousRefreshToken = React.useRef(refreshToken);
+
+  React.useEffect(() => {
+    if (
+      refreshToken === undefined ||
+      refreshToken === previousRefreshToken.current
+    )
+      return;
+    previousRefreshToken.current = refreshToken;
+    setServerCount(undefined);
+    if (
+      selectedQuery === undefined ||
+      isSelectionEmpty(selectedQuery.selection)
+    )
+      return;
+    let current = true;
+    fetchSelectedQueryCount(selectedQuery)
+      .then((count) => {
+        if (current) setServerCount({ query: selectedQuery, count });
+      })
+      .catch((error) => {
+        if (current) raise(error);
+      });
+    return (): void => {
+      current = false;
+    };
+  }, [refreshToken, selectedQuery]);
+
   if (selectedQuery === undefined) return undefined;
+  if (serverCount?.query === selectedQuery) return serverCount.count;
   const { mode, ids } = selectedQuery.selection;
   const selectedRows = countSelectedRows(results, ids);
   return mode === 'include'

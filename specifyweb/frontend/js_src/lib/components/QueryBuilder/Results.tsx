@@ -199,7 +199,8 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
   const selectedCount = useSelectedQueryCount(
     selectedQuery,
     totalCount,
-    results
+    results,
+    refreshToken
   );
   const currentResultsRef = React.useRef(results);
   currentResultsRef.current = results;
