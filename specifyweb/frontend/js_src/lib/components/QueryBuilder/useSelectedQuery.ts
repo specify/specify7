@@ -7,9 +7,24 @@ import { keysToLowerCase } from '../../utils/utils';
 import { raise } from '../Errors/Crash';
 import type { QueryResultRow } from './Results';
 import type { SelectedQuery } from './selection';
-import { isSelectionEmpty, selectionPayload } from './selection';
+import { isSelectionEmpty, queryIdField, selectionPayload } from './selection';
 
 const fetchSize = 40;
+
+/*
+ * Counts rows in loaded pages. Duplicate rows on unloaded pages are not known
+ * until those pages load, matching what the results table currently shows.
+ */
+function countSelectedRows(
+  results: RA<QueryResultRow | undefined> | undefined,
+  ids: ReadonlySet<number>
+): number {
+  if (results === undefined) return 0;
+  return results.reduce((count, row) => {
+    const id = row?.[queryIdField];
+    return typeof id === 'number' && ids.has(id) ? count + 1 : count;
+  }, 0);
+}
 
 export async function fetchSelectedQuery(
   { query, selection }: SelectedQuery,
@@ -35,15 +50,19 @@ export async function fetchSelectedQuery(
 
 export function useSelectedQueryCount(
   selectedQuery: SelectedQuery | undefined,
-  totalCount: number | undefined
+  totalCount: number | undefined,
+  results: RA<QueryResultRow | undefined> | undefined
 ): number | undefined {
   if (selectedQuery === undefined) return undefined;
   const { mode, ids } = selectedQuery.selection;
+  const selectedRows = countSelectedRows(results, ids);
   return mode === 'include'
-    ? ids.size
-    : totalCount === undefined
+    ? results === undefined
+      ? ids.size
+      : selectedRows
+    : totalCount === undefined || results === undefined
       ? undefined
-      : Math.max(0, totalCount - ids.size);
+      : Math.max(0, totalCount - selectedRows);
 }
 
 export function useSelectedQueryResults(

@@ -196,7 +196,11 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
     fetchSize: props.fetchSize,
     totalCount: props.totalCount,
   });
-  const selectedCount = useSelectedQueryCount(selectedQuery, totalCount);
+  const selectedCount = useSelectedQueryCount(
+    selectedQuery,
+    totalCount,
+    results
+  );
   const currentResultsRef = React.useRef(results);
   currentResultsRef.current = results;
   const executedQueryRef = React.useRef(props.executedQuery);
