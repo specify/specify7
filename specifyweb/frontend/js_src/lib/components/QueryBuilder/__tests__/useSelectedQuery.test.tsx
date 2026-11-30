@@ -177,6 +177,48 @@ test('keeps refreshed off-page counts through local selection changes', async ()
   expect(ajax).toHaveBeenCalledTimes(1);
 });
 
+test('keeps refreshed off-page counts for excluded rows', async () => {
+  const ajax = jest
+    .spyOn(ajaxModule, 'ajax')
+    .mockResolvedValue(response({ count: 8 }));
+  const query = selectedQuery();
+  const selected = {
+    ...query,
+    selection: selectRecords(allSelection(), [2, 5], false),
+  };
+  const { result, rerender } = renderHook(
+    ({ selectedQuery, refreshToken, results }) =>
+      useSelectedQueryCount(selectedQuery, 10, results, refreshToken),
+    {
+      initialProps: {
+        selectedQuery: selected,
+        refreshToken: 0,
+        results: [[2], [3]],
+      },
+    }
+  );
+  expect(result.current).toBe(9);
+
+  const refreshed = { ...selected };
+  rerender({
+    selectedQuery: refreshed,
+    refreshToken: 1,
+    results: [[2], [3]],
+  });
+  await waitFor(() => expect(result.current).toBe(8));
+
+  rerender({
+    selectedQuery: {
+      ...refreshed,
+      selection: selectRecords(refreshed.selection, [3], false),
+    },
+    refreshToken: 1,
+    results: [[2], [3]],
+  });
+  expect(result.current).toBe(7);
+  expect(ajax).toHaveBeenCalledTimes(1);
+});
+
 test('fetches selected rows lazily with a bounded page and the executed query context', async () => {
   const ajax = jest
     .spyOn(ajaxModule, 'ajax')
