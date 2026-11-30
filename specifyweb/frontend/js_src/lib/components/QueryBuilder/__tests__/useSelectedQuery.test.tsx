@@ -127,6 +127,56 @@ test('counts duplicate result rows for the same record', () => {
   expect(result.current).toBe(1);
 });
 
+test('fetches a fresh count after refresh without counting selection changes', async () => {
+  const ajax = jest
+    .spyOn(ajaxModule, 'ajax')
+    .mockResolvedValue(response({ count: 7 }));
+  const query = selectedQuery();
+  const selected = {
+    ...query,
+    selection: selectRecords(emptySelection(), [2], true),
+  };
+  const { result, rerender } = renderHook(
+    ({ selectedQuery, refreshToken, results }) =>
+      useSelectedQueryCount(selectedQuery, 100, results, refreshToken),
+    {
+      initialProps: {
+        selectedQuery: selected,
+        refreshToken: 0,
+        results: [[2], [5]],
+      },
+    }
+  );
+  expect(result.current).toBe(1);
+  expect(ajax).not.toHaveBeenCalled();
+
+  const refreshed = { ...selected };
+  rerender({
+    selectedQuery: refreshed,
+    refreshToken: 1,
+    results: [[5]],
+  });
+  await waitFor(() => expect(result.current).toBe(7));
+  expect(ajax).toHaveBeenCalledTimes(1);
+  expect(ajax.mock.calls[0][1]?.body).toEqual(
+    expect.objectContaining({
+      countonly: true,
+      selection: { mode: 'include', ids: [2] },
+    })
+  );
+
+  rerender({
+    selectedQuery: {
+      ...refreshed,
+      selection: selectRecords(emptySelection(), [5], true),
+    },
+    refreshToken: 1,
+    results: [[5]],
+  });
+  expect(result.current).toBe(1);
+  expect(ajax).toHaveBeenCalledTimes(1);
+});
+
 test('fetches selected rows lazily with a bounded page and the executed query context', async () => {
   const ajax = jest
     .spyOn(ajaxModule, 'ajax')
