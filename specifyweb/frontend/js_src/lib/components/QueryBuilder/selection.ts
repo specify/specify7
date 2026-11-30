@@ -19,6 +19,9 @@ export type SelectedQuery = {
 export const maxSelectionIds = 10_000;
 export const maxMapSelectionRows = 10_000;
 
+/** Record ID column index in Query Results when not in distinct mode */
+export const queryIdField = 0;
+
 export const emptySelection = (): QuerySelection => ({
   mode: 'include',
   ids: new Set(),

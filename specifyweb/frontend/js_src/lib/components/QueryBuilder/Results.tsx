@@ -44,6 +44,7 @@ import {
   allSelection,
   isSelected,
   maxSelectionIds,
+  queryIdField,
   selectRecords,
 } from './selection';
 import { useSelectedQueryCount } from './useSelectedQuery';
@@ -962,7 +963,7 @@ function TableHeaderCell({
 const fetchTreeRanks = async (): Promise<true> => treeRanksPromise.then(f.true);
 
 /** Record ID column index in Query Results when not in distinct mode */
-export const queryIdField = 0;
+export { queryIdField } from './selection';
 
 export function canMerge(table: SpecifyTable): boolean {
   const isEmbeddedCollectingEvent = schema.embeddedCollectingEvent;
