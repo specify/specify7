@@ -11,24 +11,12 @@ import { isSelectionEmpty, selectionPayload } from './selection';
 
 const fetchSize = 40;
 
-export function fetchSelectedQuery(
-  selectedQuery: SelectedQuery,
-  countOnly: true
-): Promise<{ readonly count: number }>;
-export function fetchSelectedQuery(
-  selectedQuery: SelectedQuery,
-  countOnly: false,
-  offset?: number
-): Promise<{ readonly results: RA<QueryResultRow> }>;
 export async function fetchSelectedQuery(
   { query, selection }: SelectedQuery,
-  countOnly: boolean,
   offset = 0
-): Promise<
-  { readonly results: RA<QueryResultRow> } | { readonly count: number }
-> {
+): Promise<{ readonly results: RA<QueryResultRow> }> {
   const { data } = await ajax<
-    { readonly results: RA<QueryResultRow> } | { readonly count: number }
+    { readonly results: RA<QueryResultRow> }
   >('/stored_query/ephemeral/', {
     method: 'POST',
     errorMode: 'dismissible',
@@ -36,7 +24,7 @@ export async function fetchSelectedQuery(
     body: keysToLowerCase({
       ...query,
       selection: selectionPayload(selection),
-      countOnly,
+      countOnly: false,
       limit: fetchSize,
       offset,
     }),
@@ -48,44 +36,13 @@ export function useSelectedQueryCount(
   selectedQuery: SelectedQuery | undefined,
   totalCount: number | undefined
 ): number | undefined {
-  const [result, setResult] = React.useState<{
-    readonly query: SelectedQuery;
-    readonly count: number;
-  }>();
-  React.useEffect(() => {
-    if (selectedQuery === undefined || selectedQuery.selection.ids.size === 0)
-      return;
-    let current = true;
-    const timer = globalThis.setTimeout(() => {
-      // Count exceptions rather than scanning the potentially huge complement.
-      fetchSelectedQuery(
-        {
-          ...selectedQuery,
-          selection: { ...selectedQuery.selection, mode: 'include' },
-        },
-        true
-      )
-        .then(({ count }) => {
-          if (current) setResult({ query: selectedQuery, count });
-        })
-        .catch((error) => {
-          if (current) raise(error);
-        });
-    }, 150);
-    return (): void => {
-      current = false;
-      globalThis.clearTimeout(timer);
-    };
-  }, [selectedQuery]);
   if (selectedQuery === undefined) return undefined;
-  if (isSelectionEmpty(selectedQuery.selection)) return 0;
-  if (selectedQuery.selection.ids.size === 0) return totalCount;
-  if (result?.query !== selectedQuery) return undefined;
-  return selectedQuery.selection.mode === 'include'
-    ? result.count
+  const { mode, ids } = selectedQuery.selection;
+  return mode === 'include'
+    ? ids.size
     : totalCount === undefined
       ? undefined
-      : Math.max(0, totalCount - result.count);
+      : Math.max(0, totalCount - ids.size);
 }
 
 export function useSelectedQueryResults(
@@ -104,7 +61,7 @@ export function useSelectedQueryResults(
       setInitial({ query: selectedQuery, results: [] });
       return;
     }
-    fetchSelectedQuery(selectedQuery, false)
+    fetchSelectedQuery(selectedQuery)
       .then(({ results }) => {
         if (current) setInitial({ query: selectedQuery, results });
       })
@@ -119,7 +76,7 @@ export function useSelectedQueryResults(
     async (offset: number) =>
       selectedQuery === undefined
         ? []
-        : fetchSelectedQuery(selectedQuery, false, offset).then(
+        : fetchSelectedQuery(selectedQuery, offset).then(
             ({ results }) => results
           ),
     [selectedQuery]
