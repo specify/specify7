@@ -477,7 +477,7 @@ msgstr "Save"
 #: components/FormSliders/RecordSelectorFromIds.tsx:181
 #: components/Formatters/List.tsx:149
 #: components/Forms/Save.tsx:325
-#: components/Forms/__tests__/Save.test.tsx:26
+#: components/Forms/__tests__/Save.test.tsx:55
 #: components/KeyboardShortcuts/Shortcuts.tsx:156
 #: components/KeyboardShortcuts/UrlShortcuts.tsx:488
 #: components/KeyboardShortcuts/__tests__/Conflicts.test.tsx:163
