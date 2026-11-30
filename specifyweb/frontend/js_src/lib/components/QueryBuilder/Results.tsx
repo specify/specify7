@@ -43,6 +43,7 @@ import {
   emptySelection,
   allSelection,
   isSelected,
+  isSelectionEmpty,
   maxSelectionIds,
   queryIdField,
   selectRecords,
@@ -607,7 +608,9 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
         {(selectedQuery !== undefined || selectedRows.size > 0) && (
           <Button.Small
             disabled={
-              isLoading || (selectedQuery !== undefined && selectedCount === 0)
+              isLoading ||
+              (selectedQuery !== undefined &&
+                isSelectionEmpty(selectedQuery.selection))
             }
             onClick={(): void => {
               setSelectedRows(new Set());
