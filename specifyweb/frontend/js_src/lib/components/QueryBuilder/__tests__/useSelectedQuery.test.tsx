@@ -107,6 +107,26 @@ test('counts excluded record IDs locally', () => {
   expect(ajax).not.toHaveBeenCalled();
 });
 
+test('counts duplicate result rows for the same record', () => {
+  const query = selectedQuery();
+  const results = [[2], [2], [5]];
+  const selected = {
+    ...query,
+    selection: selectRecords(emptySelection(), [2], true),
+  };
+  const { result, rerender } = renderHook(
+    (selectedQuery: SelectedQuery) =>
+      useSelectedQueryCount(selectedQuery, 3, results),
+    { initialProps: selected }
+  );
+  expect(result.current).toBe(2);
+  rerender({
+    ...selected,
+    selection: selectRecords(allSelection(), [2], false),
+  });
+  expect(result.current).toBe(1);
+});
+
 test('fetches selected rows lazily with a bounded page and the executed query context', async () => {
   const ajax = jest
     .spyOn(ajaxModule, 'ajax')
