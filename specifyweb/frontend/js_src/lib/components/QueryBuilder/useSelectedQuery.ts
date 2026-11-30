@@ -79,24 +79,37 @@ export function useSelectedQueryCount(
     readonly count: number;
   }>();
   const previousRefreshToken = React.useRef(refreshToken);
+  const selectedQueryRef = React.useRef(selectedQuery);
+  selectedQueryRef.current = selectedQuery;
 
   React.useEffect(() => {
     if (
       refreshToken === undefined ||
       refreshToken === previousRefreshToken.current
-    )
+    ) {
+      setServerCount(undefined);
       return;
+    }
     previousRefreshToken.current = refreshToken;
     setServerCount(undefined);
+    const currentSelectedQuery = selectedQueryRef.current;
     if (
-      selectedQuery === undefined ||
-      isSelectionEmpty(selectedQuery.selection)
+      currentSelectedQuery === undefined ||
+      isSelectionEmpty(currentSelectedQuery.selection)
     )
       return;
     let current = true;
-    fetchSelectedQueryCount(selectedQuery)
+    fetchSelectedQueryCount(currentSelectedQuery)
       .then((count) => {
-        if (current) setServerCount({ query: selectedQuery, count });
+        const latest = selectedQueryRef.current;
+        if (
+          current &&
+          latest !== undefined &&
+          latest.query === currentSelectedQuery.query &&
+          latest.selection.mode === currentSelectedQuery.selection.mode &&
+          !isSelectionEmpty(latest.selection)
+        )
+          setServerCount({ query: currentSelectedQuery, count });
       })
       .catch((error) => {
         if (current) raise(error);
@@ -104,7 +117,7 @@ export function useSelectedQueryCount(
     return (): void => {
       current = false;
     };
-  }, [refreshToken, selectedQuery]);
+  }, [refreshToken, selectedQuery?.query, selectedQuery?.selection.mode]);
 
   React.useEffect(() => {
     if (
@@ -117,6 +130,7 @@ export function useSelectedQueryCount(
   if (selectedQuery === undefined) return undefined;
   const { mode, ids } = selectedQuery.selection;
   if (isSelectionEmpty(selectedQuery.selection)) return 0;
+  if (mode === 'exclude' && ids.size === 0) return totalCount;
   const selectedRows = countSelectedRows(results, ids);
   if (
     serverCount !== undefined &&

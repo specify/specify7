@@ -177,6 +177,52 @@ test('keeps refreshed off-page counts through local selection changes', async ()
   expect(ajax).toHaveBeenCalledTimes(1);
 });
 
+test('keeps pending refresh count through a local selection change', async () => {
+  let resolve!: (value: ReturnType<typeof response>) => void;
+  const pending = new Promise<ReturnType<typeof response>>((done) => {
+    resolve = done;
+  });
+  const ajax = jest.spyOn(ajaxModule, 'ajax').mockReturnValueOnce(pending);
+  const query = selectedQuery();
+  const selected = {
+    ...query,
+    selection: selectRecords(emptySelection(), [2, 5], true),
+  };
+  const { result, rerender } = renderHook(
+    ({ selectedQuery, refreshToken, results }) =>
+      useSelectedQueryCount(selectedQuery, 100, results, refreshToken),
+    {
+      initialProps: {
+        selectedQuery: selected,
+        refreshToken: 0,
+        results: [[2]],
+      },
+    }
+  );
+  expect(result.current).toBe(1);
+
+  const refreshed = { ...selected };
+  rerender({
+    selectedQuery: refreshed,
+    refreshToken: 1,
+    results: [[2]],
+  });
+
+  rerender({
+    selectedQuery: {
+      ...refreshed,
+      selection: selectRecords(emptySelection(), [5], true),
+    },
+    refreshToken: 1,
+    results: [[2]],
+  });
+  expect(result.current).toBe(0);
+
+  await act(async () => resolve(response({ count: 2 })));
+  await waitFor(() => expect(result.current).toBe(1));
+  expect(ajax).toHaveBeenCalledTimes(1);
+});
+
 test('keeps refreshed off-page counts for excluded rows', async () => {
   const ajax = jest
     .spyOn(ajaxModule, 'ajax')
@@ -216,6 +262,17 @@ test('keeps refreshed off-page counts for excluded rows', async () => {
     results: [[2], [3]],
   });
   expect(result.current).toBe(7);
+  expect(ajax).toHaveBeenCalledTimes(1);
+
+  rerender({
+    selectedQuery: {
+      ...refreshed,
+      selection: allSelection(),
+    },
+    refreshToken: 1,
+    results: [[2], [3]],
+  });
+  expect(result.current).toBe(10);
   expect(ajax).toHaveBeenCalledTimes(1);
 });
 
