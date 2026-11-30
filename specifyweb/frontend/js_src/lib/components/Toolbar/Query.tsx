@@ -7,6 +7,7 @@ import { useOutletContext } from 'react-router';
 
 import { commonText } from '../../localization/common';
 import { queryText } from '../../localization/query';
+import { useAsyncState } from '../../hooks/useAsyncState';
 import { f } from '../../utils/functools';
 import type { RA } from '../../utils/types';
 import { ajax } from '../../utils/ajax';
@@ -109,6 +110,13 @@ const defaultCloneState: CloneState = {
 
 type QuerySection = 'personal' | 'shared' | 'sharing';
 
+type QuerySharingGroup =
+  | 'admins'
+  | 'collection'
+  | 'discipline'
+  | 'division'
+  | 'everyone';
+
 const selectedQueryNavigationClassName =
   'aria-handled bg-gray-800 font-semibold text-white enabled:hover:text-white dark:bg-gray-200 dark:text-gray-900 dark:enabled:hover:text-gray-900';
 
@@ -117,8 +125,39 @@ type QueryFolder = {
   readonly name: string;
   readonly parentId: number | null;
   readonly section: QuerySection;
-  readonly sharingGroup?: 'everyone' | 'admins';
+  readonly sharingGroup?: QuerySharingGroup;
+  readonly sharingScopeId?: number;
+  readonly sharingScopeName?: string;
 };
+
+type FolderSharing = {
+  readonly group: QuerySharingGroup;
+  readonly scopeName?: string;
+};
+
+type SharingScopeOption = {
+  readonly id: number;
+  readonly name: string;
+};
+
+const folderSharing = (folder: QueryFolder): FolderSharing | undefined =>
+  folder.sharingGroup === undefined
+    ? undefined
+    : { group: folder.sharingGroup, scopeName: folder.sharingScopeName };
+
+const sharingTitle = ({ group, scopeName }: FolderSharing): string =>
+  group === 'everyone'
+    ? queryText.sharedWithEveryone()
+    : group === 'admins'
+      ? queryText.sharedWithAdmins()
+      : queryText.sharedWithScope({ scopeName: scopeName ?? '' });
+
+const sharingBadge = ({ group, scopeName }: FolderSharing): string =>
+  group === 'everyone'
+    ? commonText.all()
+    : group === 'admins'
+      ? queryText.sharingBadgeAdmins()
+      : (scopeName ?? '');
 
 type QueryFolderNode = QueryFolder & {
   readonly children: RA<QueryFolderNode>;
@@ -157,14 +196,14 @@ function QueryFolderTree({
   selectedFolderId,
   onSelect,
   onShare,
-  inheritedGroup,
+  inheritedSharing,
   shareDisabled,
 }: {
   readonly folders: RA<QueryFolderNode>;
   readonly selectedFolderId: number | null;
   readonly onSelect: (folderId: number) => void;
   readonly onShare?: (folder: QueryFolder) => void;
-  readonly inheritedGroup?: QueryFolder['sharingGroup'];
+  readonly inheritedSharing?: FolderSharing;
   readonly shareDisabled: boolean;
 }): JSX.Element {
   const [collapsedFolders, setCollapsedFolders] = React.useState<RA<number>>(
@@ -176,126 +215,121 @@ function QueryFolderTree({
     <p className="py-2 text-sm text-gray-500">{queryText.noFolders()}</p>
   ) : (
     <ul className="mt-1 flex flex-col gap-1">
-      {folders.map((folder) => (
-        <li key={folder.id}>
-          <div className="flex items-center gap-1 py-1 text-sm">
-            {folder.children.length > 0 && (
-              <Button.Icon
-                aria-controls={`${id}-${folder.id}`}
-                aria-expanded={!collapsedFolders.includes(folder.id)}
-                aria-label={
-                  collapsedFolders.includes(folder.id)
-                    ? commonText.expand()
-                    : commonText.collapse()
-                }
-                className="flex h-7 w-7 shrink-0 items-center justify-center rounded p-0.5"
-                icon={
-                  collapsedFolders.includes(folder.id)
-                    ? 'chevronRight'
-                    : 'chevronDown'
-                }
-                title={
-                  collapsedFolders.includes(folder.id)
-                    ? commonText.expand()
-                    : commonText.collapse()
-                }
-                onClick={(): void =>
-                  setCollapsedFolders((current) =>
-                    current.includes(folder.id)
-                      ? current.filter((folderId) => folderId !== folder.id)
-                      : [...current, folder.id]
-                  )
-                }
-              />
-            )}
-            <Button.LikeLink
-              aria-current={selectedFolderId === folder.id ? 'page' : undefined}
-              className={`flex min-w-0 flex-1 items-center gap-1 pl-1 rounded text-left ${
-                selectedFolderId === folder.id
-                  ? selectedQueryNavigationClassName
-                  : ''
-              }`}
-              onClick={(): void => onSelect(folder.id)}
-            >
-              <span className="flex h-4 w-4 shrink-0 items-center justify-center">
-                {icons.folder}
-              </span>
-              <span className="min-w-0 truncate" title={folder.name}>
-                {folder.name}
-              </span>
-              {(folder.sharingGroup ?? inheritedGroup) !== undefined && (
-                <>
-                  <span
-                    aria-hidden
-                    className="shrink-0 rounded bg-gray-100 px-1 text-xs text-gray-700 dark:bg-neutral-700 dark:text-gray-200"
-                    title={
-                      (folder.sharingGroup ?? inheritedGroup) === 'everyone'
-                        ? queryText.sharedWithEveryone()
-                        : queryText.sharedWithAdmins()
-                    }
-                  >
-                    {(folder.sharingGroup ?? inheritedGroup) === 'everyone'
-                      ? commonText.all()
-                      : queryText.sharingBadgeAdmins()}
-                  </span>
-                  <span className="sr-only">
-                    {(folder.sharingGroup ?? inheritedGroup) === 'everyone'
-                      ? queryText.sharedWithEveryone()
-                      : queryText.sharedWithAdmins()}
-                  </span>
-                </>
+      {folders.map((folder) => {
+        const sharing = folderSharing(folder) ?? inheritedSharing;
+        return (
+          <li key={folder.id}>
+            <div className="flex items-center gap-1 py-1 text-sm">
+              {folder.children.length > 0 && (
+                <Button.Icon
+                  aria-controls={`${id}-${folder.id}`}
+                  aria-expanded={!collapsedFolders.includes(folder.id)}
+                  aria-label={
+                    collapsedFolders.includes(folder.id)
+                      ? commonText.expand()
+                      : commonText.collapse()
+                  }
+                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded p-0.5"
+                  icon={
+                    collapsedFolders.includes(folder.id)
+                      ? 'chevronRight'
+                      : 'chevronDown'
+                  }
+                  title={
+                    collapsedFolders.includes(folder.id)
+                      ? commonText.expand()
+                      : commonText.collapse()
+                  }
+                  onClick={(): void =>
+                    setCollapsedFolders((current) =>
+                      current.includes(folder.id)
+                        ? current.filter((folderId) => folderId !== folder.id)
+                        : [...current, folder.id]
+                    )
+                  }
+                />
               )}
-            </Button.LikeLink>
-            {onShare !== undefined && (
-              <Button.Icon
-                className={
-                  folder.sharingGroup !== undefined ||
-                  inheritedGroup !== undefined
-                    ? 'text-red-600 dark:text-red-400'
+              <Button.LikeLink
+                aria-current={
+                  selectedFolderId === folder.id ? 'page' : undefined
+                }
+                className={`flex min-w-0 flex-1 items-center gap-1 pl-1 rounded text-left ${
+                  selectedFolderId === folder.id
+                    ? selectedQueryNavigationClassName
                     : ''
-                }
-                disabled={
-                  shareDisabled ||
-                  inheritedGroup !== undefined ||
-                  (folder.sharingGroup === undefined &&
-                    flattenQueryFolders(folder.children).some(
-                      ({ folder: child }) => child.sharingGroup !== undefined
-                    ))
-                }
-                icon="share"
-                title={
-                  inheritedGroup !== undefined ||
-                  (folder.sharingGroup === undefined &&
-                    flattenQueryFolders(folder.children).some(
-                      ({ folder: child }) => child.sharingGroup !== undefined
-                    ))
-                    ? queryText.folderSharingOverlap()
-                    : folder.sharingGroup === undefined
-                      ? queryText.shareFolder()
-                      : queryText.revokeQuerySharing()
-                }
-                onClick={(): void => onShare(folder)}
-              />
-            )}
-          </div>
-          {folder.children.length > 0 && (
-            <div
-              className="ml-3 border-l border-gray-200 pl-2 dark:border-neutral-700"
-              hidden={collapsedFolders.includes(folder.id)}
-              id={`${id}-${folder.id}`}
-            >
-              <QueryFolderTree
-                folders={folder.children}
-                selectedFolderId={selectedFolderId}
-                onShare={onShare}
-                inheritedGroup={folder.sharingGroup ?? inheritedGroup}
-                shareDisabled={shareDisabled}
-                onSelect={onSelect}
-              />
+                }`}
+                onClick={(): void => onSelect(folder.id)}
+              >
+                <span className="flex h-4 w-4 shrink-0 items-center justify-center">
+                  {icons.folder}
+                </span>
+                <span className="min-w-0 truncate" title={folder.name}>
+                  {folder.name}
+                </span>
+                {sharing !== undefined && (
+                  <>
+                    <span
+                      aria-hidden
+                      className="shrink-0 rounded bg-gray-100 px-1 text-xs text-gray-700 dark:bg-neutral-700 dark:text-gray-200"
+                      title={sharingTitle(sharing)}
+                    >
+                      {sharingBadge(sharing)}
+                    </span>
+                    <span className="sr-only">{sharingTitle(sharing)}</span>
+                  </>
+                )}
+              </Button.LikeLink>
+              {onShare !== undefined && (
+                <Button.Icon
+                  className={
+                    folder.sharingGroup !== undefined ||
+                    inheritedSharing !== undefined
+                      ? 'text-red-600 dark:text-red-400'
+                      : ''
+                  }
+                  disabled={
+                    shareDisabled ||
+                    inheritedSharing !== undefined ||
+                    (folder.sharingGroup === undefined &&
+                      flattenQueryFolders(folder.children).some(
+                        ({ folder: child }) => child.sharingGroup !== undefined
+                      ))
+                  }
+                  icon="share"
+                  title={
+                    inheritedSharing !== undefined ||
+                    (folder.sharingGroup === undefined &&
+                      flattenQueryFolders(folder.children).some(
+                        ({ folder: child }) => child.sharingGroup !== undefined
+                      ))
+                      ? queryText.folderSharingOverlap()
+                      : folder.sharingGroup === undefined
+                        ? queryText.shareFolder()
+                        : queryText.revokeQuerySharing()
+                  }
+                  onClick={(): void => onShare(folder)}
+                />
+              )}
             </div>
-          )}
-        </li>
-      ))}
+            {folder.children.length > 0 && (
+              <div
+                className="ml-3 border-l border-gray-200 pl-2 dark:border-neutral-700"
+                hidden={collapsedFolders.includes(folder.id)}
+                id={`${id}-${folder.id}`}
+              >
+                <QueryFolderTree
+                  folders={folder.children}
+                  selectedFolderId={selectedFolderId}
+                  onShare={onShare}
+                  inheritedSharing={sharing}
+                  shareDisabled={shareDisabled}
+                  onSelect={onSelect}
+                />
+              </div>
+            )}
+          </li>
+        );
+      })}
     </ul>
   );
 }
@@ -577,7 +611,12 @@ export function QueryListDialog({
           setFolders((current) =>
             current?.map((item) =>
               item.id === folder.id
-                ? { ...item, sharingGroup: undefined }
+                ? {
+                    ...item,
+                    sharingGroup: undefined,
+                    sharingScopeId: undefined,
+                    sharingScopeName: undefined,
+                  }
                 : item
             )
           );
@@ -594,18 +633,32 @@ export function QueryListDialog({
       );
     }
   };
-  const handleShareFolder = (group: 'everyone' | 'admins'): void => {
+  const handleShareFolder = (
+    group: QuerySharingGroup,
+    scope?: SharingScopeOption
+  ): void => {
     if (sharingFolder === undefined) return;
     const { folder, warning } = sharingFolder;
     loading(
       ajax(`/stored_query/folders/${folder.id}/sharing/`, {
         method: 'PUT',
         headers: { Accept: 'application/json' },
-        body: { sharingGroup: group, overwrite: warning },
+        body: {
+          sharingGroup: group,
+          ...(scope === undefined ? {} : { sharingScopeId: scope.id }),
+          overwrite: warning,
+        },
       }).then(() => {
         setFolders((current) =>
           current?.map((item) =>
-            item.id === folder.id ? { ...item, sharingGroup: group } : item
+            item.id === folder.id
+              ? {
+                  ...item,
+                  sharingGroup: group,
+                  sharingScopeId: scope?.id,
+                  sharingScopeName: scope?.name,
+                }
+              : item
           )
         );
         setSharingFolder(undefined);
@@ -1016,11 +1069,62 @@ function ShareQueryFolderDialog({
 }: {
   readonly warning: boolean;
   readonly onClose: () => void;
-  readonly onShare: (group: 'everyone' | 'admins') => void;
+  readonly onShare: (
+    group: QuerySharingGroup,
+    scope?: SharingScopeOption
+  ) => void;
 }): JSX.Element {
   const [reviewWarning, setReviewWarning] = React.useState(warning);
-  const [group, setGroup] = React.useState<'everyone' | 'admins'>('everyone');
+  const [selection, setSelection] = React.useState<{
+    readonly group: QuerySharingGroup;
+    readonly scope?: SharingScopeOption;
+  }>({ group: 'everyone' });
   const name = React.useId();
+  const [scopes] = useAsyncState<
+    RA<
+      readonly [
+        Extract<QuerySharingGroup, 'collection' | 'discipline' | 'division'>,
+        string,
+        RA<SharingScopeOption>,
+      ]
+    >
+  >(
+    React.useCallback(
+      async () =>
+        Promise.all([
+          fetchCollection('Division', { limit: 0, domainFilter: false }),
+          fetchCollection('Discipline', { limit: 0, domainFilter: false }),
+          fetchCollection('Collection', { limit: 0, domainFilter: false }),
+        ]).then(([divisions, disciplines, collections]) => [
+          [
+            'division',
+            tables.Division.label,
+            divisions.records.map(({ id, name: divisionName }) => ({
+              id,
+              name: divisionName ?? '',
+            })),
+          ],
+          [
+            'discipline',
+            tables.Discipline.label,
+            disciplines.records.map(({ id, name: disciplineName }) => ({
+              id,
+              name: disciplineName ?? '',
+            })),
+          ],
+          [
+            'collection',
+            tables.Collection.label,
+            collections.records.map(({ id, collectionName }) => ({
+              id,
+              name: collectionName ?? '',
+            })),
+          ],
+        ]),
+      []
+    ),
+    false
+  );
   return (
     <Dialog
       header={queryText.shareFolder()}
@@ -1033,7 +1137,9 @@ function ShareQueryFolderDialog({
               {commonText.proceed()}
             </Button.Warning>
           ) : (
-            <Button.Success onClick={(): void => onShare(group)}>
+            <Button.Success
+              onClick={(): void => onShare(selection.group, selection.scope)}
+            >
               {commonText.save()}
             </Button.Success>
           )}
@@ -1048,19 +1154,43 @@ function ShareQueryFolderDialog({
           <Label.Inline>
             <Input.Radio
               name={name}
-              checked={group === 'everyone'}
-              onChange={(): void => setGroup('everyone')}
+              checked={selection.group === 'everyone'}
+              onChange={(): void => setSelection({ group: 'everyone' })}
             />
             {queryText.shareWithEveryone()}
           </Label.Inline>
           <Label.Inline>
             <Input.Radio
               name={name}
-              checked={group === 'admins'}
-              onChange={(): void => setGroup('admins')}
+              checked={selection.group === 'admins'}
+              onChange={(): void => setSelection({ group: 'admins' })}
             />
             {queryText.shareWithAdmins()}
           </Label.Inline>
+          {scopes === undefined
+            ? loadingGif
+            : scopes.map(([group, label, options]) =>
+                options.length === 0 ? undefined : (
+                  <section className="flex flex-col gap-2" key={group}>
+                    <h3 className="font-semibold">{label}</h3>
+                    {options.map((option) => (
+                      <Label.Inline key={option.id}>
+                        <Input.Radio
+                          name={name}
+                          checked={
+                            selection.group === group &&
+                            selection.scope?.id === option.id
+                          }
+                          onChange={(): void =>
+                            setSelection({ group, scope: option })
+                          }
+                        />
+                        {queryText.shareWithScope({ scopeName: option.name })}
+                      </Label.Inline>
+                    ))}
+                  </section>
+                )
+              )}
         </div>
       )}
     </Dialog>

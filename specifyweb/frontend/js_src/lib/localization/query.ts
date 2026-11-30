@@ -42,9 +42,11 @@ export const queryText = createDictionary({
   },
   shareWithEveryone: { 'en-us': 'Share with all users' },
   shareWithAdmins: { 'en-us': 'Share with Admins' },
+  shareWithScope: { 'en-us': 'Share with all users in "{scopeName:string}"' },
   sharingBadgeAdmins: { 'en-us': 'Admins' },
   sharedWithEveryone: { 'en-us': 'Shared with everyone' },
   sharedWithAdmins: { 'en-us': 'Shared with Admins' },
+  sharedWithScope: { 'en-us': 'Shared with "{scopeName:string}"' },
   favorites: {
     'en-us': 'Favorites',
   },

@@ -419,6 +419,79 @@ class QueryFolderSharingTests(SharedQueryFixture, ApiTests):
             content_type="application/json",
         )
 
+    def _share_scope(self, group, scope_id, overwrite=False):
+        return self.client.put(
+            self.folder_url,
+            data=json.dumps({
+                "sharingGroup": group,
+                "sharingScopeId": scope_id,
+                "overwrite": overwrite,
+            }),
+            content_type="application/json",
+        )
+
+    def test_scoped_sharing_requires_an_existing_scope(self):
+        self.assertEqual(self._share("collection").status_code, 400)
+        self.assertEqual(
+            self._share_scope("division", self.division.id + 999).status_code, 400
+        )
+        self.assertEqual(
+            self._share_scope("collection", self.division.id + 999).status_code, 400
+        )
+        self.parent.refresh_from_db()
+        self.assertIsNone(self.parent.sharing_group)
+
+    def test_scoped_sharing_follows_collection_access(self):
+        from specifyweb.backend.stored_queries.access import filter_queries_for_user
+
+        visible = lambda: filter_queries_for_user(
+            models.Spquery.objects.filter(pk=self.query.id), self.recipient.id
+        ).exists()
+        scopes = (
+            ("collection", self.collection.id),
+            ("discipline", self.discipline.id),
+            ("division", self.division.id),
+        )
+        for group, scope_id in scopes:
+            response = self._share_scope(group, scope_id)
+            self.assertEqual(response.status_code, 200, response.content)
+            self.assertEqual(
+                response.json(),
+                {"sharingGroup": group, "sharingScopeId": scope_id},
+            )
+            self.assertFalse(visible())
+            self.assertEqual(self.client.delete(self.folder_url).status_code, 200)
+
+        # Grants the recipient access to self.collection.
+        self._recipient_client()
+        for group, scope_id in scopes:
+            self.assertEqual(self._share_scope(group, scope_id).status_code, 200)
+            self.assertTrue(visible())
+            self.assertEqual(self.client.delete(self.folder_url).status_code, 200)
+            self.assertFalse(visible())
+
+        other_division = models.Division.objects.create(
+            institution=self.institution, name="Other division"
+        )
+        self.assertEqual(
+            self._share_scope("division", other_division.id).status_code, 200
+        )
+        self.assertFalse(visible())
+
+    def test_folder_listing_reports_sharing_scope(self):
+        self.assertEqual(
+            self._share_scope("collection", self.collection.id).status_code, 200
+        )
+        response = self.client.get("/stored_query/folders/")
+        self.assertEqual(response.status_code, 200, response.content)
+        folder = next(
+            item for item in response.json()["folders"]
+            if item["id"] == self.parent.id
+        )
+        self.assertEqual(folder["sharingGroup"], "collection")
+        self.assertEqual(folder["sharingScopeId"], self.collection.id)
+        self.assertEqual(folder["sharingScopeName"], self.collection.collectionname)
+
     def test_nested_sharing_overwrites_grants_and_tracks_new_users_and_moves(self):
         SpqueryShare.objects.create(query=self.query, recipient=self.recipient)
         self.assertTrue(self.client.get(self.folder_url).json()["hasSharedQueries"])

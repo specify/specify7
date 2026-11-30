@@ -55,9 +55,11 @@ def query_folders(request: HttpRequest) -> JsonResponse | HttpResponseBadRequest
         check_table_permissions(
             request.specify_collection, request.specify_user_agent, Spquery, 'read'
         )
-        folders = models.QueryFolder.objects.filter(
+        from .folder_sharing import sharing_scope_names
+        folders = list(models.QueryFolder.objects.filter(
             owner=request.specify_user
-        ).order_by('name', 'id')
+        ).order_by('name', 'id'))
+        scope_names = sharing_scope_names(folders)
         return JsonResponse(
             {
                 'folders': [
@@ -67,6 +69,16 @@ def query_folders(request: HttpRequest) -> JsonResponse | HttpResponseBadRequest
                         'parentId': folder.parent_id,
                         'section': folder.section,
                         **({'sharingGroup': folder.sharing_group} if folder.sharing_group else {}),
+                        **(
+                            {
+                                'sharingScopeId': folder.sharing_scope_id,
+                                'sharingScopeName': scope_names.get(
+                                    (folder.sharing_group, folder.sharing_scope_id)
+                                ),
+                            }
+                            if folder.sharing_group and folder.sharing_scope_id is not None
+                            else {}
+                        ),
                     }
                     for folder in folders
                 ]

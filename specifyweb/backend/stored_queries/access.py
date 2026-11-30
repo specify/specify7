@@ -38,6 +38,30 @@ def query_is_shared(query_id: int) -> bool:
     ).exists()
 
 
+def user_sharing_scopes(user_id: int) -> dict[str, set[int]]:
+    """Return the division/discipline/collection ids the user belongs to.
+
+    A user belongs to every collection they can access through Specify 7,
+    and to the disciplines and divisions containing those collections.
+    """
+    from specifyweb.backend.context.collection_access import users_collections_for_sp7
+    from specifyweb.specify.models import Discipline
+
+    collections = users_collections_for_sp7(user_id)
+    collection_ids = {collection.id for collection in collections}
+    discipline_ids = {collection.discipline_id for collection in collections}
+    division_ids = set(
+        Discipline.objects.filter(pk__in=discipline_ids).values_list(
+            'division_id', flat=True
+        )
+    )
+    return {
+        'collection': collection_ids,
+        'discipline': discipline_ids,
+        'division': division_ids,
+    }
+
+
 def filter_queries_for_user(
     queries: QuerySet[QueryModel], user_id: int
 ) -> QuerySet[QueryModel]:
@@ -49,8 +73,20 @@ def filter_queries_for_user(
         specifyuser_id=user_id, collection=None, resource='%', action='%'
     ).exists():
         groups.append('admins')
+    membership_filter = Q(sharing_folder__sharing_group__in=groups)
+    scoped_groups = ('division', 'discipline', 'collection')
+    if QueryFolderMembership.objects.filter(
+        sharing_folder__sharing_group__in=scoped_groups,
+        owner_id=F('query__specifyuser_id'),
+    ).exists():
+        for group, scope_ids in user_sharing_scopes(user_id).items():
+            if scope_ids:
+                membership_filter |= Q(
+                    sharing_folder__sharing_group=group,
+                    sharing_folder__sharing_scope_id__in=scope_ids,
+                )
     group_queries = QueryFolderMembership.objects.filter(
-        sharing_folder__sharing_group__in=groups,
+        membership_filter,
         owner_id=F('query__specifyuser_id'),
     ).values('query_id')
     return queries.filter(

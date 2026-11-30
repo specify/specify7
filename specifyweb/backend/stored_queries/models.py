@@ -76,7 +76,9 @@ class QueryFolder(django_models.Model):
         blank=True,
         related_name='children',
     )
-    sharing_group = django_models.CharField(max_length=8, null=True, blank=True)
+    sharing_group = django_models.CharField(max_length=10, null=True, blank=True)
+    # Division, Discipline, or Collection id when sharing_group is scoped.
+    sharing_scope_id = django_models.IntegerField(null=True, blank=True)
 
     class Meta:
         db_table = 'stored_query_folder'
