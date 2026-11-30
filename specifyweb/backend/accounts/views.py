@@ -31,7 +31,7 @@ from specifyweb.middleware.general import require_GET, require_http_methods
 from specifyweb.backend.context.collection_access import users_collections_for_sp7
 from specifyweb.backend.context.views import set_collection_cookie
 
-from specifyweb.backend.permissions.permissions import check_permission_targets
+from specifyweb.backend.permissions.permissions import check_permission_targets, skip_collection_access_check
 from specifyweb.specify.views import login_maybe_required, openapi
 from .models import Spuserexternalid, UserPresence
 from specifyweb.specify.models import Specifyuser, Agent, Collection
@@ -741,6 +741,7 @@ def set_admin_status(request, userid):
     },
 })
 @require_POST
+@skip_collection_access_check
 @csrf_exempt
 def acquire_access_token(request: http.HttpRequest):
     """
