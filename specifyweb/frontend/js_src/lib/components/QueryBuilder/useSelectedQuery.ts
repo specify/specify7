@@ -88,23 +88,18 @@ export function useSelectedQueryCount(
   const previousRefreshToken = React.useRef(refreshToken);
   const selectedQueryRef = React.useRef(selectedQuery);
   selectedQueryRef.current = selectedQuery;
+  const hasSelectionIds = (selectedQuery?.selection.ids.size ?? 0) > 0;
 
   React.useEffect(() => {
+    setServerCount(undefined);
     if (
       refreshToken === undefined ||
       refreshToken === previousRefreshToken.current
-    ) {
-      setServerCount(undefined);
-      return;
-    }
-    previousRefreshToken.current = refreshToken;
-    setServerCount(undefined);
-    const currentSelectedQuery = selectedQueryRef.current;
-    if (
-      currentSelectedQuery === undefined ||
-      isSelectionEmpty(currentSelectedQuery.selection)
     )
       return;
+    previousRefreshToken.current = refreshToken;
+    const currentSelectedQuery = selectedQueryRef.current;
+    if (!hasSelectionIds || currentSelectedQuery === undefined) return;
     let current = true;
     fetchSelectedQueryCount(currentSelectedQuery)
       .then((count) => {
@@ -114,7 +109,7 @@ export function useSelectedQueryCount(
           latest !== undefined &&
           latest.query === currentSelectedQuery.query &&
           latest.selection.mode === currentSelectedQuery.selection.mode &&
-          !isSelectionEmpty(latest.selection)
+          latest.selection.ids.size > 0
         )
           setServerCount({ query: currentSelectedQuery, count });
       })
@@ -124,20 +119,16 @@ export function useSelectedQueryCount(
     return (): void => {
       current = false;
     };
-  }, [refreshToken, selectedQuery?.query, selectedQuery?.selection.mode]);
-
-  React.useEffect(() => {
-    if (
-      selectedQuery === undefined ||
-      isSelectionEmpty(selectedQuery.selection)
-    )
-      setServerCount(undefined);
-  }, [selectedQuery]);
+  }, [
+    refreshToken,
+    selectedQuery?.query,
+    selectedQuery?.selection.mode,
+    hasSelectionIds,
+  ]);
 
   if (selectedQuery === undefined) return undefined;
   const { mode, ids } = selectedQuery.selection;
-  if (isSelectionEmpty(selectedQuery.selection)) return 0;
-  if (mode === 'exclude' && ids.size === 0) return totalCount;
+  if (ids.size === 0) return mode === 'include' ? 0 : totalCount;
   if (
     serverCount !== undefined &&
     serverCount.query.query === selectedQuery.query &&
