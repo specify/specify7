@@ -21,6 +21,7 @@ import { getResourceApiUrl } from '../../DataModel/resource';
 import { deserializeResource } from '../../DataModel/serializers';
 import { tables } from '../../DataModel/tables';
 import { clearViewLocal } from '../../FormParse';
+import { userPreferences } from '../../Preferences/userPreferences';
 import { strictGetTreeDefinitionItems } from '../../InitialContext/treeRanks';
 import { ResourceEdit } from '../../Molecules/ResourceLink';
 import {
@@ -28,6 +29,7 @@ import {
   UnloadProtectsContext,
 } from '../../Router/UnloadProtect';
 import { AddRank } from '../AddRank';
+import { Tree } from '../Tree';
 import { CreateTree } from '../CreateTree';
 
 requireContext();
@@ -448,6 +450,153 @@ describe('Add a new tree rank', () => {
 
     await waitFor(() => expect(navigation.hasNavigated()).toBe(true));
     expect(createRequest).toHaveBeenCalledTimes(1);
+    expect(navigation.onlyNavigationErrors()).toBe(true);
+    navigation.restore();
+  });
+});
+
+describe('Edit an existing rank', () => {
+  const speciesRankId = 2;
+  const newTitle = 'Sp.';
+  const saveRequest = jest.fn(() =>
+    addMissingFields('TaxonTreeDefItem', {
+      id: speciesRankId,
+      name: 'Species',
+      title: newTitle,
+      rankId: 220,
+      version: 3,
+      treeDef: getResourceApiUrl('TaxonTreeDef', 1),
+      resource_uri: getResourceApiUrl('TaxonTreeDefItem', speciesRankId),
+    })
+  );
+  beforeAll(() => clearViewLocal('TaxonTreeDefItem'));
+  let focusFirstField = true;
+  beforeAll(() => {
+    focusFirstField = userPreferences.get(
+      'form',
+      'behavior',
+      'focusFirstField'
+    );
+    userPreferences.set('form', 'behavior', 'focusFirstField', false);
+  });
+  afterAll(() =>
+    userPreferences.set('form', 'behavior', 'focusFirstField', focusFirstField)
+  );
+  overrideAjax(
+    '/context/view.json?name=TaxonTreeDefItem',
+    formView('TaxonTreeDefItem', [
+      '<row><cell type="label" labelfor="1" /><cell type="field" id="1" name="name" uitype="text" /></row>',
+      '<row><cell type="label" labelfor="2" /><cell type="field" id="2" name="title" uitype="text" /></row>',
+    ]),
+    {},
+    true
+  );
+  overrideAjax(
+    '/trees/create_default_tree/status/create_default_tree_taxon_1/',
+    {
+      taskstatus: 'NOT_FOUND',
+      taskprogress: undefined,
+      taskid: 'create_default_tree_taxon_1',
+      active: false,
+    }
+  );
+  overrideAjax(
+    `/api/specify/taxontreedefitem/?${new URLSearchParams({
+      domainfilter: 'false',
+      title: newTitle,
+      treedef: '1',
+      offset: '0',
+    }).toString()}`,
+    { objects: [], meta: { limit: 20, offset: 0, total_count: 0 } }
+  );
+  overrideAjax(
+    `/delete_blockers/delete_blockers/taxontreedefitem/${speciesRankId}/?limit=40`,
+    { results: [], next: [] }
+  );
+  overrideAjax(`/delete_blockers/count/taxontreedefitem/${speciesRankId}/`, {
+    results: [],
+    total_count: 0,
+  });
+  overrideAjax(
+    getResourceApiUrl('TaxonTreeDefItem', speciesRankId),
+    saveRequest,
+    {
+      method: 'PUT',
+      body: jsonContaining({ title: newTitle }),
+    }
+  );
+
+  test("a rank's title can be changed from the tree's rank headers", async () => {
+    const navigation = spyOnNavigation();
+    const root = {
+      nodeId: 1,
+      name: 'Life',
+      fullName: 'Life',
+      nodeNumber: 1,
+      highestNodeNumber: 10,
+      rankId: 0,
+      acceptedId: undefined,
+      acceptedName: undefined,
+      author: undefined,
+      startPeriod: undefined,
+      startUncertainty: undefined,
+      endPeriod: undefined,
+      endUncertainty: undefined,
+      children: 0,
+      isLastChild: true,
+      synonyms: undefined,
+      isBioStrat: undefined,
+      matchingDescendantCount: undefined,
+    };
+    const treeDefinitionItems = strictGetTreeDefinitionItems('Taxon', true, 1);
+    function TreeViewer(): JSX.Element {
+      const [isEditingRanks, setIsEditingRanks] = React.useState(false);
+      return (
+        <Tree
+          actionRow={undefined}
+          baseUrl="/trees/specify_tree/taxon/1"
+          conformation={[undefined, jest.fn()]}
+          focusPath={[[], jest.fn()]}
+          focusRef={{ current: null }}
+          getRows={jest.fn(async () => [])}
+          hideEmptyNodes={false}
+          isEditingRanks={isEditingRanks}
+          ranks={treeDefinitionItems.map(({ rankId }) => rankId)}
+          rows={[root]}
+          searchBoxRef={{ current: null }}
+          setLastFocusedTree={jest.fn()}
+          tableName="Taxon"
+          treeDefinitionItems={treeDefinitionItems}
+          onToggleEditingRanks={(): void =>
+            setIsEditingRanks((isEditing) => !isEditing)
+          }
+        />
+      );
+    }
+    const { user } = renderWithProviders(<TreeViewer />);
+
+    await user.click(
+      screen.getByRole('button', { name: treeText.editRanks() })
+    );
+    const speciesHeader = screen
+      .getAllByRole('columnheader')
+      .find((header) => header.textContent?.includes('Species'))!;
+    await user.click(
+      within(speciesHeader).getByRole('button', { name: commonText.edit() })
+    );
+
+    const form = await screen.findByRole('dialog');
+    const title = await within(form).findByRole('textbox', {
+      name: tables.TaxonTreeDefItem.strictGetField('title').label,
+    });
+    await user.click(title);
+    await user.paste(newTitle);
+    await user.click(
+      within(form).getByRole('button', { name: commonText.save() })
+    );
+
+    await waitFor(() => expect(navigation.hasNavigated()).toBe(true));
+    expect(saveRequest).toHaveBeenCalledTimes(1);
     expect(navigation.onlyNavigationErrors()).toBe(true);
     navigation.restore();
   });
