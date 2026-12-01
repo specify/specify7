@@ -248,6 +248,17 @@ test('keeps refreshed off-page counts for excluded rows', async () => {
   });
   expect(result.current).toBe(10);
   expect(ajax).toHaveBeenCalledTimes(1);
+
+  rerender({
+    selectedQuery: {
+      ...refreshed,
+      selection: selectRecords(allSelection(), [3], false),
+    },
+    refreshToken: 1,
+    results: [[2], [3]],
+  });
+  expect(result.current).toBe(9);
+  expect(ajax).toHaveBeenCalledTimes(1);
 });
 
 test('fetches selected rows lazily with a bounded page and the executed query context', async () => {
