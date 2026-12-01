@@ -192,6 +192,69 @@ function spyOnNavigation(otherJsdomLimitations: RA<string> = []): {
   };
 }
 
+function renderTreeWithRanks(): ReturnType<typeof mount> {
+  const root = {
+    nodeId: 1,
+    name: 'Life',
+    fullName: 'Life',
+    nodeNumber: 1,
+    highestNodeNumber: 10,
+    rankId: 0,
+    acceptedId: undefined,
+    acceptedName: undefined,
+    author: undefined,
+    startPeriod: undefined,
+    startUncertainty: undefined,
+    endPeriod: undefined,
+    endUncertainty: undefined,
+    children: 0,
+    isLastChild: true,
+    synonyms: undefined,
+    isBioStrat: undefined,
+    matchingDescendantCount: undefined,
+  };
+  const treeDefinitionItems = strictGetTreeDefinitionItems('Taxon', true, 1);
+  function TreeViewer(): JSX.Element {
+    const [isEditingRanks, setIsEditingRanks] = React.useState(false);
+    return (
+      <Tree
+        actionRow={undefined}
+        baseUrl="/trees/specify_tree/taxon/1"
+        conformation={[undefined, jest.fn()]}
+        focusPath={[[], jest.fn()]}
+        focusRef={{ current: null }}
+        getRows={jest.fn(async () => [])}
+        hideEmptyNodes={false}
+        isEditingRanks={isEditingRanks}
+        ranks={treeDefinitionItems.map(({ rankId }) => rankId)}
+        rows={[root]}
+        searchBoxRef={{ current: null }}
+        setLastFocusedTree={jest.fn()}
+        tableName="Taxon"
+        treeDefinitionItems={treeDefinitionItems}
+        onToggleEditingRanks={(): void =>
+          setIsEditingRanks((isEditing) => !isEditing)
+        }
+      />
+    );
+  }
+  return renderWithProviders(<TreeViewer />);
+}
+
+async function openRankForm(
+  user: ReturnType<typeof mount>['user'],
+  rankName: string
+): Promise<HTMLElement> {
+  await user.click(screen.getByRole('button', { name: treeText.editRanks() }));
+  const header = screen
+    .getAllByRole('columnheader')
+    .find((columnHeader) => columnHeader.textContent === rankName)!;
+  await user.click(
+    within(header).getByRole('button', { name: commonText.edit() })
+  );
+  return screen.findByRole('dialog');
+}
+
 describe('Add new taxon tree', () => {
   useTaxonTreeDefForm([nameRow]);
   const createRequest = jest.fn(() =>
@@ -599,5 +662,117 @@ describe('Edit an existing rank', () => {
     expect(saveRequest).toHaveBeenCalledTimes(1);
     expect(navigation.onlyNavigationErrors()).toBe(true);
     navigation.restore();
+  });
+});
+
+describe('Delete a tree rank that is not the last in a tree', () => {
+  const subgenusRankId = 15;
+  const genusRankId = 9;
+  const deleteRequest = jest.fn(() => '');
+  const blockedDeleteRequest = jest.fn(() => '');
+
+  beforeAll(() => clearViewLocal('TaxonTreeDefItem'));
+  overrideAjax(
+    '/context/view.json?name=TaxonTreeDefItem',
+    formView('TaxonTreeDefItem', [
+      '<row><cell type="label" labelfor="1" /><cell type="field" id="1" name="name" uitype="text" /></row>',
+    ]),
+    {},
+    true
+  );
+  overrideAjax(
+    '/trees/create_default_tree/status/create_default_tree_taxon_1/',
+    {
+      taskstatus: 'NOT_FOUND',
+      taskprogress: undefined,
+      taskid: 'create_default_tree_taxon_1',
+      active: false,
+    }
+  );
+  overrideAjax(
+    `/delete_blockers/delete_blockers/taxontreedefitem/${subgenusRankId}/?limit=40`,
+    { results: [], next: [] }
+  );
+  overrideAjax(`/delete_blockers/count/taxontreedefitem/${subgenusRankId}/`, {
+    results: [],
+    total_count: 0,
+  });
+  overrideAjax(
+    getResourceApiUrl('TaxonTreeDefItem', subgenusRankId),
+    deleteRequest,
+    { method: 'DELETE', responseCode: Http.NO_CONTENT }
+  );
+  overrideAjax(
+    `/delete_blockers/delete_blockers/taxontreedefitem/${genusRankId}/?limit=40`,
+    {
+      results: [
+        {
+          table: 'taxon',
+          field: 'definitionitem',
+          ids: [2, 8],
+          limit: 40,
+          complete: true,
+          anchor: null,
+          backwards: false,
+        },
+      ],
+      next: [],
+    }
+  );
+  overrideAjax(`/delete_blockers/count/taxontreedefitem/${genusRankId}/`, {
+    results: [{ table: 'taxon', field: 'definitionitem', count: 2 }],
+    total_count: 2,
+  });
+  overrideAjax(
+    getResourceApiUrl('TaxonTreeDefItem', genusRankId),
+    blockedDeleteRequest,
+    { method: 'DELETE', responseCode: Http.NO_CONTENT }
+  );
+
+  test('an unused rank in the middle of the tree can be deleted', async () => {
+    const navigation = spyOnNavigation();
+    const { user } = renderTreeWithRanks();
+
+    const form = await openRankForm(user, 'Subgenus');
+    await user.click(
+      await within(form).findByRole('button', { name: commonText.delete() })
+    );
+    const confirmation = await screen.findByRole('dialog', {
+      name: formsText.deleteConfirmation({
+        tableName: tables.TaxonTreeDefItem.label,
+      }),
+    });
+    await user.click(
+      within(confirmation).getByRole('button', { name: commonText.delete() })
+    );
+
+    await waitFor(() => expect(navigation.hasNavigated()).toBe(true));
+    expect(deleteRequest).toHaveBeenCalledTimes(1);
+    expect(navigation.onlyNavigationErrors()).toBe(true);
+    navigation.restore();
+  });
+
+  test('a rank in the middle of the tree that nodes use is blocked', async () => {
+    const { user } = renderTreeWithRanks();
+
+    const form = await openRankForm(user, 'Genus');
+    await user.click(
+      await within(form).findByRole('button', { name: commonText.delete() })
+    );
+    const blocked = await screen.findByRole('dialog', {
+      name: formsText.deleteBlocked(),
+    });
+    expect(
+      await within(blocked).findByRole('button', {
+        name: new RegExp(`${tables.Taxon.label} \\(2\\)$`, 'u'),
+      })
+    ).toBeInTheDocument();
+    expect(
+      within(blocked).queryByRole('button', { name: commonText.delete() })
+    ).not.toBeInTheDocument();
+    await user.click(
+      within(blocked).getByRole('button', { name: commonText.close() })
+    );
+    expect(blockedDeleteRequest).not.toHaveBeenCalled();
   });
 });
