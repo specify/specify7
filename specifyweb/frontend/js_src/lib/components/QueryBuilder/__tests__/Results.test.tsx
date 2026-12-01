@@ -1,4 +1,5 @@
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -7,8 +8,12 @@ import {
 } from '@testing-library/react';
 import React from 'react';
 
+import * as infiniteScroll from '../../../hooks/useInfiniteScroll';
 import { commonText } from '../../../localization/common';
+import { queryText } from '../../../localization/query';
 import { requireContext } from '../../../tests/helpers';
+import * as ajaxModule from '../../../utils/ajax';
+import { Http } from '../../../utils/ajax/definitions';
 import { serializeResource } from '../../DataModel/serializers';
 import { tables } from '../../DataModel/tables';
 import {
@@ -30,8 +35,9 @@ jest.mock('../../Permissions/helpers', () => ({
   hasToolPermission: () => false,
 }));
 jest.mock('../../Merging', () => ({ RecordMergingLink: () => null }));
-jest.mock('../SelectedQueryForms', () => ({ SelectedQueryForms: () => null }));
 jest.mock('../ToMap', () => ({ QueryToMap: () => null }));
+
+afterEach(() => jest.restoreAllMocks());
 
 function makeFields(names: readonly string[]): readonly QueryField[] {
   return names.map((name, id) => ({
@@ -151,6 +157,97 @@ test('clicking a results heading cycles the sort order', async () => {
   fireEvent.click(within(screen.getByRole('columnheader')).getByRole('button'));
   expect(onSortChange).toHaveBeenLastCalledWith(fieldSpecs[0], 'descending');
   expect(onSortChange).toHaveBeenCalledTimes(2);
+});
+
+// [QueryBuilder] Browse in Forms stays enabled with an off-page selection
+test('keeps Browse in Forms enabled while refreshing the selected count', async () => {
+  jest.spyOn(infiniteScroll, 'useInfiniteScroll').mockReturnValue({
+    isFetching: false,
+    handleScroll: jest.fn(),
+  });
+  type CountResponse = ajaxModule.AjaxResponseObject<{ count: number }>;
+  let resolve!: (response: CountResponse) => void;
+  const pending = new Promise<CountResponse>((done) => {
+    resolve = done;
+  });
+  const ajax = jest.spyOn(ajaxModule, 'ajax').mockReturnValueOnce(pending);
+  const fields = makeFields(['lastName']);
+  const executedQuery = serializeResource(
+    makeDataViewQuery('Agent', defaultDataViewQuery('Agent'))
+  );
+  const props = {
+    table: tables.Agent,
+    queryResource: undefined,
+    fetchSize: 2,
+    totalCount: 4,
+    fetchCount: async () => 4,
+    fetchResults: async () => [
+      [1, 'First'],
+      [3, 'Third'],
+    ],
+    fieldSpecs: queryFieldsToFieldSpecs('Agent', fields).map(
+      ([, fieldSpec]) => fieldSpec
+    ),
+    displayedFields: fields,
+    allFields: fields,
+    initialData: [
+      [1, 'First'],
+      [2, 'Second'],
+    ],
+    selectedRows: [new Set<number>(), jest.fn()] as const,
+    onReRun: jest.fn(),
+    createRecordSet: undefined,
+    extraButtons: undefined,
+  };
+
+  function Results({ refreshToken }: { readonly refreshToken: number }) {
+    const [selection, setSelection] = React.useState(emptySelection);
+    return (
+      <QueryResults
+        {...props}
+        executedQuery={executedQuery}
+        refreshToken={refreshToken}
+        selection={[selection, setSelection]}
+        showSelectionControls
+      />
+    );
+  }
+
+  const { rerender } = render(<Results refreshToken={0} />);
+  fireEvent.click(await screen.findByText('First'));
+  fireEvent.click(screen.getByText('Second'));
+  expect(screen.getByRole('heading', { name: 'Results: (2/4)' })).toBeVisible();
+
+  rerender(<Results refreshToken={1} />);
+  await screen.findByText('Third');
+  expect(screen.queryByText('Second')).not.toBeInTheDocument();
+  fireEvent.click(screen.getByText('First'));
+
+  const browse = screen.getByRole('button', {
+    name: queryText.browseInForms(),
+  });
+  expect(browse).toBeEnabled();
+  expect(screen.getByRole('heading', { name: 'Results: (1/4)' })).toBeVisible();
+
+  await act(async () => {
+    resolve({
+      data: { count: 3 }, // One row for First and two off-page rows for Second.
+      status: Http.OK,
+      response: new Response('', { status: Http.OK }),
+    });
+  });
+  expect(screen.getByRole('heading', { name: 'Results: (2/4)' })).toBeVisible();
+  expect(browse).toBeEnabled();
+  const requests = ajax.mock.calls.filter(
+    ([url]) => url === '/stored_query/ephemeral/'
+  );
+  expect(requests).toHaveLength(1);
+  expect(requests[0][1]?.body).toEqual(
+    expect.objectContaining({
+      countonly: true,
+      selection: { mode: 'include', ids: [1, 2] },
+    })
+  );
 });
 
 test.each([false, true])(
