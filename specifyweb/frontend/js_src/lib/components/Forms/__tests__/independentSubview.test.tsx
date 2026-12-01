@@ -7,9 +7,12 @@ import { requireContext } from '../../../tests/helpers';
 import { mount } from '../../../tests/reactUtils';
 import { LoadingContext } from '../../Core/Contexts';
 import { addMissingFields } from '../../DataModel/addMissingFields';
+import type { AnySchema } from '../../DataModel/helperTypes';
 import type { SpecifyResource } from '../../DataModel/legacyTypes';
+import type { Relationship } from '../../DataModel/specifyField';
 import { tables } from '../../DataModel/tables';
-import type { CollectingEvent, Locality } from '../../DataModel/types';
+import type { Locality } from '../../DataModel/types';
+import { SetMenuContext } from '../../Header/MenuContext';
 import { UnloadProtectsContext } from '../../Router/UnloadProtect';
 import type * as generators from '../generateFormDefinition';
 import { SubView } from '../SubView';
@@ -37,6 +40,7 @@ const MemoryRouterWithFuture = MemoryRouter as unknown as React.ComponentType<
 jest.mock('../../Permissions/helpers', () => ({
   ...jest.requireActual('../../Permissions/helpers'),
   hasTablePermission: (): boolean => true,
+  hasPermission: (): boolean => true,
 }));
 
 jest.mock('../useViewDefinition', () => {
@@ -57,7 +61,11 @@ jest.mock('../useViewDefinition', () => {
     > =>
       table === undefined
         ? undefined
-        : mockGenerate(table, formType, mode, ['localityName'] as never),
+        : mockGenerate(table, formType, mode, [
+            table.name === 'CollectionObject'
+              ? 'catalogNumber'
+              : 'localityName',
+          ] as never),
   };
 });
 
@@ -100,35 +108,46 @@ overrideAjax('/api/specify/locality/123/', () =>
 
 const portalRoot = document.createElement('div');
 beforeAll(() => {
+  Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', {
+    configurable: true,
+    value: jest.fn(),
+  });
   portalRoot.id = 'portal-root';
   document.body.append(portalRoot);
 });
 beforeEach(() => mockSave.mockClear());
 afterEach(() => jest.restoreAllMocks());
-afterAll(() => portalRoot.remove());
+afterAll(() => {
+  portalRoot.remove();
+  Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView');
+});
 
 function renderIndependentSubview(
-  collectingEvent: SpecifyResource<CollectingEvent>
+  collectingEvent: SpecifyResource<AnySchema>,
+  relationship: Relationship = tables.CollectingEvent.strictGetRelationship(
+    'locality'
+  )
 ): ReturnType<typeof mount> {
-  const relationship = tables.CollectingEvent.strictGetRelationship('locality');
   return mount(
     <MemoryRouterWithFuture
       future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
     >
-      <UnloadProtectsContext.Provider value={[]}>
-        <LoadingContext.Provider value={(promise) => void promise}>
-          <SubView
-            formType="form"
-            icon={undefined}
-            isButton={false}
-            parentFormType="form"
-            parentResource={collectingEvent}
-            relationship={relationship}
-            sortField={undefined}
-            viewName="IndependentLocalityTest"
-          />
-        </LoadingContext.Provider>
-      </UnloadProtectsContext.Provider>
+      <SetMenuContext.Provider value={jest.fn()}>
+        <UnloadProtectsContext.Provider value={[]}>
+          <LoadingContext.Provider value={(promise) => void promise}>
+            <SubView
+              formType="form"
+              icon={undefined}
+              isButton={false}
+              parentFormType="form"
+              parentResource={collectingEvent}
+              relationship={relationship}
+              sortField={undefined}
+              viewName="IndependentLocalityTest"
+            />
+          </LoadingContext.Provider>
+        </UnloadProtectsContext.Provider>
+      </SetMenuContext.Provider>
     </MemoryRouterWithFuture>
   );
 }
@@ -208,3 +227,76 @@ test('links an existing Locality selected through independent subview search', a
     screen.findByRole('textbox', { name: 'Locality Name' })
   ).resolves.toHaveValue('Lawrence');
 });
+
+const collectionObjectIds = [{ id: 101 }, { id: 102 }, { id: 103 }].map(
+  ({ id }) => id
+);
+const catalogNumberLength = 9;
+collectionObjectIds.forEach((id) => {
+  overrideAjax(`/api/specify/collectionobject/${id}/`, () =>
+    addMissingFields('CollectionObject', {
+      id,
+      catalogNumber: id.toString().padStart(catalogNumberLength, '0'),
+      resource_uri: `/api/specify/collectionobject/${id}/`,
+    })
+  );
+});
+overrideAjax(
+  '/stored_query/ephemeral/',
+  {
+    count: collectionObjectIds.length,
+    results: collectionObjectIds.map((id) => [
+      id,
+      id.toString().padStart(catalogNumberLength, '0'),
+    ]),
+  },
+  { method: 'POST' }
+);
+
+test('adds both selected existing records to an independent to-many subview', async () => {
+  const accession = new tables.Accession.Resource(
+    {},
+    { noBusinessRules: true }
+  );
+  const relationship =
+    tables.Accession.strictGetRelationship('collectionObjects');
+  const { user } = renderIndependentSubview(accession, relationship);
+  await user.click(await screen.findByRole('button', { name: 'Search' }));
+  await user.click(screen.getByRole('button', { name: 'Query Builder' }));
+  const dialog = await screen.findByRole('dialog', { name: 'Query Builder' });
+  await user.click(await within(dialog).findByText('Cat #', { exact: true }));
+  await user.click(
+    within(dialog).getByRole('button', { name: 'Add', exact: true })
+  );
+  await user.click(
+    await within(dialog).findByRole('button', { name: 'Query', exact: true })
+  );
+  const checkboxes = await within(dialog).findAllByRole('checkbox', {
+    name: 'Select',
+    exact: true,
+  });
+  await user.click(checkboxes[0]);
+  await user.click(checkboxes[2]);
+  expect(checkboxes[1]).not.toBeChecked();
+  await user.click(
+    within(dialog).getByRole('button', { name: 'Select', exact: true })
+  );
+  const collection = await accession.rgetCollection('collectionObjects');
+  expect(collection.models.map(({ id }) => id)).toEqual([
+    collectionObjectIds[0],
+    collectionObjectIds[2],
+  ]);
+  expect(collection.models.every((resource) => !resource.isNew())).toBe(true);
+  expect(mockSave).not.toHaveBeenCalled();
+  expect(
+    screen.queryByRole('dialog', { name: 'Query Builder' })
+  ).not.toBeInTheDocument();
+});
+
+overrideAjax(
+  '/api/specify/recordset/?specifyuser=2&type=0&limit=0&offset=0&dbtableid=1&collectionmemberid=4',
+  {
+    meta: { total_count: 0 },
+    objects: [],
+  }
+);
