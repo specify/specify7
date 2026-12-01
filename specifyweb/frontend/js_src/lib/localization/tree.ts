@@ -1124,7 +1124,7 @@ export const treeText = createDictionary({
     'en-us': 'Should the missing ranks be created?',
     'de-ch': 'Sollen die fehlenden Dienstgrade geschaffen werden?',
     'es-es': '¿Deberían crearse los rangos que faltan?',
-    'fr-fr': 'Faut-il créer les grades manquants ?',
+    'fr-fr': 'Faut-il créer les rangs manquants ?',
     'hr-hr': 'Treba li stvoriti nedostajuće redove?',
     'pt-br': 'Deveriam ser criadas as patentes que faltam?',
     'ru-ru': 'Следует ли создать недостающие звания?',
