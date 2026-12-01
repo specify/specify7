@@ -16,7 +16,7 @@ import { fetchResource } from '../DataModel/resource';
 import type { SpAppResource, SpViewSetObj } from '../DataModel/types';
 import { userInformation } from '../InitialContext/userInformation';
 import { NotFoundView } from '../Router/NotFoundView';
-import { formatUrl } from '../Router/queryString';
+import { formatUrl, parseUrl } from '../Router/queryString';
 import { AppResourceSkeleton } from '../SkeletonLoaders/AppResource';
 import {
   findAppResourceDirectory,
@@ -135,7 +135,9 @@ export function Wrapper({
             appResource,
           ],
         });
-        navigate(`${baseHref}/${appResource.id}/`);
+        navigate(
+          formatUrl(`${baseHref}/${appResource.id}/`, getPersistentParameters())
+        );
       }}
     >
       {({ headerJsx, headerButtons, form, footer }): JSX.Element => (
@@ -153,6 +155,27 @@ export function Wrapper({
     </AppResourceEditor>
   );
 }
+
+/** Query string parameters only used when initializing a new resource */
+const creationParameters = new Set([
+  'name',
+  'mimetype',
+  'clone',
+  'directorykey',
+  'templatefile',
+]);
+
+/**
+ * Get current query string parameters that should survive navigation after
+ * save (i.e, editor state like the selected DwCA tab), while dropping the
+ * resource creation parameters
+ */
+const getPersistentParameters = (url?: string): Record<string, string> =>
+  Object.fromEntries(
+    Object.entries(parseUrl(url)).filter(
+      ([key]) => !creationParameters.has(key.toLowerCase())
+    )
+  );
 
 /**
  * If clicking on a URL in a visual app resource editor, query string parameters
@@ -270,4 +293,5 @@ export const exportsForTests = {
   useAppResource,
   useInitialData,
   useDirectory,
+  getPersistentParameters,
 };
