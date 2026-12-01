@@ -766,8 +766,16 @@ def acquire_access_token(request: http.HttpRequest):
         }
         return http.JsonResponse(error_response, status=400)
 
+    response = None
     if grant_type == ACCESS_TOKEN_GRANT_TYPE.PASSWORD.value:
         response = handle_password_token_grant(request)
+
+    if response is not None:
+        # According to RFC 6749 Section 5.1, we need to add No Cache headers
+        # to any successful response that contains any credentials/tokens
+        # https://www.rfc-editor.org/info/rfc6749/#section-5.1
+        response.headers["Cache-Control"] = "no-store"
+        response.headers["Pragma"] = "no-cache"
         return response
 
     error_response = {
