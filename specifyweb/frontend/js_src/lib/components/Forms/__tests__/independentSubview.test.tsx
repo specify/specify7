@@ -295,8 +295,70 @@ test('adds both selected existing records to an independent to-many subview', as
 
 overrideAjax(
   '/api/specify/recordset/?specifyuser=2&type=0&limit=0&offset=0&dbtableid=1&collectionmemberid=4',
-  {
-    meta: { total_count: 0 },
-    objects: [],
-  }
+  () => ({
+    meta: { total_count: 2 },
+    objects: [
+      { id: 51, name: 'Selected collection objects', dbTableId: 1, type: 0 },
+      { id: 52, name: 'Other collection objects', dbTableId: 1, type: 0 },
+    ].map((recordSet) =>
+      addMissingFields('RecordSet', {
+        ...recordSet,
+        resource_uri: `/api/specify/recordset/${recordSet.id}/`,
+      })
+    ),
+  })
 );
+
+overrideAjax('/api/specify/recordsetitem/?recordset=51&limit=2000', () => ({
+  meta: { total_count: 2 },
+  objects: [collectionObjectIds[0], collectionObjectIds[2]].map(
+    (recordId, index) =>
+      addMissingFields('RecordSetItem', {
+        id: index + 1,
+        recordId,
+        resource_uri: `/api/specify/recordsetitem/${index + 1}/`,
+      })
+  ),
+}));
+
+test('adds all members of a selected record set to an independent to-many subview', async () => {
+  const accession = new tables.Accession.Resource(
+    {},
+    { noBusinessRules: true }
+  );
+  const relationship =
+    tables.Accession.strictGetRelationship('collectionObjects');
+  const { user } = renderIndependentSubview(accession, relationship);
+  await user.click(await screen.findByRole('button', { name: 'Search' }));
+  const searchDialog = await screen.findByRole('dialog', { name: 'Search' });
+  await user.click(
+    within(searchDialog).getByRole('button', { name: 'Record Sets' })
+  );
+  const recordSetDialog = await screen.findByRole('dialog', {
+    name: 'Add',
+    exact: true,
+  });
+  await user.click(
+    await within(recordSetDialog).findByRole('checkbox', {
+      name: /Selected collection objects/u,
+    })
+  );
+  expect(
+    within(recordSetDialog).getByRole('checkbox', {
+      name: /Other collection objects/u,
+    })
+  ).not.toBeChecked();
+  await user.click(
+    within(recordSetDialog).getByRole('button', { name: 'Add', exact: true })
+  );
+  const collection = await accession.rgetCollection('collectionObjects');
+  await waitFor(() =>
+    expect(collection.models.map(({ id }) => id)).toEqual([
+      collectionObjectIds[0],
+      collectionObjectIds[2],
+    ])
+  );
+  expect(collection.models.every((resource) => !resource.isNew())).toBe(true);
+  expect(mockSave).not.toHaveBeenCalled();
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+});
