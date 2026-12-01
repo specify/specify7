@@ -127,6 +127,26 @@ test('counts duplicate result rows for the same record', () => {
   expect(result.current).toBe(1);
 });
 
+// [QueryBuilder] Only estimate selected rows that could still be off-page
+test.each([
+  { totalCount: 1, rows: [[2]], expected: 1 },
+  { totalCount: 3, rows: [[2], undefined, [3]], expected: 2 },
+])(
+  'bounds the selected count by the unloaded rows ($expected)',
+  ({ totalCount, rows, expected }) => {
+    const ajax = jest.spyOn(ajaxModule, 'ajax');
+    const selected = {
+      ...selectedQuery(),
+      selection: selectRecords(emptySelection(), [2, 5, 7], true),
+    };
+    const { result } = renderHook(() =>
+      useSelectedQueryCount(selected, totalCount, rows)
+    );
+    expect(result.current).toBe(expected);
+    expect(ajax).not.toHaveBeenCalled();
+  }
+);
+
 test('keeps refreshed off-page counts through local selection changes', async () => {
   const ajax = jest
     .spyOn(ajaxModule, 'ajax')
