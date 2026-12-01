@@ -11,19 +11,26 @@ import { isSelectionEmpty, queryIdField, selectionPayload } from './selection';
 
 const fetchSize = 40;
 
-/*
- * Counts rows in loaded pages. Duplicate rows on unloaded pages are not known
- * until those pages load, matching what the results table currently shows.
- */
 function countSelectedRows(
   results: RA<QueryResultRow | undefined> | undefined,
-  ids: ReadonlySet<number>
+  ids: ReadonlySet<number>,
+  estimateUpTo = 0
 ): number {
-  if (results === undefined) return 0;
-  return results.reduce((count, row) => {
-    const id = row?.[queryIdField];
-    return typeof id === 'number' && ids.has(id) ? count + 1 : count;
-  }, 0);
+  const unloadedIds = estimateUpTo > 0 ? new Set(ids) : undefined;
+  let loadedRows = 0;
+  const selectedRows =
+    results?.reduce((count, row) => {
+      if (row === undefined) return count;
+      ++loadedRows;
+      const id = row[queryIdField];
+      if (typeof id !== 'number' || !ids.has(id)) return count;
+      unloadedIds?.delete(id);
+      return count + 1;
+    }, 0) ?? 0;
+  return (
+    selectedRows +
+    Math.min(unloadedIds?.size ?? 0, Math.max(0, estimateUpTo - loadedRows))
+  );
 }
 
 export async function fetchSelectedQuery(
@@ -131,12 +138,12 @@ export function useSelectedQueryCount(
   const { mode, ids } = selectedQuery.selection;
   if (isSelectionEmpty(selectedQuery.selection)) return 0;
   if (mode === 'exclude' && ids.size === 0) return totalCount;
-  const selectedRows = countSelectedRows(results, ids);
   if (
     serverCount !== undefined &&
     serverCount.query.query === selectedQuery.query &&
     serverCount.query.selection.mode === mode
   ) {
+    const selectedRows = countSelectedRows(results, ids);
     const refreshedRows = countSelectedRows(
       results,
       serverCount.query.selection.ids
@@ -149,13 +156,13 @@ export function useSelectedQueryCount(
         : serverCount.count - selectedRows + refreshedRows
     );
   }
-  return mode === 'include'
-    ? results === undefined
-      ? ids.size
-      : selectedRows
-    : totalCount === undefined || results === undefined
-      ? undefined
-      : Math.max(0, totalCount - selectedRows);
+  if (mode === 'include')
+    return totalCount === 0
+      ? 0
+      : countSelectedRows(results, ids, totalCount ?? Infinity);
+  return totalCount === undefined || results === undefined
+    ? undefined
+    : Math.max(0, totalCount - countSelectedRows(results, ids));
 }
 
 export function useSelectedQueryResults(

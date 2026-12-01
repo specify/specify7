@@ -130,7 +130,7 @@ test('counts duplicate result rows for the same record', () => {
 test('keeps refreshed off-page counts through local selection changes', async () => {
   const ajax = jest
     .spyOn(ajaxModule, 'ajax')
-    .mockResolvedValue(response({ count: 2 }));
+    .mockResolvedValue(response({ count: 3 }));
   const query = selectedQuery();
   const selected = {
     ...query,
@@ -143,11 +143,11 @@ test('keeps refreshed off-page counts through local selection changes', async ()
       initialProps: {
         selectedQuery: selected,
         refreshToken: 0,
-        results: [[2]],
+        results: [[2], [5]],
       },
     }
   );
-  expect(result.current).toBe(1);
+  expect(result.current).toBe(2);
   expect(ajax).not.toHaveBeenCalled();
 
   const refreshed = { ...selected };
@@ -156,7 +156,7 @@ test('keeps refreshed off-page counts through local selection changes', async ()
     refreshToken: 1,
     results: [[2]],
   });
-  await waitFor(() => expect(result.current).toBe(2));
+  await waitFor(() => expect(result.current).toBe(3));
   expect(ajax).toHaveBeenCalledTimes(1);
   expect(ajax.mock.calls[0][1]?.body).toEqual(
     expect.objectContaining({
@@ -173,7 +173,7 @@ test('keeps refreshed off-page counts through local selection changes', async ()
     refreshToken: 1,
     results: [[2]],
   });
-  expect(result.current).toBe(1);
+  expect(result.current).toBe(2);
   expect(ajax).toHaveBeenCalledTimes(1);
 });
 
@@ -195,11 +195,11 @@ test('keeps pending refresh count through a local selection change', async () =>
       initialProps: {
         selectedQuery: selected,
         refreshToken: 0,
-        results: [[2]],
+        results: [[2], [5]],
       },
     }
   );
-  expect(result.current).toBe(1);
+  expect(result.current).toBe(2);
 
   const refreshed = { ...selected };
   rerender({
@@ -216,7 +216,7 @@ test('keeps pending refresh count through a local selection change', async () =>
     refreshToken: 1,
     results: [[2]],
   });
-  expect(result.current).toBe(0);
+  expect(result.current).toBe(1);
 
   await act(async () => resolve(response({ count: 2 })));
   await waitFor(() => expect(result.current).toBe(1));
