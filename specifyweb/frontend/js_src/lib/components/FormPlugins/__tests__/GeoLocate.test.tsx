@@ -52,74 +52,82 @@ function makeGeography(
   return geography;
 }
 
-test('sends locality geography to GeoLocate and applies returned coordinates', async () => {
-  const country = makeGeography('USA', 'Country', null);
-  const state = makeGeography('Kansas', 'State', country);
-  const county = makeGeography('Douglas', 'County', state);
-  const locality = new tables.Locality.Resource(
-    { localityName: 'Lawrence', latitude1: null, longitude1: null },
-    { noBusinessRules: true }
-  );
-  locality.set('geography', county);
-  const setLocalityField = jest.spyOn(locality, 'set');
-  const user = userEvent.setup();
+test.each([
+  { latitude: 38.98, longitude: -95.14 },
+  { latitude: 0, longitude: -95.14 },
+  { latitude: -38.98, longitude: 0 },
+  { latitude: 0, longitude: 0 },
+])(
+  'sends locality geography and applies coordinates ($latitude, $longitude)',
+  async ({ latitude, longitude }) => {
+    const country = makeGeography('USA', 'Country', null);
+    const state = makeGeography('Kansas', 'State', country);
+    const county = makeGeography('Douglas', 'County', state);
+    const locality = new tables.Locality.Resource(
+      { localityName: 'Lawrence', latitude1: null, longitude1: null },
+      { noBusinessRules: true }
+    );
+    locality.set('geography', county);
+    const setLocalityField = jest.spyOn(locality, 'set');
+    const user = userEvent.setup();
 
-  render(
-    <UnloadProtectsContext.Provider value={[]}>
-      <LoadingContext.Provider value={(promise) => void promise}>
-        <GeoLocatePlugin resource={locality} />
-      </LoadingContext.Provider>
-    </UnloadProtectsContext.Provider>
-  );
+    render(
+      <UnloadProtectsContext.Provider value={[]}>
+        <LoadingContext.Provider value={(promise) => void promise}>
+          <GeoLocatePlugin resource={locality} />
+        </LoadingContext.Provider>
+      </UnloadProtectsContext.Provider>
+    );
 
-  await act(async () => {
-    await user.click(screen.getByRole('button', { name: 'GEOLocate' }));
-  });
-  const iframe = await screen.findByTitle('GEOLocate');
-  expect(screen.getByRole('dialog')).toBeVisible();
-  const url = new URL(iframe.getAttribute('src')!);
-  expect(url.origin).toBe('https://www.geo-locate.org');
-  expect(url.pathname).toBe('/web/webgeoreflight.aspx');
-  expect(Object.fromEntries(url.searchParams)).toEqual(
-    expect.objectContaining({
-      georef: 'run',
-      locality: 'Lawrence',
-      county: 'Douglas',
-      state: 'Kansas',
-      country: 'USA',
-    })
-  );
-  expect(url.searchParams.has('points')).toBe(false);
-  expect(setLocalityField).not.toHaveBeenCalled();
-
-  act(() => {
-    globalThis.dispatchEvent(
-      new MessageEvent('message', {
-        origin: 'https://www.geo-locate.org',
-        data: '38.98|-95.14|Unavailable|Unavailable',
+    await act(async () => {
+      await user.click(screen.getByRole('button', { name: 'GEOLocate' }));
+    });
+    const iframe = await screen.findByTitle('GEOLocate');
+    expect(screen.getByRole('dialog')).toBeVisible();
+    const url = new URL(iframe.getAttribute('src')!);
+    expect(url.origin).toBe('https://www.geo-locate.org');
+    expect(url.pathname).toBe('/web/webgeoreflight.aspx');
+    expect(Object.fromEntries(url.searchParams)).toEqual(
+      expect.objectContaining({
+        georef: 'run',
+        locality: 'Lawrence',
+        county: 'Douglas',
+        state: 'Kansas',
+        country: 'USA',
       })
     );
-  });
+    expect(url.searchParams.has('points')).toBe(false);
+    expect(setLocalityField).not.toHaveBeenCalled();
 
-  expect({
-    latitude: locality.get('latitude1'),
-    longitude: locality.get('longitude1'),
-    latitudeText: locality.get('lat1text'),
-    longitudeText: locality.get('long1text'),
-    type: locality.get('latLongType'),
-    method: locality.get('latLongMethod'),
-  }).toEqual({
-    latitude: 38.98,
-    longitude: -95.14,
-    latitudeText: '38.98',
-    longitudeText: '-95.14',
-    type: 'Point',
-    method: 'GEOLocate',
-  });
-  await waitFor(() =>
-    expect(screen.queryByTitle('GEOLocate')).not.toBeInTheDocument()
-  );
-});
+    act(() => {
+      globalThis.dispatchEvent(
+        new MessageEvent('message', {
+          origin: 'https://www.geo-locate.org',
+          data: `${latitude}|${longitude}|Unavailable|Unavailable`,
+        })
+      );
+    });
+
+    expect({
+      latitude: locality.get('latitude1'),
+      longitude: locality.get('longitude1'),
+      latitudeText: locality.get('lat1text'),
+      longitudeText: locality.get('long1text'),
+      type: locality.get('latLongType'),
+      method: locality.get('latLongMethod'),
+    }).toEqual({
+      latitude,
+      longitude,
+      latitudeText: latitude.toString(),
+      longitudeText: longitude.toString(),
+      type: 'Point',
+      method: 'GEOLocate',
+    });
+    await waitFor(() =>
+      expect(screen.queryByTitle('GEOLocate')).not.toBeInTheDocument()
+    );
+  }
+);
 
 test('shows the geography-required dialog when locality has no geography', async () => {
   const locality = new tables.Locality.Resource(
@@ -208,5 +216,40 @@ test.each([false, true])(
       unit: 'm',
       polygon: null,
     });
+  }
+);
+
+test.each([
+  { latitude: 0, longitude: -95.14 },
+  { latitude: -38.98, longitude: 0 },
+  { latitude: 0, longitude: 0 },
+])(
+  'includes existing coordinates ($latitude, $longitude) in GeoLocate points',
+  async ({ latitude, longitude }) => {
+    const locality = new tables.Locality.Resource(
+      {
+        localityName: 'Test locality',
+        latitude1: latitude,
+        longitude1: longitude,
+      },
+      { noBusinessRules: true }
+    );
+    locality.set('geography', makeGeography('USA', 'Country', null));
+    render(
+      <UnloadProtectsContext.Provider value={[]}>
+        <LoadingContext.Provider value={(promise) => void promise}>
+          <GeoLocatePlugin resource={locality} />
+        </LoadingContext.Provider>
+      </UnloadProtectsContext.Provider>
+    );
+    const user = userEvent.setup();
+    await act(async () => {
+      await user.click(screen.getByRole('button', { name: 'GEOLocate' }));
+    });
+    const iframe = await screen.findByTitle('GEOLocate');
+    const url = new URL(iframe.getAttribute('src')!);
+    expect(url.searchParams.get('points')).toBe(
+      `${latitude}|${longitude}|Test locality||`
+    );
   }
 );
