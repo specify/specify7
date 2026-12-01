@@ -550,7 +550,7 @@ export const queryText = createDictionary({
     'en-us': '(any rank)',
     'ru-ru': '(любого ранга)',
     'es-es': '(cualquier rango)',
-    'fr-fr': '(tous grades)',
+    'fr-fr': '(tous rangs)',
     'uk-ua': '(будь-який ранг)',
     'de-ch': '(beliebiger Rang)',
     'pt-br': '(qualquer patente)',
