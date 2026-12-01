@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 
 import { commonText } from '../../../localization/common';
 import { formsText } from '../../../localization/forms';
+import { interactionsText } from '../../../localization/interactions';
 import { treeText } from '../../../localization/tree';
 import { overrideAjax } from '../../../tests/ajax';
 import { requireContext } from '../../../tests/helpers';
@@ -20,11 +21,13 @@ import { getResourceApiUrl } from '../../DataModel/resource';
 import { deserializeResource } from '../../DataModel/serializers';
 import { tables } from '../../DataModel/tables';
 import { clearViewLocal } from '../../FormParse';
+import { strictGetTreeDefinitionItems } from '../../InitialContext/treeRanks';
 import { ResourceEdit } from '../../Molecules/ResourceLink';
 import {
   SetUnloadProtectsContext,
   UnloadProtectsContext,
 } from '../../Router/UnloadProtect';
+import { AddRank } from '../AddRank';
 import { CreateTree } from '../CreateTree';
 
 requireContext();
@@ -162,21 +165,27 @@ async function openTreeForm(
   });
 }
 
-function spyOnNavigation(): {
+function spyOnNavigation(otherJsdomLimitations: RA<string> = []): {
   readonly hasNavigated: () => boolean;
   readonly onlyNavigationErrors: () => boolean;
   readonly restore: () => void;
 } {
   const consoleError = jest.spyOn(console, 'error').mockImplementation(f.void);
-  const isNavigation = (error: unknown): boolean =>
-    (error as Error | undefined)?.message?.startsWith(
-      'Not implemented: navigation'
-    ) === true;
+  const startsWithAny = (error: unknown, messages: RA<string>): boolean =>
+    messages.some(
+      (message) =>
+        (error as Error | undefined)?.message?.startsWith(message) === true
+    );
+  const navigationMessage = 'Not implemented: navigation';
   return {
     hasNavigated: (): boolean =>
-      consoleError.mock.calls.some(([error]) => isNavigation(error)),
+      consoleError.mock.calls.some(([error]) =>
+        startsWithAny(error, [navigationMessage])
+      ),
     onlyNavigationErrors: (): boolean =>
-      consoleError.mock.calls.every(([error]) => isNavigation(error)),
+      consoleError.mock.calls.every(([error]) =>
+        startsWithAny(error, [navigationMessage, ...otherJsdomLimitations])
+      ),
     restore: (): void => consoleError.mockRestore(),
   };
 }
@@ -349,5 +358,97 @@ describe('Rename tree', () => {
 
     await waitFor(() => expect(handleSaved).toHaveBeenCalled());
     expect(saveRequest).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('Add a new tree rank', () => {
+  const speciesRankUrl = getResourceApiUrl('TaxonTreeDefItem', 2);
+  const newRankName = 'Variety';
+  const createRequest = jest.fn(() =>
+    addMissingFields('TaxonTreeDefItem', {
+      id: 30,
+      name: newRankName,
+      parent: speciesRankUrl,
+      treeDef: getResourceApiUrl('TaxonTreeDef', 1),
+      resource_uri: getResourceApiUrl('TaxonTreeDefItem', 30),
+    })
+  );
+  beforeAll(() => clearViewLocal('TaxonTreeDefItem'));
+  overrideAjax(
+    '/context/view.json?name=TaxonTreeDefItem',
+    formView('TaxonTreeDefItem', [
+      '<row><cell type="label" labelfor="1" /><cell type="field" id="1" name="name" uitype="text" /></row>',
+    ]),
+    {},
+    true
+  );
+  overrideAjax(
+    '/delete_blockers/delete_blockers/taxontreedefitem/30/?limit=40',
+    { results: [], next: [] }
+  );
+  overrideAjax('/delete_blockers/count/taxontreedefitem/30/', {
+    results: [],
+    total_count: 0,
+  });
+  overrideAjax(
+    `/api/specify/taxontreedefitem/?${new URLSearchParams({
+      domainfilter: 'false',
+      name: newRankName,
+      treedef: '1',
+      offset: '0',
+    }).toString()}`,
+    { objects: [], meta: { limit: 20, offset: 0, total_count: 0 } }
+  );
+  overrideAjax('/api/specify/taxontreedefitem/', createRequest, {
+    method: 'POST',
+    responseCode: Http.CREATED,
+    body: jsonContaining({
+      name: newRankName,
+      parent: speciesRankUrl,
+      treedef: getResourceApiUrl('TaxonTreeDef', 1),
+    }),
+  });
+
+  test('a new rank is saved under the chosen parent rank', async () => {
+    const navigation = spyOnNavigation([
+      'Not implemented: HTMLFormElement.prototype.requestSubmit',
+    ]);
+    const { user } = renderWithProviders(
+      <AddRank
+        treeDefinitionItems={strictGetTreeDefinitionItems('Taxon', true, 1)}
+      />
+    );
+
+    await user.click(
+      screen.getByRole('button', { name: treeText.addNewRank() })
+    );
+    const parentDialog = await screen.findByRole('dialog', {
+      name: treeText.chooseParentRank(),
+    });
+    await user.selectOptions(
+      within(parentDialog).getByRole('combobox', {
+        name: treeText.chooseParentRank(),
+      }),
+      'Species'
+    );
+    await user.click(
+      within(parentDialog).getByRole('button', {
+        name: interactionsText.continue(),
+      })
+    );
+
+    const form = await screen.findByRole('dialog', {
+      name: treeText.addNewRank(),
+    });
+    await user.click(await within(form).findByRole('textbox'));
+    await user.paste(newRankName);
+    await user.click(
+      within(form).getByRole('button', { name: commonText.save() })
+    );
+
+    await waitFor(() => expect(navigation.hasNavigated()).toBe(true));
+    expect(createRequest).toHaveBeenCalledTimes(1);
+    expect(navigation.onlyNavigationErrors()).toBe(true);
+    navigation.restore();
   });
 });
