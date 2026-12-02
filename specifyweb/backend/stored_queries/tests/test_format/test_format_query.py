@@ -144,6 +144,7 @@ class FormatterAggregatorTests(SQLAlchemySetup):
                 collection=self.collection,
                 objectformatter=formatter,
                 query=session.query(),
+                base_table=datamodel.get_table_strict('CollectingEvent'),
             )
             collector_ids = formatter.aggregate(
                 query,
@@ -221,6 +222,7 @@ class FormatterAggregatorTests(SQLAlchemySetup):
                 collection=self.collection,
                 objectformatter=formatter,
                 query=session.query(),
+                base_table=datamodel.get_table_strict('AgentIdentifier'),
             )
             _, expression = formatter.objformat(
                 query, models.AgentIdentifier, None
@@ -287,6 +289,7 @@ class FormatterAggregatorTests(SQLAlchemySetup):
                 collection=self.collection,
                 objectformatter=object_formatter,
                 query=session.query(),
+                base_table=datamodel.get_table_strict('CollectingEvent'),
             )
             formatted = object_formatter.aggregate(
                 query,
@@ -611,6 +614,7 @@ class FormatterAggregatorTests(SQLAlchemySetup):
                 collection=self.collection,
                 objectformatter=object_formatter,
                 query=session.query(),
+                base_table=self.query_table,
             )
             query, expression = object_formatter.objformat(
                 query, models.Accession, None
@@ -635,6 +639,7 @@ class FormatterAggregatorTests(SQLAlchemySetup):
                 collection=self.collection,
                 objectformatter=formatter,
                 query=session.query(),
+                base_table=self.query_table,
             )
             _, expression = formatter.objformat(query, models.Accession, None)
             self.assertEqual(
