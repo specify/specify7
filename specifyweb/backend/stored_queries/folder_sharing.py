@@ -126,7 +126,7 @@ def manage_folder_sharing(request, id):
                 pk=scope_id
             ).exists():
                 return HttpResponseBadRequest(
-                    f'sharingScopeId must reference an existing {group}.'
+                    'sharingScopeId must reference an existing scope.'
                 )
         parent = next((item for item in folders if item.id == folder.parent_id), None)
         if sharing_ancestor(folders, parent) is not None or any(
