@@ -518,6 +518,144 @@ test('a failed move keeps the query in its list and allows retrying', async () =
   expect(fetch).toHaveBeenCalledTimes(1);
 });
 
+test.each([true, false])(
+  'refreshes favorite markers on focus (initial favorite: %s)',
+  async (initiallyFavorite) => {
+    const query = serializeResource(
+      new tables.SpQuery.Resource<SpQuery>({
+        id: 33,
+        name: 'Favorite query',
+        contextTableId: tables.CollectionObject.tableId,
+        specifyUser: userInformation.resource_uri,
+      })
+    );
+    savedFavoriteIds = initiallyFavorite ? [query.id] : [];
+    jest.spyOn(collection, 'fetchCollection').mockResolvedValue({
+      records: [query],
+      totalCount: 1,
+    });
+    const ajax = jest.spyOn(ajaxUtils, 'ajax');
+    render(
+      <QueryListDialog newQueryUrl="/specify/query/new/" onClose={jest.fn()}>
+        {({ children }) => children}
+      </QueryListDialog>
+    );
+    const initialStar = await screen.findByRole('button', {
+      name: initiallyFavorite
+        ? queryText.favoritedQuery({ queryName: query.name })
+        : queryText.favoriteQuery({ queryName: query.name }),
+    });
+    await waitFor(() =>
+      expect(initialStar).toHaveAttribute(
+        'aria-pressed',
+        String(initiallyFavorite)
+      )
+    );
+    savedFavoriteIds = initiallyFavorite ? [] : [query.id];
+    await act(async () => fireEvent(window, new Event('focus')));
+    const refreshedStar = await screen.findByRole('button', {
+      name: initiallyFavorite
+        ? queryText.favoriteQuery({ queryName: query.name })
+        : queryText.favoritedQuery({ queryName: query.name }),
+    });
+    expect(refreshedStar).toHaveAttribute(
+      'aria-pressed',
+      String(!initiallyFavorite)
+    );
+    if (initiallyFavorite) expect(refreshedStar).toBeEnabled();
+    expect(ajax).toHaveBeenCalledWith(
+      '/stored_query/favorites/',
+      expect.objectContaining({ waitForPendingGet: true })
+    );
+  }
+);
+
+test.each([false, true])(
+  'a favorite refresh started before a local change cannot undo it (removing: %s)',
+  async (removing) => {
+    const query = serializeResource(
+      new tables.SpQuery.Resource<SpQuery>({
+        id: 33,
+        name: 'Local favorite',
+        contextTableId: tables.CollectionObject.tableId,
+        specifyUser: userInformation.resource_uri,
+      })
+    );
+    savedFavoriteIds = removing ? [query.id] : [];
+    jest.spyOn(collection, 'fetchCollection').mockResolvedValue({
+      records: [query],
+      totalCount: 1,
+    });
+    render(
+      <LoadingContext.Provider
+        value={(promise): void => {
+          void promise;
+        }}
+      >
+        <QueryListDialog newQueryUrl="/specify/query/new/" onClose={jest.fn()}>
+          {({ children }) => children}
+        </QueryListDialog>
+      </LoadingContext.Provider>
+    );
+    await screen.findByText('Parent');
+    if (removing)
+      fireEvent.click(
+        screen.getByRole('button', { name: queryText.favorites() })
+      );
+    const star = await screen.findByRole('button', {
+      name: removing
+        ? queryText.removeFavoriteQuery({ queryName: query.name })
+        : queryText.favoriteQuery({ queryName: query.name }),
+    });
+    await waitFor(() => expect(star).toBeEnabled());
+
+    let release!: () => void;
+    let captured!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const oldResponseCaptured = new Promise<void>((resolve) => {
+      captured = resolve;
+    });
+    const originalAjax = ajaxUtils.ajax;
+    let holdNext = true;
+    jest.spyOn(ajaxUtils, 'ajax').mockImplementation((url, options) => {
+      const request = originalAjax(url, options);
+      if (url !== '/stored_query/favorites/' || !holdNext) return request;
+      holdNext = false;
+      return request.then(async (response) => {
+        captured();
+        await gate;
+        return response;
+      });
+    });
+    try {
+      await act(async () => fireEvent(window, new Event('focus')));
+      await oldResponseCaptured;
+      await act(async () => fireEvent.click(star));
+      await waitFor(() =>
+        expect(savedFavoriteIds).toEqual(removing ? [] : [query.id])
+      );
+      if (removing)
+        await act(async () =>
+          fireEvent.click(
+            screen.getByRole('button', { name: queryText.yourQueries() })
+          )
+        );
+      const expectedName = removing
+        ? queryText.favoriteQuery({ queryName: query.name })
+        : queryText.favoritedQuery({ queryName: query.name });
+      await screen.findByRole('button', { name: expectedName });
+      await act(async () => release());
+      const finalStar = screen.getByRole('button', { name: expectedName });
+      expect(finalStar).toHaveAttribute('aria-pressed', String(!removing));
+      if (removing) expect(finalStar).toBeEnabled();
+    } finally {
+      release();
+    }
+  }
+);
+
 test('favorites include queries from folders and different types and persist after reopening', async () => {
   const owned = serializeResource(
     new tables.SpQuery.Resource<SpQuery>({

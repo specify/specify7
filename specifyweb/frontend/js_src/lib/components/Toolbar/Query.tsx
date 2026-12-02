@@ -153,6 +153,8 @@ export function QueryListDialog({
   const [favoriteIds, setFavoriteIds] = React.useState<
     RA<number> | undefined
   >();
+  const favoriteRevision = React.useRef(0);
+  const [favoriteRefreshToken, setFavoriteRefreshToken] = React.useState(0);
   const [sharedOwnedIds, setSharedOwnedIds] = React.useState<
     RA<number> | undefined
   >();
@@ -294,17 +296,20 @@ export function QueryListDialog({
 
   React.useEffect(() => {
     let isCurrent = true;
+    const revision = favoriteRevision.current;
     void ajax<{ readonly queryIds: RA<number> }>('/stored_query/favorites/', {
       headers: { Accept: 'application/json' },
+      waitForPendingGet: refreshToken > 0 || favoriteRefreshToken > 0,
     })
       .then(({ data: { queryIds } }) => {
-        if (isCurrent) setFavoriteIds(queryIds);
+        if (isCurrent && revision === favoriteRevision.current)
+          setFavoriteIds(queryIds);
       })
       .catch(raise);
     return (): void => {
       isCurrent = false;
     };
-  }, []);
+  }, [refreshToken, favoriteRefreshToken]);
 
   React.useEffect(() => {
     let isCurrent = true;
@@ -491,11 +496,13 @@ export function QueryListDialog({
         headers: { Accept: 'application/json' },
       })
         .then(() => {
+          favoriteRevision.current += 1;
           setFavoriteIds((current) =>
             action === 'favorite'
               ? [...new Set([...(current ?? []), queryId])]
               : current?.filter((id) => id !== queryId)
           );
+          setFavoriteRefreshToken((token) => token + 1);
           if (action === 'unfavorite') {
             setData(undefined);
             setRefreshToken((token) => token + 1);
@@ -519,6 +526,7 @@ export function QueryListDialog({
         headers: { Accept: 'application/json' },
       })
         .then(() => {
+          favoriteRevision.current += 1;
           setFavoriteIds((current) => current?.filter((id) => id !== queryId));
           setData(undefined);
           setRefreshToken((token) => token + 1);
