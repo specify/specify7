@@ -12,6 +12,20 @@ metadata = MetaData()
 
 
 MANY_TO_MANY_TABLES = {
+    "Treatmentevent_collectionobject": {
+        "table": "treatmentevent_collectionobject",
+        "id_column": "TreatmentEventCollectionObjectID",
+        "through_fields": {
+            "collectionobject": {
+                "model": "CollectionObject",
+                "column": "CollectionObjectID",
+            },
+            "treatmentevent": {
+                "model": "TreatmentEvent",
+                "column": "TreatmentEventID",
+            },
+        },
+    },
     "Project_colobj": {
         "table": "project_colobj",
         "id_column": "ProjectColObjID",

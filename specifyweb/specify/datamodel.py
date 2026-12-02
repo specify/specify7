@@ -1620,7 +1620,7 @@ datamodel = Datamodel(tables=[
             Relationship(name='preparations', type='one-to-many',required=False, relatedModelName='Preparation', otherSideName='collectionObject', dependent=True),
             ManyToMany(name='projects', required=False, relatedModelName="Project", otherSideName="collectionObjects", through_model="Project_colobj", through_field="collectionobject"),
             Relationship(name='rightSideRels', type='one-to-many',required=False, relatedModelName='CollectionRelationship', otherSideName='rightSide', dependent=True),
-            Relationship(name='treatmentEvents', type='one-to-many',required=False, relatedModelName='TreatmentEvent', otherSideName='collectionObject', dependent=True),
+            ManyToMany(name='treatmentEvents', required=False, relatedModelName='TreatmentEvent', otherSideName='collectionObjects', through_model='Treatmentevent_collectionobject', through_field='collectionobject', editable=True),
             Relationship(name='visibilitySetBy', type='many-to-one',required=False, relatedModelName='SpecifyUser', column='VisibilitySetByID'),
             Relationship(name='voucherRelationships', type='one-to-many',required=False, relatedModelName='VoucherRelationship', otherSideName='collectionObject', dependent=True),
             Relationship(name='collectionObjectType', type='many-to-one', required=True, relatedModelName='CollectionObjectType', column='CollectionObjectTypeID'),
@@ -7623,7 +7623,7 @@ datamodel = Datamodel(tables=[
         relationships=[
             Relationship(name='accession', type='many-to-one',required=False, relatedModelName='Accession', column='AccessionID', otherSideName='treatmentEvents'),
             Relationship(name='authorizedBy', type='many-to-one',required=False, relatedModelName='Agent', column='AuthorizedByID'),
-            Relationship(name='collectionObject', type='many-to-one',required=False, relatedModelName='CollectionObject', column='CollectionObjectID', otherSideName='treatmentEvents'),
+            ManyToMany(name='collectionObjects', required=False, relatedModelName='CollectionObject', otherSideName='treatmentEvents', through_model='Treatmentevent_collectionobject', through_field='treatmentevent', editable=True),
             Relationship(name='createdByAgent', type='many-to-one',required=False, relatedModelName='Agent', column='CreatedByAgentID'),
             Relationship(name='division', type='many-to-one',required=False, relatedModelName='Division', column='DivisionID'),
             Relationship(name='modifiedByAgent', type='many-to-one',required=False, relatedModelName='Agent', column='ModifiedByAgentID'),
@@ -7631,7 +7631,7 @@ datamodel = Datamodel(tables=[
             Relationship(name='treatmentEventAttachments', type='one-to-many',required=False, relatedModelName='TreatmentEventAttachment', otherSideName='treatmentEvent', dependent=True)
         ],
         fieldAliases=[
-
+            {'aname': 'collectionObjects', 'vname': 'collectionObject'},
         ]
     ),
     Table(

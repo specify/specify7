@@ -1,7 +1,8 @@
 import logging
 from collections.abc import Callable
 from django.http import Http404
-from specifyweb.backend.permissions.permissions import check_table_permissions, table_permissions_checker
+from specifyweb.backend.businessrules.exceptions import BusinessRuleException
+from specifyweb.backend.permissions.permissions import check_field_permissions, check_table_permissions, table_permissions_checker
 from specifyweb.backend.workbench.upload.auditlog import auditlog
 from specifyweb.specify import models
 from ..datamodel import datamodel, Table, Relationship
@@ -252,6 +253,11 @@ def handle_to_many(collection, agent, obj, data: dict[str, Any]) -> None:
     for field_name, val in list(data.items()):
         field = obj._meta.get_field(field_name)
         if not field.is_relation or (field.many_to_one or field.one_to_one): continue # Skip *-to-one fields.
+        if field.many_to_many:
+            rel = obj.specify_model.get_field(field_name)
+            if getattr(rel, 'editable', False) and isinstance(val, dict):
+                _handle_many_to_many_links(collection, agent, obj, field, val)
+            continue
         dependent = is_dependent_field(obj, field_name)
 
         if isinstance(val, list): 
@@ -268,6 +274,45 @@ def handle_to_many(collection, agent, obj, data: dict[str, Any]) -> None:
             _handle_dependent_to_many(collection, agent, obj, field, val)
         else: 
             _handle_independent_to_many(collection, agent, obj, field, val)
+
+
+def _handle_many_to_many_links(collection, agent, obj, field, value):
+    from specifyweb.specify.api.crud import update_or_create_resource
+    from specifyweb.specify.api.filter_by_col import filter_by_collection
+
+    updates = value.get('update', [])
+    removals = value.get('remove', [])
+    if not updates and not removals:
+        return
+
+    related_model = field.related_model
+    check_field_permissions(collection, agent, obj, [field.name], 'update')
+    check_table_permissions(collection, agent, related_model, 'read')
+    links = getattr(obj, field.name)
+    model_name = related_model.__name__
+    updated_ids = set()
+    for record in updates:
+        if isinstance(record, str):
+            updated_ids.add(strict_uri_to_model(record, model_name)[1])
+        else:
+            if 'id' in record and not filter_by_collection(
+                related_model.objects.filter(pk=record['id']), collection
+            ).exists():
+                raise BusinessRuleException('The related record is outside the current collection.')
+            related = update_or_create_resource(collection, agent, related_model, record, parent_obj=None)
+            updated_ids.add(related.pk)
+
+    if updated_ids:
+        allowed_ids = set(filter_by_collection(
+            related_model.objects.filter(pk__in=updated_ids), collection
+        ).values_list('pk', flat=True))
+        if updated_ids != allowed_ids:
+            raise BusinessRuleException('A related record is outside the current collection or does not exist.')
+        links.add(*updated_ids)
+
+    if removals:
+        # Removal only changes the join rows, even when a linked resource is shared.
+        links.remove(*(strict_uri_to_model(uri, model_name)[1] for uri in removals))
 
 def _handle_dependent_to_many(collection, agent, obj, field, value):
     from specifyweb.specify.api.crud import update_or_create_resource

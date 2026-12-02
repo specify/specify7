@@ -389,7 +389,8 @@ class ManyToMany(Relationship):
                  relatedModelName = None,
                  otherSideName = None,
                  through_model = None,
-                 through_field = None):
+                 through_field = None,
+                 editable: bool = False):
         super().__init__(name=name,
                          type='many-to-many',
                          is_relationship=True,
@@ -407,6 +408,7 @@ class ManyToMany(Relationship):
 
         self.through_model = through_model
         self.through_field = through_field
+        self.editable = editable
 
 
 def add_collectingevents_to_locality(datamodel: Datamodel) -> None:
@@ -489,7 +491,6 @@ sp6_dependent_fields = {
     'Collectionobject.preparations',
     'Collectionobject.collectionobjectproperties',
     'CollectionObject.rightsiderels',
-    'Collectionobject.treatmentevents',
     'Collectionobject.voucherrelationships',
     'Commonnametx.citations',
     'Conservdescription.events',

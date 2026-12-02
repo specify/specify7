@@ -39,6 +39,8 @@ def rel_to_dict(table, rel):
     data['required'] = rel.required
     data['dependent'] = rel.dependent
     data['relatedModelName'] = rel.relatedModelName
+    if getattr(rel, 'editable', False):
+        data['editable'] = True
     if hasattr(rel, 'column') and rel.column is not None and rel.column != '':
         data['column'] =  rel.column
     if hasattr(rel, 'otherSideName') and rel.otherSideName is not None and rel.otherSideName != '':
