@@ -412,13 +412,15 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
       const newSelectedRows = (selectedRows: ReadonlySet<number>) =>
         new Set(Array.from(selectedRows).filter((id) => id !== recordId));
       setSelectedRows(newSelectedRows(selectedRows));
-      if (explicitSelection !== undefined)
+      if (explicitSelection !== undefined) {
         setExplicitSelection?.({
           ...explicitSelection,
           ids: new Set(
             Array.from(explicitSelection.ids).filter((id) => id !== recordId)
           ),
         });
+        setSelectedCountVersion((version) => version + 1);
+      }
       if (explicitSelection !== undefined && fetchCount !== undefined) {
         const executedQuery = props.executedQuery;
         const generation = ++deleteCountGenerationRef.current;
