@@ -12,6 +12,7 @@ import { queryText } from '../../../localization/query';
 import { requireContext } from '../../../tests/helpers';
 import { LoadingContext } from '../../Core/Contexts';
 import { addMissingFields } from '../../DataModel/addMissingFields';
+import type { SerializedResource } from '../../DataModel/helperTypes';
 import type { SpecifyResource } from '../../DataModel/legacyTypes';
 import { serializeResource } from '../../DataModel/serializers';
 import { tables } from '../../DataModel/tables';
@@ -158,6 +159,278 @@ test('accepts a refresh with the same version', async () => {
   await act(async () => result.current.refreshQuery());
 
   expect(original.get('name')).toBe('Refreshed definition');
+  expect(refreshed).toHaveBeenCalledTimes(1);
+});
+
+test('invalidates pending conflicts and in-flight refreshes when the resource changes', async () => {
+  const original = new tables.SpQuery.Resource<SpQuery>(
+    addMissingFields('SpQuery', {
+      id: 100,
+      version: 1,
+      name: 'Original',
+      contextTableId: tables.CollectionObject.tableId,
+      fields: [],
+    })
+  );
+  const snapshot = serializeResource(original);
+  const conflict = new tables.SpQuery.Resource<SpQuery>({
+    ...snapshot,
+    version: 3,
+    name: 'Version 3',
+  });
+  const replacement = new tables.SpQuery.Resource<SpQuery>({
+    ...snapshot,
+    version: 4,
+    name: 'Local name',
+  });
+  let resolveOld!: (query: SpecifyResource<SpQuery>) => void;
+  jest
+    .spyOn(tables.SpQuery.Resource.prototype, 'fetch')
+    .mockResolvedValueOnce(conflict)
+    .mockReturnValueOnce(new Promise((resolve) => (resolveOld = resolve)));
+  const pending: Promise<unknown>[] = [];
+  const refreshed = jest.fn();
+  function Harness({
+    resource,
+  }: {
+    readonly resource: SpecifyResource<SpQuery>;
+  }): JSX.Element {
+    const { refreshQuery, conflictDialog } = useQueryRefresh(
+      resource,
+      undefined,
+      refreshed
+    );
+    return (
+      <>
+        <button type="button" onClick={refreshQuery}>
+          Refresh
+        </button>
+        {conflictDialog}
+      </>
+    );
+  }
+  const wrapper = (resource: SpecifyResource<SpQuery>): JSX.Element => (
+    <LoadingContext.Provider
+      value={(promise): void => {
+        pending.push(promise);
+      }}
+    >
+      <UnloadProtectsContext.Provider value={[]}>
+        <Harness resource={resource} />
+      </UnloadProtectsContext.Provider>
+    </LoadingContext.Provider>
+  );
+  const { rerender } = render(wrapper(original));
+  original.set('name', 'Local name');
+  await act(async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }));
+    await pending[0];
+  });
+  expect(screen.getByText(queryText.queryRefreshConflict())).toBeVisible();
+  fireEvent.click(screen.getByRole('button', { name: 'Refresh' }));
+
+  rerender(wrapper(replacement));
+  expect(
+    screen.queryByText(queryText.queryRefreshConflict())
+  ).not.toBeInTheDocument();
+  await act(async () => {
+    resolveOld(
+      new tables.SpQuery.Resource<SpQuery>({
+        ...snapshot,
+        version: 5,
+        name: 'Old request',
+      })
+    );
+    await pending[1];
+  });
+  expect(replacement.get('version')).toBe(4);
+  expect(replacement.get('name')).toBe('Local name');
+  expect(original.get('version')).toBe(1);
+  expect(
+    screen.queryByText(queryText.queryRefreshConflict())
+  ).not.toBeInTheDocument();
+  expect(refreshed).not.toHaveBeenCalled();
+});
+
+test.each(['baseline', 'resource'] as const)(
+  'does not apply a pending snapshot older than the current %s',
+  async (advance) => {
+    const resource = new tables.SpQuery.Resource<SpQuery>(
+      addMissingFields('SpQuery', {
+        id: 100,
+        version: 1,
+        name: 'Original',
+        contextTableId: tables.CollectionObject.tableId,
+        fields: [],
+      })
+    );
+    const snapshot = serializeResource(resource);
+    jest.spyOn(tables.SpQuery.Resource.prototype, 'fetch').mockResolvedValue(
+      new tables.SpQuery.Resource<SpQuery>({
+        ...snapshot,
+        version: 3,
+        name: 'Version 3',
+      })
+    );
+    const refreshed = jest.fn();
+    let savedQuery!: React.MutableRefObject<SerializedResource<SpQuery>>;
+    function Harness(): JSX.Element {
+      const state = useQueryRefresh(resource, undefined, refreshed);
+      savedQuery = state.savedQuery;
+      return (
+        <>
+          <button type="button" onClick={state.refreshQuery}>
+            Refresh
+          </button>
+          {state.conflictDialog}
+        </>
+      );
+    }
+    render(
+      <LoadingContext.Provider
+        value={(promise): void => {
+          void promise;
+        }}
+      >
+        <UnloadProtectsContext.Provider value={[]}>
+          <Harness />
+        </UnloadProtectsContext.Provider>
+      </LoadingContext.Provider>
+    );
+    resource.set('name', 'Local name');
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Refresh' }));
+    });
+    fireEvent.change(screen.getByRole('combobox'), {
+      target: { value: 'server' },
+    });
+    if (advance === 'baseline')
+      savedQuery.current = { ...snapshot, version: 4, name: 'Local name' };
+    else resource.set('version', 4);
+    fireEvent.click(screen.getByRole('button', { name: commonText.apply() }));
+    expect(resource.get('name')).toBe('Local name');
+    expect(resource.get('version')).toBe(advance === 'resource' ? 4 : 1);
+    expect(refreshed).not.toHaveBeenCalled();
+    expect(
+      screen.queryByText(queryText.queryRefreshConflict())
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      queryText.queryRefreshOutdated()
+    );
+    expect(
+      screen.getByRole('button', { name: commonText.apply() })
+    ).toBeDisabled();
+  }
+);
+
+test('keeps the newest pending conflict when refreshes complete out of order', async () => {
+  const resource = new tables.SpQuery.Resource<SpQuery>(
+    addMissingFields('SpQuery', {
+      id: 100,
+      version: 1,
+      name: 'Original',
+      specifyUser: userInformation.resource_uri,
+      contextTableId: tables.CollectionObject.tableId,
+      fields: [],
+    })
+  );
+  const snapshot = serializeResource(resource);
+  let resolveOlder!: (query: SpecifyResource<SpQuery>) => void;
+  let resolveNewer!: (query: SpecifyResource<SpQuery>) => void;
+  jest
+    .spyOn(tables.SpQuery.Resource.prototype, 'fetch')
+    .mockReturnValueOnce(new Promise((resolve) => (resolveOlder = resolve)))
+    .mockReturnValueOnce(new Promise((resolve) => (resolveNewer = resolve)));
+  const pending: Promise<unknown>[] = [];
+  render(
+    <LoadingContext.Provider
+      value={(promise): void => {
+        pending.push(promise);
+      }}
+    >
+      <UnloadProtectsContext.Provider value={[]}>
+        <Editor resource={resource} onRefreshed={jest.fn()} />
+      </UnloadProtectsContext.Provider>
+    </LoadingContext.Provider>
+  );
+  resource.set('name', 'Local name');
+  fireEvent.click(screen.getByRole('button', { name: commonText.edit() }));
+  fireEvent.click(screen.getByRole('button', { name: 'Update sharing' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Update sharing' }));
+  await act(async () => {
+    resolveNewer(
+      new tables.SpQuery.Resource<SpQuery>({
+        ...snapshot,
+        version: 4,
+        name: 'Version 4',
+      })
+    );
+    await pending[1];
+  });
+  await act(async () => {
+    resolveOlder(
+      new tables.SpQuery.Resource<SpQuery>({
+        ...snapshot,
+        version: 3,
+        name: 'Version 3',
+      })
+    );
+    await pending[0];
+  });
+  expect(screen.getByText(/Version 4/)).toBeVisible();
+  fireEvent.change(screen.getByRole('combobox'), {
+    target: { value: 'server' },
+  });
+  fireEvent.click(screen.getByRole('button', { name: commonText.apply() }));
+  expect(resource.get('version')).toBe(4);
+  expect(resource.get('name')).toBe('Version 4');
+});
+
+test('allows applying a conflict when the resource has the same version', async () => {
+  const resource = new tables.SpQuery.Resource<SpQuery>(
+    addMissingFields('SpQuery', {
+      id: 100,
+      version: 1,
+      name: 'Original',
+      contextTableId: tables.CollectionObject.tableId,
+      specifyUser: userInformation.resource_uri,
+      fields: [],
+    })
+  );
+  jest.spyOn(tables.SpQuery.Resource.prototype, 'fetch').mockResolvedValue(
+    new tables.SpQuery.Resource<SpQuery>({
+      ...serializeResource(resource),
+      version: 3,
+      name: 'Version 3',
+    })
+  );
+  const refreshed = jest.fn();
+  render(
+    <LoadingContext.Provider
+      value={(promise): void => {
+        void promise;
+      }}
+    >
+      <UnloadProtectsContext.Provider value={[]}>
+        <Editor resource={resource} onRefreshed={refreshed} />
+      </UnloadProtectsContext.Provider>
+    </LoadingContext.Provider>
+  );
+  resource.set('name', 'Local name');
+  fireEvent.click(screen.getByRole('button', { name: commonText.edit() }));
+  await act(async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Update sharing' }));
+  });
+  resource.set('version', 3);
+  fireEvent.change(screen.getByRole('combobox'), {
+    target: { value: 'server' },
+  });
+  expect(
+    screen.getByRole('button', { name: commonText.apply() })
+  ).toBeEnabled();
+  fireEvent.click(screen.getByRole('button', { name: commonText.apply() }));
+  expect(resource.get('version')).toBe(3);
+  expect(resource.get('name')).toBe('Version 3');
   expect(refreshed).toHaveBeenCalledTimes(1);
 });
 

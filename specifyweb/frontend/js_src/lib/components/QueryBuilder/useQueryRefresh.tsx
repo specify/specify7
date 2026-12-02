@@ -20,6 +20,19 @@ export type QueryRefreshEvent = {
   readonly resolutions: QueryResolutions;
 };
 
+type PendingRefresh = {
+  readonly resource: SpecifyResource<SpQuery>;
+  readonly snapshot: SerializedResource<SpQuery>;
+};
+
+const isOlderVersion = (
+  snapshot: SerializedResource<SpQuery>,
+  version: number | null | undefined
+): boolean =>
+  typeof snapshot.version === 'number' &&
+  typeof version === 'number' &&
+  snapshot.version < version;
+
 export function useQueryRefresh(
   resource: SpecifyResource<SpQuery>,
   getLocal = (): SerializedResource<SpQuery> => serializeResource(resource),
@@ -30,20 +43,44 @@ export function useQueryRefresh(
   readonly conflictDialog: JSX.Element | null;
 } {
   const savedQuery = React.useRef(serializeResource(resource));
-  React.useEffect(() => {
-    savedQuery.current = serializeResource(resource);
-  }, [resource]);
+  const activeResource = React.useRef(resource);
   // Read edits made while the reload request was in flight.
   const latest = React.useRef({ getLocal, onRefreshed });
   latest.current = { getLocal, onRefreshed };
-  const [pending, setPending] = React.useState<SerializedResource<SpQuery>>();
+  const [pending, setPending] = React.useState<PendingRefresh>();
+  const pendingRef = React.useRef<PendingRefresh>();
   const [resolutions, setResolutions] = React.useState<QueryResolutions>({});
+  const [outdated, setOutdated] = React.useState(false);
   const loading = React.useContext(LoadingContext);
+
+  function updatePending(value: PendingRefresh | undefined): void {
+    pendingRef.current = value;
+    setPending(value);
+  }
+
+  React.useLayoutEffect(() => {
+    activeResource.current = resource;
+    savedQuery.current = serializeResource(resource);
+    pendingRef.current = undefined;
+    setPending(undefined);
+    setResolutions({});
+    setOutdated(false);
+  }, [resource]);
+
+  function isStale(server: SerializedResource<SpQuery>): boolean {
+    return (
+      isOlderVersion(server, savedQuery.current.version) ||
+      isOlderVersion(server, resource.get('version')) ||
+      (pendingRef.current?.resource === resource &&
+        isOlderVersion(server, pendingRef.current.snapshot.version))
+    );
+  }
 
   function reconcile(
     server: SerializedResource<SpQuery>,
     choices: QueryResolutions = {}
   ): void {
+    if (activeResource.current !== resource || isStale(server)) return;
     const result = reconcileQuery(
       savedQuery.current,
       latest.current.getLocal(),
@@ -51,8 +88,9 @@ export function useQueryRefresh(
       choices
     );
     if (result.conflicts.length > 0) {
-      setPending(server);
+      updatePending({ resource, snapshot: server });
       setResolutions(choices);
+      setOutdated(false);
     } else {
       const baseline = savedQuery.current;
       savedQuery.current = server;
@@ -64,13 +102,17 @@ export function useQueryRefresh(
       };
       resource.trigger('query:refreshed', event);
       latest.current.onRefreshed?.(result.definition);
-      setPending(undefined);
+      updatePending(undefined);
+      setOutdated(false);
     }
   }
+  const pendingSnapshot =
+    pending?.resource === resource ? pending.snapshot : undefined;
   const conflicts =
-    pending === undefined
+    pendingSnapshot === undefined || outdated
       ? []
-      : reconcileQuery(savedQuery.current, getLocal(), pending).conflicts;
+      : reconcileQuery(savedQuery.current, getLocal(), pendingSnapshot)
+          .conflicts;
 
   return {
     savedQuery,
@@ -81,35 +123,41 @@ export function useQueryRefresh(
           .fetch()
           .then((server): void => {
             const snapshot = serializeResource(server);
-            if (
-              typeof snapshot.version === 'number' &&
-              typeof savedQuery.current.version === 'number' &&
-              snapshot.version < savedQuery.current.version
-            )
-              return;
             reconcile(snapshot);
           })
       ),
     conflictDialog:
-      pending === undefined ? null : (
+      pendingSnapshot === undefined ? null : (
         <Dialog
           header={formsText.saveConflict()}
-          onClose={(): void => setPending(undefined)}
+          onClose={(): void => {
+            updatePending(undefined);
+            setOutdated(false);
+          }}
           buttons={
             <>
               <Button.DialogClose>{commonText.cancel()}</Button.DialogClose>
               <Button.Success
-                disabled={conflicts.some(
-                  ({ path }) => resolutions[path] === undefined
-                )}
-                onClick={(): void => reconcile(pending, resolutions)}
+                disabled={
+                  outdated ||
+                  conflicts.some(({ path }) => resolutions[path] === undefined)
+                }
+                onClick={(): void => {
+                  if (activeResource.current !== resource) return;
+                  if (isStale(pendingSnapshot)) setOutdated(true);
+                  else reconcile(pendingSnapshot, resolutions);
+                }}
               >
                 {commonText.apply()}
               </Button.Success>
             </>
           }
         >
-          <p>{queryText.queryRefreshConflict()}</p>
+          {outdated ? (
+            <p role="alert">{queryText.queryRefreshOutdated()}</p>
+          ) : (
+            <p>{queryText.queryRefreshConflict()}</p>
+          )}
           {conflicts.map(({ path, local, server }) => (
             <Label.Block key={path}>
               {path}

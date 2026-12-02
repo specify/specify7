@@ -13,6 +13,10 @@ export const queryText = createDictionary({
     'en-us':
       'The query changed on the server while you were editing it. Choose which value to keep for each conflicting field. Other changes will be combined.',
   },
+  queryRefreshOutdated: {
+    'en-us':
+      'This conflict is out of date. Close this dialog and refresh the query again.',
+  },
   localQueryChanges: { 'en-us': 'Your changes' },
   serverQueryChanges: { 'en-us': 'Server changes' },
   chooseQueryChanges: { 'en-us': 'Choose a value' },
