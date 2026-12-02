@@ -197,11 +197,12 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
     fetchSize: props.fetchSize,
     totalCount: props.totalCount,
   });
+  const [selectedCountVersion, setSelectedCountVersion] = React.useState(0);
   const selectedCount = useSelectedQueryCount(
     selectedQuery,
     totalCount,
     results,
-    refreshToken
+    selectedCountVersion
   );
   const currentResultsRef = React.useRef(results);
   currentResultsRef.current = results;
@@ -222,8 +223,10 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
       !Array.isArray(currentResults) ||
       fetchCount === undefined ||
       fetchResults === undefined
-    )
+    ) {
+      setSelectedCountVersion((version) => version + 1);
       return;
+    }
 
     const generation = ++refreshGenerationRef.current;
     fetchCount()
@@ -267,6 +270,8 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
         );
         setTotalCount(refreshedResultCount);
         setResults(refreshedResults);
+        // Take the selected count from the same data as the refreshed rows.
+        setSelectedCountVersion((version) => version + 1);
       })
       .catch(() => undefined);
   }, [
