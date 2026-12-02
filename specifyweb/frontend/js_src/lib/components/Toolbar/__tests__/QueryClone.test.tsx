@@ -89,11 +89,7 @@ overrideAjax('/stored_query/folders/', () => ({
 }));
 
 overrideAjax('/stored_query/folders/7/sharing/', { hasSharedQueries: true });
-overrideAjax(
-  '/stored_query/folders/7/sharing/',
-  { sharingGroup: 'admins' },
-  { method: 'PUT', body: { sharingGroup: 'admins', overwrite: true } }
-);
+overrideAjax('/stored_query/folders/7/sharing/', {}, { method: 'PUT' });
 overrideAjax(
   '/stored_query/folders/7/sharing/',
   { sharingGroup: null },
@@ -105,7 +101,7 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
-test('shares nested folders after warning and removes group sharing', async () => {
+test('shares, edits and revokes folder sharing only after confirmation', async () => {
   const descriptor = Object.getOwnPropertyDescriptor(
     userInformation,
     'isadmin'
@@ -114,10 +110,16 @@ test('shares nested folders after warning and removes group sharing', async () =
     configurable: true,
     value: true,
   });
-  jest.spyOn(collection, 'fetchCollection').mockResolvedValue({
-    records: [],
-    totalCount: 0,
-  });
+  const scope = serializeResource(
+    new tables.Collection.Resource({ id: 44, collectionName: 'Plants' })
+  );
+  jest
+    .spyOn(collection, 'fetchCollection')
+    .mockImplementation(async (table) => ({
+      records: table === 'Collection' ? [scope] : [],
+      totalCount: table === 'Collection' ? 1 : 0,
+    }));
+  const ajax = jest.spyOn(ajaxUtils, 'ajax');
   try {
     render(
       <LoadingContext.Provider
@@ -153,25 +155,97 @@ test('shares nested folders after warning and removes group sharing', async () =
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: commonText.save() }));
     });
-    const remove = await screen.findByRole('button', {
-      name: queryText.revokeQuerySharing(),
+    const manage = await screen.findByRole('button', {
+      name: queryText.manageFolderSharing(),
     });
-    expect(remove).toHaveClass('text-red-600');
-    expect(remove).toHaveAttribute('title', 'Revoke sharing');
-    const badges = within(parent).getAllByText(queryText.sharingBadgeAdmins());
-    expect(badges).toHaveLength(3);
-    badges.forEach((badge) =>
-      expect(badge).toHaveAttribute('title', queryText.sharedWithAdmins())
+    expect(manage).toHaveClass('text-red-600');
+    expect(
+      within(parent).queryByText(queryText.sharingBadgeAdmins())
+    ).toBeNull();
+    fireEvent.click(within(parent).getByRole('button', { name: 'Parent' }));
+    expect(screen.getByText(queryText.sharingBadgeAdmins())).toHaveAttribute(
+      'title',
+      queryText.sharedWithAdmins()
+    );
+    fireEvent.click(within(parent).getByRole('button', { name: 'Nested' }));
+    expect(screen.getByText(queryText.sharingBadgeAdmins())).toHaveAttribute(
+      'title',
+      queryText.sharedWithAdmins()
+    );
+    fireEvent.click(manage);
+    expect(
+      await screen.findByRole('radio', { name: queryText.shareWithAdmins() })
+    ).toBeChecked();
+    expect(
+      ajax.mock.calls.some(([, options]) => options?.method === 'DELETE')
+    ).toBe(false);
+    fireEvent.click(screen.getByRole('button', { name: commonText.cancel() }));
+    fireEvent.click(manage);
+    const collectionHeading = await screen.findByRole('heading', {
+      name: tables.Collection.label,
+    });
+    const collectionSection = collectionHeading.closest('section');
+    if (collectionSection === null) throw new Error('Collection scope missing');
+    fireEvent.click(
+      within(collectionSection).getByRole('radio', {
+        name: queryText.shareWithScope({ scopeName: 'Plants' }),
+      })
+    );
+    fireEvent.click(screen.getByRole('button', { name: commonText.save() }));
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      queryText.folderSharingWarning()
+    );
+    await act(async () => {
+      fireEvent.click(
+        screen.getByRole('button', { name: commonText.proceed() })
+      );
+    });
+    expect(ajax).toHaveBeenCalledWith(
+      '/stored_query/folders/7/sharing/',
+      expect.objectContaining({
+        method: 'PUT',
+        body: {
+          sharingGroup: 'collection',
+          sharingScopeId: 44,
+          overwrite: true,
+        },
+      })
+    );
+    expect(screen.getByText('Plants')).toHaveAttribute(
+      'title',
+      queryText.sharedWithScope({ scopeName: 'Plants' })
+    );
+    fireEvent.click(manage);
+    expect(
+      await screen.findByRole('radio', {
+        name: queryText.shareWithScope({ scopeName: 'Plants' }),
+      })
+    ).toBeChecked();
+    fireEvent.click(
+      screen.getByRole('button', { name: queryText.revokeQuerySharing() })
     );
     expect(
-      within(parent).getByRole('button', { name: /Parent Shared with Admins/ })
+      screen.getByText(queryText.revokeFolderSharingDescription())
     ).toBeVisible();
+    expect(
+      ajax.mock.calls.some(([, options]) => options?.method === 'DELETE')
+    ).toBe(false);
+    fireEvent.click(screen.getByRole('button', { name: commonText.cancel() }));
+    fireEvent.click(manage);
+    await screen.findByRole('radio', {
+      name: queryText.shareWithScope({ scopeName: 'Plants' }),
+    });
+    fireEvent.click(
+      screen.getByRole('button', { name: queryText.revokeQuerySharing() })
+    );
     await act(async () => {
-      fireEvent.click(remove);
+      fireEvent.click(
+        screen.getByRole('button', { name: queryText.revokeQuerySharing() })
+      );
     });
     await waitFor(() =>
       expect(
-        screen.queryByRole('button', { name: queryText.revokeQuerySharing() })
+        screen.queryByRole('button', { name: queryText.manageFolderSharing() })
       ).not.toBeInTheDocument()
     );
   } finally {
@@ -953,18 +1027,6 @@ describe('moving an individually shared query into a shared folder', () => {
       </LoadingContext.Provider>
     );
     await screen.findByRole('img', { name: queryText.queryIsShared() });
-    const parent = screen.getByText('Parent').closest('li');
-    if (parent === null) throw new Error('Parent folder missing');
-    const badges = within(parent).getAllByText(commonText.all());
-    expect(badges).toHaveLength(3);
-    badges.forEach((badge) =>
-      expect(badge).toHaveAttribute('title', queryText.sharedWithEveryone())
-    );
-    expect(
-      within(parent).getByRole('button', {
-        name: 'Nested Shared with everyone',
-      })
-    ).toBeVisible();
     fireEvent.click(
       screen.getByRole('button', {
         name: queryText.moveQueryToFolder({ queryName: query.name }),

@@ -492,6 +492,52 @@ class QueryFolderSharingTests(SharedQueryFixture, ApiTests):
         self.assertEqual(folder["sharingScopeId"], self.collection.id)
         self.assertEqual(folder["sharingScopeName"], self.collection.collectionname)
 
+    def test_edit_sharing_changes_access_without_revoke(self):
+        from specifyweb.backend.stored_queries.access import filter_queries_for_user
+
+        recipient_client = self._recipient_client()
+        visible = lambda: filter_queries_for_user(
+            models.Spquery.objects.filter(pk=self.query.id), self.recipient.id
+        ).exists()
+        self.assertEqual(self._share("everyone").status_code, 200)
+        self.assertTrue(visible())
+        self.query.refresh_from_db()
+        original_version = self.query.version
+
+        response = self._share("admins")
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertFalse(visible())
+        self.assertEqual(
+            recipient_client.get(f"/api/specify/spquery/{self.query.id}/").status_code,
+            404,
+        )
+        self.membership.refresh_from_db()
+        self.assertEqual(self.membership.sharing_folder_id, self.parent.id)
+        self.query.refresh_from_db()
+        self.assertGreater(self.query.version, original_version)
+
+        response = self._share_scope("collection", self.collection.id)
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertTrue(visible())
+        self.parent.refresh_from_db()
+        self.assertEqual(self.parent.sharing_scope_id, self.collection.id)
+
+    def test_edit_preserves_overlap_and_overwrite_checks(self):
+        self.assertEqual(self._share("everyone").status_code, 200)
+        child_url = f"/stored_query/folders/{self.child.id}/sharing/"
+        self.assertEqual(self._share("admins", url=child_url).status_code, 409)
+
+        SpqueryShare.objects.create(query=self.query, recipient=self.recipient)
+        self.assertEqual(self._share("admins").status_code, 409)
+        self.parent.refresh_from_db()
+        self.assertEqual(self.parent.sharing_group, "everyone")
+        self.assertTrue(self.query.share_grants.exists())
+        self.assertEqual(self._share("admins", overwrite=True).status_code, 200)
+        self.assertFalse(self.query.share_grants.exists())
+        self.assertEqual(self.client.delete(self.folder_url).status_code, 200)
+        self.assertEqual(self._share("everyone", url=child_url).status_code, 200)
+        self.assertEqual(self._share("admins").status_code, 409)
+
     def test_nested_sharing_overwrites_grants_and_tracks_new_users_and_moves(self):
         SpqueryShare.objects.create(query=self.query, recipient=self.recipient)
         self.assertTrue(self.client.get(self.folder_url).json()["hasSharedQueries"])

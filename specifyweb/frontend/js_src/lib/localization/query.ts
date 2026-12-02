@@ -23,6 +23,11 @@ export const queryText = createDictionary({
     'en-us': 'Folders',
   },
   shareFolder: { 'en-us': 'Share folder' },
+  manageFolderSharing: { 'en-us': 'Manage folder sharing' },
+  revokeFolderSharingDescription: {
+    'en-us':
+      'Revoke folder sharing for all recipients? Queries and existing personal copies will not be deleted.',
+  },
   queryIsShared: { 'en-us': 'Shared query' },
   folderSharingDescription: {
     'en-us':

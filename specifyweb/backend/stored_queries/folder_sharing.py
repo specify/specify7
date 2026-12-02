@@ -120,8 +120,10 @@ def manage_folder_sharing(request, id):
                 return HttpResponseBadRequest(
                     f'sharingScopeId must reference an existing {group}.'
                 )
-        if sharing_ancestor(folders, folder) is not None or any(
-            item.id in folder_ids and item.sharing_group is not None for item in folders
+        parent = next((item for item in folders if item.id == folder.parent_id), None)
+        if sharing_ancestor(folders, parent) is not None or any(
+            item.id != folder.id and item.id in folder_ids and item.sharing_group is not None
+            for item in folders
         ):
             return HttpResponseConflict('An ancestor or descendant folder is already shared.')
         queries = list(Spquery.objects.filter(

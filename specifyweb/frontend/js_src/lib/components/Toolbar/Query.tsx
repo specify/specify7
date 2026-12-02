@@ -293,7 +293,7 @@ function QueryFolderTree({
                       ? queryText.folderSharingOverlap()
                       : folder.sharingGroup === undefined
                         ? queryText.shareFolder()
-                        : queryText.revokeQuerySharing()
+                        : queryText.manageFolderSharing()
                   }
                   onClick={(): void => onShare(folder)}
                 />
@@ -379,6 +379,7 @@ export function QueryListDialog({
     readonly folder: QueryFolder;
     readonly warning: boolean;
   }>();
+  const [folderSharingPending, setFolderSharingPending] = React.useState(false);
   const ownerId = filters?.specifyUser ?? userInformation.id;
   const fetchQueries = React.useCallback(
     async (waitForPendingGet = false) =>
@@ -600,12 +601,24 @@ export function QueryListDialog({
   };
   const handleFolderSharing = (folder: QueryFolder): void => {
     const url = `/stored_query/folders/${folder.id}/sharing/`;
-    if (folder.sharingGroup !== undefined) {
-      loading(
-        ajax(url, {
-          method: 'DELETE',
-          headers: { Accept: 'application/json' },
-        }).then(() => {
+    loading(
+      ajax<{ readonly hasSharedQueries: boolean }>(url, {
+        headers: { Accept: 'application/json' },
+      }).then(({ data }) =>
+        setSharingFolder({ folder, warning: data.hasSharedQueries })
+      )
+    );
+  };
+  const handleRevokeFolderSharing = (): void => {
+    if (sharingFolder === undefined || folderSharingPending) return;
+    const { folder } = sharingFolder;
+    setFolderSharingPending(true);
+    loading(
+      ajax(`/stored_query/folders/${folder.id}/sharing/`, {
+        method: 'DELETE',
+        headers: { Accept: 'application/json' },
+      })
+        .then(() => {
           setFolders((current) =>
             current?.map((item) =>
               item.id === folder.id
@@ -618,25 +631,19 @@ export function QueryListDialog({
                 : item
             )
           );
+          setSharingFolder(undefined);
           setRefreshToken((token) => token + 1);
         })
-      );
-    } else {
-      loading(
-        ajax<{ readonly hasSharedQueries: boolean }>(url, {
-          headers: { Accept: 'application/json' },
-        }).then(({ data }) =>
-          setSharingFolder({ folder, warning: data.hasSharedQueries })
-        )
-      );
-    }
+        .finally(() => setFolderSharingPending(false))
+    );
   };
   const handleShareFolder = (
     group: QuerySharingGroup,
     scope?: SharingScopeOption
   ): void => {
-    if (sharingFolder === undefined) return;
+    if (sharingFolder === undefined || folderSharingPending) return;
     const { folder, warning } = sharingFolder;
+    setFolderSharingPending(true);
     loading(
       ajax(`/stored_query/folders/${folder.id}/sharing/`, {
         method: 'PUT',
@@ -646,22 +653,24 @@ export function QueryListDialog({
           ...(scope === undefined ? {} : { sharingScopeId: scope.id }),
           overwrite: warning,
         },
-      }).then(() => {
-        setFolders((current) =>
-          current?.map((item) =>
-            item.id === folder.id
-              ? {
-                  ...item,
-                  sharingGroup: group,
-                  sharingScopeId: scope?.id,
-                  sharingScopeName: scope?.name,
-                }
-              : item
-          )
-        );
-        setSharingFolder(undefined);
-        setRefreshToken((token) => token + 1);
       })
+        .then(() => {
+          setFolders((current) =>
+            current?.map((item) =>
+              item.id === folder.id
+                ? {
+                    ...item,
+                    sharingGroup: group,
+                    sharingScopeId: scope?.id,
+                    sharingScopeName: scope?.name,
+                  }
+                : item
+            )
+          );
+          setSharingFolder(undefined);
+          setRefreshToken((token) => token + 1);
+        })
+        .finally(() => setFolderSharingPending(false))
     );
   };
   const handleFavoriteQuery = (
@@ -1065,8 +1074,11 @@ export function QueryListDialog({
       )}
       {sharingFolder !== undefined && (
         <ShareQueryFolderDialog
+          folder={sharingFolder.folder}
+          pending={folderSharingPending}
           warning={sharingFolder.warning}
           onClose={(): void => setSharingFolder(undefined)}
+          onRevoke={handleRevokeFolderSharing}
           onShare={handleShareFolder}
         />
       )}
@@ -1075,22 +1087,38 @@ export function QueryListDialog({
 }
 
 function ShareQueryFolderDialog({
+  folder,
+  pending,
   warning,
   onClose,
+  onRevoke,
   onShare,
 }: {
+  readonly folder: QueryFolder;
+  readonly pending: boolean;
   readonly warning: boolean;
   readonly onClose: () => void;
+  readonly onRevoke: () => void;
   readonly onShare: (
     group: QuerySharingGroup,
     scope?: SharingScopeOption
   ) => void;
 }): JSX.Element {
-  const [reviewWarning, setReviewWarning] = React.useState(warning);
+  const isShared = folder.sharingGroup !== undefined;
+  const [reviewWarning, setReviewWarning] = React.useState(
+    warning && !isShared
+  );
+  const [confirmRevoke, setConfirmRevoke] = React.useState(false);
   const [selection, setSelection] = React.useState<{
     readonly group: QuerySharingGroup;
     readonly scope?: SharingScopeOption;
-  }>({ group: 'everyone' });
+  }>({
+    group: folder.sharingGroup ?? 'everyone',
+    scope:
+      folder.sharingScopeId === undefined
+        ? undefined
+        : { id: folder.sharingScopeId, name: folder.sharingScopeName ?? '' },
+  });
   const name = React.useId();
   const [scopes] = useAsyncState<
     RA<
@@ -1139,26 +1167,64 @@ function ShareQueryFolderDialog({
   );
   return (
     <Dialog
-      header={queryText.shareFolder()}
-      onClose={onClose}
+      header={
+        confirmRevoke
+          ? queryText.revokeQuerySharing()
+          : isShared
+            ? queryText.manageFolderSharing()
+            : queryText.shareFolder()
+      }
+      onClose={(): void => {
+        if (!pending) onClose();
+      }}
       buttons={
         <>
-          <Button.DialogClose>{commonText.cancel()}</Button.DialogClose>
-          {reviewWarning ? (
-            <Button.Warning onClick={(): void => setReviewWarning(false)}>
+          <Button.DialogClose disabled={pending}>
+            {commonText.cancel()}
+          </Button.DialogClose>
+          {confirmRevoke ? (
+            <Button.Danger disabled={pending} onClick={onRevoke}>
+              {queryText.revokeQuerySharing()}
+            </Button.Danger>
+          ) : reviewWarning ? (
+            <Button.Warning
+              disabled={pending}
+              onClick={(): void =>
+                isShared
+                  ? onShare(selection.group, selection.scope)
+                  : setReviewWarning(false)
+              }
+            >
               {commonText.proceed()}
             </Button.Warning>
           ) : (
-            <Button.Success
-              onClick={(): void => onShare(selection.group, selection.scope)}
-            >
-              {commonText.save()}
-            </Button.Success>
+            <>
+              {isShared && (
+                <Button.Danger
+                  disabled={pending}
+                  onClick={(): void => setConfirmRevoke(true)}
+                >
+                  {queryText.revokeQuerySharing()}
+                </Button.Danger>
+              )}
+              <Button.Success
+                disabled={pending}
+                onClick={(): void =>
+                  isShared && warning
+                    ? setReviewWarning(true)
+                    : onShare(selection.group, selection.scope)
+                }
+              >
+                {commonText.save()}
+              </Button.Success>
+            </>
           )}
         </>
       }
     >
-      {reviewWarning ? (
+      {confirmRevoke ? (
+        <p>{queryText.revokeFolderSharingDescription()}</p>
+      ) : reviewWarning ? (
         <p role="alert">{queryText.folderSharingWarning()}</p>
       ) : (
         <div className="flex flex-col gap-2">
