@@ -255,7 +255,11 @@ def handle_to_many(collection, agent, obj, data: dict[str, Any]) -> None:
         if not field.is_relation or (field.many_to_one or field.one_to_one): continue # Skip *-to-one fields.
         if field.many_to_many:
             rel = obj.specify_model.get_field(field_name)
-            if getattr(rel, 'editable', False) and isinstance(val, dict):
+            if isinstance(val, (dict, list)):
+                if not getattr(rel, 'editable', False):
+                    raise BusinessRuleException(f'{field_name} does not allow linking records.')
+                if not isinstance(val, dict):
+                    raise BusinessRuleException(f'{field_name} expects an update/remove object.')
                 _handle_many_to_many_links(collection, agent, obj, field, val)
             continue
         dependent = is_dependent_field(obj, field_name)
@@ -282,18 +286,33 @@ def _handle_many_to_many_links(collection, agent, obj, field, value):
 
     updates = value.get('update', [])
     removals = value.get('remove', [])
+    if (
+        not isinstance(updates, list) or not isinstance(removals, list)
+        or any(not isinstance(record, (str, dict)) for record in updates)
+        or any(not isinstance(uri, str) for uri in removals)
+    ):
+        raise BusinessRuleException(f'Invalid records for {field.name}.')
     if not updates and not removals:
         return
 
     related_model = field.related_model
     check_field_permissions(collection, agent, obj, [field.name], 'update')
     check_table_permissions(collection, agent, related_model, 'read')
+    if not filter_by_collection(type(obj).objects.filter(pk=obj.pk), collection).exists():
+        raise BusinessRuleException('The record is outside the current collection.')
     links = getattr(obj, field.name)
-    model_name = related_model.__name__
+
+    def related_id(uri):
+        try:
+            return strict_uri_to_model(uri, related_model.__name__)[1]
+        except (AssertionError, ValueError) as error:
+            raise BusinessRuleException(f'Invalid resource URI for {field.name}.') from error
+
+    removed_ids = {related_id(uri) for uri in removals}
     updated_ids = set()
     for record in updates:
         if isinstance(record, str):
-            updated_ids.add(strict_uri_to_model(record, model_name)[1])
+            updated_ids.add(related_id(record))
         else:
             if 'id' in record and not filter_by_collection(
                 related_model.objects.filter(pk=record['id']), collection
@@ -310,9 +329,9 @@ def _handle_many_to_many_links(collection, agent, obj, field, value):
             raise BusinessRuleException('A related record is outside the current collection or does not exist.')
         links.add(*updated_ids)
 
-    if removals:
+    if removed_ids:
         # Removal only changes the join rows, even when a linked resource is shared.
-        links.remove(*(strict_uri_to_model(uri, model_name)[1] for uri in removals))
+        links.remove(*removed_ids)
 
 def _handle_dependent_to_many(collection, agent, obj, field, value):
     from specifyweb.specify.api.crud import update_or_create_resource

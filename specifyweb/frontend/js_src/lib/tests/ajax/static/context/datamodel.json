@@ -7591,6 +7591,7 @@
         "required": false,
         "dependent": false,
         "relatedModelName": "Project",
+        "editable": true,
         "otherSideName": "collectionObjects"
       },
       {
@@ -28621,6 +28622,7 @@
         "required": false,
         "dependent": false,
         "relatedModelName": "CollectionObject",
+        "editable": true,
         "otherSideName": "projects"
       },
       {

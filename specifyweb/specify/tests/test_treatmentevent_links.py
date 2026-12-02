@@ -2,6 +2,7 @@ from django.db import connection
 from django.db.migrations.exceptions import IrreversibleError
 from django.db.migrations.executor import MigrationExecutor
 
+from specifyweb.backend.businessrules.exceptions import BusinessRuleException
 from specifyweb.specify import models
 from specifyweb.specify.api.crud import get_collection, get_resource, post_resource, put_resource
 from specifyweb.specify.api.serializers import uri_for_model
@@ -38,6 +39,31 @@ class TreatmentEventLinkTests(ApiTests):
 
         second.delete()
         self.assertEqual(list(event.collectionobjects.all()), [first])
+
+    def test_project_links_are_exposed_and_editable_on_both_sides(self):
+        first, second = self.collectionobjects[:2]
+        project = models.Project.objects.create(
+            collectionmemberid=self.collection.pk, projectname='Shared Project',
+        )
+        put_resource(self.collection, self.agent, 'collectionobject', first.pk, first.version, {
+            'projects': {'update': [uri_for_model('project', project.pk)]},
+        })
+        put_resource(self.collection, self.agent, 'project', project.pk, project.version, {
+            'collectionobjects': {'update': [uri_for_model('collectionobject', second.pk)]},
+        })
+        self.assertCountEqual(project.collectionobjects.all(), [first, second])
+        response = get_resource('collectionobject', first.pk, skip_perms_check)
+        self.assertEqual(response['projects'], f'/api/specify/project/?collectionobjects={first.pk}')
+
+        first.refresh_from_db()
+        with self.assertRaisesMessage(BusinessRuleException, 'Invalid resource URI for projects.'):
+            put_resource(self.collection, self.agent, 'collectionobject', first.pk, first.version, {
+                'projects': {'remove': [uri_for_model('collectionobject', project.pk)]},
+            })
+        put_resource(self.collection, self.agent, 'collectionobject', first.pk, first.version, {
+            'projects': {'remove': [uri_for_model('project', project.pk)]},
+        })
+        self.assertEqual(list(project.collectionobjects.all()), [second])
 
 
 class TreatmentEventLinkMigrationTests(ApiTransactionTests):

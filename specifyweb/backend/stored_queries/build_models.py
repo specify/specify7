@@ -1,3 +1,4 @@
+from django.apps import apps
 from typing import NamedTuple, Optional
 from specifyweb.specify.models_utils.load_datamodel import (
     Datamodel,
@@ -9,38 +10,6 @@ from specifyweb.specify.models_utils.load_datamodel import (
 from sqlalchemy import Table as Table_Sqlalchemy, Column, ForeignKey, types, orm, MetaData
 from sqlalchemy.dialects.mysql import BIT as mysql_bit_type
 metadata = MetaData()
-
-
-MANY_TO_MANY_TABLES = {
-    "Treatmentevent_collectionobject": {
-        "table": "treatmentevent_collectionobject",
-        "id_column": "TreatmentEventCollectionObjectID",
-        "through_fields": {
-            "collectionobject": {
-                "model": "CollectionObject",
-                "column": "CollectionObjectID",
-            },
-            "treatmentevent": {
-                "model": "TreatmentEvent",
-                "column": "TreatmentEventID",
-            },
-        },
-    },
-    "Project_colobj": {
-        "table": "project_colobj",
-        "id_column": "ProjectColObjID",
-        "through_fields": {
-            "collectionobject": {
-                "model": "CollectionObject",
-                "column": "CollectionObjectID",
-            },
-            "project": {
-                "model": "Project",
-                "column": "ProjectID",
-            },
-        },
-    },
-}
 
 
 class ManyToManyJoinInfo(NamedTuple):
@@ -109,67 +78,50 @@ def make_column(flddef: Field):
                   nullable = not flddef.required)
 
 
-def make_many_to_many_table(datamodel: Datamodel, table_info):
-    columns = [Column(table_info["id_column"], types.Integer, primary_key=True)]
-
-    for through_field in table_info["through_fields"].values():
-        remote_tabledef = datamodel.get_table(through_field["model"])
-        if remote_tabledef is None:
-            return
-
-        fk_target = ".".join((remote_tabledef.table, remote_tabledef.idColumn))
-        columns.append(
-            Column(
-                through_field["column"],
-                types.Integer,
-                ForeignKey(fk_target),
-                nullable=False,
-            )
-        )
-
-    return Table_Sqlalchemy(table_info["table"], metadata, *columns)
+def _through_model(relationship: ManyToMany):
+    return apps.get_model('specify', relationship.through_model, require_ready=False)
 
 
 def get_many_to_many_join_info(
     datamodel: Datamodel, reldef: Relationship
 ) -> ManyToManyJoinInfo | None:
-    if not isinstance(reldef, ManyToMany):
+    if not isinstance(reldef, ManyToMany) or not reldef.editable:
         return None
 
-    table_info = MANY_TO_MANY_TABLES.get(reldef.through_model)
-    if table_info is None:
-        return None
+    reverse = datamodel.reverse_relationship(reldef)
+    if not isinstance(reverse, ManyToMany) or reverse.through_model != reldef.through_model:
+        raise ValueError(f"Many-to-many relationship {reldef.name} needs a matching reverse relationship")
 
-    local_field = table_info["through_fields"].get(reldef.through_field)
-    if local_field is None:
-        return None
-
-    remote_field = None
-    related_table = datamodel.get_table(reldef.relatedModelName)
-    related_relationship = (
-        related_table.get_field(reldef.otherSideName, strict=False)
-        if related_table is not None and reldef.otherSideName
-        else None
-    )
-    remote_through_field = getattr(related_relationship, "through_field", None)
-    if remote_through_field is not None:
-        remote_field = table_info["through_fields"].get(remote_through_field)
-
-    if remote_field is None:
-        remote_fields = [
-            field
-            for through_field, field in table_info["through_fields"].items()
-            if through_field != reldef.through_field
-        ]
-        if len(remote_fields) != 1:
-            return None
-        remote_field = remote_fields[0]
-
+    through = _through_model(reldef)
     return ManyToManyJoinInfo(
-        table=table_info["table"],
-        local_column=local_field["column"],
-        remote_column=remote_field["column"],
+        table=through._meta.db_table,
+        local_column=through._meta.get_field(reldef.through_field).column,
+        remote_column=through._meta.get_field(reverse.through_field).column,
     )
+
+
+def make_many_to_many_table(datamodel: Datamodel, relationship: ManyToMany):
+    through = _through_model(relationship)
+    reverse = datamodel.reverse_relationship(relationship)
+    assert isinstance(reverse, ManyToMany)
+    columns = [Column(through._meta.pk.column, types.Integer, primary_key=True)]
+
+    for field_name, target_name in (
+        (relationship.through_field, reverse.relatedModelName),
+        (reverse.through_field, relationship.relatedModelName),
+    ):
+        field = through._meta.get_field(field_name)
+        target = datamodel.get_table_strict(target_name)
+        columns.append(
+            Column(
+                field.column,
+                types.Integer,
+                ForeignKey(f"{target.table}.{target.idColumn}"),
+                nullable=False,
+            )
+        )
+
+    return Table_Sqlalchemy(through._meta.db_table, metadata, *columns)
 
 
 field_type_map = {
@@ -193,11 +145,11 @@ field_type_map = {
 def make_tables(datamodel: Datamodel):
     tables = {td.table: make_table(datamodel, td) for td in datamodel.tables}
 
-    for table_info in MANY_TO_MANY_TABLES.values():
-        if table_info["table"] not in tables:
-            table = make_many_to_many_table(datamodel, table_info)
-            if table is not None:
-                tables[table_info["table"]] = table
+    for table in datamodel.tables:
+        for relationship in table.relationships:
+            join = get_many_to_many_join_info(datamodel, relationship)
+            if join is not None and join.table not in tables:
+                tables[join.table] = make_many_to_many_table(datamodel, relationship)
 
     return tables
 
