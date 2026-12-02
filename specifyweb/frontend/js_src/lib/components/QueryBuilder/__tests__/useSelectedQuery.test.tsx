@@ -147,7 +147,8 @@ test.each([
   }
 );
 
-test('keeps refreshed off-page counts through local selection changes', async () => {
+// [QueryBuilder] Keep the count when an unchecked record moves off-page
+test('keeps refreshed counts when a deselected row leaves the page', async () => {
   const ajax = jest
     .spyOn(ajaxModule, 'ajax')
     .mockResolvedValue(response({ count: 3 }));
@@ -174,7 +175,7 @@ test('keeps refreshed off-page counts through local selection changes', async ()
   rerender({
     selectedQuery: refreshed,
     refreshToken: 1,
-    results: [[2]],
+    results: [[2], [3]],
   });
   await waitFor(() => expect(result.current).toBe(3));
   expect(ajax).toHaveBeenCalledTimes(1);
@@ -185,15 +186,37 @@ test('keeps refreshed off-page counts through local selection changes', async ()
     })
   );
 
+  const deselected = {
+    ...refreshed,
+    selection: selectRecords(refreshed.selection, [2], false),
+  };
   rerender({
-    selectedQuery: {
-      ...refreshed,
-      selection: selectRecords(emptySelection(), [5], true),
-    },
+    selectedQuery: deselected,
     refreshToken: 1,
-    results: [[2]],
+    results: [[2], [3]],
   });
   expect(result.current).toBe(2);
+
+  rerender({
+    selectedQuery: deselected,
+    refreshToken: 1,
+    results: [[3], [7]],
+  });
+  expect(result.current).toBe(2);
+
+  rerender({
+    selectedQuery: deselected,
+    refreshToken: 1,
+    results: [[2], [2], [3]],
+  });
+  expect(result.current).toBe(1);
+
+  rerender({
+    selectedQuery: deselected,
+    refreshToken: 1,
+    results: [[2], [3]],
+  });
+  expect(result.current).toBe(1);
   expect(ajax).toHaveBeenCalledTimes(1);
 });
 
