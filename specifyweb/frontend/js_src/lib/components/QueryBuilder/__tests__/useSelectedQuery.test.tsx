@@ -250,13 +250,21 @@ test('keeps refreshed off-page counts for excluded rows', async () => {
   });
   await waitFor(() => expect(result.current).toBe(8));
 
+  const deselected = {
+    ...refreshed,
+    selection: selectRecords(refreshed.selection, [3], false),
+  };
   rerender({
-    selectedQuery: {
-      ...refreshed,
-      selection: selectRecords(refreshed.selection, [3], false),
-    },
+    selectedQuery: deselected,
     refreshToken: 1,
     results: [[2], [3]],
+  });
+  expect(result.current).toBe(7);
+
+  rerender({
+    selectedQuery: deselected,
+    refreshToken: 1,
+    results: [[2], [7]],
   });
   expect(result.current).toBe(7);
   expect(ajax).toHaveBeenCalledTimes(1);
