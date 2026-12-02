@@ -32,7 +32,7 @@ jest.mock('../SelectedQueryForms', () => ({
     onDelete,
   }: {
     readonly onDelete: (id: number) => void;
-  }) => <button onClick={() => onDelete(99)}>Delete unloaded record</button>,
+  }) => <button onClick={() => onDelete(99)}>Delete record 99</button>,
 }));
 jest.mock('../ToMap', () => ({ QueryToMap: () => null }));
 jest.mock('../ResultsTable', () => ({
@@ -165,9 +165,7 @@ test('refreshes the count after deleting a selected record outside the loaded ta
   fireEvent.click(
     screen.getByRole('button', { name: interactionsText.selectAll() })
   );
-  fireEvent.click(
-    screen.getByRole('button', { name: 'Delete unloaded record' })
-  );
+  fireEvent.click(screen.getByRole('button', { name: 'Delete record 99' }));
   await waitFor(() =>
     expect(
       screen.getByRole('heading', { name: 'Results: (999999/999999)' })
