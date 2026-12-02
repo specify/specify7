@@ -682,6 +682,7 @@ function Wrapped({
             </div>
             <ReadOnlyContext.Provider value={inheritedReadOnly || !hasAccess}>
               <QueryBuilderResults
+                enableBulkSelection={handleSelected === undefined}
                 forceCollection={forceCollection}
                 getQueryFieldRecords={getQueryFieldRecords}
                 isCountOnly={isCountOnly}

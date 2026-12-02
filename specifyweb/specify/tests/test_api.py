@@ -975,12 +975,6 @@ class UserApiTests(ApiTests):
         "OOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOF!"
         super().setUp()
 
-        # Because the test database doesn't have specifyuser_spprincipal
-        from specifyweb.backend.context import views
-
-        # TODO: Replace this with a mock.
-        views.users_collections_for_sp6 = lambda cursor, userid: []
-
     def test_set_user_agents(self):
         c = Client()
         c.force_login(self.specifyuser)

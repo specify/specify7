@@ -1289,6 +1289,7 @@ class SharedQueryExecutionTests(SharedQueryFixture, SQLAlchemySetup):
             with type(self).test_session_context() as session:
                 construct = QueryConstruct(
                     collection=self.collection, objectformatter=formatter,
+                    base_table=models.Specifyuser.specify_model,
                     query=session.query(query_models.SpecifyUser._id).filter(
                         query_models.SpecifyUser._id == self.specifyuser.id
                     ),
