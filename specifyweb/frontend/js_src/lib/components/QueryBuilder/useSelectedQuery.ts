@@ -11,26 +11,34 @@ import { isSelectionEmpty, queryIdField, selectionPayload } from './selection';
 
 const fetchSize = 40;
 
-function countSelectedRows(
-  results: RA<QueryResultRow | undefined> | undefined,
-  ids: ReadonlySet<number>,
-  estimateUpTo = 0
-): number {
-  const unloadedIds = estimateUpTo > 0 ? new Set(ids) : undefined;
+function getLoadedRowCounts(
+  results: RA<QueryResultRow | undefined> | undefined
+): {
+  readonly counts: ReadonlyMap<number, number>;
+  readonly loadedRows: number;
+} {
+  const counts = new Map<number, number>();
   let loadedRows = 0;
-  const selectedRows =
-    results?.reduce((count, row) => {
-      if (row === undefined) return count;
-      ++loadedRows;
-      const id = row[queryIdField];
-      if (typeof id !== 'number' || !ids.has(id)) return count;
-      unloadedIds?.delete(id);
-      return count + 1;
-    }, 0) ?? 0;
-  return (
-    selectedRows +
-    Math.min(unloadedIds?.size ?? 0, Math.max(0, estimateUpTo - loadedRows))
-  );
+  results?.forEach((row) => {
+    if (row === undefined) return;
+    loadedRows += 1;
+    const id = row[queryIdField];
+    if (typeof id === 'number') counts.set(id, (counts.get(id) ?? 0) + 1);
+  });
+  return { counts, loadedRows };
+}
+
+function forEachChangedId(
+  previous: ReadonlySet<number>,
+  current: ReadonlySet<number>,
+  callback: (id: number, direction: -1 | 1) => void
+): void {
+  current.forEach((id) => {
+    if (!previous.has(id)) callback(id, 1);
+  });
+  previous.forEach((id) => {
+    if (!current.has(id)) callback(id, -1);
+  });
 }
 
 export async function fetchSelectedQuery(
@@ -84,14 +92,27 @@ export function useSelectedQueryCount(
   const [serverCount, setServerCount] = React.useState<{
     readonly query: SelectedQuery;
     readonly count: number;
+    readonly refreshToken: number;
+    readonly changedCounts: ReadonlyMap<number, number>;
   }>();
+  const countChangesRef = React.useRef<{
+    readonly ids: ReadonlySet<number>;
+    readonly changedCounts: Map<number, number>;
+  }>();
+  const previousCountsRef = React.useRef<ReadonlyMap<number, number>>();
   const previousRefreshToken = React.useRef(refreshToken);
   const selectedQueryRef = React.useRef(selectedQuery);
   selectedQueryRef.current = selectedQuery;
-  const hasSelectionIds = (selectedQuery?.selection.ids.size ?? 0) > 0;
+  const selectionIds = selectedQuery?.selection.ids;
+  const hasSelectionIds = (selectionIds?.size ?? 0) > 0;
+  const { counts, loadedRows } = React.useMemo(
+    () => getLoadedRowCounts(hasSelectionIds ? results : undefined),
+    [hasSelectionIds, results]
+  );
 
   React.useEffect(() => {
     setServerCount(undefined);
+    countChangesRef.current = undefined;
     if (
       refreshToken === undefined ||
       refreshToken === previousRefreshToken.current
@@ -100,6 +121,11 @@ export function useSelectedQueryCount(
     previousRefreshToken.current = refreshToken;
     const currentSelectedQuery = selectedQueryRef.current;
     if (!hasSelectionIds || currentSelectedQuery === undefined) return;
+    const changedCounts = new Map<number, number>();
+    countChangesRef.current = {
+      ids: currentSelectedQuery.selection.ids,
+      changedCounts,
+    };
     let current = true;
     fetchSelectedQueryCount(currentSelectedQuery)
       .then((count) => {
@@ -111,7 +137,12 @@ export function useSelectedQueryCount(
           latest.selection.mode === currentSelectedQuery.selection.mode &&
           latest.selection.ids.size > 0
         )
-          setServerCount({ query: currentSelectedQuery, count });
+          setServerCount({
+            query: currentSelectedQuery,
+            count,
+            refreshToken,
+            changedCounts,
+          });
       })
       .catch((error) => {
         if (current) raise(error);
@@ -126,34 +157,63 @@ export function useSelectedQueryCount(
     hasSelectionIds,
   ]);
 
+  React.useEffect(() => {
+    const changes = countChangesRef.current;
+    if (changes !== undefined && selectionIds !== undefined) {
+      const { ids, changedCounts } = changes;
+      changedCounts.forEach((_, id) => {
+        if (ids.has(id) === selectionIds.has(id)) changedCounts.delete(id);
+      });
+      // A later page replacement can hide rows already counted for a toggle.
+      forEachChangedId(ids, selectionIds, (id) => {
+        const count = counts.get(id) ?? previousCountsRef.current?.get(id);
+        if (count !== undefined && count > (changedCounts.get(id) ?? 0))
+          changedCounts.set(id, count);
+      });
+    }
+    previousCountsRef.current = counts;
+  }, [counts, refreshToken, selectionIds]);
+
   if (selectedQuery === undefined) return undefined;
   const { mode, ids } = selectedQuery.selection;
   if (ids.size === 0) return mode === 'include' ? 0 : totalCount;
   if (
     serverCount !== undefined &&
+    serverCount.refreshToken === refreshToken &&
     serverCount.query.query === selectedQuery.query &&
     serverCount.query.selection.mode === mode
   ) {
-    const selectedRows = countSelectedRows(results, ids);
-    const refreshedRows = countSelectedRows(
-      results,
-      serverCount.query.selection.ids
-    );
-    // Keep the refreshed off-page rows and apply local loaded-row changes.
+    let change = 0;
+    forEachChangedId(serverCount.query.selection.ids, ids, (id, direction) => {
+      const count = Math.max(
+        serverCount.changedCounts.get(id) ?? 0,
+        counts.get(id) ?? previousCountsRef.current?.get(id) ?? 0
+      );
+      change += direction * count;
+    });
     return Math.max(
       0,
-      mode === 'include'
-        ? serverCount.count + selectedRows - refreshedRows
-        : serverCount.count - selectedRows + refreshedRows
+      serverCount.count + (mode === 'include' ? change : -change)
     );
   }
+  let selectedRows = 0;
+  let missingIds = 0;
+  ids.forEach((id) => {
+    const count = counts.get(id);
+    if (count === undefined) missingIds += 1;
+    else selectedRows += count;
+  });
   if (mode === 'include')
     return totalCount === 0
       ? 0
-      : countSelectedRows(results, ids, totalCount ?? Infinity);
+      : selectedRows +
+          Math.min(
+            missingIds,
+            Math.max(0, (totalCount ?? Number.POSITIVE_INFINITY) - loadedRows)
+          );
   return totalCount === undefined || results === undefined
     ? undefined
-    : Math.max(0, totalCount - countSelectedRows(results, ids));
+    : Math.max(0, totalCount - selectedRows);
 }
 
 export function useSelectedQueryResults(
