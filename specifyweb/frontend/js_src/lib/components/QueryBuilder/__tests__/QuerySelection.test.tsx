@@ -62,11 +62,13 @@ function Results({
   loading = false,
   rows = initialRows,
   fetchCount,
+  refreshToken,
 }: {
   readonly grouped?: boolean;
   readonly loading?: boolean;
   readonly rows?: readonly (readonly number[])[];
   readonly fetchCount?: () => Promise<number>;
+  readonly refreshToken?: number;
 }) {
   const definition = defaultDataViewQuery('Agent');
   const fields = parseQueryFields(definition.fields);
@@ -101,6 +103,7 @@ function Results({
       selectedRows={[new Set(), jest.fn()]}
       selection={[selection, setSelection]}
       executedQuery={executedQuery}
+      refreshToken={refreshToken}
       showSelectionControls
       isLoading={loading}
       onReRun={jest.fn()}
@@ -172,6 +175,46 @@ test('refreshes the count after deleting a selected record outside the loaded ta
     ).toBeInTheDocument()
   );
   expect(fetchCount).toHaveBeenCalledTimes(1);
+});
+
+// [QueryBuilder] Update the saved count after deleting one selected record
+test('updates the refreshed selected count after deletion', async () => {
+  const response = (count: number) => ({
+    data: { count },
+    status: Http.OK,
+    response: new Response('', { status: Http.OK }),
+  });
+  const ajax = jest
+    .spyOn(ajaxModule, 'ajax')
+    .mockResolvedValueOnce(response(4))
+    .mockResolvedValueOnce(response(2));
+  const rows = [[1], [99]];
+  const fetchCount = jest.fn().mockResolvedValue(999_998);
+  const { rerender } = render(<Results rows={rows} refreshToken={0} />);
+  fireEvent.click(await screen.findByRole('checkbox', { name: 'Record 1' }));
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Record 99' }));
+  expect(ajax).not.toHaveBeenCalled();
+
+  rerender(<Results rows={rows} refreshToken={1} />);
+  await screen.findByRole('heading', { name: 'Results: (4/1000000)' });
+  expect(ajax).toHaveBeenCalledTimes(1);
+
+  rerender(<Results fetchCount={fetchCount} rows={rows} refreshToken={1} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Delete record 99' }));
+  expect(
+    screen.queryByRole('checkbox', { name: 'Record 99' })
+  ).not.toBeInTheDocument();
+  expect(
+    await screen.findByRole('heading', { name: 'Results: (2/999998)' })
+  ).toBeInTheDocument();
+  expect(fetchCount).toHaveBeenCalledTimes(1);
+  expect(ajax).toHaveBeenCalledTimes(2);
+  expect(ajax.mock.calls[1][1]?.body).toEqual(
+    expect.objectContaining({
+      countonly: true,
+      selection: { mode: 'include', ids: [1] },
+    })
+  );
 });
 
 test('shows the selected and total counts in compact form', async () => {
