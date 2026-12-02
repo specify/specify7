@@ -223,9 +223,13 @@ const processCellType: {
     if (relationship?.isRelationship === false) {
       console.error('SubView can only be used to display a relationship');
       return { type: 'Blank' };
-    } else if (fields.at(-1)?.type === 'many-to-many') {
-      // ResourceApi does not support .rget() on a many-to-many
-      console.error('Many-to-many relationships are not supported');
+    } else if (
+      relationship?.type === 'many-to-many' &&
+      !relationship.datamodelDefinition.editable
+    ) {
+      console.error(
+        'This many-to-many relationship is not supported in subviews'
+      );
       return { type: 'Blank' };
     }
 

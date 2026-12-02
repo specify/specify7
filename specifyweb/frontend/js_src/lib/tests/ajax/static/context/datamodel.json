@@ -7603,11 +7603,12 @@
       },
       {
         "name": "treatmentEvents",
-        "type": "one-to-many",
+        "type": "many-to-many",
         "required": false,
-        "dependent": true,
+        "dependent": false,
         "relatedModelName": "TreatmentEvent",
-        "otherSideName": "collectionObject"
+        "editable": true,
+        "otherSideName": "collectionObjects"
       },
       {
         "name": "visibilitySetBy",
@@ -36578,12 +36579,12 @@
         "column": "AuthorizedByID"
       },
       {
-        "name": "collectionObject",
-        "type": "many-to-one",
+        "name": "collectionObjects",
+        "type": "many-to-many",
         "required": false,
         "dependent": false,
         "relatedModelName": "CollectionObject",
-        "column": "CollectionObjectID",
+        "editable": true,
         "otherSideName": "treatmentEvents"
       },
       {
@@ -36627,7 +36628,12 @@
         "otherSideName": "treatmentEvent"
       }
     ],
-    "fieldAliases": []
+    "fieldAliases": [
+      {
+        "aname": "collectionObjects",
+        "vname": "collectionObject"
+      }
+    ]
   },
   {
     "classname": "edu.ku.brc.specify.datamodel.TreatmentEventAttachment",

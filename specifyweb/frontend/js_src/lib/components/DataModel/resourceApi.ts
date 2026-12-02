@@ -662,7 +662,11 @@ export const ResourceBase = Backbone.Model.extend({
       });
     }
     if (oldRelated && relationshipIsToMany(field)) {
-      console.warn('Setting uri on to-many relationship', { fieldName, value });
+      if (field.type !== 'many-to-many')
+        console.warn('Setting uri on to-many relationship', {
+          fieldName,
+          value,
+        });
     } else if (oldRelated && !relationshipIsToMany(field)) {
       if (field.isDependent()) console.warn('unexpected condition');
       if (oldRelated.url() !== value) {
@@ -811,6 +815,11 @@ export const ResourceBase = Backbone.Model.extend({
         return field.isDependent()
           ? this.getDependentToMany(field, options)
           : this.getIndependentToMany(field, options);
+      }
+      case 'many-to-many': {
+        if (!field.datamodelDefinition.editable || path.length !== 1)
+          throw new Error(`Unsupported many-to-many path: ${field.name}`);
+        return this.getIndependentToMany(field, options);
       }
       case 'zero-to-one': {
         /*

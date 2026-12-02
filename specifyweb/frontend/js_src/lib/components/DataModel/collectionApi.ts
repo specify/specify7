@@ -212,8 +212,8 @@ export const IndependentCollection = LazyCollection.extend({
       function (resource: SpecifyResource<AnySchema>) {
         if (resource.isBeingInitialized()) return;
         if (
-          relationshipIsToMany(this.field) ||
-          this.field.type === 'one-to-one'
+          this.field.type !== 'many-to-many' &&
+          (relationshipIsToMany(this.field) || this.field.type === 'one-to-one')
         ) {
           const otherSideName = this.field.getReverse().name;
           this.related.set(otherSideName, resource);

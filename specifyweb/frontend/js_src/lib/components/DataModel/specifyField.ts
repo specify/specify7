@@ -63,6 +63,7 @@ export type FieldDefinition = {
 export type RelationshipDefinition = {
   readonly column?: string;
   readonly dependent: boolean;
+  readonly editable?: boolean;
   readonly name: string;
   readonly otherSideName?: string;
   readonly relatedModelName: keyof Tables | 'UserGroupScope';
