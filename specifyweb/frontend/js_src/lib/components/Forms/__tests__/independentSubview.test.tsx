@@ -1,12 +1,16 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 
+import { commonText } from '../../../localization/common';
 import { overrideAjax } from '../../../tests/ajax';
 import { requireContext } from '../../../tests/helpers';
 import { mount } from '../../../tests/reactUtils';
+import * as ajaxModule from '../../../utils/ajax';
+import { Http } from '../../../utils/ajax/definitions';
 import { LoadingContext } from '../../Core/Contexts';
 import { addMissingFields } from '../../DataModel/addMissingFields';
+import { DEFAULT_FETCH_LIMIT } from '../../DataModel/collection';
 import type { AnySchema } from '../../DataModel/helperTypes';
 import type { SpecifyResource } from '../../DataModel/legacyTypes';
 import type { Relationship } from '../../DataModel/specifyField';
@@ -431,4 +435,76 @@ describe('independent to-one subview query selection', () => {
       screen.queryByRole('dialog', { name: 'Query Builder' })
     ).not.toBeInTheDocument();
   });
+});
+
+const loadingAccessionId = 501;
+overrideAjax(`/api/specify/accession/${loadingAccessionId}/`, () =>
+  addMissingFields('Accession', {
+    id: loadingAccessionId,
+    resource_uri: `/api/specify/accession/${loadingAccessionId}/`,
+  })
+);
+
+test('shows loading while fetching the first page of a large independent subview', async () => {
+  const totalCount = 81;
+  const accession = new tables.Accession.Resource(
+    { id: loadingAccessionId },
+    { noBusinessRules: true }
+  );
+  const response = {
+    data: {
+      meta: { total_count: totalCount, limit: DEFAULT_FETCH_LIMIT, offset: 0 },
+      objects: Array.from({ length: DEFAULT_FETCH_LIMIT }, (_, index) =>
+        addMissingFields('CollectionObject', {
+          id: collectionObjectIds[0] + index,
+          catalogNumber: (collectionObjectIds[0] + index)
+            .toString()
+            .padStart(catalogNumberLength, '0'),
+          resource_uri: `/api/specify/collectionobject/${collectionObjectIds[0] + index}/`,
+        })
+      ),
+    },
+    status: Http.OK,
+    response: new Response('', { status: Http.OK }),
+  };
+  let resolveResponse!: (value: typeof response) => void;
+  const pendingResponse = new Promise<typeof response>((resolve) => {
+    resolveResponse = resolve;
+  });
+  const relatedUrl = `/api/specify/collectionobject/?domainfilter=false&accession=${loadingAccessionId}&offset=0`;
+  const originalAjax = ajaxModule.ajax;
+  const ajax = jest
+    .spyOn(ajaxModule, 'ajax')
+    .mockImplementation(async (url, options) =>
+      url === relatedUrl ? pendingResponse : originalAjax(url, options)
+    );
+  renderIndependentSubview(
+    accession,
+    tables.Accession.strictGetRelationship('collectionObjects')
+  );
+  await waitFor(() =>
+    expect(ajax).toHaveBeenCalledWith(relatedUrl, expect.anything())
+  );
+  expect(
+    screen.getByRole('group', { name: /^Collection Objects/u })
+  ).toHaveTextContent(commonText.loading());
+  expect(
+    screen.queryByRole('textbox', { name: 'Cat #' })
+  ).not.toBeInTheDocument();
+  await act(async () => {
+    resolveResponse(response);
+    await pendingResponse;
+  });
+  await expect(
+    screen.findByRole('textbox', { name: 'Cat #' })
+  ).resolves.toHaveValue('000000101');
+  expect(
+    screen.getByRole('group', { name: /^Collection Objects/u })
+  ).not.toHaveTextContent(commonText.loading());
+  expect(screen.getByText(totalCount.toString())).toBeVisible();
+  expect(
+    ajax.mock.calls.filter(([url]) =>
+      url.startsWith('/api/specify/collectionobject/?')
+    )
+  ).toHaveLength(1);
 });
