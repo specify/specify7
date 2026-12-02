@@ -55,24 +55,30 @@ const queryProperties = (query: Definition) => ({
   smushed: query.smushed ?? false,
 });
 
-function normalize(query: Definition): Definition {
+function normalize(
+  query: Definition,
+  identities: WeakMap<SerializedResource<SpQueryField>, number>
+): {
+  readonly definition: Definition;
+  readonly fieldsWithMetadata: RA<SerializedResource<SpQueryField>>;
+} {
+  const parsedFields = unParseQueryFields(
+    getTableById(query.contextTableId).name,
+    parseQueryFields(query.fields ?? [])
+  );
+  const fieldsWithMetadata = completeQueryFields(query, parsedFields);
+  const fields = fieldsWithMetadata.map((field, index) => {
+    // Compare canonical definitions without treating metadata as user edits.
+    const normalized = Object.fromEntries(
+      Object.entries(field).filter(([key]) => !fieldMetadata.has(key))
+    ) as SerializedResource<SpQueryField>;
+    const id = parsedFields[index].id;
+    if (id > 0) identities.set(normalized, id);
+    return normalized;
+  });
   return {
-    ...query,
-    ...queryProperties(query),
-    // Compare canonical builder definitions, without treating record IDs,
-    // versions, or nullable serialization defaults as user edits.
-    fields: completeQueryFields(
-      query,
-      unParseQueryFields(
-        getTableById(query.contextTableId).name,
-        parseQueryFields(query.fields ?? [])
-      )
-    ).map(
-      (field) =>
-        Object.fromEntries(
-          Object.entries(field).filter(([key]) => !fieldMetadata.has(key))
-        ) as SerializedResource<SpQueryField>
-    ),
+    definition: { ...query, ...queryProperties(query), fields },
+    fieldsWithMetadata,
   };
 }
 
@@ -116,9 +122,11 @@ export function reconcileQuery(
     ) as T;
   }
 
-  const base = normalize(baseline);
-  const ours = normalize(local);
-  const theirs = normalize(server);
+  const identities = new WeakMap<SerializedResource<SpQueryField>, number>();
+  const base = normalize(baseline, identities).definition;
+  const ours = normalize(local, identities).definition;
+  const normalizedServer = normalize(server, identities);
+  const theirs = normalizedServer.definition;
   const byPath = (query: Definition) =>
     new Map(group(query.fields.map((field) => [field.stringId, field])));
   const [baseFields, localFields, serverFields] = [base, ours, theirs].map(
@@ -137,11 +145,42 @@ export function reconcileQuery(
       const remote = serverFields.get(key);
       const path = `fields.${key}`;
       // OR filters share a path and must be resolved together.
-      return before?.length === 1 && local?.length === 1 && remote?.length === 1
-        ? [mergeProperties(before[0], local[0], remote[0], `${path}.`)]
-        : (choose(before, local, remote, path) ?? []);
+      if (before?.length === 1 && local?.length === 1 && remote?.length === 1) {
+        const merged = mergeProperties(
+          before[0],
+          local[0],
+          remote[0],
+          `${path}.`
+        );
+        const id = identities.get(remote[0]);
+        if (id !== undefined) identities.set(merged, id);
+        return [merged];
+      }
+      return choose(before, local, remote, path) ?? [];
     })
     .sort((left, right) => left.position - right.position);
+
+  const remaining = [...normalizedServer.fieldsWithMetadata];
+  // Reserve identity matches before falling back to path for new fields.
+  const matched = fields.map((field) => {
+    const id = identities.get(field);
+    const index =
+      id === undefined ? -1 : remaining.findIndex((saved) => saved.id === id);
+    return index < 0 ? undefined : remaining.splice(index, 1)[0];
+  });
+  const completedFields = fields.map((field, index) => {
+    const fallbackIndex =
+      matched[index] === undefined
+        ? remaining.findIndex(
+            (saved) =>
+              saved.stringId.toLowerCase() === field.stringId.toLowerCase()
+          )
+        : -1;
+    const saved =
+      matched[index] ??
+      (fallbackIndex < 0 ? undefined : remaining.splice(fallbackIndex, 1)[0]);
+    return { ...saved, ...field };
+  });
 
   return {
     definition: {
@@ -150,7 +189,7 @@ export function reconcileQuery(
         { ...ours, fields: [] },
         { ...theirs, fields: [] }
       ),
-      fields: completeQueryFields(server, fields),
+      fields: completedFields,
     },
     conflicts,
   };

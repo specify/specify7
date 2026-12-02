@@ -204,6 +204,68 @@ test('preserves each OR filter identity when the first saved filter is Any', () 
     startValue: 'Edited OR filter',
   });
   expect(serialized.map(({ id }) => id)).not.toContain(101);
+
+  const result = reconcileQuery(query, { ...query, fields: serialized }, query);
+  expect(result.conflicts).toEqual([]);
+  expect(result.definition.fields[0]).toMatchObject({
+    id: 102,
+    version: 7,
+    columnAlias: 'OR filter metadata',
+    startValue: 'Edited OR filter',
+  });
+  expect(result.definition.fields.map(({ id }) => id)).not.toContain(101);
+
+  const withNewFilter = reconcileQuery(
+    query,
+    {
+      ...query,
+      fields: [
+        { ...savedFilter, id: -1, position: 0, startValue: 'New filter' },
+        savedFilter,
+        base.fields[1],
+      ],
+    },
+    query
+  );
+  expect(withNewFilter.conflicts).toEqual([]);
+  expect(withNewFilter.definition.fields[0].id).toBeUndefined();
+  expect(withNewFilter.definition.fields[1]).toMatchObject({
+    id: 102,
+    version: 7,
+  });
+});
+
+test('preserves surviving OR filter identities when a local filter is removed', () => {
+  const base = definition();
+  const query = {
+    ...base,
+    fields: [
+      { ...base.fields[0], id: 101, version: 4, position: 0 },
+      {
+        ...base.fields[0],
+        id: 102,
+        version: 7,
+        position: 1,
+        startValue: 'Two',
+      },
+      {
+        ...base.fields[0],
+        id: 103,
+        version: 8,
+        position: 2,
+        startValue: 'Three',
+      },
+      base.fields[1],
+    ],
+  };
+  const local = { ...query, fields: query.fields.slice(1) };
+  const result = reconcileQuery(query, local, query);
+
+  expect(result.conflicts).toEqual([]);
+  expect(result.definition.fields.slice(0, 2)).toMatchObject([
+    { id: 102, version: 7, startValue: 'Two' },
+    { id: 103, version: 8, startValue: 'Three' },
+  ]);
 });
 
 test.each(['local', 'server'] as const)(
