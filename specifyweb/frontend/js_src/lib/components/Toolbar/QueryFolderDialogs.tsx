@@ -220,7 +220,8 @@ export function MoveQueryToFolderDialog({
   queryName,
   pending,
   isShared,
-  sharedFolderIds,
+  isPersonal,
+  currentSharingFolder,
   onClose,
   onMove,
 }: {
@@ -228,12 +229,39 @@ export function MoveQueryToFolderDialog({
   readonly queryName: string;
   readonly pending: boolean;
   readonly isShared: boolean;
-  readonly sharedFolderIds: RA<number>;
+  readonly isPersonal: boolean;
+  readonly currentSharingFolder: QueryFolder | undefined;
   readonly onClose: () => void;
   readonly onMove: (folderId: number, overwrite: boolean) => void;
 }): JSX.Element {
   const [folderId, setFolderId] = React.useState('');
-  const [confirmOverwrite, setConfirmOverwrite] = React.useState(false);
+  const [confirmSharing, setConfirmSharing] = React.useState(false);
+  const destination =
+    folderId === ''
+      ? undefined
+      : sharingAncestor(
+          folders.map(({ folder }) => folder),
+          Number(folderId)
+        );
+  const individuallyShared = isShared && currentSharingFolder === undefined;
+  const overwrite =
+    isPersonal && individuallyShared && destination !== undefined;
+  const sharingChanges =
+    isPersonal &&
+    (overwrite ||
+      currentSharingFolder?.sharingGroup !== destination?.sharingGroup ||
+      currentSharingFolder?.sharingScopeId !== destination?.sharingScopeId);
+  const destinationSharing = destination && folderSharing(destination);
+  const audience = !isPersonal
+    ? queryText.queryMoveUnchangedAudience()
+    : destinationSharing !== undefined
+      ? sharingTitle(destinationSharing)
+      : individuallyShared
+        ? queryText.queryMoveIndividualAudience()
+        : queryText.queryMovePrivateAudience();
+  const destinationAudience = queryText.queryMoveDestinationAudience({
+    audience,
+  });
   return (
     <Dialog
       header={queryText.moveQueryToFolder({ queryName })}
@@ -242,10 +270,10 @@ export function MoveQueryToFolderDialog({
       buttons={
         <>
           <Button.DialogClose>{commonText.cancel()}</Button.DialogClose>
-          {confirmOverwrite ? (
+          {confirmSharing ? (
             <Button.Warning
               disabled={pending}
-              onClick={(): void => onMove(Number(folderId), true)}
+              onClick={(): void => onMove(Number(folderId), overwrite)}
             >
               {commonText.proceed()}
             </Button.Warning>
@@ -253,8 +281,7 @@ export function MoveQueryToFolderDialog({
             <Button.Info
               disabled={folderId === '' || pending}
               onClick={(): void => {
-                if (isShared && sharedFolderIds.includes(Number(folderId)))
-                  setConfirmOverwrite(true);
+                if (sharingChanges) setConfirmSharing(true);
                 else onMove(Number(folderId), false);
               }}
             >
@@ -264,27 +291,34 @@ export function MoveQueryToFolderDialog({
         </>
       }
     >
-      {confirmOverwrite ? (
-        <p role="alert">{queryText.folderSharingWarning()}</p>
+      {confirmSharing ? (
+        <div role="alert">
+          <p>{queryText.queryMoveAudienceWarning()}</p>
+          <p>{destinationAudience}</p>
+          {overwrite && <p>{queryText.folderSharingWarning()}</p>}
+        </div>
       ) : folders.length === 0 ? (
         <p>{queryText.noFolders()}</p>
       ) : (
-        <Label.Block>
-          {queryText.folders()}
-          <select
-            className="w-full rounded border border-gray-300 bg-white p-2 dark:border-neutral-600 dark:bg-neutral-800"
-            value={folderId}
-            disabled={pending}
-            onChange={(event): void => setFolderId(event.target.value)}
-          >
-            <option value="">{queryText.chooseFolder()}</option>
-            {folders.map(({ folder, depth }) => (
-              <option key={folder.id} value={folder.id}>
-                {`${'-- '.repeat(depth)}${folder.name}`}
-              </option>
-            ))}
-          </select>
-        </Label.Block>
+        <>
+          <Label.Block>
+            {queryText.folders()}
+            <select
+              className="w-full rounded border border-gray-300 bg-white p-2 dark:border-neutral-600 dark:bg-neutral-800"
+              value={folderId}
+              disabled={pending}
+              onChange={(event): void => setFolderId(event.target.value)}
+            >
+              <option value="">{queryText.chooseFolder()}</option>
+              {folders.map(({ folder, depth }) => (
+                <option key={folder.id} value={folder.id}>
+                  {`${'-- '.repeat(depth)}${folder.name}`}
+                </option>
+              ))}
+            </select>
+          </Label.Block>
+          {folderId !== '' && <p>{destinationAudience}</p>}
+        </>
       )}
     </Dialog>
   );

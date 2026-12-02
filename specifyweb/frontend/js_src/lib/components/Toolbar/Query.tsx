@@ -342,19 +342,14 @@ export function QueryListDialog({
     () => flattenQueryFolders(folderTree),
     [folderTree]
   );
-  const selectedFolderSharing = React.useMemo(() => {
-    const ancestor = sharingAncestor(folders ?? [], selectedFolderId);
-    return ancestor === undefined ? undefined : folderSharing(ancestor);
-  }, [folders, selectedFolderId]);
-  const sharedFolderIds = React.useMemo(
-    () =>
-      (folders ?? [])
-        .filter(
-          (folder) => sharingAncestor(folders ?? [], folder.id) !== undefined
-        )
-        .map(({ id }) => id),
-    [folders]
+  const selectedSharingFolder = React.useMemo(
+    () => sharingAncestor(folders ?? [], selectedFolderId),
+    [folders, selectedFolderId]
   );
+  const selectedFolderSharing =
+    selectedSharingFolder === undefined
+      ? undefined
+      : folderSharing(selectedSharingFolder);
   const handleSaveFolder = (values: QueryFolderValues): void => {
     if (folderSavePending) return;
     setFolderSavePending(true);
@@ -902,7 +897,8 @@ export function QueryListDialog({
           queryName={movingQuery.name}
           pending={movePending}
           isShared={sharedOwnedIds?.includes(movingQuery.id) === true}
-          sharedFolderIds={sharedFolderIds}
+          isPersonal={section === 'personal'}
+          currentSharingFolder={selectedSharingFolder}
           onClose={(): void => setMovingQuery(undefined)}
           onMove={handleMoveQuery}
         />

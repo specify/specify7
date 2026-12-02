@@ -97,6 +97,15 @@ export const queryText = createDictionary({
       'Current folder access: {previous:string}. New folder access: {next:string}.',
   },
   folderNotShared: { 'en-us': 'Not shared through a folder' },
+  queryMoveAudienceWarning: {
+    'en-us': 'Moving this query will change who can access it. Continue?',
+  },
+  queryMoveDestinationAudience: {
+    'en-us': 'Destination audience: {audience:string}.',
+  },
+  queryMovePrivateAudience: { 'en-us': 'Private (only you)' },
+  queryMoveIndividualAudience: { 'en-us': 'Existing individual recipients' },
+  queryMoveUnchangedAudience: { 'en-us': 'Unchanged' },
   folderName: {
     'en-us': 'Folder name',
   },

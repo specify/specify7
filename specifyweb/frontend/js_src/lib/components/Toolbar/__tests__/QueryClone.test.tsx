@@ -29,7 +29,11 @@ import * as queryEdit from '../../QueryBuilder/Edit';
 import * as queryRefresh from '../../QueryBuilder/useQueryRefresh';
 import * as resourceViews from '../../Forms/ResourceView';
 import { QueryList, QueryListDialog } from '../Query';
-import { CreateQueryFolderDialog } from '../QueryFolderDialogs';
+import {
+  CreateQueryFolderDialog,
+  MoveQueryToFolderDialog,
+} from '../QueryFolderDialogs';
+import type { QueryFolder } from '../QueryFolderTree';
 
 jest.mock('../../QueryBuilder/Save', () => ({
   ...jest.requireActual('../../QueryBuilder/Save'),
@@ -994,8 +998,74 @@ describe('moving an individually shared query into a shared folder', () => {
   overrideAjax(
     '/stored_query/query/33/folder/',
     { queryId: 33, folderId: 9, section: 'personal' },
-    { method: 'POST', body: { folderId: 9, overwrite: true } }
+    { method: 'POST' }
   );
+
+  test('confirms before sharing a private query with the destination audience', async () => {
+    sharedParent = true;
+    const query = serializeResource(
+      new tables.SpQuery.Resource<SpQuery>({
+        id: 33,
+        name: 'Private query',
+        contextTableId: tables.CollectionObject.tableId,
+        specifyUser: userInformation.resource_uri,
+      })
+    );
+    jest.spyOn(collection, 'fetchCollection').mockResolvedValue({
+      records: [query],
+      totalCount: 1,
+    });
+    const ajax = jest.spyOn(ajaxUtils, 'ajax');
+    render(
+      <LoadingContext.Provider
+        value={(promise): void => {
+          void promise;
+        }}
+      >
+        <UnloadProtectsContext.Provider value={[]}>
+          <QueryListDialog
+            newQueryUrl="/specify/query/new/"
+            onClose={jest.fn()}
+          >
+            {({ children }) => children}
+          </QueryListDialog>
+        </UnloadProtectsContext.Provider>
+      </LoadingContext.Provider>
+    );
+    const moveButton = await screen.findByRole('button', {
+      name: queryText.moveQueryToFolder({ queryName: query.name }),
+    });
+    await waitFor(() => expect(moveButton).toBeEnabled());
+    fireEvent.click(moveButton);
+    fireEvent.change(
+      screen.getByRole('combobox', { name: queryText.folders() }),
+      {
+        target: { value: '9' },
+      }
+    );
+    expect(screen.getByText(/shared with everyone/i)).toBeVisible();
+    fireEvent.click(
+      screen.getByRole('button', { name: queryText.moveQuery() })
+    );
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      /shared with everyone/i
+    );
+    expect(
+      ajax.mock.calls.some(
+        ([url, options]) =>
+          url === '/stored_query/query/33/folder/' && options.method === 'POST'
+      )
+    ).toBe(false);
+    await act(async () => {
+      fireEvent.click(
+        screen.getByRole('button', { name: commonText.proceed() })
+      );
+    });
+    expect(ajax).toHaveBeenCalledWith(
+      '/stored_query/query/33/folder/',
+      expect.objectContaining({ body: { folderId: 9 } })
+    );
+  });
 
   test('asks before overwriting the existing shares', async () => {
     sharedParent = true;
@@ -1064,6 +1134,116 @@ describe('moving an individually shared query into a shared folder', () => {
       expect.objectContaining({ body: { folderId: 9, overwrite: true } })
     );
   });
+});
+
+describe('query move audience changes', () => {
+  const everyone: QueryFolder = {
+    id: 1,
+    name: 'Everyone',
+    parentId: null,
+    section: 'personal',
+    sharingGroup: 'everyone',
+  };
+  const folders: QueryFolder[] = [
+    everyone,
+    { id: 2, name: 'Nested', parentId: 1, section: 'personal' },
+    { id: 3, name: 'Private', parentId: null, section: 'personal' },
+    { ...everyone, id: 4, name: 'Other everyone' },
+    {
+      id: 5,
+      name: 'First collection',
+      parentId: null,
+      section: 'personal',
+      sharingGroup: 'collection',
+      sharingScopeId: 10,
+      sharingScopeName: 'First collection',
+    },
+    {
+      id: 6,
+      name: 'Second collection',
+      parentId: null,
+      section: 'personal',
+      sharingGroup: 'collection',
+      sharingScopeId: 11,
+      sharingScopeName: 'Second collection',
+    },
+    {
+      id: 7,
+      name: 'Same collection',
+      parentId: null,
+      section: 'personal',
+      sharingGroup: 'collection',
+      sharingScopeId: 10,
+      sharingScopeName: 'First collection',
+    },
+    {
+      id: 8,
+      name: 'Admins',
+      parentId: null,
+      section: 'personal',
+      sharingGroup: 'admins',
+    },
+  ];
+  test.each([
+    [undefined, false, true, 3, false, false, 'Private (only you)'],
+    [undefined, false, true, 2, true, false, 'Shared with everyone'],
+    [everyone, true, true, 2, false, false, 'Shared with everyone'],
+    [everyone, true, true, 4, false, false, 'Shared with everyone'],
+    [everyone, true, true, 3, true, false, 'Private (only you)'],
+    [everyone, true, true, 8, true, false, 'Shared with Admins'],
+    [folders[4], true, true, 7, false, false, 'Shared with "First collection"'],
+    [folders[4], true, true, 6, true, false, 'Shared with "Second collection"'],
+    [undefined, true, true, 3, false, false, 'Existing individual recipients'],
+    [undefined, true, true, 2, true, true, 'Shared with everyone'],
+    [undefined, true, false, 2, false, false, 'Unchanged'],
+  ] as const)(
+    'compares current and destination audiences',
+    (
+      currentSharingFolder,
+      isShared,
+      isPersonal,
+      folderId,
+      confirm,
+      overwrite,
+      audience
+    ) => {
+      const onMove = jest.fn();
+      render(
+        <UnloadProtectsContext.Provider value={[]}>
+          <MoveQueryToFolderDialog
+            currentSharingFolder={currentSharingFolder}
+            folders={folders.map((folder) => ({ folder, depth: 0 }))}
+            isPersonal={isPersonal}
+            isShared={isShared}
+            pending={false}
+            queryName="Query"
+            onClose={jest.fn()}
+            onMove={onMove}
+          />
+        </UnloadProtectsContext.Provider>
+      );
+      fireEvent.change(
+        screen.getByRole('combobox', { name: queryText.folders() }),
+        {
+          target: { value: String(folderId) },
+        }
+      );
+      expect(
+        screen.getByText(queryText.queryMoveDestinationAudience({ audience }))
+      ).toBeVisible();
+      fireEvent.click(
+        screen.getByRole('button', { name: queryText.moveQuery() })
+      );
+      if (confirm) {
+        expect(onMove).not.toHaveBeenCalled();
+        expect(screen.getByRole('alert')).toHaveTextContent(audience);
+        fireEvent.click(
+          screen.getByRole('button', { name: commonText.proceed() })
+        );
+      }
+      expect(onMove).toHaveBeenCalledWith(folderId, overwrite);
+    }
+  );
 });
 
 test('shared queries cannot be archived, including from Favorites', async () => {
