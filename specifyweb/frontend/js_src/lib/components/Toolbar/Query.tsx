@@ -266,18 +266,6 @@ function QueryFolderTree({
                 <span className="min-w-0 truncate" title={folder.name}>
                   {folder.name}
                 </span>
-                {sharing !== undefined && (
-                  <>
-                    <span
-                      aria-hidden
-                      className="shrink-0 rounded bg-gray-100 px-1 text-xs text-gray-700 dark:bg-neutral-700 dark:text-gray-200"
-                      title={sharingTitle(sharing)}
-                    >
-                      {sharingBadge(sharing)}
-                    </span>
-                    <span className="sr-only">{sharingTitle(sharing)}</span>
-                  </>
-                )}
               </Button.LikeLink>
               {onShare !== undefined && (
                 <Button.Icon
@@ -553,6 +541,16 @@ export function QueryListDialog({
     () => flattenQueryFolders(folderTree),
     [folderTree]
   );
+  const selectedFolderSharing = React.useMemo(() => {
+    if (selectedFolderId === null) return undefined;
+    let folder = folders?.find(({ id }) => id === selectedFolderId);
+    while (folder !== undefined) {
+      const sharing = folderSharing(folder);
+      if (sharing !== undefined) return sharing;
+      folder = folders?.find((candidate) => candidate.id === folder?.parentId);
+    }
+    return undefined;
+  }, [folders, selectedFolderId]);
   const sharedFolderIds = React.useMemo(
     () =>
       (folders ?? [])
@@ -848,8 +846,22 @@ export function QueryListDialog({
         </nav>
         <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
           {selectedFolderId !== null && (
-            <h2 className="pb-2 text-sm font-semibold">
+            <h2 className="flex items-center gap-2 pb-2 text-sm font-semibold">
               {folders?.find((folder) => folder.id === selectedFolderId)?.name}
+              {selectedFolderSharing !== undefined && (
+                <>
+                  <span
+                    aria-hidden
+                    className="shrink-0 rounded bg-gray-100 px-1 text-xs font-normal text-gray-700 dark:bg-neutral-700 dark:text-gray-200"
+                    title={sharingTitle(selectedFolderSharing)}
+                  >
+                    {sharingBadge(selectedFolderSharing)}
+                  </span>
+                  <span className="sr-only">
+                    {sharingTitle(selectedFolderSharing)}
+                  </span>
+                </>
+              )}
             </h2>
           )}
           <div className="min-h-0 flex-1 overflow-auto">
