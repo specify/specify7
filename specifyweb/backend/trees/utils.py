@@ -91,21 +91,6 @@ def get_treedef_scope_filters(collection: spmodels.Collection, tree: str):
     filters = Func.make_ors(transformed_filters)
     return filters
 
-def get_treedefitem_scope_filters(collection: spmodels.Collection, tree: str):
-    """
-    Returns a Q object that can be applied to a TreeDefItem QuerySet to scope
-    the returned TreeDefItems to the respective collection
-    """
-    treedef_filters = _get_treedef_filter_dict(collection, tree)
-    query_filter = Q()
-    for treedef_filter in treedef_filters:
-        q_obj = Q(**{
-            f"treedef__{k}": v
-            for k,v in treedef_filter.items()
-        })
-        query_filter |= q_obj
-    return query_filter
-
 class TreeInformation(TypedDict):
     # definition will be the serialized TreeDef
     definition: dict
@@ -183,15 +168,54 @@ def get_tree_defs_in_collection(
         result.append(serialized_tree_info)
     return result
 
+def get_treedefitem_scope_filters(collection: spmodels.Collection, tree: str):
+    """
+    Returns a Q object that can be applied to a TreeDefItem QuerySet to scope
+    the returned TreeDefItems to the respective collection
+    """
+    treedef_filters = _get_treedef_filter_dict(collection, tree)
+    query_filter = Q()
+    for treedef_filter in treedef_filters:
+        q_obj = Q(**{
+            f"treedef__{k}": v
+            for k,v in treedef_filter.items()
+        })
+        query_filter |= q_obj
+    return query_filter
+
 def get_tree_ranks_in_collection(
         collection: spmodels.Collection,
         tree_name: str,
         rank_name: str,
         additional_rank_filters: Q | None = None):
     """
+    Given a collection and some tree table name (taxon, storage, geography,
+    etc.) alongside some rank name (Kingdom, Country, Building, etc.), this
+    function returns a QuerySet that returns all TreeDefItems for all trees
+    scoped to the passed in collection that have the given rank name.
+
+    Additional filters on the ranks/treeDefItems can be provided via
+    additional_rank_filters.
+    Note that the additional rank_filters will be ANDed with the filter on the
+    rank name.
+
+    Function example:
+    ```py
+    # This will return all TaxonTreeDefItem records that have the name "Genus"
+    # for trees in the collection's Discipline
+    genus_ranks = get_tree_ranks_in_collection(
+        collection=collection,
+        tree_name="Taxon",
+        rank_name="Genus"
+    )
+    genus_ranks.update(rankid=180)
+    for rank in genus_ranks:
+        ...
+    ```
     """
     if tree_name.lower() not in SPECIFY_TREES:
         raise ValueError(f"unexpected tree type: {tree_name}")
+
     scoping_filters = get_treedefitem_scope_filters(collection, tree_name)
     treedefitem_table_name = treedefitem_lookup(tree_name)
     treedefitem_table = datamodel.get_table_strict(treedefitem_table_name)

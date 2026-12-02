@@ -95,19 +95,6 @@ def set_group_concat_max_len(connection):
     """
     connection.execute("SET group_concat_max_len = 1024 * 1024 * 1024")
 
-def _pick_synonymy_table(query_fields: list[QueryField], base_table):
-    if base_table is not None and is_tree_table(base_table):
-        return base_table
-
-    for query_field in query_fields:
-        if query_field.fieldspec.contains_tree_rank():
-            return query_field.fieldspec.table
-
-    for query_field in query_fields:
-        if is_tree_table(query_field.fieldspec.table):
-            return query_field.fieldspec.table
-
-    return None
 
 def filter_by_collection(model, query, collection):
     """Add predicates to the given query to filter result to items scoped
@@ -1207,6 +1194,20 @@ def add_fields_to_query(
             predicates_by_fieldspec[query_field.fieldspec].append(predicate)
     query = apply_where_condition_to_query(query, predicates_by_fieldspec, use_implicit_ors)
     return query, selected_fields, order_by_exprs
+
+def _pick_synonymy_table(query_fields: list[QueryField], base_table):
+    if base_table is not None and is_tree_table(base_table):
+        return base_table
+
+    for query_field in query_fields:
+        if query_field.fieldspec.contains_tree_rank():
+            return query_field.fieldspec.table
+
+    for query_field in query_fields:
+        if is_tree_table(query_field.fieldspec.table):
+            return query_field.fieldspec.table
+
+    return None
 
 # REFACTOR: Clean up this and the other QueryConstruct functions
 # Make it easier to use for external callers (e.g., tests) and make sure it's
