@@ -1,3 +1,4 @@
+from __future__ import annotations
 
 import logging
 import re
@@ -19,21 +20,22 @@ from sqlalchemy.exc import InvalidRequestError
 from sqlalchemy import types
 
 import specifyweb.backend.context.app_resource as app_resource
-from specifyweb.backend.context.remote_prefs import get_remote_prefs
 
 from specifyweb.specify.utils.agent_types import agent_types
 from specifyweb.specify.models import datamodel, Splocalecontainer
 
 from specifyweb.specify.datamodel import Field, Relationship, Table
-from specifyweb.backend.stored_queries.queryfield import QueryField
 
 from . import models
 from .build_models import get_many_to_many_join_info
 from .group_concat import group_concat
 from .blank_nulls import blank_nulls
-from .query_construct import QueryConstruct
+from .query_construct_model import QueryConstruct
 from .queryfieldspec import QueryFieldSpec
-from typing import NamedTuple
+from typing import NamedTuple, TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from specifyweb.backend.stored_queries.queryfield import QueryField
 
 logger = logging.getLogger(__name__)
 
@@ -90,15 +92,28 @@ class ObjectFormatter:
             return None
 
         def getFormatterFromSchema() -> Element:
-
-            try:
-                formatter_name = Splocalecontainer.objects.get(
-                    name=specify_model.name.lower(),
-                    schematype=0,
-                    discipline=self.collection.discipline
-                ).format
-            except Splocalecontainer.DoesNotExist:
+            containers = Splocalecontainer.objects.filter(
+                name=specify_model.name.lower(),
+                schematype=0,
+                discipline=self.collection.discipline,
+            ).order_by('-timestampmodified', '-id')
+            container_count = containers.count()
+            if container_count == 0:
                 return None
+
+            formatter_name = (
+                containers.exclude(format__isnull=True)
+                .exclude(format='')
+                .values_list('format', flat=True)
+                .first()
+            )
+            if container_count > 1:
+                logger.warning(
+                    "Multiple Splocalecontainer rows found for %s in discipline %s using formatter %r",
+                    specify_model.name.lower(),
+                    self.collection.discipline_id,
+                    formatter_name,
+                )
 
             if formatter_name:
                 return lookup_name(formatter_name)
@@ -182,6 +197,13 @@ class ObjectFormatter:
                   do_blank_null = True
                   ) -> tuple[
         QueryConstruct, blank_nulls, QueryFieldSpec]:
+        if path is None:
+            # A field without a mapped field is static text. The editor uses
+            # ``sep`` for these entries so that the text is retained when
+            # neighbouring fields are null.
+            static_text = fieldNodeAttrib.get('format', fieldNodeAttrib.get('sep', ''))
+            return query, blank_nulls(literal(static_text)), None
+
         path = path.split('.')
         path = [inspect(orm_table).class_.__name__, *path]
         formatter_field_spec = QueryFieldSpec.from_path(path)
@@ -325,7 +347,7 @@ class ObjectFormatter:
 
         logger.info('aggregating field %s on %s using %s', field, rel_table,
                     aggregator_formatter_name)
-        specify_model = datamodel.get_table(field.relatedModelName, strict=True)
+        specify_model = datamodel.get_table_strict(field.relatedModelName)
         aggregatorNode = self.getAggregatorDef(specify_model, aggregator_formatter_name)
         cycle_with_self = [*cycle_detector, (field.relatedModelName, 'aggregating')] if (
                 cycle_detector is not None) else None
@@ -394,7 +416,13 @@ class ObjectFormatter:
         subquery = QueryConstruct(
             collection=query.collection,
             objectformatter=self,
-            query=subquery_query
+            query=subquery_query,
+            # This should probably remain the related table of the relationship,
+            # though I think this can either be specify_model or
+            # query.base_table.
+            # Both should theoretically return the same query, though there
+            # might be some edge cases with relationships that self-join
+            base_table=specify_model
         )
 
         subquery, formatted = self.objformat(subquery, orm_table, formatter_name, cycle_with_self) \
@@ -413,7 +441,7 @@ class ObjectFormatter:
         self.aggregator_count += 1
         return subquery.query.add_column(aggregated).limit(limit).label(aggregator_label)
 
-    def fieldformat(self, query_field: QueryField,
+    def fieldformat(self, query_field: "QueryField",
                     field: blank_nulls) -> blank_nulls:
         field_spec = query_field.fieldspec
         if field_spec.get_field() is not None:
@@ -519,8 +547,11 @@ class ObjectFormatter:
 
 
 def get_date_format() -> str:
-    match = re.search(r'ui\.formatting\.scrdateformat=(.+)', get_remote_prefs())
-    date_format = match.group(1).strip() if match is not None else 'yyyy-MM-dd'
+    from specifyweb.backend.context.remote_prefs import get_remote_pref
+
+    source_date_format = get_remote_pref('ui.formatting.scrdateformat')
+    
+    date_format = source_date_format.strip() if source_date_format is not None else 'yyyy-MM-dd'
     mysql_date_format = LDLM_TO_MYSQL.get(date_format, "%Y-%m-%d")
     logger.debug("dateformat = %s = %s", date_format, mysql_date_format)
     return mysql_date_format

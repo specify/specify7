@@ -43,33 +43,63 @@ import {
 import { useMenuItem } from './MenuContext';
 
 const expressSearchDocumentationUrl =
-  'https://discourse.specifysoftware.org/t/simple-search/185';
+  'https://speciforum.org/t/simple-search/185';
 
 export function ExpressSearchOverlay(): JSX.Element {
   useMenuItem('search');
   const formId = useId('express-search')('form');
   const handleClose = React.useContext(OverlayContext);
+  const [isConfigOpen, setIsConfigOpen] = React.useState(false);
+  const [, setConfigRefreshTrigger] = React.useState(0);
+  const canEditExpressSearchConfig =
+    hasToolPermission('resources', 'read') &&
+    hasToolPermission('resources', 'create') &&
+    hasToolPermission('resources', 'update');
+
   return (
-    <Dialog
-      buttons={
-        <>
-          <Button.DialogClose>{commonText.cancel()}</Button.DialogClose>
-          <Submit.Info form={formId}>{commonText.search()}</Submit.Info>
-        </>
-      }
-      header={headerText.simpleSearch()}
-      icon={icons.search}
-      onClose={handleClose}
-    >
-      <SearchForm formId={formId} />
-    </Dialog>
+    <>
+      <Dialog
+        buttons={
+          <>
+            <Button.DialogClose>{commonText.cancel()}</Button.DialogClose>
+            <Submit.Info form={formId}>{commonText.search()}</Submit.Info>
+          </>
+        }
+        header={headerText.simpleSearch()}
+        icon={icons.search}
+        onClose={handleClose}
+      >
+        <SearchForm autoFocus formId={formId}>
+          {canEditExpressSearchConfig && (
+            <Button.BorderedGray
+              className="!px-2"
+              title={commonText.configureExpressSearch()}
+              onClick={() => setIsConfigOpen(true)}
+            >
+              {icons.cog}
+            </Button.BorderedGray>
+          )}
+        </SearchForm>
+      </Dialog>
+      {canEditExpressSearchConfig && (
+        <ExpressSearchConfigDialog
+          isOpen={isConfigOpen}
+          onClose={() => setIsConfigOpen(false)}
+          onSave={() => setConfigRefreshTrigger((value) => value + 1)}
+        />
+      )}
+    </>
   );
 }
 
 export function SearchForm({
   formId,
+  autoFocus,
+  children,
 }: {
   readonly formId: string;
+  readonly autoFocus: boolean;
+  readonly children?: React.ReactNode;
 }): JSX.Element {
   const navigate = useNavigate();
   const [query = ''] = useSearchParameter('q');
@@ -82,20 +112,26 @@ export function SearchForm({
         navigate(formatUrl('/specify/express-search/', { q: pendingQuery }))
       }
     >
-      <SearchField value={value} />
+      <div className="flex items-center gap-2">
+        <SearchField autoFocus={autoFocus} value={value} />
+        {children}
+      </div>
     </Form>
   );
 }
 
 function SearchField({
   value: [value, setValue],
+  autoFocus,
 }: {
   readonly value: GetSet<string>;
+  readonly autoFocus: boolean;
 }): JSX.Element {
   return (
     <Input.Generic
       aria-label={commonText.search()}
       autoComplete="on"
+      autoFocus={autoFocus}
       className="flex-1 bg-[color:var(--field-background)] py-2"
       // Name is for autocomplete purposes only
       name="searchQuery"
@@ -182,7 +218,7 @@ export function ExpressSearchView(): JSX.Element {
         )}
         <Form onSubmit={(): void => setQuery(pendingQuery)}>
           <div className="flex items-center gap-2">
-            <SearchField value={value} />
+            <SearchField autoFocus value={value} />
             {canEditExpressSearchConfig && (
               <Button.BorderedGray
                 className="!px-2"
@@ -279,6 +315,24 @@ function TableResult({
     [ajaxUrl, table.name]
   );
 
+  const fetchCount = React.useCallback(
+    async (): Promise<number> =>
+      ajax<IR<QueryTableResult> | QueryTableResult>(
+        formatUrl(ajaxUrl, {
+          name: table.name,
+          ...parseUrl(ajaxUrl),
+        }),
+        {
+          headers: { Accept: 'application/json' },
+        }
+      ).then(({ data }) =>
+        table.name in data
+          ? (data as IR<QueryTableResult>)[table.name].totalCount
+          : (data as QueryTableResult).totalCount
+      ),
+    [ajaxUrl, table.name]
+  );
+
   const fieldSpecs = React.useMemo(
     () =>
       tableResults.fieldSpecs.map(({ stringId, isRelationship }) =>
@@ -320,6 +374,7 @@ function TableResult({
           createRecordSet={undefined}
           displayedFields={allFields}
           extraButtons={undefined}
+          fetchCount={fetchCount}
           fetchResults={handleFetch}
           fetchSize={expressSearchFetchSize}
           fieldSpecs={fieldSpecs}

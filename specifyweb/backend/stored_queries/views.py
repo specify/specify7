@@ -1,5 +1,7 @@
 import json
 import logging
+
+from django.core.exceptions import BadRequest
 from collections import defaultdict
 from datetime import datetime
 from threading import Thread
@@ -12,19 +14,24 @@ from django.db import transaction
 from django.utils import timezone
 
 from specifyweb.middleware.general import require_GET
+from specifyweb.backend.stats.coordination import (
+    StatisticsBusy, busy_response, statistics_result,
+)
 from specifyweb.backend.stored_queries.batch_edit import run_batch_edit
 from specifyweb.specify.models_utils.models_by_table_id import model_names_by_table_id
 from specifyweb.specify.api.serializers import toJson, uri_for_model
+from specifyweb.specify.datamodel import datamodel
 from . import models
 from .execution import execute, run_ephemeral_query, do_export, recordset
-from .queryfield import QueryField
+from .queryfield import QueryField, fields_from_json
+from .selection import parse_selection
 from specifyweb.backend.permissions.permissions import PermissionTarget, PermissionTargetAction, \
     check_permission_targets, check_table_permissions
 from specifyweb.specify.models import Collection, Recordset, Recordsetitem, \
     Loanreturnpreparation, Loanpreparation, Loan
 from specifyweb.specify.views import login_maybe_required
 from .execution import execute, run_ephemeral_query, do_export, recordset, \
-    return_loan_preps as rlp
+    return_loan_preps as rlp, get_query_tables
 
 
 logger = logging.getLogger(__name__)
@@ -34,6 +41,7 @@ class QueryBuilderPt(PermissionTarget):
     execute = PermissionTargetAction()
     export_csv = PermissionTargetAction()
     export_kml = PermissionTargetAction()
+    export_to_web_portal = PermissionTargetAction()
     create_recordset = PermissionTargetAction()
 
 def value_from_request(field, get):
@@ -71,6 +79,42 @@ def format_export_file_name(spquery, file_extension = ''):
     return non_extension if not file_extension else non_extension + ".%s" % file_extension
   
 
+def ephemeral_statistics_to_str(spquery):
+    """Return a cache key based only on inputs that affect ephemeral query results."""
+    execution_fields = (
+        "stringid",
+        "isrelfld",
+        "operstart",
+        "startvalue",
+        "isnot",
+        "isdisplay",
+        "sorttype",
+        "formatname",
+        "isstrict",
+    )
+    fields = [
+        {name: field.get(name) for name in execution_fields}
+        for field in sorted(spquery["fields"], key=lambda field: field["position"])
+    ]
+    if spquery["countonly"]:
+        # Include all execution inputs to break ties between repeated string IDs.
+        fields.sort(key=lambda field: (field["stringid"], json.dumps(field, sort_keys=True)))
+    query = {
+        "contexttableid": spquery["contexttableid"],
+        "selectdistinct": spquery["selectdistinct"],
+        "countonly": spquery["countonly"],
+        "limit": spquery.get("limit", 20),
+        "offset": spquery.get("offset", 0),
+        "recordsetid": spquery.get("recordsetid"),
+        "selection": parse_selection(spquery.get("selection")),
+        "smushed": spquery.get("smushed"),
+        "searchsynonymy": bool(spquery.get("searchsynonymy", False)),
+        "formatauditrecids": spquery.get("formatauditrecids", False),
+        "fields": fields,
+    }
+    return json.dumps(query, sort_keys=True)
+
+
 @require_GET
 @login_maybe_required
 @never_cache
@@ -90,7 +134,7 @@ def query(request, id):
         tableid = sp_query.contextTableId
         count_only = sp_query.countOnly
 
-        field_specs = [QueryField.from_spqueryfield(field, value_from_request(field, request.GET))
+        query_fields = [QueryField.from_spqueryfield(field, value_from_request(field, request.GET))
                        for field in sorted(sp_query.fields, key=lambda field: field.position)]
 
         data = execute(
@@ -102,21 +146,53 @@ def query(request, id):
             series=series,
             search_synonymy=search_synonymy,
             count_only=count_only, 
-            field_specs=field_specs, 
+            query_fields=query_fields,
             limit=limit, 
             offset=offset
         )
 
     return HttpResponse(toJson(data), content_type='application/json')
 
+def run_statistic_query(collection, user, spquery) -> HttpResponse:
+    def calculate_statistics() -> str:
+        data = run_ephemeral_query(collection, user, spquery)
+        tables = get_query_tables(fields_from_json(spquery["fields"]))
+        return json.dumps({
+            "content": toJson(data),
+            "tables": sorted(table.name for table in tables),
+        })
+
+    try:
+        # Keep metadata-bearing entries separate from older body-only cache entries.
+        content = statistics_result(
+            collection,
+            user,
+            ephemeral_statistics_to_str(spquery),
+            calculate_statistics,
+        )
+    except StatisticsBusy:
+        return busy_response()
+    result = json.loads(content)
+    for table_name in result["tables"]:
+        check_table_permissions(
+            collection, user, datamodel.get_table_strict(table_name), "read"
+        )
+    return HttpResponse(result["content"], content_type='application/json')
 
 @require_POST
 @login_maybe_required
 @never_cache
 def ephemeral(request):
-    """Executes and returns the results of the query provided as JSON in the POST body."""
+    """Execute the query provided as JSON in the POST body.
+
+    Statistics cache hits authorize the recorded table dependencies without
+    reparsing or rebuilding the query.
+    """
 
     spquery, collection = get_query(request)
+    if request.headers.get("Specify-Statistic") == "true":
+        return run_statistic_query(collection, request.specify_user, spquery)
+
     data = run_ephemeral_query(collection, request.specify_user, spquery)
 
     return HttpResponse(toJson(data), content_type='application/json')
@@ -134,6 +210,7 @@ def get_query(request):
         collection = request.specify_collection
     
     check_permission_targets(collection.id, request.specify_user.id, [QueryBuilderPt.execute])
+    parse_selection(spquery.get("selection"))
     return spquery, collection
 
 @require_POST
@@ -150,13 +227,12 @@ def batch_edit(request):
 @never_cache
 def export_csv(request):
     """Executes and return as CSV the results of the query provided as JSON in the POST body."""
-    check_permission_targets(request.specify_collection.id, request.specify_user.id, [
-        QueryBuilderPt.execute, QueryBuilderPt.export_csv])
     try:
         spquery = json.load(request)
     except ValueError as e:
         return HttpResponseBadRequest(e)
 
+    parse_selection(spquery.get("selection"))
     logger.info('export query: %s', spquery)
 
     if 'collectionid' in spquery:
@@ -164,6 +240,9 @@ def export_csv(request):
         logger.debug('forcing collection to %s', collection.collectionname)
     else:
         collection = request.specify_collection
+
+    check_permission_targets(collection.id, request.specify_user.id, [
+        QueryBuilderPt.execute, QueryBuilderPt.export_csv])
     
     file_name = format_export_file_name(spquery, "csv")
 
@@ -177,13 +256,12 @@ def export_csv(request):
 @never_cache
 def export_kml(request):
     """Executes and return as KML the results of the query provided as JSON in the POST body."""
-    check_permission_targets(request.specify_collection.id, request.specify_user.id, [
-        QueryBuilderPt.execute, QueryBuilderPt.export_kml])
     try:
         spquery = json.load(request)
     except ValueError as e:
         return HttpResponseBadRequest(e)
 
+    parse_selection(spquery.get("selection"))
     logger.info('export query: %s', spquery)
 
     abs_uri = request.build_absolute_uri('')
@@ -195,9 +273,53 @@ def export_kml(request):
     else:
         collection = request.specify_collection
 
+    check_permission_targets(collection.id, request.specify_user.id, [
+        QueryBuilderPt.execute, QueryBuilderPt.export_kml])
+
     file_name = format_export_file_name(spquery, "kml")
 
     thread = Thread(target=do_export, args=(spquery, collection, request.specify_user, file_name, 'kml', the_host))
+    thread.daemon = True
+    thread.start()
+    return HttpResponse('OK', content_type='text/plain')
+
+
+@require_POST
+@login_maybe_required
+@never_cache
+def export_to_web_portal(request):
+    """Executes and returns as ZIP the web portal export package for the query provided as JSON in the POST body."""
+    try:
+        spquery = json.load(request)
+    except ValueError:
+        return HttpResponseBadRequest('Invalid query data.')
+
+    try:
+        parse_selection(spquery.get("selection"))
+    except BadRequest:
+        logger.warning("Invalid selection data provided for web portal export.", exc_info=True)
+        return HttpResponseBadRequest('Invalid selection data.')
+    spquery_log_preview = str(spquery)[:200] if isinstance(spquery, dict) else spquery
+    spquery_log_preview = str(spquery_log_preview).replace('\r', '').replace('\n', '')
+    logger.info('export web portal query: %s', spquery_log_preview)
+
+    if 'collectionid' in spquery:
+        collection = Collection.objects.get(pk=spquery['collectionid'])
+        logger.debug('forcing collection to %s', collection.collectionname)
+    else:
+        collection = request.specify_collection
+
+    check_permission_targets(collection.id, request.specify_user.id, [
+        QueryBuilderPt.execute,
+        QueryBuilderPt.export_to_web_portal,
+    ])
+
+    file_name = format_export_file_name(spquery, 'zip')
+
+    thread = Thread(
+        target=do_export,
+        args=(spquery, collection, request.specify_user, file_name, 'webportal', None),
+    )
     thread.daemon = True
     thread.start()
     return HttpResponse('OK', content_type='text/plain')
@@ -217,7 +339,18 @@ def make_recordset(request): # pragma: no cover
     except ValueError as e:
         return HttpResponseBadRequest(e)
 
-    new_rs_id = recordset(request.specify_collection, request.specify_user,
+    spquery = recordset_info["fromquery"]
+    parse_selection(spquery.get("selection"))
+    collection = (
+        Collection.objects.get(pk=spquery["collectionid"])
+        if spquery.get("collectionid") is not None
+        else request.specify_collection
+    )
+    check_permission_targets(collection.id, request.specify_user.id, [
+        QueryBuilderPt.execute, QueryBuilderPt.create_recordset,
+    ])
+    check_table_permissions(collection, request.specify_user, Recordset, "create")
+    new_rs_id = recordset(collection, request.specify_user,
                           request.specify_user_agent, recordset_info)
 
     return HttpResponseRedirect(uri_for_model('recordset', new_rs_id))
@@ -317,4 +450,3 @@ def return_loan_preps(request):
         item['loanpreparations'].append({'loanpreparationid': lp_id, 'quantity': int(quantity)})
 
     return JsonResponse(resp, safe=False)
-

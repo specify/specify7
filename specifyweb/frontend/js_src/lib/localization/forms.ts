@@ -19,6 +19,7 @@ export const formsText = createDictionary({
     'de-ch': 'Formulare',
     'pt-br': 'Formulários',
     'hr-hr': 'Obrasci',
+    nb: 'Skjema',
   },
   clone: {
     'en-us': 'Clone',
@@ -29,6 +30,7 @@ export const formsText = createDictionary({
     'de-ch': 'Klone',
     'pt-br': 'Clone',
     'hr-hr': 'Klon',
+    nb: 'Klone',
   },
   cloneDescription: {
     'en-us': 'Create a full copy of current record',
@@ -39,33 +41,36 @@ export const formsText = createDictionary({
     'de-ch': 'Erstellen einer kompletten Kopie des aktuellen Datensatzes',
     'pt-br': 'Criar uma cópia completa do registro atual',
     'hr-hr': 'Izradi potpunu kopiju trenutnog zapisa',
+    nb: 'Opprett en full kopi av gjeldende post',
   },
   valueMustBeUniqueToField: {
     'en-us': 'Value must be unique to {fieldName:string}',
     'ru-ru': 'Значение должно быть уникальным для {fieldName:string}',
-    'es-es': 'El valor debe ser exclusivo de {fieldName:string}',
+    'es-es': 'El valor debe ser único para {fieldName:string}',
     'fr-fr': 'La valeur doit être unique à {fieldName:string}',
     'uk-ua': 'Значення має бути унікальним для {fieldName:string}',
     'de-ch': 'Der Wert muss für {fieldName:string} eindeutig sein',
     'pt-br': 'O valor deve ser único para {fieldName:string}',
     'hr-hr': 'Vrijednost mora biti jedinstvena za {fieldName:string}',
+    nb: 'Verdien må være unik for {fieldName:string}',
   },
   valueMustBeUniqueToDatabase: {
     'en-us': 'Value must be unique to database',
-    'ru-ru': 'Значение должно быть уникальным для БД',
-    'es-es': 'El valor debe ser exclusivo de la base de datos.',
+    'ru-ru': 'Значение должно быть уникальным для всей базы данных.',
+    'es-es': 'El valor debe ser único para la base de datos.',
     'fr-fr': 'La valeur doit être unique dans la base de données',
     'uk-ua': 'Значення має бути унікальним для бази даних',
     'de-ch': 'Der Wert muss innerhalb der Datenbank eindeutig sein.',
     'pt-br': 'O valor deve ser único para o banco de dados.',
     'hr-hr': 'Vrijednost mora biti jedinstvena za bazu podataka',
+    nb: 'Verdien må være unik for databasen',
   },
   valuesOfMustBeUniqueToField: {
     'en-us': 'Values of {values:string} must be unique to {fieldName:string}',
     'ru-ru':
-      'Значения {values:string} должны быть уникальными для {fieldName:string}',
+      'Значения {values:string} должны быть уникальными для {fieldName:string}.',
     'es-es':
-      'Los valores de {values:string} deben ser únicos para {fieldName:string}',
+      'Los valores de {values:string} deben ser únicos para {fieldName:string}.',
     'fr-fr':
       'Les valeurs de {values:string} doivent être uniques à {fieldName:string}',
     'uk-ua':
@@ -76,13 +81,14 @@ export const formsText = createDictionary({
       'Os valores de {values:string} devem ser únicos para {fieldName:string}',
     'hr-hr':
       'Vrijednosti {values:string} moraju biti jedinstvene za {fieldName:string}',
+    nb: 'Verdiene til {values:string} må være unike for {fieldName:string}',
   },
   valuesOfMustBeUniqueToDatabase: {
     'en-us': 'Values of {values:string} must be unique to database',
     'ru-ru':
       'Значения {values:string} должны быть уникальными для базы данных.',
     'es-es':
-      'Los valores de {values:string} deben ser únicos para la base de datos.',
+      'Los valores de {values:string} deben ser únicos en la base de datos.',
     'fr-fr':
       'Les valeurs de {values:string} doivent être uniques à la base de données',
     'uk-ua': 'Значення {values:string} мають бути унікальними для бази даних',
@@ -92,6 +98,7 @@ export const formsText = createDictionary({
       'Os valores de {values:string} devem ser exclusivos do banco de dados.',
     'hr-hr':
       'Vrijednosti {values:string} moraju biti jedinstvene za bazu podataka',
+    nb: 'Verdiene til {values:string} må være unike for databasen',
   },
   checkingIfResourceCanBeDeleted: {
     'en-us': 'Checking if resource can be deleted…',
@@ -102,16 +109,18 @@ export const formsText = createDictionary({
     'de-ch': 'Es wird geprüft, ob die Ressource gelöscht werden kann…',
     'pt-br': 'Verificando se o recurso pode ser excluído…',
     'hr-hr': 'Provjeravam može li se resurs izbrisati…',
+    nb: 'Kontrollerer om ressursen kan slettes …',
   },
   checkingIfResourceIsUsed: {
     'en-us': 'Checking if this record is currently in use…',
     'de-ch': 'Es wird geprüft, ob dieser Datensatz aktuell verwendet wird…',
     'es-es': 'Comprobando si este registro está actualmente en uso…',
-    'fr-fr': 'Vérification de la disponibilité de cet enregistrement…',
+    'fr-fr': "Vérification de l'utilisation actuelle de cet enregistrement…",
     'pt-br': 'Verificando se este registro está em uso…',
     'ru-ru': 'Проверка, используется ли эта запись в данный момент…',
     'uk-ua': 'Перевірка, чи цей запис зараз використовується…',
     'hr-hr': 'Provjeravam je li ovaj zapis trenutno u upotrebi…',
+    nb: 'Kontrollerer om denne posten er i bruk …',
   },
   noLinkedRecords: {
     'en-us': 'No linked records',
@@ -122,6 +131,7 @@ export const formsText = createDictionary({
     'ru-ru': 'Нет связанных записей',
     'uk-ua': "Немає пов'язаних записів",
     'hr-hr': 'Nema povezanih zapisa',
+    nb: 'Ingen lenkede poster',
   },
   recordUsedDescription: {
     'en-us': 'This resource is currently linked to the following records:',
@@ -134,6 +144,7 @@ export const formsText = createDictionary({
     'ru-ru': 'В настоящее время данный ресурс связан со следующими записями:',
     'uk-ua': 'Цей ресурс наразі пов’язаний з такими записами:',
     'hr-hr': 'Ovaj resurs je trenutno povezan sa sljedećim zapisima:',
+    nb: 'Denne ressursen er for øyeblikket knyttet til følgende poster:',
   },
   deleteBlocked: {
     'en-us': 'Delete blocked',
@@ -144,13 +155,15 @@ export const formsText = createDictionary({
     'de-ch': 'Löschen blockiert',
     'pt-br': 'Excluir bloqueado',
     'hr-hr': 'Izbriši blokirano',
+    nb: 'Sletting blokkert',
   },
   deleteBlockedDescription: {
     'en-us':
       'The resource cannot be deleted because it is referenced by the following resources:',
     'de-ch':
       'Die Ressource kann nicht gelöscht werden, da sie von den folgenden Ressourcen referenziert wird:',
-    'es-es': 'encontrar usos',
+    'es-es':
+      'El recurso no se puede eliminar porque está referenciado por los siguientes recursos:',
     'fr-fr':
       'La ressource ne peut pas être supprimée car les ressources suivantes y font référence :',
     'ru-ru':
@@ -161,6 +174,7 @@ export const formsText = createDictionary({
       'O recurso não pode ser excluído porque é referenciado pelos seguintes recursos:',
     'hr-hr':
       'Resurs se ne može izbrisati jer se na njega pozivaju sljedeći resursi:',
+    nb: 'Ressursen kan ikke slettes fordi den refereres av følgende ressurser:',
   },
   relationship: {
     'en-us': 'Relationship',
@@ -171,16 +185,18 @@ export const formsText = createDictionary({
     'de-ch': 'Beziehung',
     'pt-br': 'Relação',
     'hr-hr': 'Odnos',
+    nb: 'Relasjon',
   },
   paleoMap: {
     'en-us': 'Paleo Map',
     'ru-ru': 'Палеокарта',
-    'es-es': 'Mapa Paleo',
+    'es-es': 'Mapa paleo',
     'fr-fr': 'Carte Paléo',
     'uk-ua': 'Палео-мапа',
     'de-ch': 'Paläokarte',
     'pt-br': 'Mapa Paleo',
     'hr-hr': 'Paleo karta',
+    nb: 'Paleokart',
   },
   paleoRequiresGeography: {
     comment: 'Example: Geography Required',
@@ -192,15 +208,17 @@ export const formsText = createDictionary({
     'de-ch': '{geographyTable:string} Erforderlich',
     'pt-br': '{geographyTable:string} Obrigatório',
     'hr-hr': '{geographyTable:string} Obavezno',
+    nb: '{geographyTable:string} Obligatorisk',
   },
   paleoRequiresGeographyDescription: {
     'en-us':
       'The Paleo Map plugin requires that the {localityTable:string} have geographic coordinates and that the paleo context have a geographic age with at least a start time or and end time populated.',
     'de-ch':
       'Das Paleo Map-Plugin setzt voraus, dass die {localityTable:string}-Daten geografische Koordinaten besitzen und dass der Paläokontext ein geografisches Alter mit mindestens einer Start- oder Endzeit aufweist.',
-    'es-es': 'Seleccionar fuente de tablas',
+    'es-es':
+      'El complemento Paleo Map requiere que {localityTable:string} tenga coordenadas geográficas y que el contexto paleo tenga una edad geográfica con al menos una hora de inicio y una hora de finalización especificadas.',
     'fr-fr':
-      'Le plugin Paleo Map exige que les {localityTable:string} aient des coordonnées géographiques et que le contexte paléo ait un âge géographique avec au moins une heure de début ou une heure de fin renseignées.',
+      'Le plugin Paleo Map exige que les {localityTable:string} aient des coordonnées géographiques et que le contexte paléo ait un âge géographique avec un temps de début et de fin renseigné.',
     'ru-ru':
       'Для работы плагина Paleo Map необходимо, чтобы {localityTable:string} содержал географические координаты, а палеоконтекст — географический возраст, как минимум с указанием времени начала или окончания.',
     'uk-ua':
@@ -209,23 +227,26 @@ export const formsText = createDictionary({
       'O plugin Paleo Map requer que o {localityTable:string} tenha coordenadas geográficas e que o contexto paleo tenha uma idade geográfica com pelo menos um horário de início e um horário de término preenchidos.',
     'hr-hr':
       'Paleo Map dodatak zahtijeva da {localityTable:string} ima geografske koordinate i da paleo kontekst ima geografsku starost s barem popunjenim vremenom početka ili i vremenom završetka.',
+    nb: 'Paleokart-programtillegget krever at tabellen {localityTable:string} har geografiske koordinater, og at paleokonteksten har en geografisk alder med minst et starttidspunkt eller et sluttidspunkt angitt.',
   },
   invalidDate: {
     'en-us': 'Invalid Date',
     'ru-ru': 'Неверная дата',
-    'es-es': 'Fecha invalida',
+    'es-es': 'Fecha no válida',
     'fr-fr': 'Date invalide',
     'uk-ua': 'Недійсна дата',
     'de-ch': 'Ungültiges Datum',
     'pt-br': 'Data inválida',
     'hr-hr': 'Nevažeći datum',
+    nb: 'Ugyldig dato',
   },
   deleteConfirmation: {
     'en-us':
       'Are you sure you want to permanently delete this {tableName:string} from the database?',
     'de-ch':
       'Sind Sie sicher, dass Sie diesen Eintrag {tableName:string} endgültig aus der Datenbank löschen möchten?',
-    'es-es': 'El valor debe ser exclusivo de la base de datos.',
+    'es-es':
+      '¿Está seguro de que desea eliminar permanentemente este {tableName:string} de la base de datos?',
     'fr-fr':
       'Êtes-vous sûr de vouloir supprimer définitivement ce {tableName:string} de la base de données ?',
     'ru-ru':
@@ -236,6 +257,7 @@ export const formsText = createDictionary({
       'Tem certeza de que deseja excluir permanentemente este {tableName:string} do banco de dados?',
     'hr-hr':
       'Jeste li sigurni da želite trajno izbrisati ovaj {tableName:string} iz baze podataka?',
+    nb: 'Er du sikker på at du vil slette denne {tableName:string} permanent fra databasen?',
   },
   deleteConfirmationDescription: {
     'en-us': 'This action cannot be undone.',
@@ -246,16 +268,18 @@ export const formsText = createDictionary({
     'de-ch': 'Diese Handlung kann nicht rückgängig gemacht werden.',
     'pt-br': 'Esta ação não pode ser desfeita.',
     'hr-hr': 'Ova se radnja ne može poništiti.',
+    nb: 'Denne handlingen kan ikke angres.',
   },
   datePrecision: {
     'en-us': 'Date Precision',
     'ru-ru': 'Точность даты',
-    'es-es': 'Precisión de fecha',
+    'es-es': 'Precisión de la fecha',
     'fr-fr': 'Précision de la date',
     'uk-ua': 'Точність дати',
     'de-ch': 'Datumsgenauigkeit',
     'pt-br': 'Precisão da data',
     'hr-hr': 'Preciznost datuma',
+    nb: 'Datopresisjon',
   },
   monthYear: {
     comment: `
@@ -264,12 +288,13 @@ export const formsText = createDictionary({
     `,
     'en-us': 'Mon / Year',
     'ru-ru': 'Пн / Год',
-    'es-es': 'Usar configuraciones personalizadas',
+    'es-es': 'Lunes / Año',
     'fr-fr': 'Mois / Année',
     'uk-ua': 'Пн / Рік',
     'de-ch': 'Monat / Jahr',
     'pt-br': 'Segunda-feira / Ano',
     'hr-hr': 'Pon / God.',
+    nb: 'Mnd / år',
   },
   yearPlaceholder: {
     comment:
@@ -282,6 +307,7 @@ export const formsText = createDictionary({
     'de-ch': 'YYYY',
     'pt-br': 'YYYY',
     'hr-hr': 'GGGG',
+    nb: 'ÅÅÅÅ',
   },
   today: {
     'en-us': 'Today',
@@ -292,6 +318,7 @@ export const formsText = createDictionary({
     'de-ch': 'Heute',
     'pt-br': 'Hoje',
     'hr-hr': 'Danas',
+    nb: 'I dag',
   },
   todayButtonDescription: {
     'en-us': 'Set to current date',
@@ -302,6 +329,7 @@ export const formsText = createDictionary({
     'de-ch': 'Auf aktuelles Datum einstellen',
     'pt-br': 'Definir para a data atual',
     'hr-hr': 'Postavi na trenutni datum',
+    nb: 'Bruk dagens dato',
   },
   addToPickListConfirmation: {
     'en-us': 'Add to {pickListTable:string}?',
@@ -312,6 +340,7 @@ export const formsText = createDictionary({
     'de-ch': 'Zu {pickListTable:string} hinzufügen?',
     'pt-br': 'Adicionar ao {pickListTable:string}?',
     'hr-hr': 'Dodati u {pickListTable:string}?',
+    nb: 'Legge til i {pickListTable:string}?',
   },
   addToPickListConfirmationDescription: {
     'en-us':
@@ -330,16 +359,18 @@ export const formsText = createDictionary({
       'Adicionar o valor "{value:string}" ao {pickListTable:string} nomeado "{pickListName:string}"?',
     'hr-hr':
       'Dodati vrijednost "{value:string}" u {pickListTable:string} pod nazivom "{pickListName:string}"?',
+    nb: 'Legge til verdien «{value:string}» til {pickListTable:string} med navnet «{pickListName:string}»?',
   },
   invalidType: {
     'en-us': 'Invalid Type',
     'ru-ru': 'Недопустимый тип',
-    'es-es': 'Tipo inválido',
+    'es-es': 'Tipo no válido',
     'fr-fr': 'Type invalide',
     'uk-ua': 'Недійсний тип',
     'de-ch': 'Ungültiger Datentyp',
     'pt-br': 'Tipo inválido',
     'hr-hr': 'Nevažeća vrsta',
+    nb: 'Ugyldig type',
   },
   invalidNumericPicklistValue: {
     'en-us': 'Only numeric values are supported in this {pickListTable:string}',
@@ -356,6 +387,7 @@ export const formsText = createDictionary({
       'Somente valores numéricos são suportados neste {pickListTable:string}',
     'hr-hr':
       'U ovom {pickListTable:string} su podržane samo numeričke vrijednosti',
+    nb: 'Bare numeriske verdier støttes i denne {pickListTable:string}',
   },
   noData: {
     'en-us': 'No Data.',
@@ -366,6 +398,7 @@ export const formsText = createDictionary({
     'de-ch': 'Keine Daten.',
     'pt-br': 'Sem dados.',
     'hr-hr': 'Nema podataka.',
+    nb: 'Ingen data.',
   },
   recordSetDeletionWarning: {
     'en-us':
@@ -384,6 +417,7 @@ export const formsText = createDictionary({
       'O {recordSetTable:string} "{recordSetName:string}" será excluído. Os registros referenciados NÃO serão excluídos do banco de dados.',
     'hr-hr':
       '{recordSetTable:string} "{recordSetName:string}" bit će izbrisan. Referencirani zapisi NEĆE biti izbrisani iz baze podataka.',
+    nb: '{recordSetTable:string} «{recordSetName:string}» vil bli slettet. De refererte postene vil IKKE bli slettet fra databasen.',
   },
   saveRecordFirst: {
     'en-us': 'Save record first',
@@ -394,16 +428,18 @@ export const formsText = createDictionary({
     'de-ch': 'Datensatz zuerst speichern',
     'pt-br': 'Salvar registro primeiro',
     'hr-hr': 'Prvo spremi zapis',
+    nb: 'Lagre posten først',
   },
   firstRecord: {
     'en-us': 'First Record',
     'ru-ru': 'Первая запись',
-    'es-es': 'Primer disco',
+    'es-es': 'Primer récord',
     'fr-fr': 'Premier enregistrement',
     'uk-ua': 'Перший запис',
     'de-ch': 'Erster Rekord',
     'pt-br': 'Primeiro registro',
     'hr-hr': 'Prvi zapis',
+    nb: 'Første post',
   },
   lastRecord: {
     'en-us': 'Last Record',
@@ -414,26 +450,7 @@ export const formsText = createDictionary({
     'de-ch': 'Letzter Datensatz',
     'pt-br': 'Último registro',
     'hr-hr': 'Posljednji zapis',
-  },
-  previousRecord: {
-    'en-us': 'Previous Record',
-    'ru-ru': 'Предыдущая запись',
-    'es-es': 'Registro anterior',
-    'fr-fr': 'Enregistrement précédent',
-    'uk-ua': 'Попередній запис',
-    'de-ch': 'Vorheriger Datensatz',
-    'pt-br': 'Registro anterior',
-    'hr-hr': 'Prethodni zapis',
-  },
-  nextRecord: {
-    'en-us': 'Next Record',
-    'ru-ru': 'Следующая запись',
-    'es-es': 'Siguiente récord',
-    'fr-fr': 'Enregistrement suivant',
-    'uk-ua': 'Наступний запис',
-    'de-ch': 'Nächster Datensatz',
-    'pt-br': 'Próximo registro',
-    'hr-hr': 'Sljedeći zapis',
+    nb: 'Siste post',
   },
   currentRecord: {
     'en-us': 'Current object (out of {total:number|formatted})',
@@ -444,6 +461,7 @@ export const formsText = createDictionary({
     'de-ch': 'Aktuelles Objekt (von {total:number|formatted})',
     'pt-br': 'Objeto atual (de {total:number|formatted})',
     'hr-hr': 'Trenutni objekt (izvan {total:number|formatted})',
+    nb: 'Gjeldende objekt (av {total:number|formatted})',
   },
   unsavedFormUnloadProtect: {
     'en-us': 'This form has not been saved.',
@@ -454,6 +472,7 @@ export const formsText = createDictionary({
     'de-ch': 'Dieses Formular wurde nicht gespeichert.',
     'pt-br': 'Este formulário não foi salvo.',
     'hr-hr': 'Ovaj obrazac nije spremljen.',
+    nb: 'Dette skjemaet er ikke lagret.',
   },
   saveConflict: {
     comment: 'Meaning a conflict occurred when saving',
@@ -465,6 +484,7 @@ export const formsText = createDictionary({
     'de-ch': 'Konflikt speichern',
     'pt-br': 'Salvar conflito',
     'hr-hr': 'Spremi sukob',
+    nb: 'Lagre-konflikt',
   },
   saveConflictDescription: {
     'en-us':
@@ -483,6 +503,7 @@ export const formsText = createDictionary({
       'Os dados exibidos nesta página foram alterados por outro usuário ou em outra aba do navegador e estão desatualizados. A página precisa ser recarregada para evitar que dados inconsistentes sejam salvos.',
     'hr-hr':
       'Podaci prikazani na ovoj stranici promijenio je drugi korisnik ili su promijenjeni na drugoj kartici preglednika te su zastarjeli. Stranicu je potrebno ponovno učitati kako bi se spriječilo spremanje nedosljednih podataka.',
+    nb: 'Dataene som vises på denne siden er endret av en annen bruker eller i en annen fane i nettleseren, og er utdaterte. Siden må lastes inn på nytt for å hindre at inkonsistente data blir lagret.',
   },
   saveBlocked: {
     'en-us': 'Save blocked',
@@ -493,6 +514,7 @@ export const formsText = createDictionary({
     'uk-ua': 'Зберегти заблоковано',
     'pt-br': 'Salvar bloqueado',
     'hr-hr': 'Spremi blokirano',
+    nb: 'Lagring blokkert',
   },
   saveBlockedDescription: {
     'en-us': 'Form cannot be saved because of the following error:',
@@ -505,6 +527,7 @@ export const formsText = createDictionary({
       'Das Formular konnte aufgrund des folgenden Fehlers nicht gespeichert werden:',
     'pt-br': 'O formulário não pôde ser salvo devido ao seguinte erro:',
     'hr-hr': 'Obrazac se ne može spremiti zbog sljedeće greške:',
+    nb: 'Skjemaet kan ikke lagres på grunn av følgende feil:',
   },
   unavailableCommandButton: {
     'en-us': 'Command N/A',
@@ -515,6 +538,7 @@ export const formsText = createDictionary({
     'de-ch': 'Befehl N/A',
     'pt-br': 'Comando N/A',
     'hr-hr': 'Naredba N/A',
+    nb: 'Kommando ikke tilgjengelig',
   },
   commandUnavailable: {
     'en-us': 'Command Not Available',
@@ -525,6 +549,7 @@ export const formsText = createDictionary({
     'de-ch': 'Befehl nicht verfügbar',
     'pt-br': 'Comando não disponível',
     'hr-hr': 'Naredba nije dostupna',
+    nb: 'Kommando ikke tilgjengelig',
   },
   commandUnavailableDescription: {
     'en-us': 'This command is currently unavailable for Specify 7.',
@@ -536,6 +561,7 @@ export const formsText = createDictionary({
     'fr-fr': "Cette commande n'est actuellement pas disponible pour Specify 7.",
     'pt-br': 'Este comando está atualmente indisponível para o Specify 7.',
     'hr-hr': 'Ova naredba trenutno nije dostupna za Specify 7.',
+    nb: 'Denne kommandoen er for øyeblikket ikke tilgjengelig for Specify 7.',
   },
   commandUnavailableSecondDescription: {
     'en-us':
@@ -543,9 +569,9 @@ export const formsText = createDictionary({
     'ru-ru':
       'Вероятно, эта функция была включена в данную форму из раздела «Указания 6» и может быть добавлена в будущем.',
     'es-es':
-      'Probablemente se incluyó en este formulario de la Especificación 6 y es posible que se admita en el futuro.',
+      'Probablemente se incluyó en este formulario desde Specify 6 y es posible que se admita en el futuro.',
     'fr-fr':
-      "Il était probablement déjà inclus dans ce formulaire à partir de la spécification 6 et pourrait être pris en charge à l'avenir.",
+      "Il était probablement déjà inclus dans ce formulaire dans de Specify 6 et pourrait être pris en charge à l'avenir.",
     'uk-ua':
       'Ймовірно, це було включено до цієї форми з Specify 6 і може бути підтримано в майбутньому.',
     'de-ch':
@@ -554,6 +580,7 @@ export const formsText = createDictionary({
       'Provavelmente foi incluído neste formulário a partir da versão 6 do Specify e poderá ser suportado no futuro.',
     'hr-hr':
       'Vjerojatno je uključeno u ovaj obrazac iz Specify 6 i možda će biti podržano u budućnosti.',
+    nb: 'Det var sannsynligvis inkludert i dette skjemaet i Specify 6 og kan bli støttet i fremtiden.',
   },
   commandName: {
     'en-us': 'Command name',
@@ -564,16 +591,18 @@ export const formsText = createDictionary({
     'de-ch': 'Befehlsname',
     'pt-br': 'Nome do comando',
     'hr-hr': 'Naziv naredbe',
+    nb: 'Kommandonavn',
   },
   unavailablePluginButton: {
     'en-us': 'Plugin N/A',
     'ru-ru': 'Плагин недоступен',
-    'es-es': 'Complemento N/A',
+    'es-es': 'Plugin N/A',
     'fr-fr': 'Plugin N/A',
     'uk-ua': 'Плагін Немає',
     'de-ch': 'Plugin nicht verfügbar',
     'pt-br': 'Plugin N/A',
     'hr-hr': 'Dodatak N/A',
+    nb: 'Plugin ikke tilgjengelig',
   },
   pluginNotAvailable: {
     'en-us': 'Plugin Not Available',
@@ -584,16 +613,18 @@ export const formsText = createDictionary({
     'de-ch': 'Plugin nicht verfügbar',
     'pt-br': 'Plugin não disponível',
     'hr-hr': 'Dodatak nije dostupan',
+    nb: 'Plugin ikke tilgjengelig',
   },
   pluginNotAvailableDescription: {
     'en-us': 'This plugin is currently unavailable for Specify 7',
     'ru-ru': 'Этот плагин в настоящее время недоступен для Specify 7.',
-    'es-es': 'Este complemento no está disponible actualmente para Specify 7',
+    'es-es': 'Este complemento no está disponible actualmente para Specify 7.',
     'fr-fr': "Ce plugin n'est actuellement pas disponible pour Specify 7",
     'uk-ua': 'Цей плагін наразі недоступний для Specify 7',
     'de-ch': 'Dieses Plugin ist derzeit für Specify 7 nicht verfügbar.',
     'pt-br': 'Este plugin está atualmente indisponível para o Specify 7.',
     'hr-hr': 'Ovaj dodatak trenutno nije dostupan za Specify 7',
+    nb: 'Denne plugin er for øyeblikket ikke tilgjengelig for Specify 7',
   },
   wrongTableForPlugin: {
     comment:
@@ -603,7 +634,7 @@ export const formsText = createDictionary({
     'ru-ru':
       'Этот плагин нельзя использовать в форме {currentTable:string}. Попробуйте переместить его в формы {supportedTables:string}.',
     'es-es':
-      'Este complemento no se puede utilizar en el formulario {currentTable:string}. Intente moverlo a los formularios {supportedTables:string}.',
+      'Este complemento no se puede usar en el formulario {currentTable:string}. Intente moverlo a los formularios {supportedTables:string}.',
     'fr-fr':
       'Ce plugin ne peut pas être utilisé dans le formulaire {currentTable:string}. Essayez de le déplacer vers les formulaires {supportedTables:string}.',
     'uk-ua':
@@ -614,6 +645,7 @@ export const formsText = createDictionary({
       'Este plugin não pode ser usado no formulário {currentTable:string}. Tente movê-lo para os formulários {supportedTables:string}.',
     'hr-hr':
       'Ovaj dodatak se ne može koristiti na obrascu {currentTable:string}. Pokušajte ga premjestiti na obrasce {supportedTables:string}.',
+    nb: 'Denne plugin-modulen kan ikke brukes på {currentTable:string}-skjemaet. Prøv å flytte den til {supportedTables:string}-skjemaene.',
   },
   wrongTableForCommand: {
     'en-us':
@@ -621,7 +653,7 @@ export const formsText = createDictionary({
     'ru-ru':
       'Данная команда не может быть использована в форме {currentTable:string}. Она может быть использована только в форме {correctTable:string}.',
     'es-es':
-      'El comando no se puede utilizar en el formulario {currentTable:string}. Sólo se puede utilizar en el formulario {correctTable:string}.',
+      'El comando no se puede usar en el formulario {currentTable:string}. Solo se puede usar en el formulario {correctTable:string}.',
     'fr-fr':
       'La commande ne peut pas être utilisée dans le formulaire {currentTable:string}. Elle ne peut être utilisée que dans le formulaire {correctTable:string}.',
     'uk-ua':
@@ -632,6 +664,7 @@ export const formsText = createDictionary({
       'O comando não pode ser usado no formulário {currentTable:string}. Ele só pode ser usado no formulário {correctTable:string}.',
     'hr-hr':
       'Naredba se ne može koristiti na obrascu {currentTable:string}. Može se koristiti samo na obrascu {correctTable:string}.',
+    nb: 'Kommandoen kan ikke brukes på {currentTable:string}-skjemaet. Den kan bare brukes på {correctTable:string}-skjemaet.',
   },
   pluginName: {
     'en-us': 'Plugin name',
@@ -642,6 +675,7 @@ export const formsText = createDictionary({
     'de-ch': 'Plugin-Name',
     'pt-br': 'Nome do plugin',
     'hr-hr': 'Naziv dodatka',
+    nb: 'Plugin-navn',
   },
   illegalBool: {
     comment: `
@@ -650,32 +684,35 @@ export const formsText = createDictionary({
     `,
     'en-us': 'Illegal value for a Yes/No field',
     'ru-ru': 'Недопустимое значение для поля "Да/Нет"',
-    'es-es': 'Valor ilegal para un campo Sí/No',
+    'es-es': 'Valor no válido para un campo Sí/No',
     'fr-fr': 'Valeur interdite pour un champ Oui/Non',
     'uk-ua': 'Неприпустиме значення для поля «Так/Ні»',
     'de-ch': 'Ungültiger Wert für ein Ja/Nein-Feld',
     'pt-br': 'Valor inválido para um campo Sim/Não',
     'hr-hr': 'Nedozvoljena vrijednost za polje Da/Ne',
+    nb: 'Ugyldig verdi for et Ja/Nei-felt',
   },
   requiredField: {
     'en-us': 'Field is required.',
     'ru-ru': 'Поле обязательно для заполнения.',
-    'es-es': 'Se requiere campo.',
+    'es-es': 'Este campo es obligatorio.',
     'fr-fr': 'Ce champ est obligatoire.',
     'uk-ua': "Поле обов'язкове для заповнення.",
     'de-ch': 'Dieses Feld ist erforderlich.',
     'pt-br': 'Campo obrigatório.',
     'hr-hr': 'Polje je obavezno.',
+    nb: 'Felt er obligatorisk.',
   },
   invalidValue: {
     'en-us': 'Invalid value',
     'ru-ru': 'Недопустимое значение',
-    'es-es': 'Hoy',
+    'es-es': 'Valor no válido',
     'fr-fr': 'Valeur invalide',
     'uk-ua': 'Недійсне значення',
     'de-ch': 'Ungültiger Wert',
     'pt-br': 'Valor inválido',
     'hr-hr': 'Nevažeća vrijednost',
+    nb: 'Ugyldig verdi',
   },
   requiredFormat: {
     comment: 'Used in field validation messages on the form',
@@ -687,6 +724,7 @@ export const formsText = createDictionary({
     'de-ch': 'Erforderliches Format: {format:string}.',
     'pt-br': 'Formato necessário: {format:string}.',
     'hr-hr': 'Potreban format: {format:string}.',
+    nb: 'Påkrevd format: {format:string}.',
   },
   inputTypeNumber: {
     'en-us': 'Value must be a number',
@@ -697,6 +735,7 @@ export const formsText = createDictionary({
     'fr-fr': 'La valeur doit être un nombre',
     'pt-br': 'O valor deve ser um número.',
     'hr-hr': 'Vrijednost mora biti broj',
+    nb: 'Verdien må være et tall',
   },
   organization: {
     'en-us': 'Organization',
@@ -707,6 +746,7 @@ export const formsText = createDictionary({
     'de-ch': 'Organisation',
     'pt-br': 'Organização',
     'hr-hr': 'Organizacija',
+    nb: 'Organisasjon',
   },
   person: {
     'en-us': 'Person',
@@ -717,6 +757,7 @@ export const formsText = createDictionary({
     'de-ch': 'Person',
     'pt-br': 'Pessoa',
     'hr-hr': 'Osoba',
+    nb: 'Person',
   },
   other: {
     'en-us': 'Other',
@@ -727,6 +768,7 @@ export const formsText = createDictionary({
     'de-ch': 'Andere',
     'pt-br': 'Outro',
     'hr-hr': 'Ostalo',
+    nb: 'Annen',
   },
   group: {
     'en-us': 'Group',
@@ -737,6 +779,7 @@ export const formsText = createDictionary({
     'de-ch': 'Gruppe',
     'pt-br': 'Grupo',
     'hr-hr': 'Skupina',
+    nb: 'Gruppe',
   },
   userDefinedItems: {
     'en-us': 'User Defined Items',
@@ -747,16 +790,18 @@ export const formsText = createDictionary({
     'de-ch': 'Benutzerdefinierte Elemente',
     'pt-br': 'Itens definidos pelo usuário',
     'hr-hr': 'Korisnički definirane stavke',
+    nb: 'Brukerdefinerte elementer',
   },
   entireTable: {
     'en-us': 'Entire Table',
     'ru-ru': 'Вся таблица',
-    'es-es': 'Tabla entera',
+    'es-es': 'Tabla completa',
     'fr-fr': 'Table entière',
     'uk-ua': 'Вся таблиця',
     'de-ch': 'Gesamte Tabelle',
     'pt-br': 'Mesa inteira',
     'hr-hr': 'Cijela tablica',
+    nb: 'Hele tabellen',
   },
   fieldFromTable: {
     'en-us': 'Field From Table',
@@ -767,16 +812,18 @@ export const formsText = createDictionary({
     'de-ch': 'Feld aus Tabelle',
     'pt-br': 'Campo da tabela',
     'hr-hr': 'Polje iz tablice',
+    nb: 'Felt fra tabell',
   },
   unsupportedCellType: {
     'en-us': 'Unsupported cell type',
     'ru-ru': 'Неподдерживаемый тип ячейки',
-    'es-es': 'Tipo de celda no compatible',
+    'es-es': 'Tipo de célula no compatible',
     'fr-fr': 'Type de cellule non pris en charge',
     'uk-ua': 'Непідтримуваний тип клітинки',
     'de-ch': 'Nicht unterstützter Zelltyp',
     'pt-br': 'Tipo de célula não suportado',
     'hr-hr': 'Nepodržana vrsta ćelije',
+    nb: 'Ugyldig celletype',
   },
   additionalResultsOmitted: {
     comment: `
@@ -790,6 +837,7 @@ export const formsText = createDictionary({
     'de-ch': 'Weitere Ergebnisse wurden ausgelassen.',
     'pt-br': 'Resultados adicionais omitidos',
     'hr-hr': 'Dodatni rezultati izostavljeni',
+    nb: 'Ytterligere resultater utelatt',
   },
   recordSelectorUnloadProtect: {
     'en-us': 'Proceed without saving?',
@@ -800,6 +848,7 @@ export const formsText = createDictionary({
     'de-ch': 'Fortfahren ohne Speichern?',
     'pt-br': 'Prosseguir sem salvar?',
     'hr-hr': 'Nastaviti bez spremanja?',
+    nb: 'Fortsette uten å lagre?',
   },
   recordSelectorUnloadProtectDescription: {
     comment: `
@@ -816,10 +865,11 @@ export const formsText = createDictionary({
     'uk-ua':
       'Можливо, ви захочете зберегти цей запис, перш ніж залишати сторінку.',
     'de-ch':
-      'Sie sollten diesen Eintrag speichern, bevor Sie die Seite verlassen.',
+      'Sie sollten diesen Eintrag möglicherweise speichern, bevor Sie die Seite verlassen.',
     'pt-br': 'Você pode querer salvar este registro antes de sair.',
     'hr-hr':
       'Možda biste željeli spremiti ovaj zapis prije nego što napustite stranicu.',
+    nb: 'Du bør kanskje lagre denne databasepost før du navigerer videre.',
   },
   creatingNewRecord: {
     'en-us': 'Creating new record',
@@ -830,16 +880,18 @@ export const formsText = createDictionary({
     'de-ch': 'Neuen Datensatz erstellen',
     'pt-br': 'Criando novo registro',
     'hr-hr': 'Izrada novog zapisa',
+    nb: 'Oppretter ny post',
   },
   createNewRecordSet: {
     'en-us': 'Create a new record set',
     'ru-ru': 'Создать новый набор записей',
     'es-es': 'Crear un nuevo conjunto de registros',
-    'fr-fr': "Créer un nouveau jeu d'enregistrements",
+    'fr-fr': "Créer un nouvel ensemble d'enregistrements",
     'uk-ua': 'Створити новий набір записів',
     'de-ch': 'Erstellen Sie einen neuen Datensatz',
     'pt-br': 'Criar um novo conjunto de registros',
     'hr-hr': 'Izradi novi skup zapisa',
+    nb: 'Opprett et nytt postsett',
   },
   forward: {
     'en-us': 'Forward',
@@ -850,16 +902,18 @@ export const formsText = createDictionary({
     'de-ch': 'Nach vorne',
     'pt-br': 'Avançar',
     'hr-hr': 'Naprijed',
+    nb: 'Frem',
   },
   reverse: {
     'en-us': 'Reverse',
     'ru-ru': 'Обеспечить регресс',
     'es-es': 'Contrarrestar',
-    'fr-fr': 'Inverse',
+    'fr-fr': 'Arrière',
     'uk-ua': 'Зворотний',
     'de-ch': 'Umkehren',
     'pt-br': 'Reverter',
     'hr-hr': 'Obrnuto',
+    nb: 'Tilbake',
   },
   deletedInline: {
     'en-us': '(deleted)',
@@ -870,6 +924,7 @@ export const formsText = createDictionary({
     'de-ch': '(gelöscht)',
     'pt-br': '(excluído)',
     'hr-hr': '(izbrisano)',
+    nb: '(slettet)',
   },
   duplicateRecordSetItem: {
     comment: 'Example: Duplicate Record Set Item',
@@ -881,6 +936,7 @@ export const formsText = createDictionary({
     'fr-fr': 'Dupliquer {recordSetItemTable:string}',
     'pt-br': 'Duplicado {recordSetItemTable:string}',
     'hr-hr': 'Duplikat {recordSetItemTable:string}',
+    nb: 'Duplikat {recordSetItemTable:string}',
   },
   duplicateRecordSetItemDescription: {
     'en-us':
@@ -895,6 +951,7 @@ export const formsText = createDictionary({
       'Dieser Datensatz ist bereits im aktuellen {recordSetTable:string} vorhanden.',
     'pt-br': 'Este registro já está presente no {recordSetTable:string} atual.',
     'hr-hr': 'Ovaj zapis je već prisutan u trenutnom {recordSetTable:string}',
+    nb: 'Denne databaseposten finnes allerede i gjeldende {recordSetTable:string}',
   },
   addToRecordSet: {
     'en-us': 'Add to {recordSetTable:string}',
@@ -905,6 +962,7 @@ export const formsText = createDictionary({
     'de-ch': 'Zu {recordSetTable:string} hinzufügen',
     'pt-br': 'Adicionar ao {recordSetTable:string}',
     'hr-hr': 'Dodaj u {recordSetTable:string}',
+    nb: 'Legg til i {recordSetTable:string}',
   },
   removeFromRecordSet: {
     'en-us': 'Remove from {recordSetTable:string}',
@@ -915,6 +973,7 @@ export const formsText = createDictionary({
     'de-ch': 'Aus {recordSetTable:string} entfernen',
     'pt-br': 'Remover de {recordSetTable:string}',
     'hr-hr': 'Ukloni iz {recordSetTable:string}',
+    nb: 'Fjern fra {recordSetTable:string}',
   },
   nothingFound: {
     'en-us': 'Nothing found',
@@ -925,6 +984,7 @@ export const formsText = createDictionary({
     'de-ch': 'Nichts gefunden',
     'pt-br': 'Nada encontrado',
     'hr-hr': 'Ništa nije pronađeno',
+    nb: 'Ingen treff',
   },
   carryForward: {
     comment: 'Verb. Button label',
@@ -936,6 +996,7 @@ export const formsText = createDictionary({
     'de-ch': 'Übertragen',
     'pt-br': 'Levar adiante',
     'hr-hr': 'Prenesi dalje',
+    nb: 'Ta med videre',
   },
   carryForwardEnabled: {
     'en-us': 'Show Carry Forward button',
@@ -946,26 +1007,29 @@ export const formsText = createDictionary({
     'de-ch': 'Schaltfläche „Übertrag anzeigen“',
     'pt-br': 'Mostrar botão de transferência',
     'hr-hr': 'Prikaži gumb za prenošenje naprijed',
+    nb: 'Vis knappen for "Ta med videre"',
   },
   bulkCarryForwardEnabled: {
     'en-us': 'Show Bulk Carry Forward count',
     'de-ch': 'Anzahl der Massenüberträge anzeigen',
     'es-es': 'Mostrar recuento de arrastre masivo',
-    'fr-fr': 'Afficher le nombre de reports en bloc',
+    'fr-fr': 'Afficher le nombre de reports en masse',
     'pt-br': 'Mostrar contagem de transferência em massa',
     'ru-ru': 'Показать количество перенесенных пакетов данных',
     'uk-ua': 'Показати кількість групового перенесення',
     'hr-hr': 'Prikaži broj skupnog prijenosa naprijed',
+    nb: 'Vis antall massevidereføring',
   },
   bulkCarryForwardCount: {
     'en-us': 'Bulk Carry Forward count',
     'de-ch': 'Zählung der Massenüberträge',
     'es-es': 'Recuento de arrastre masivo',
-    'fr-fr': 'Nombre de report en vrac',
+    'fr-fr': 'Nombre de report en masse',
     'pt-br': 'Contagem de transferência em massa',
     'ru-ru': 'Перенос данных на будущие периоды',
     'uk-ua': 'Кількість перенесених даних',
     'hr-hr': 'Broj skupnog prijenosa naprijed',
+    nb: 'Antall massevidereføring',
   },
   carryForwardDescription: {
     'en-us': 'Create a new record with certain fields carried over',
@@ -977,6 +1041,7 @@ export const formsText = createDictionary({
       'Erstellen Sie einen neuen Datensatz, bei dem bestimmte Felder übernommen werden.',
     'pt-br': 'Crie um novo registro com determinados campos transferidos.',
     'hr-hr': 'Stvorite novi zapis s prenesenim određenim poljima',
+    nb: 'Opprett en ny post med bestemte felt overført',
   },
   carryForwardSettingsDescription: {
     'en-us': 'Configure fields to carry forward',
@@ -987,6 +1052,7 @@ export const formsText = createDictionary({
     'de-ch': 'Konfigurieren Sie die Felder, die übertragen werden sollen',
     'pt-br': 'Configure os campos a serem transferidos para a próxima etapa.',
     'hr-hr': 'Konfigurirajte polja za prijenos naprijed',
+    nb: 'Konfigurer felt for å ta med videre',
   },
   bulkCarryForwardSettingsDescription: {
     'en-us': 'Configure fields to bulk carry forward',
@@ -997,6 +1063,7 @@ export const formsText = createDictionary({
     'ru-ru': 'Настройте поля для массового переноса.',
     'uk-ua': 'Налаштуйте поля для масового перенесення',
     'hr-hr': 'Konfigurirajte polja za skupni prijenos naprijed',
+    nb: 'Konfigurer felt for massevidereføring til å ta med videre',
   },
   carryForwardTableSettingsDescription: {
     'en-us': 'Configure fields to carry forward ({tableName:string})',
@@ -1008,6 +1075,7 @@ export const formsText = createDictionary({
       'Felder konfigurieren, die übertragen werden sollen ({tableName:string})',
     'pt-br': 'Configurar campos para serem transferidos ({tableName:string})',
     'hr-hr': 'Konfiguriraj polja za prijenos ({tableName:string})',
+    nb: 'Konfigurer felt for å ta med videre ({tableName:string})',
   },
   bulkCarryForwardTableSettingsDescription: {
     'en-us': 'Configure fields to bulk carry forward ({tableName:string})',
@@ -1021,28 +1089,31 @@ export const formsText = createDictionary({
     'ru-ru': 'Настройка полей для массового переноса ({tableName:string})',
     'uk-ua': 'Налаштуйте поля для масового перенесення ({tableName:string})',
     'hr-hr': 'Konfigurirajte polja za skupni prijenos ({tableName:string})',
+    nb: 'Konfigurer felt for massevidereføring ({tableName:string})',
   },
   carryForwardUniqueField: {
     'en-us': 'This field must be unique. It can not be carried over',
     'ru-ru':
       'Это поле должно быть уникальным. Оно не может быть перенесено из одного места в другое.',
     'es-es': 'Este campo debe ser único. No se puede transferir.',
-    'fr-fr': 'Ce champ doit être unique. Il ne peut pas être reporté.',
+    'fr-fr': 'Ce champ doit être unique. Il ne peut pas être reporté',
     'uk-ua': 'Це поле має бути унікальним. Його не можна переносити',
     'de-ch':
       'Dieses Feld muss eindeutig sein. Es kann nicht übertragen werden.',
     'pt-br': 'Este campo deve ser único. Não pode ser repetido.',
     'hr-hr': 'Ovo polje mora biti jedinstveno. Ne može se prenijeti.',
+    nb: 'Dette feltet må være unikt. Det kan ikke tas med videre',
   },
   carryForwardRequiredField: {
     'en-us': 'This field is required. It must be carried forward',
     'ru-ru': 'Это поле обязательно для заполнения. Оно должно быть сохранено.',
-    'es-es': 'Este campo es obligatorio. Debe ser transferido',
+    'es-es': 'Este campo es obligatorio. Debe conservarse.',
     'fr-fr': 'Ce champ est obligatoire. Il doit être reporté',
     'uk-ua': "Це поле обов'язкове. Його потрібно перенести",
     'de-ch': 'Dieses Feld ist erforderlich. Es muss übertragen werden',
     'pt-br': 'Este campo é obrigatório. Ele deve ser mantido.',
     'hr-hr': 'Ovo polje je obavezno. Mora se prenijeti dalje.',
+    nb: 'Dette feltet er obligatorisk. Det må tas med videre',
   },
   bulkCarryForwardRangeEnabled: {
     'en-us': 'Show Bulk Carry Forward range',
@@ -1053,6 +1124,7 @@ export const formsText = createDictionary({
     'ru-ru': 'Показать диапазон переноса оптовых заказов',
     'uk-ua': 'Показати діапазон масового перенесення',
     'hr-hr': 'Prikaži raspon skupnog prijenosa naprijed',
+    nb: 'Vis intervall for massevidereføring',
   },
   bulkCarryForwardRangeErrorDescription: {
     'en-us':
@@ -1064,12 +1136,13 @@ export const formsText = createDictionary({
     'fr-fr':
       "Impossible de reporter l'enregistrement sur la plage {field:string} spécifiée.",
     'pt-br':
-      'Não é possível prosseguir com o registro através do intervalo especificado {field:string}.',
+      'Não é possível prosseguir com o registro através do intervalo {field:string} especificado.',
     'ru-ru':
       'Невозможно перенести запись через указанный диапазон {field:string}.',
     'uk-ua': 'Неможливо перенести запис у вказаний діапазон {field:string}.',
     'hr-hr':
       'Nije moguće prenijeti zapis naprijed kroz navedeni raspon {field:string}.',
+    nb: 'Kan ikke ta posten videre gjennom det angitte {field:string}-området.',
   },
   bulkCarryForwardRangeLimitExceeded: {
     'en-us': 'Range exceeds record limit of {limit:number}.',
@@ -1080,6 +1153,7 @@ export const formsText = createDictionary({
     'ru-ru': 'Диапазон превышает рекордный предел {limit:number}.',
     'uk-ua': 'Діапазон перевищує ліміт записів {limit:number}.',
     'hr-hr': 'Raspon premašuje ograničenje zapisa od {limit:number}.',
+    nb: 'Omfanget overskrider databasepost-grensen på {limit:number}.',
   },
   bulkCarryForwardRangeExistingRecords: {
     'en-us': 'The following numbers for {field:string} are already being used:',
@@ -1090,6 +1164,7 @@ export const formsText = createDictionary({
     'ru-ru': 'Следующие номера для {field:string} уже используются:',
     'uk-ua': 'Наступні номери для {field:string} вже використовуються:',
     'hr-hr': 'Sljedeći brojevi za {field:string} se već koriste:',
+    nb: 'Følgende tall for {field:string} er allerede i bruk:',
   },
   bulkCarryForwardRangeStart: {
     'en-us': 'Carry Forward Range Start',
@@ -1100,6 +1175,7 @@ export const formsText = createDictionary({
     'ru-ru': 'Начало диапазона переноса',
     'uk-ua': 'Початок діапазону перенесення вперед',
     'hr-hr': 'Početak raspona prijenosa naprijed',
+    nb: 'Ta med utvalg-start videre',
   },
   bulkCarryForwardRangeEnd: {
     'en-us': 'Carry Forward Range End',
@@ -1110,6 +1186,7 @@ export const formsText = createDictionary({
     'ru-ru': 'Конец диапазона переноса',
     'uk-ua': 'Кінець діапазону перенесення вперед',
     'hr-hr': 'Kraj raspona prijenosa naprijed',
+    nb: 'Ta med utvalg-slutt videre',
   },
   createRecordSetOnBulkCarryForward: {
     'en-us': 'Create record set on Bulk Carry Forward',
@@ -1120,6 +1197,7 @@ export const formsText = createDictionary({
     'ru-ru': 'Создание набора записей в рамках функции массового переноса.',
     'uk-ua': 'Створення набору записів для групового перенесення',
     'hr-hr': 'Stvori skup zapisa pri skupnom prijenosu naprijed',
+    nb: 'Opprett datasett ved masseoverføring',
   },
   cloneButtonEnabled: {
     'en-us': 'Show Clone button',
@@ -1130,6 +1208,7 @@ export const formsText = createDictionary({
     'de-ch': 'Schaltfläche „Klonen anzeigen“',
     'pt-br': 'Mostrar botão Clonar',
     'hr-hr': 'Prikaži gumb Kloniraj',
+    nb: 'Vis klone-knapp',
   },
   addButtonEnabled: {
     'en-us': 'Show Add button',
@@ -1140,6 +1219,7 @@ export const formsText = createDictionary({
     'de-ch': 'Schaltfläche „Hinzufügen“ anzeigen',
     'pt-br': 'Mostrar botão Adicionar',
     'hr-hr': 'Prikaži gumb Dodaj',
+    nb: 'Vis Legg til-knappen',
   },
   addButtonDescription: {
     'en-us': 'Create a new blank record',
@@ -1150,6 +1230,7 @@ export const formsText = createDictionary({
     'de-ch': 'Einen neuen leeren Datensatz erstellen',
     'pt-br': 'Criar um novo registro em branco',
     'hr-hr': 'Stvori novi prazan zapis',
+    nb: 'Opprett en ny, tom post',
   },
   autoNumbering: {
     'en-us': 'Auto Numbering',
@@ -1160,26 +1241,29 @@ export const formsText = createDictionary({
     'de-ch': 'Automatische Nummerierung',
     'pt-br': 'Numeração automática',
     'hr-hr': 'Automatsko numeriranje',
+    nb: 'Automatisk nummerering',
   },
   autoNumberByYear: {
     'en-us': 'Auto-number by year',
     'de-ch': 'Auto-Nummer nach Jahr',
-    'es-es': 'Auto-número por año',
+    'es-es': 'Numeración automática por año',
     'fr-fr': 'Auto-numéro par année',
-    'ru-ru': 'Автонумерация по году',
+    'ru-ru': 'Автоматическая нумерация по годам',
     'uk-ua': 'Автонумерація за роком',
     'pt-br': 'Numeração automática por ano',
     'hr-hr': 'Automatsko numeriranje po godini',
+    nb: 'Automatisk nummerering etter år',
   },
   autoNumber: {
     'en-us': 'Auto-number',
     'de-ch': 'Auto-Nummer',
-    'es-es': 'Auto-número',
+    'es-es': 'Numeración automática',
     'fr-fr': 'Auto-numéro',
-    'ru-ru': 'Автонумерация',
+    'ru-ru': 'Автоматическая нумерация',
     'uk-ua': 'Автонумерація',
     'pt-br': 'Número automático',
     'hr-hr': 'Automatsko numeriranje',
+    nb: 'Automatisk nummerering',
   },
   editFormDefinition: {
     'en-us': 'Edit Form Definition',
@@ -1190,6 +1274,7 @@ export const formsText = createDictionary({
     'de-ch': 'Definition des Bearbeitungsformulars',
     'pt-br': 'Editar definição de formulário',
     'hr-hr': 'Uredi definiciju obrasca',
+    nb: 'Rediger skjemadefinisjon',
   },
   useAutoGeneratedForm: {
     'en-us': 'Use Auto Generated Form',
@@ -1200,6 +1285,7 @@ export const formsText = createDictionary({
     'de-ch': 'Automatisch generiertes Formular verwenden',
     'pt-br': 'Usar formulário gerado automaticamente',
     'hr-hr': 'Koristi automatski generirani obrazac',
+    nb: 'Bruk automatisk generert skjema',
   },
   useFieldLabels: {
     'en-us': 'Use Localized Field Labels',
@@ -1210,6 +1296,7 @@ export const formsText = createDictionary({
     'de-ch': 'Lokalisierte Feldbezeichnungen verwenden',
     'pt-br': 'Usar rótulos de campo localizados',
     'hr-hr': 'Koristite lokalizirane oznake polja',
+    nb: 'Bruk lokal-tilpassede feltetiketter',
   },
   showFieldLabels: {
     'en-us': 'Show Localized Field Labels',
@@ -1220,6 +1307,7 @@ export const formsText = createDictionary({
     'uk-ua': 'Показати локалізовані підписи полів',
     'pt-br': 'Exibir rótulos de campo localizados',
     'hr-hr': 'Prikaži lokalizirane oznake polja',
+    nb: 'Vis lokal-tilpassede feltetiketter',
   },
   showDataModelLabels: {
     'en-us': 'Show Data Model Field Names',
@@ -1230,16 +1318,18 @@ export const formsText = createDictionary({
     'uk-ua': 'Показати назви полів моделі даних',
     'pt-br': 'Exibir nomes de campos do modelo de dados',
     'hr-hr': 'Prikaži nazive polja modela podataka',
+    nb: 'Vis feltnavn for datamodeller',
   },
   editHistory: {
     'en-us': 'Edit history',
     'ru-ru': 'Редактировать историю',
-    'es-es': 'Historial de edición',
+    'es-es': 'Historial de ediciones',
     'fr-fr': "Modifier l'historique",
     'uk-ua': 'Історія редагування',
     'de-ch': 'Bearbeitungsgeschichte',
     'pt-br': 'Editar histórico',
     'hr-hr': 'Povijest uređivanja',
+    nb: 'Rediger historikk',
   },
   editHistoryQueryName: {
     'en-us': 'Edit history for "{formattedRecord:string}"',
@@ -1250,6 +1340,7 @@ export const formsText = createDictionary({
     'de-ch': 'Bearbeitungsverlauf für „{formattedRecord:string}“',
     'pt-br': 'Histórico de edições para "{formattedRecord:string}"',
     'hr-hr': 'Povijest uređivanja za "{formattedRecord:string}"',
+    nb: 'Rediger historikk for «{formattedRecord:string}»',
   },
   formConfiguration: {
     'en-us': 'Form Configuration',
@@ -1260,6 +1351,7 @@ export const formsText = createDictionary({
     'de-ch': 'Formularkonfiguration',
     'pt-br': 'Configuração do formulário',
     'hr-hr': 'Konfiguracija obrasca',
+    nb: 'Skjemakonfigurasjon',
   },
   formState: {
     'en-us': 'Form State',
@@ -1270,6 +1362,7 @@ export const formsText = createDictionary({
     'de-ch': 'Form State',
     'pt-br': 'Estado do Formulário',
     'hr-hr': 'Stanje obrasca',
+    nb: 'Skjemastatus',
   },
   recordInformation: {
     'en-us': 'Record Information',
@@ -1280,6 +1373,7 @@ export const formsText = createDictionary({
     'de-ch': 'Datensatzinformationen',
     'pt-br': 'Informações do registro',
     'hr-hr': 'Podaci o zapisu',
+    nb: 'Databasepost informasjon',
   },
   shareRecord: {
     'en-us': 'Share Record',
@@ -1290,6 +1384,7 @@ export const formsText = createDictionary({
     'de-ch': 'Anteilsaufzeichnung',
     'pt-br': 'Compartilhar registro',
     'hr-hr': 'Podijeli zapis',
+    nb: 'Del post',
   },
   findUsages: {
     'en-us': 'Find usages',
@@ -1300,6 +1395,7 @@ export const formsText = createDictionary({
     'de-ch': 'Anwendungsbeispiele finden',
     'pt-br': 'Encontre usos',
     'hr-hr': 'Pronađi upotrebe',
+    nb: 'Finn bruksområder',
   },
   usagesOfPickList: {
     'en-us': 'Usages of "{pickList:string}" pick list',
@@ -1310,6 +1406,7 @@ export const formsText = createDictionary({
     'de-ch': 'Verwendungsmöglichkeiten der Auswahlliste "{pickList:string}"',
     'pt-br': 'Usos da lista de seleção "{pickList:string}"',
     'hr-hr': 'Upotreba popisa za odabir "{pickList:string}"',
+    nb: 'Bruk av plukklisten «{pickList:string}»',
   },
   subForm: {
     'en-us': 'Subform',
@@ -1320,6 +1417,7 @@ export const formsText = createDictionary({
     'de-ch': 'Unterformular',
     'pt-br': 'Subform',
     'hr-hr': 'Podobrazac',
+    nb: 'Delskjema',
   },
   formTable: {
     'en-us': 'Grid',
@@ -1330,6 +1428,7 @@ export const formsText = createDictionary({
     'de-ch': 'Netz',
     'pt-br': 'Grade',
     'hr-hr': 'Mreža',
+    nb: 'Rutenett',
   },
   subviewConfiguration: {
     'en-us': 'Subview',
@@ -1338,8 +1437,9 @@ export const formsText = createDictionary({
     'uk-ua': 'Підвид',
     'de-ch': 'Unteransicht',
     'fr-fr': 'Sous-vue',
-    'pt-br': 'Subvisualização',
+    'pt-br': 'Subvista',
     'hr-hr': 'Podprikaz',
+    nb: 'Delvisning',
   },
   disableReadOnly: {
     'en-us': 'Disable read-only mode',
@@ -1350,6 +1450,7 @@ export const formsText = createDictionary({
     'de-ch': 'Schreibgeschützten Modus deaktivieren',
     'pt-br': 'Desativar o modo somente leitura',
     'hr-hr': 'Onemogući način rada samo za čitanje',
+    nb: 'Deaktiver skrivebeskyttet modus',
   },
   enableReadOnly: {
     'en-us': 'Enable read-only mode',
@@ -1360,6 +1461,7 @@ export const formsText = createDictionary({
     'de-ch': 'Nur-Lese-Modus aktivieren',
     'pt-br': 'Ativar o modo somente leitura',
     'hr-hr': 'Omogući način samo za čitanje',
+    nb: 'Aktiver skrivebeskyttet modus',
   },
   configureDataEntryTables: {
     'en-us': 'Configure data entry tables',
@@ -1370,6 +1472,7 @@ export const formsText = createDictionary({
     'de-ch': 'Dateneingabetabellen konfigurieren',
     'pt-br': 'Configurar tabelas de entrada de dados',
     'hr-hr': 'Konfigurirajte tablice za unos podataka',
+    nb: 'Konfigurer datainntastingstabeller',
   },
   configureInteractionTables: {
     'en-us': 'Configure interaction tables',
@@ -1380,6 +1483,7 @@ export const formsText = createDictionary({
     'de-ch': 'Interaktionstabellen konfigurieren',
     'pt-br': 'Configurar tabelas de interação',
     'hr-hr': 'Konfigurirajte tablice interakcije',
+    nb: 'Konfigurer interaksjonstabeller',
   },
   formMeta: {
     'en-us': 'Form Meta',
@@ -1390,6 +1494,7 @@ export const formsText = createDictionary({
     'de-ch': 'Formular Meta',
     'pt-br': 'Formulário Meta',
     'hr-hr': 'Meta obrazaca',
+    nb: 'Metadata for skjem',
   },
   newResourceTitle: {
     'en-us': 'New {tableName:string}',
@@ -1400,6 +1505,7 @@ export const formsText = createDictionary({
     'de-ch': 'Neu {tableName:string}',
     'pt-br': 'Novo {tableName:string}',
     'hr-hr': 'Novo {tableName:string}',
+    nb: 'Ny {tableName:string}',
   },
   resourceFormatter: {
     comment: `
@@ -1413,6 +1519,7 @@ export const formsText = createDictionary({
     'de-ch': '{tableName:string} #{id:number}',
     'pt-br': '{tableName:string} #{id:number}',
     'hr-hr': '{tableName:string} #{id:number}',
+    nb: '{tableName:string} #{id:number}',
   },
   resourceDeleted: {
     'en-us': 'Resource deleted',
@@ -1423,6 +1530,7 @@ export const formsText = createDictionary({
     'de-ch': 'Ressource gelöscht',
     'pt-br': 'Recurso excluído',
     'hr-hr': 'Resurs izbrisan',
+    nb: 'Ressurs slettet',
   },
   resourceDeletedDescription: {
     'en-us': 'Item was deleted successfully.',
@@ -1433,6 +1541,7 @@ export const formsText = createDictionary({
     'de-ch': 'Der Artikel wurde erfolgreich gelöscht.',
     'pt-br': 'O item foi excluído com sucesso.',
     'hr-hr': 'Stavka je uspješno izbrisana.',
+    nb: 'Sletting av element var vellykket.',
   },
   dateRange: {
     'en-us': '(Range: {from:string} - {to:string})',
@@ -1443,6 +1552,7 @@ export const formsText = createDictionary({
     'de-ch': '(Bereich: {from:string} - {to:string})',
     'pt-br': '(Intervalo: {from:string} - {to:string})',
     'hr-hr': '(Raspon: {from:string} - {to:string})',
+    nb: '(Utvalg: {from:string}–{to:string})',
   },
   catalogNumberNumericFormatter: {
     comment: 'Meaning "Catalog Number Numeric formatter"',
@@ -1454,6 +1564,7 @@ export const formsText = createDictionary({
     'uk-ua': 'Номер у каталозі (числовий)',
     'pt-br': 'Número de catálogo numérico',
     'hr-hr': 'Broj kataloga Numerički',
+    nb: 'Katalognummer Numerisk',
   },
   addCOGChildren: {
     'en-us': 'Add COG Children',
@@ -1463,6 +1574,73 @@ export const formsText = createDictionary({
     'pt-br': 'Adicionar COG Children',
     'ru-ru': 'Добавить детей COG',
     'uk-ua': 'Додати дочірні елементи COG',
-    'hr-hr': 'Dodajte COG djecu',
+    'hr-hr': 'Dodajte djecu COG-a',
+    nb: 'Legg til COG-underelementer',
+  },
+  goToFirstRecord: {
+    'en-us': 'Go to first record',
+    'ru-ru': 'Перейти к первой записи',
+    'es-es': 'Ir al primer registro',
+    'fr-fr': 'Aller au premier enregistrement',
+    'uk-ua': 'Перейти до першого запису',
+    'de-ch': 'Zum ersten Eintrag gehen',
+    'pt-br': 'Ir para o primeiro registro',
+    'hr-hr': 'Idi na prvi zapis',
+    nb: 'Gå til første post',
+  },
+  goToLastRecord: {
+    'en-us': 'Go to last record',
+    'ru-ru': 'Перейти к последней записи',
+    'es-es': 'Ir al último registro',
+    'fr-fr': 'Aller au dernier enregistrement',
+    'uk-ua': 'Перейти до останнього запису',
+    'de-ch': 'Zum letzten Eintrag gehen',
+    'pt-br': 'Ir para o último registro',
+    'hr-hr': 'Idi na zadnji zapis',
+    nb: 'Gå til siste oppføring',
+  },
+  goToPreviousRecord: {
+    'en-us': 'Go to previous record',
+    'ru-ru': 'Перейти к предыдущей записи',
+    'es-es': 'Ir al registro anterior',
+    'fr-fr': "Aller à l'enregistrement précédent",
+    'uk-ua': 'Перейти до попереднього запису',
+    'de-ch': 'Zum vorherigen Datensatz gehen',
+    'pt-br': 'Ir para o registro anterior',
+    'hr-hr': 'Idi na prethodni zapis',
+    nb: 'Gå til forrige post',
+  },
+  goToNextRecord: {
+    'en-us': 'Go to next record',
+    'ru-ru': 'Перейти к следующей записи',
+    'es-es': 'Ir al siguiente registro',
+    'fr-fr': "Aller à l'enregistrement suivant",
+    'uk-ua': 'Перейти до наступного запису',
+    'de-ch': 'Zum nächsten Datensatz gehen',
+    'pt-br': 'Ir para o próximo registro',
+    'hr-hr': 'Idi na sljedeći zapis',
+    nb: 'Gå til neste post',
+  },
+  viewParentResource: {
+    'en-us': 'View Parent Resource',
+    'de-ch': 'Übergeordnete Ressource anzeigen',
+    'es-es': 'Ver recurso para padres',
+    'fr-fr': 'Voir les ressources parent',
+    'hr-hr': 'Prikaz roditeljskog resursa',
+    nb: 'Vis foreldre-ressurs',
+    'pt-br': 'Ver recurso para pais',
+    'ru-ru': 'Просмотреть родительский ресурс',
+    'uk-ua': 'Переглянути батьківський ресурс',
+  },
+  noParentFound: {
+    'en-us': 'Could not find parent resource',
+    'de-ch': 'Übergeordnete Ressource konnte nicht gefunden werden',
+    'es-es': 'No se pudo encontrar el recurso principal',
+    'fr-fr': 'Impossible de trouver la ressource parente',
+    'hr-hr': 'Nije moguće pronaći nadređeni resurs',
+    nb: 'Finner ikke foreldre-ressursen',
+    'pt-br': 'Não foi possível encontrar o recurso pai.',
+    'ru-ru': 'Не удалось найти родительский ресурс',
+    'uk-ua': 'Не вдалося знайти батьківський ресурс',
   },
 } as const);

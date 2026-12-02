@@ -32,6 +32,9 @@ import { ButtonWithConfirmation } from '../WbPlanView/Components';
 import { mappingPathIsComplete } from '../WbPlanView/helpers';
 import type { QueryField } from './helpers';
 import { QuerySaveDialog } from './Save';
+import type { SelectedQuery } from './selection';
+import { isSelectionEmpty, selectionPayload } from './selection';
+import { keysToLowerCase } from '../../utils/utils';
 
 export function SaveQueryButtons({
   fields,
@@ -188,6 +191,8 @@ export function MakeRecordSetButton({
   queryResource,
   fields,
   getQueryFieldRecords,
+  sourceRecordSetId,
+  selectedQuery,
 }: {
   readonly baseTableName: keyof Tables;
   readonly queryResource: SpecifyResource<SpQuery>;
@@ -195,6 +200,8 @@ export function MakeRecordSetButton({
   readonly getQueryFieldRecords:
     | (() => RA<SerializedResource<SpQueryField>>)
     | undefined;
+  readonly sourceRecordSetId: number | undefined;
+  readonly selectedQuery?: SelectedQuery;
 }): JSX.Element {
   const [state, setState] = React.useState<
     'editing' | 'saved' | 'saving' | undefined
@@ -206,13 +213,20 @@ export function MakeRecordSetButton({
   return (
     <>
       <QueryButton
-        disabled={fields.length === 0}
+        disabled={
+          fields.length === 0 ||
+          (selectedQuery !== undefined &&
+            isSelectionEmpty(selectedQuery.selection))
+        }
         showConfirmation={(): boolean =>
           fields.some(({ mappingPath }) => !mappingPathIsComplete(mappingPath))
         }
         onClick={(): void => {
           setState('editing');
-          if (typeof getQueryFieldRecords === 'function')
+          if (
+            selectedQuery === undefined &&
+            typeof getQueryFieldRecords === 'function'
+          )
             queryResource.set('fields', getQueryFieldRecords());
 
           const recordSet = new tables.RecordSet.Resource();
@@ -222,7 +236,16 @@ export function MakeRecordSetButton({
 
           recordSet.set('dbTableId', strictGetTable(baseTableName).tableId);
           // @ts-expect-error Adding a non-datamodel field
-          recordSet.set('fromQuery', queryResource.toJSON());
+          recordSet.set('fromQuery', {
+            ...(selectedQuery === undefined
+              ? { ...queryResource.toJSON(), recordsetid: sourceRecordSetId }
+              : {
+                  ...keysToLowerCase({
+                    ...selectedQuery.query,
+                    selection: selectionPayload(selectedQuery.selection),
+                  }),
+                }),
+          });
           // @ts-expect-error Overwriting the resource back-end URL
           recordSet.url = '/stored_query/make_recordset/';
           setRecordSet(recordSet);
