@@ -19,7 +19,7 @@ from typing import Any, Optional, cast
 from specifyweb.backend.permissions.permissions import has_target_permission, cache_permission_queries
 from specifyweb.specify import models
 from specifyweb.backend.workbench.upload.auditlog import auditlog
-from specifyweb.specify.datamodel import Table
+from specifyweb.specify.datamodel import Table, datamodel
 from specifyweb.specify.utils.func import Func
 from specifyweb.backend.trees.extras import renumber_tree, set_fullnames
 from specifyweb.backend.workbench.permissions import BatchEditDataSetPT
@@ -38,6 +38,7 @@ from . import disambiguation
 from .upload_plan_schema import schema, parse_plan_with_basetable
 from .upload_result import (
     Deleted,
+    Matched,
     MatchedAndChanged,
     NoChange,
     RecordResult,
@@ -130,16 +131,29 @@ ACTION_RESULTS = [
 ]
 
 def unupload_record(upload_result: UploadResult, agent) -> None:
+    link = upload_result.created_link
+    if link is not None:
+        table = datamodel.get_table(link.parent_table)
+        field = table.get_field(link.relationship) if table else None
+        if not getattr(field, 'editable', False):
+            raise RollbackFailure(f'Cannot roll back a link for {link.parent_table}.{link.relationship}.')
+        model = getattr(models, table.django_name)
+        relationship = getattr(model, field.name.lower())
+        relationship.through.objects.filter(pk=link.id).delete()
     
     is_action_result = any(isinstance(upload_result.record_result, cls) for cls in ACTION_RESULTS)
 
-    if not is_action_result: return
+    if not is_action_result and not isinstance(upload_result.record_result, Matched):
+        return
 
     for _, toMany in sorted(
         upload_result.toMany.items(), key=lambda kv: kv[0], reverse=True
     ):
         for record in reversed(toMany):
             unupload_record(record, agent)
+
+    if not is_action_result:
+        return
 
     if isinstance(upload_result.record_result, Uploaded):
         model = getattr(models, upload_result.record_result.info.tableName.capitalize())

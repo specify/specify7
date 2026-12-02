@@ -8,6 +8,7 @@ from specifyweb.specify.datamodel import datamodel, Table, is_tree_table
 from specifyweb.specify.utils.func import CustomRepr
 from specifyweb.specify.utils.autonumbering import AutonumberingLockDispatcher
 from specifyweb.specify.models_utils.load_datamodel import DoesNotExistError
+from specifyweb.backend.businessrules.exceptions import BusinessRuleException
 from specifyweb.specify import models
 from specifyweb.backend.trees.utils import get_default_treedef
 from specifyweb.specify.utils.uiformatters import get_uiformatter, get_catalognumber_format, UIFormatter
@@ -294,14 +295,21 @@ def apply_scoping_to_uploadtable(
 
     model = getattr(models, table.django_name)
 
-    def _backref(key):
-        return model._meta.get_field(key).remote_field.attname
-
-    to_many = {
-        key: [
-            set_order_number(i, apply_scoping(key, record), [_backref(key)])
+    def scope_to_many(key, records):
+        field = model._meta.get_field(key)
+        if field.many_to_many:
+            relationship = table.get_relationship_strict(key)
+            if not getattr(relationship, 'editable', False):
+                raise BusinessRuleException(f'{table.name}.{key} does not allow linking records.')
+            return [apply_scoping(key, record) for record in records]
+        backref = field.remote_field.attname
+        return [
+            set_order_number(i, apply_scoping(key, record), [backref])
             for i, record in enumerate(records)
         ]
+
+    to_many = {
+        key: scope_to_many(key, records)
         for (key, records) in ut.toMany.items()
     }
 

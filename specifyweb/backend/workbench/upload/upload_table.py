@@ -6,6 +6,7 @@ from django.db import transaction, IntegrityError
 
 from specifyweb.backend.businessrules.exceptions import BusinessRuleException
 from specifyweb.specify import models
+from specifyweb.specify.api.filter_by_col import filter_by_collection
 from specifyweb.specify.models_utils.model_extras import ModelWithTable
 from specifyweb.specify.utils.func import Func
 from specifyweb.specify.utils.field_change_info import FieldChangeInfo
@@ -25,6 +26,7 @@ from .column_options import ColumnOptions, ExtendedColumnOptions
 from .parsing import parse_many, ParseResult, WorkBenchParseFailure
 
 from .upload_result import (
+    CreatedLink,
     Deleted,
     MatchedAndChanged,
     NoChange,
@@ -446,6 +448,7 @@ class BoundUploadTable(NamedTuple):
                 for value in values
             ]
             for key, values in self.toMany.items()
+            if not model._meta.get_field(key).many_to_many
         }
 
         combined_filters = DjangoPredicates(
@@ -636,7 +639,12 @@ class BoundUploadTable(NamedTuple):
 
             match = self._match(filter_predicate, info)
             if match:
-                return UploadResult(match, to_one_results, {})
+                links = (
+                    self._handle_to_many(False, match.id, model, links_only=True)
+                    if isinstance(match, Matched) and not self.must_match()
+                    else {}
+                )
+                return UploadResult(match, to_one_results, links)
 
         return self._do_upload(model, to_one_results, info)
 
@@ -787,7 +795,7 @@ class BoundUploadTable(NamedTuple):
         return UploadResult(record, to_one_results, to_many_results)
 
     def _handle_to_many(
-        self, update: bool, parent_id: int, model: ModelWithTable
+        self, update: bool, parent_id: int, model: ModelWithTable, *, links_only=False
     ):
         return {
             fieldname: _upload_to_manys(
@@ -798,8 +806,10 @@ class BoundUploadTable(NamedTuple):
                 records,
                 # we don't care about checking for dependents if we aren't going to delete them!
                 self.auditor.props.allow_delete_dependents and self._relationship_is_dependent(fieldname),
+                self.auditor,
             )
             for fieldname, records in Func.sort_by_key(self.toMany)
+            if not links_only or model._meta.get_field(fieldname).many_to_many
         }
 
     def _do_insert(self, model, attrs) -> Any:
@@ -927,9 +937,39 @@ class BoundMustMatchTable(BoundUploadTable):
 
 
 def _upload_to_manys(
-    parent_model, parent_id, parent_field, is_update, records, is_dependent
+    parent_model, parent_id, parent_field, is_update, records, is_dependent, auditor
 ) -> list[UploadResult]:
-    fk_field = parent_model._meta.get_field(parent_field).remote_field.attname
+    field = parent_model._meta.get_field(parent_field)
+    if field.many_to_many:
+        parent = parent_model.objects.get(pk=parent_id)
+        links = getattr(parent, parent_field)
+        results = []
+        for record in records:
+            result = record.save_row(force=True) if is_update else record.process_row()
+            related_id = result.get_id()
+            if isinstance(related_id, int):
+                auditor.pre_log(parent, 'update')
+                auditor.pre_log(field.related_model, 'read')
+                if not filter_by_collection(
+                    field.related_model.objects.filter(pk=related_id), auditor.collection,
+                ).exists():
+                    results.append(UploadResult(to_failed_business_rule(
+                        BusinessRuleException('The related record is outside the current collection.'),
+                        result.record_result.info,
+                    ), result.toOne, result.toMany))
+                    continue
+                link, created = links.through.objects.get_or_create(**{
+                    links.source_field_name + '_id': parent_id,
+                    links.target_field_name + '_id': related_id,
+                })
+                if created:
+                    result = result._replace(created_link=CreatedLink(
+                        parent_model._meta.model_name, parent_field, link.pk,
+                    ))
+            results.append(result)
+        return results
+
+    fk_field = field.remote_field.attname
     bound_tables = [
         record._replace(
             disambiguation=None, static={**record.static, fk_field: parent_id}
