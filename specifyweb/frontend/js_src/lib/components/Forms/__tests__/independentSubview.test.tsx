@@ -253,6 +253,25 @@ overrideAjax(
   { method: 'POST' }
 );
 
+async function openSubviewQueryResults(
+  user: ReturnType<typeof mount>['user'],
+  fieldLabel: string
+): Promise<HTMLElement> {
+  await user.click(await screen.findByRole('button', { name: 'Search' }));
+  await user.click(screen.getByRole('button', { name: 'Query Builder' }));
+  const dialog = await screen.findByRole('dialog', { name: 'Query Builder' });
+  await user.click(
+    await within(dialog).findByText(fieldLabel, { exact: true })
+  );
+  await user.click(
+    within(dialog).getByRole('button', { name: 'Add', exact: true })
+  );
+  await user.click(
+    await within(dialog).findByRole('button', { name: 'Query', exact: true })
+  );
+  return dialog;
+}
+
 test('adds both selected existing records to an independent to-many subview', async () => {
   const accession = new tables.Accession.Resource(
     {},
@@ -261,16 +280,7 @@ test('adds both selected existing records to an independent to-many subview', as
   const relationship =
     tables.Accession.strictGetRelationship('collectionObjects');
   const { user } = renderIndependentSubview(accession, relationship);
-  await user.click(await screen.findByRole('button', { name: 'Search' }));
-  await user.click(screen.getByRole('button', { name: 'Query Builder' }));
-  const dialog = await screen.findByRole('dialog', { name: 'Query Builder' });
-  await user.click(await within(dialog).findByText('Cat #', { exact: true }));
-  await user.click(
-    within(dialog).getByRole('button', { name: 'Add', exact: true })
-  );
-  await user.click(
-    await within(dialog).findByRole('button', { name: 'Query', exact: true })
-  );
+  const dialog = await openSubviewQueryResults(user, 'Cat #');
   const checkboxes = await within(dialog).findAllByRole('checkbox', {
     name: 'Select',
     exact: true,
@@ -361,4 +371,64 @@ test('adds all members of a selected record set to an independent to-many subvie
   expect(collection.models.every((resource) => !resource.isNew())).toBe(true);
   expect(mockSave).not.toHaveBeenCalled();
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+});
+
+describe('independent to-one subview query selection', () => {
+  const localities = [
+    { id: 201, localityName: 'Topeka' },
+    { id: 202, localityName: 'Ottawa' },
+  ];
+  localities.forEach((locality) => {
+    overrideAjax(`/api/specify/locality/${locality.id}/`, () =>
+      addMissingFields('Locality', {
+        ...locality,
+        resource_uri: `/api/specify/locality/${locality.id}/`,
+      })
+    );
+  });
+  overrideAjax(
+    '/stored_query/ephemeral/',
+    {
+      count: localities.length,
+      results: localities.map(({ id, localityName }) => [id, localityName]),
+    },
+    { method: 'POST' },
+    true
+  );
+
+  test('allows confirming exactly one existing record, but not multiple records', async () => {
+    const collectingEvent = new tables.CollectingEvent.Resource(
+      {},
+      { noBusinessRules: true }
+    );
+    const { user } = renderIndependentSubview(collectingEvent);
+    const dialog = await openSubviewQueryResults(user, 'Locality Name');
+    const select = within(dialog).getByRole('button', {
+      name: 'Select',
+      exact: true,
+    });
+    const checkboxes = await within(dialog).findAllByRole('checkbox', {
+      name: 'Select',
+      exact: true,
+    });
+    expect(select).toBeDisabled();
+    await user.click(checkboxes[0]);
+    expect(select).toBeEnabled();
+    await user.click(checkboxes[1]);
+    expect(select).toBeDisabled();
+    await user.click(select);
+    await expect(collectingEvent.rgetPromise('locality')).resolves.toBeNull();
+    await user.click(checkboxes[0]);
+    expect(select).toBeEnabled();
+    await user.click(select);
+    const locality = await collectingEvent.rgetPromise('locality');
+    expect({
+      id: locality?.id,
+      localityName: locality?.get('localityName'),
+    }).toEqual(localities[1]);
+    expect(mockSave).not.toHaveBeenCalled();
+    expect(
+      screen.queryByRole('dialog', { name: 'Query Builder' })
+    ).not.toBeInTheDocument();
+  });
 });
