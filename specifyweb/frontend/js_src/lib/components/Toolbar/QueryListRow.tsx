@@ -9,6 +9,7 @@ import { icons } from '../Atoms/Icons';
 import { Link } from '../Atoms/Link';
 import { LoadingContext } from '../Core/Contexts';
 import type { SerializedResource } from '../DataModel/helperTypes';
+import type { SpecifyResource } from '../DataModel/legacyTypes';
 import { deserializeResource } from '../DataModel/serializers';
 import { getTableById } from '../DataModel/tables';
 import type { SpQuery } from '../DataModel/types';
@@ -62,10 +63,13 @@ export function QueryList({
   readonly onSharingChange?: () => void;
 }): JSX.Element {
   const loading = React.useContext(LoadingContext);
-  const queryResource = React.useMemo(
-    () => deserializeResource(query),
-    [query]
-  );
+  const listResource = React.useMemo(() => deserializeResource(query), [query]);
+  const [editingResource, setEditingResource] =
+    React.useState<SpecifyResource<SpQuery>>();
+  React.useEffect(() => {
+    if (isReadOnly) setEditingResource(undefined);
+  }, [isReadOnly]);
+  const queryResource = editingResource ?? listResource;
   const { refreshQuery, conflictDialog } = useQueryRefresh(queryResource);
   const callBack =
     getQuerySelectCallback?.(query) ?? `/specify/query/${query.id}/`;
@@ -127,6 +131,9 @@ export function QueryList({
           {!isReadOnly && (
             <QueryEditButton
               queryResource={queryResource}
+              onOpenChange={(isOpen): void =>
+                setEditingResource(isOpen ? queryResource : undefined)
+              }
               onRefresh={(): void => {
                 refreshQuery();
                 onSharingChange?.();

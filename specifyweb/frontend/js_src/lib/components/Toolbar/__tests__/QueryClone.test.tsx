@@ -16,6 +16,8 @@ import { overrideAjax } from '../../../tests/ajax';
 import * as ajaxUtils from '../../../utils/ajax';
 import { icons } from '../../Atoms/Icons';
 import * as collection from '../../DataModel/collection';
+import { addMissingFields } from '../../DataModel/addMissingFields';
+import type { SpecifyResource } from '../../DataModel/legacyTypes';
 import { serializeResource } from '../../DataModel/serializers';
 import { tables } from '../../DataModel/tables';
 import { userInformation } from '../../InitialContext/userInformation';
@@ -25,6 +27,7 @@ import { UnloadProtectsContext } from '../../Router/UnloadProtect';
 import * as permissions from '../../Permissions/helpers';
 import * as queryEdit from '../../QueryBuilder/Edit';
 import * as queryRefresh from '../../QueryBuilder/useQueryRefresh';
+import * as resourceViews from '../../Forms/ResourceView';
 import { QueryList, QueryListDialog } from '../Query';
 import { CreateQueryFolderDialog } from '../QueryFolderDialogs';
 
@@ -1710,6 +1713,56 @@ test('focus refresh ignores an older in-flight shared query result', async () =>
   expect(screen.getByRole('status', { name: 'Query count' })).toHaveTextContent(
     '2'
   );
+});
+
+test('keeps an open query draft when window focus refreshes the list', async () => {
+  const query = addMissingFields('SpQuery', {
+    id: 33,
+    version: 1,
+    name: 'Original query',
+    remarks: 'Original remarks',
+    contextTableId: tables.CollectionObject.tableId,
+    specifyUser: userInformation.resource_uri,
+    fields: [],
+  });
+  const fetch = jest
+    .spyOn(collection, 'fetchCollection')
+    .mockResolvedValue({ records: [query], totalCount: 1 });
+  const editor = jest
+    .spyOn(resourceViews, 'ResourceView')
+    .mockImplementation(({ onClose }) => (
+      <button type="button" onClick={onClose}>
+        Close editor
+      </button>
+    ));
+  render(
+    <UnloadProtectsContext.Provider value={[]}>
+      <QueryListDialog newQueryUrl="/specify/query/new/" onClose={jest.fn()}>
+        {({ children }) => children}
+      </QueryListDialog>
+    </UnloadProtectsContext.Provider>
+  );
+  fireEvent.click(
+    await screen.findByRole('button', { name: commonText.edit() })
+  );
+  const draft = editor.mock.calls.at(-1)![0]
+    .resource as SpecifyResource<SpQuery>;
+  act(() => {
+    draft.set('name', 'Unsaved name');
+    draft.set('remarks', 'Unsaved remarks');
+  });
+  const refreshed = { ...query, name: 'Updated query', version: 2 };
+  fetch.mockResolvedValue({
+    records: [refreshed],
+    totalCount: 1,
+  });
+
+  await act(async () => fireEvent(window, new Event('focus')));
+
+  expect(screen.getByRole('link', { name: /updated query/i })).toBeVisible();
+  expect(editor.mock.calls.at(-1)![0].resource).toBe(draft);
+  expect(draft.get('name')).toBe('Unsaved name');
+  expect(draft.get('remarks')).toBe('Unsaved remarks');
 });
 
 test.each(['success', 'failure'] as const)(

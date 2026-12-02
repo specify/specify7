@@ -34,27 +34,34 @@ import type { QueryRefreshEvent } from './useQueryRefresh';
 export function QueryEditButton({
   queryResource,
   onRefresh,
+  onOpenChange,
 }: {
   readonly queryResource: SpecifyResource<SpQuery>;
   readonly onRefresh: () => void;
+  readonly onOpenChange?: (isOpen: boolean) => void;
 }): JSX.Element {
   const [isOpen, handleOpen, handleClose] = useBooleanState();
   const isOwner =
     idFromUrl(queryResource.get('specifyUser')) === userInformation.id;
+  const open = (): void => {
+    onOpenChange?.(true);
+    handleOpen();
+  };
   return (
     <>
       {isOwner ? (
-        <DataEntry.Edit onClick={handleOpen} />
+        <DataEntry.Edit onClick={open} />
       ) : (
-        <Button.LikeLink onClick={handleOpen}>
-          {commonText.export()}
-        </Button.LikeLink>
+        <Button.LikeLink onClick={open}>{commonText.export()}</Button.LikeLink>
       )}
       {isOpen && (
         <EditQueryDialog
           isOwner={isOwner}
           queryResource={queryResource}
-          onClose={handleClose}
+          onClose={(): void => {
+            handleClose();
+            onOpenChange?.(false);
+          }}
           onVersionChange={onRefresh}
         />
       )}
