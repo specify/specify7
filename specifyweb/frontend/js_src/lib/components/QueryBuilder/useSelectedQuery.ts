@@ -43,7 +43,8 @@ function forEachChangedId(
 
 export async function fetchSelectedQuery(
   { query, selection }: SelectedQuery,
-  offset = 0
+  offset = 0,
+  limit = fetchSize
 ): Promise<{ readonly results: RA<QueryResultRow> }> {
   const { data } = await ajax<{ readonly results: RA<QueryResultRow> }>(
     '/stored_query/ephemeral/',
@@ -55,7 +56,7 @@ export async function fetchSelectedQuery(
         ...query,
         selection: selectionPayload(selection),
         countOnly: false,
-        limit: fetchSize,
+        limit,
         offset,
       }),
     }
@@ -216,25 +217,48 @@ export function useSelectedQueryCount(
     : Math.max(0, totalCount - selectedRows);
 }
 
+async function fetchSelectedPage(
+  query: SelectedQuery,
+  offset: number,
+  lookAhead: boolean
+) {
+  const { results } = await fetchSelectedQuery(
+    query,
+    offset,
+    lookAhead ? fetchSize + 1 : fetchSize
+  );
+  return {
+    results: lookAhead ? results.slice(0, fetchSize) : results,
+    end: offset + results.length,
+    hasMore: results.length > fetchSize,
+  };
+}
+
 export function useSelectedQueryResults(
   selectedQuery: SelectedQuery | undefined,
   active: boolean,
-  totalCount: number | undefined
+  totalCount: number | undefined,
+  lookAhead = false
 ) {
   const [initial, setInitial] = React.useState<{
     readonly query: SelectedQuery;
     readonly results: RA<QueryResultRow>;
+    readonly end: number;
+    readonly hasMore: boolean;
+    readonly ignoreEstimate?: boolean;
   }>();
+  const page = initial?.query === selectedQuery ? initial : undefined;
+  const initialRows = page?.results;
   React.useEffect(() => {
     if (selectedQuery === undefined || !active) return;
     let current = true;
     if (isSelectionEmpty(selectedQuery.selection)) {
-      setInitial({ query: selectedQuery, results: [] });
+      setInitial({ query: selectedQuery, results: [], end: 0, hasMore: false });
       return;
     }
-    fetchSelectedQuery(selectedQuery)
-      .then(({ results }) => {
-        if (current) setInitial({ query: selectedQuery, results });
+    fetchSelectedPage(selectedQuery, 0, lookAhead)
+      .then((page) => {
+        if (current) setInitial({ query: selectedQuery, ...page });
       })
       .catch((error) => {
         if (current) raise(error);
@@ -242,21 +266,50 @@ export function useSelectedQueryResults(
     return (): void => {
       current = false;
     };
-  }, [selectedQuery, active]);
+  }, [selectedQuery, active, lookAhead]);
   const fetchMore = React.useCallback(
-    async (offset: number) =>
-      selectedQuery === undefined
-        ? []
-        : fetchSelectedQuery(selectedQuery, offset).then(
-            ({ results }) => results
-          ),
-    [selectedQuery]
+    async (offset: number) => {
+      if (selectedQuery === undefined) return [];
+      const { results, end, hasMore } = await fetchSelectedPage(
+        selectedQuery,
+        offset,
+        lookAhead
+      );
+      if (lookAhead)
+        setInitial((previous) => {
+          if (
+            previous?.query !== selectedQuery ||
+            previous.results !== initialRows ||
+            !previous.hasMore
+          )
+            return previous;
+          // An empty jump does not reveal where the last row is.
+          if (results.length === 0 && offset > previous.end)
+            return { ...previous, ignoreEstimate: true };
+          return {
+            ...previous,
+            end: hasMore ? Math.max(previous.end, end) : end,
+            hasMore,
+          };
+        });
+      return results;
+    },
+    [selectedQuery, initialRows, lookAhead]
   );
-  return usePaginatedCollection({
-    initialRecords:
-      initial?.query === selectedQuery ? initial?.results : undefined,
-    totalCount,
+  const exactCount = page?.hasMore === false ? page.end : undefined;
+  const estimate = page?.ignoreEstimate ? undefined : totalCount;
+  // Keep jumps within the estimate, but let fetched pages extend it.
+  const estimatedLimit =
+    (estimate ?? 0) > (page?.end ?? 0) ? estimate : undefined;
+  const pagination = usePaginatedCollection({
+    initialRecords: initialRows,
+    totalCount: lookAhead ? (exactCount ?? estimatedLimit) : totalCount,
     fetchSize,
     fetchMore: selectedQuery === undefined || !active ? undefined : fetchMore,
   });
+  const navigationCount =
+    lookAhead && page !== undefined
+      ? (exactCount ?? Math.max(page.end, estimate ?? 0))
+      : totalCount;
+  return { ...pagination, navigationCount };
 }
