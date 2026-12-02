@@ -19,6 +19,8 @@ class Migration(migrations.Migration):
                 ('id', models.AutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
                 ('name', models.CharField(max_length=256)),
                 ('section', models.CharField(choices=[('personal', 'Your queries'), ('sharing', 'Queries I share'), ('shared', 'Shared queries')], default='personal', max_length=8)),
+                ('sharing_group', models.CharField(blank=True, max_length=10, null=True)),
+                ('sharing_scope_id', models.IntegerField(blank=True, null=True)),
                 ('owner', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='query_folders', to=settings.AUTH_USER_MODEL)),
                 ('parent', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.CASCADE, related_name='children', to='stored_queries.queryfolder')),
             ],
@@ -34,6 +36,7 @@ class Migration(migrations.Migration):
                 ('folder', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='memberships', to='stored_queries.queryfolder')),
                 ('owner', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to=settings.AUTH_USER_MODEL)),
                 ('query', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='folder_memberships', to='specify.spquery')),
+                ('sharing_folder', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='shared_memberships', to='stored_queries.queryfolder')),
             ],
             options={
                 'db_table': 'stored_query_folder_membership',
