@@ -173,7 +173,7 @@ def edit_query_folder(request: HttpRequest, id: int) -> HttpResponse:
     from django.db.models import F
     from specifyweb.backend.permissions.models import SpqueryShare
     from specifyweb.specify.models import Specifyuser
-    from .folder_sharing import descendants, sharing_ancestor
+    from .folder_sharing import descendants, exclude_archived_memberships, sharing_ancestor
 
     check_table_permissions(
         request.specify_collection, request.specify_user_agent, Spquery, 'read'
@@ -234,10 +234,15 @@ def edit_query_folder(request: HttpRequest, id: int) -> HttpResponse:
                     folder_id__in=subtree, sharing_folder_id=old_id,
                     query__specifyuser=request.specify_user,
                 )
-                queries = list(Spquery.objects.filter(
+                # Lock first so an archive cannot race the sharing decision.
+                list(Spquery.objects.filter(
                     pk__in=memberships.values('query_id')
                 ).order_by('pk').select_for_update())
-                query_ids = [query.pk for query in queries]
+                if new_sharing is not None:
+                    memberships = exclude_archived_memberships(
+                        memberships, request.specify_user
+                    )
+                query_ids = list(memberships.values_list('query_id', flat=True))
                 if new_sharing is not None:
                     SpqueryShare.objects.filter(query_id__in=query_ids).delete()
                 memberships.update(sharing_folder=new_sharing)
@@ -304,9 +309,14 @@ def move_query_to_folder(request: HttpRequest, id: int) -> HttpResponse:
         shared_folder = sharing_ancestor(folders, current_folder)
         removed_grants = False
         if folder.section == models.QueryFolder.Section.PERSONAL:
-            if (previous_sharing is not None or shared_folder is not None) and not request.specify_user.is_admin():
+            new_sharing = shared_folder.id if shared_folder else None
+            if previous_sharing != new_sharing and not request.specify_user.is_admin():
                 return HttpResponseForbidden('Only a Specify Administrator can change folder sharing.')
             if shared_folder is not None:
+                if models.QueryArchive.objects.filter(
+                    owner=request.specify_user, query=locked_query
+                ).exists():
+                    return HttpResponseBadRequest('Restore this query before sharing it.')
                 grants = locked_query.share_grants.all()
                 if grants.exists() and data.get('overwrite') is not True:
                     return HttpResponseConflict(

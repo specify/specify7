@@ -49,6 +49,7 @@ import {
   organizeQueryFolders,
   QueryFolderTree,
   selectedQueryNavigationClassName,
+  sharingAncestor,
   sharingBadge,
   sharingTitle,
 } from './QueryFolderTree';
@@ -342,28 +343,15 @@ export function QueryListDialog({
     [folderTree]
   );
   const selectedFolderSharing = React.useMemo(() => {
-    if (selectedFolderId === null) return undefined;
-    let folder = folders?.find(({ id }) => id === selectedFolderId);
-    while (folder !== undefined) {
-      const sharing = folderSharing(folder);
-      if (sharing !== undefined) return sharing;
-      folder = folders?.find((candidate) => candidate.id === folder?.parentId);
-    }
-    return undefined;
+    const ancestor = sharingAncestor(folders ?? [], selectedFolderId);
+    return ancestor === undefined ? undefined : folderSharing(ancestor);
   }, [folders, selectedFolderId]);
   const sharedFolderIds = React.useMemo(
     () =>
       (folders ?? [])
-        .filter((item) => {
-          let folder: QueryFolder | undefined = item;
-          while (folder !== undefined) {
-            if (folder.sharingGroup !== undefined) return true;
-            folder = folders?.find(
-              (candidate) => candidate.id === folder?.parentId
-            );
-          }
-          return false;
-        })
+        .filter(
+          (folder) => sharingAncestor(folders ?? [], folder.id) !== undefined
+        )
         .map(({ id }) => id),
     [folders]
   );

@@ -508,6 +508,92 @@ class QueryFolderSharingTests(SharedQueryFixture, ApiTests):
             content_type="application/json",
         )
 
+    def test_sharing_folder_excludes_archived_queries(self):
+        recipient_client = self._recipient_client()
+        active_query = models.Spquery.objects.create(
+            name="Active query", contextname=self.query.contextname,
+            contexttableid=self.query.contexttableid, specifyuser=self.specifyuser,
+        )
+        stored_query_models.QueryFolderMembership.objects.create(
+            owner=self.specifyuser, query=active_query, section="personal", folder=self.child
+        )
+        self.assertEqual(
+            self.client.post(f"/stored_query/query/{self.query.id}/archive/").status_code,
+            200,
+        )
+        self.assertEqual(self._share("everyone").status_code, 200)
+        self.membership.refresh_from_db()
+        self.assertIsNone(self.membership.sharing_folder_id)
+        self.assertEqual(
+            recipient_client.get(f"/api/specify/spquery/{self.query.id}/").status_code,
+            404,
+        )
+        self.assertEqual(
+            recipient_client.get(f"/api/specify/spquery/{active_query.id}/").status_code,
+            200,
+        )
+        self.assertEqual(
+            self.client.post(f"/stored_query/query/{self.query.id}/restore/").status_code,
+            200,
+        )
+
+    def test_moving_folder_under_shared_folder_excludes_archived_queries(self):
+        self.assertEqual(
+            self.client.post(f"/stored_query/query/{self.query.id}/archive/").status_code,
+            200,
+        )
+        self.assertEqual(
+            self._share("everyone", url=f"/stored_query/folders/{self.other.id}/sharing/").status_code,
+            200,
+        )
+        response = self.client.put(
+            f"/stored_query/folders/{self.parent.id}/",
+            data=json.dumps({
+                "name": "Parent", "parentId": self.other.id,
+                "confirmSharing": True, "previousSharingId": None,
+                "newSharingId": self.other.id, "newSharingGroup": "everyone",
+            }),
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        self.membership.refresh_from_db()
+        self.assertIsNone(self.membership.sharing_folder_id)
+        self.assertEqual(
+            self.client.post(f"/stored_query/query/{self.query.id}/restore/").status_code,
+            200,
+        )
+
+    def test_non_admin_can_move_query_within_same_shared_folder(self):
+        from specifyweb.backend.permissions.models import UserPolicy
+
+        self.assertEqual(self._share("everyone").status_code, 200)
+        UserPolicy.objects.filter(
+            specifyuser=self.specifyuser, collection=None, resource="%", action="%"
+        ).delete()
+        UserPolicy.objects.create(
+            specifyuser=self.specifyuser, collection=self.collection,
+            resource="/table/spquery", action="read",
+        )
+        UserPolicy.objects.create(
+            specifyuser=self.specifyuser, collection=self.collection,
+            resource="/system/sp7/collection", action="access",
+        )
+        response = self.client.post(
+            f"/stored_query/query/{self.query.id}/folder/",
+            data=json.dumps({"folderId": self.parent.id}),
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        self.membership.refresh_from_db()
+        self.assertEqual(self.membership.folder_id, self.parent.id)
+        self.assertEqual(self.membership.sharing_folder_id, self.parent.id)
+        response = self.client.post(
+            f"/stored_query/query/{self.query.id}/folder/",
+            data=json.dumps({"folderId": self.other.id}),
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 403, response.content)
+
     def test_scoped_sharing_requires_an_existing_scope(self):
         self.assertEqual(self._share("collection").status_code, 400)
         self.assertEqual(
@@ -957,6 +1043,38 @@ class QueryArchiveApiTests(SharedQueryFixture, ApiTests):
         })
         self.assertEqual(response.status_code, 200, response.content)
         return response.json()
+
+    def test_archived_query_cannot_be_shared_individually_or_by_move(self):
+        self.assertEqual(self.client.post(self.archive_url).status_code, 200)
+        response = self.client.put(
+            self.url,
+            data=json.dumps({"recipientIds": [self.recipient.id], "version": self.query.version}),
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 400, response.content)
+        self.assertFalse(self.query.share_grants.exists())
+
+        folder = stored_query_models.QueryFolder.objects.create(
+            name="Shared", owner=self.specifyuser, sharing_group="everyone"
+        )
+        response = self.client.post(
+            f"/stored_query/query/{self.query.id}/folder/",
+            data=json.dumps({"folderId": folder.id}), content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 400, response.content)
+        self.assertFalse(stored_query_models.QueryFolderMembership.objects.filter(
+            query=self.query, sharing_folder=folder
+        ).exists())
+        self.assertEqual(
+            self.client.post(f"/stored_query/query/{self.query.id}/restore/").status_code,
+            200,
+        )
+        response = self.client.put(
+            self.url,
+            data=json.dumps({"recipientIds": [self.recipient.id], "version": self.query.version}),
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200, response.content)
 
     def test_archives_personal_queries_without_deleting_them(self):
         second_query = models.Spquery.objects.create(

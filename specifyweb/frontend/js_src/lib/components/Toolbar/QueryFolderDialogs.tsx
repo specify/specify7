@@ -14,7 +14,11 @@ import { userInformation } from '../InitialContext/userInformation';
 import { loadingGif } from '../Molecules';
 import { Dialog } from '../Molecules/Dialog';
 import { QueryFolderIcon } from './QueryFolderIcon';
-import { folderSharing, sharingTitle } from './QueryFolderTree';
+import {
+  folderSharing,
+  sharingAncestor,
+  sharingTitle,
+} from './QueryFolderTree';
 import type {
   QueryFolder,
   QueryFolderOption,
@@ -313,14 +317,8 @@ export function CreateQueryFolderDialog({
   const allFolders = folders.map(({ folder: item }) => item);
   const byId = (id: number | null): QueryFolder | undefined =>
     allFolders.find((item) => item.id === id);
-  const sharingAncestor = (id: number | null): number | null => {
-    let current = byId(id);
-    while (current !== undefined) {
-      if (current.sharingGroup !== undefined) return current.id;
-      current = byId(current.parentId);
-    }
-    return null;
-  };
+  const sharingAncestorId = (id: number | null): number | null =>
+    sharingAncestor(allFolders, id)?.id ?? null;
   const isDescendant = (candidate: QueryFolder): boolean => {
     let current: QueryFolder | undefined = candidate;
     while (current !== undefined) {
@@ -330,10 +328,10 @@ export function CreateQueryFolderDialog({
     return false;
   };
   const previousSharingId =
-    folder?.section === 'personal' ? sharingAncestor(folder.parentId) : null;
+    folder?.section === 'personal' ? sharingAncestorId(folder.parentId) : null;
   const selectedParentId = parentId === '' ? null : Number(parentId);
   const newSharingId =
-    folder?.section === 'personal' ? sharingAncestor(selectedParentId) : null;
+    folder?.section === 'personal' ? sharingAncestorId(selectedParentId) : null;
   const sharingChanges = previousSharingId !== newSharingId;
   const previousFolder = byId(previousSharingId);
   const newFolder = byId(newSharingId);
@@ -447,10 +445,10 @@ export function CreateQueryFolderDialog({
                   disabled={
                     isDescendant(optionFolder) ||
                     (subtreeHasSharedFolder &&
-                      sharingAncestor(optionFolder.id) !== null) ||
+                      sharingAncestorId(optionFolder.id) !== null) ||
                     (folder?.section === 'personal' &&
                       !userInformation.isadmin &&
-                      previousSharingId !== sharingAncestor(optionFolder.id))
+                      previousSharingId !== sharingAncestorId(optionFolder.id))
                   }
                   key={optionFolder.id}
                   value={optionFolder.id}

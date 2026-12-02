@@ -47,6 +47,18 @@ export const folderSharing = (
     ? undefined
     : { group: folder.sharingGroup, scopeName: folder.sharingScopeName };
 
+export function sharingAncestor(
+  folders: RA<QueryFolder>,
+  folderId: number | null
+): QueryFolder | undefined {
+  let folder = folders.find(({ id }) => id === folderId);
+  while (folder !== undefined) {
+    if (folder.sharingGroup !== undefined) return folder;
+    folder = folders.find(({ id }) => id === folder?.parentId);
+  }
+  return undefined;
+}
+
 export const sharingTitle = ({ group, scopeName }: FolderSharing): string =>
   group === 'everyone'
     ? queryText.sharedWithEveryone()
@@ -119,6 +131,12 @@ export function QueryFolderTree({
     <ul className="mt-1 flex flex-col gap-1">
       {folders.map((folder) => {
         const sharing = folderSharing(folder) ?? inheritedSharing;
+        const sharingOverlap =
+          inheritedSharing !== undefined ||
+          (folder.sharingGroup === undefined &&
+            flattenQueryFolders(folder.children).some(
+              ({ folder: child }) => child.sharingGroup !== undefined
+            ));
         return (
           <li key={folder.id}>
             <div className="flex items-center gap-1 py-1 text-sm">
@@ -180,21 +198,10 @@ export function QueryFolderTree({
                       ? 'text-red-600 dark:text-red-400'
                       : ''
                   }
-                  disabled={
-                    shareDisabled ||
-                    inheritedSharing !== undefined ||
-                    (folder.sharingGroup === undefined &&
-                      flattenQueryFolders(folder.children).some(
-                        ({ folder: child }) => child.sharingGroup !== undefined
-                      ))
-                  }
+                  disabled={shareDisabled || sharingOverlap}
                   icon="share"
                   title={
-                    inheritedSharing !== undefined ||
-                    (folder.sharingGroup === undefined &&
-                      flattenQueryFolders(folder.children).some(
-                        ({ folder: child }) => child.sharingGroup !== undefined
-                      ))
+                    sharingOverlap
                       ? queryText.folderSharingOverlap()
                       : folder.sharingGroup === undefined
                         ? queryText.shareFolder()

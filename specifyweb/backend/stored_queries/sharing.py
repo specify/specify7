@@ -100,7 +100,7 @@ def get_query_share_recipients() -> dict[str, object]:
 @never_cache
 def manage_query_shares(request: HttpRequest, id: int) -> HttpResponse:
     from specifyweb.backend.permissions.models import SpqueryShare
-    from specifyweb.backend.stored_queries.models import QueryFolderMembership
+    from specifyweb.backend.stored_queries.models import QueryArchive, QueryFolderMembership
 
     with transaction.atomic():
         if request.method != "GET":
@@ -161,6 +161,9 @@ def manage_query_shares(request: HttpRequest, id: int) -> HttpResponse:
             return HttpResponseBadRequest(
                 "recipientIds must be a list of unique positive user IDs."
             )
+
+        if recipient_ids and QueryArchive.objects.filter(owner=user, query=query).exists():
+            return HttpResponseBadRequest("Restore this query before sharing it.")
 
         existing_ids = set(
             Specifyuser.objects.filter(id__in=recipient_ids).values_list(

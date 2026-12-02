@@ -32,7 +32,7 @@ export const queryText = createDictionary({
   queryIsShared: { 'en-us': 'Shared query' },
   folderSharingDescription: {
     'en-us':
-      'Share every query in this folder and its subfolders with a group. Queries added later are shared automatically.',
+      'Share queries in this folder and its subfolders with a group. Queries added later are shared automatically. Archived queries remain private.',
   },
   folderSharingWarning: {
     'en-us':
