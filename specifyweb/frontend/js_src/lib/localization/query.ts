@@ -80,6 +80,23 @@ export const queryText = createDictionary({
   newFolder: {
     'en-us': 'New folder',
   },
+  editFolder: { 'en-us': 'Edit folder' },
+  folderIcon: { 'en-us': 'Folder icon' },
+  selectFolderIcon: { 'en-us': 'Select icon: {iconName:string}' },
+  searchFolderIcons: { 'en-us': 'Search icons' },
+  folderIconColor: { 'en-us': 'Icon color' },
+  useCustomIconColor: { 'en-us': 'Use a custom icon color' },
+  defaultFolderIcon: { 'en-us': 'Default folder' },
+  unknownFolderIcon: { 'en-us': 'Unknown folder icon' },
+  folderMoveSharingWarning: {
+    'en-us':
+      'Moving this folder will change access to its queries. Individual shares may be replaced by folder sharing. Continue?',
+  },
+  folderMoveSharingDetails: {
+    'en-us':
+      'Current folder access: {previous:string}. New folder access: {next:string}.',
+  },
+  folderNotShared: { 'en-us': 'Not shared through a folder' },
   folderName: {
     'en-us': 'Folder name',
   },

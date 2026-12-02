@@ -13,6 +13,7 @@ urlpatterns = [
     path('favorites/', views.query_favorites),
     path('shared-owned/', views.shared_owned_queries),
     path('folders/', views.query_folders),
+    path('folders/<int:id>/', views.edit_query_folder),
     path('folders/<int:id>/sharing/', folder_sharing.manage_folder_sharing),
     path('ephemeral/', views.ephemeral),
     path('exportcsv/', views.export_csv),

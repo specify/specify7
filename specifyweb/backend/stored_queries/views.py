@@ -1,5 +1,6 @@
 import json
 import logging
+import re
 from collections import defaultdict
 from datetime import datetime
 from threading import Thread
@@ -38,6 +39,35 @@ from .execution import execute, run_ephemeral_query, do_export, recordset, \
 
 logger = logging.getLogger(__name__)
 
+
+def folder_appearance(data):
+    icon = data.get('icon')
+    color = data.get('iconColor')
+    if icon is not None and (
+        not isinstance(icon, str) or len(icon) > 256 or not re.fullmatch(
+            r'(?:svg:[A-Za-z0-9]+|image:(?:datamodel|discipline|imgproc|plugin|default):[A-Za-z0-9_.-]+)',
+            icon,
+        )
+    ):
+        return None
+    if color is not None and (
+        not isinstance(color, str) or not re.fullmatch(r'#[0-9a-fA-F]{6}', color)
+    ):
+        return None
+    return icon, color
+
+
+def folder_json(folder):
+    return {
+        'id': folder.id,
+        'name': folder.name,
+        'parentId': folder.parent_id,
+        'section': folder.section,
+        **({'icon': folder.icon} if folder.icon is not None else {}),
+        **({'iconColor': folder.icon_color} if folder.icon_color is not None else {}),
+    }
+
+
 class QueryBuilderPt(PermissionTarget):
     resource = "/querybuilder/query"
     execute = PermissionTargetAction()
@@ -64,10 +94,7 @@ def query_folders(request: HttpRequest) -> JsonResponse | HttpResponseBadRequest
             {
                 'folders': [
                     {
-                        'id': folder.id,
-                        'name': folder.name,
-                        'parentId': folder.parent_id,
-                        'section': folder.section,
+                        **folder_json(folder),
                         **({'sharingGroup': folder.sharing_group} if folder.sharing_group else {}),
                         **(
                             {
@@ -107,6 +134,9 @@ def query_folders(request: HttpRequest) -> JsonResponse | HttpResponseBadRequest
         return HttpResponseBadRequest(
             'Folder name must contain 1 to 256 characters.'
         )
+    appearance = folder_appearance(data)
+    if appearance is None:
+        return HttpResponseBadRequest('Invalid folder icon or icon color.')
 
     parent_id = data.get('parentId')
     if parent_id is not None and (type(parent_id) is not int or parent_id < 1):
@@ -130,16 +160,94 @@ def query_folders(request: HttpRequest) -> JsonResponse | HttpResponseBadRequest
         parent=parent,
         owner=request.specify_user,
         section=section,
+        icon=appearance[0],
+        icon_color=appearance[1],
     )
-    return JsonResponse(
-        {
-            'id': folder.id,
-            'name': folder.name,
-            'parentId': folder.parent_id,
-            'section': folder.section,
-        },
-        status=201,
+    return JsonResponse(folder_json(folder), status=201)
+
+
+@require_http_methods(['PUT'])
+@login_maybe_required
+@never_cache
+def edit_query_folder(request: HttpRequest, id: int) -> HttpResponse:
+    from django.db.models import F
+    from specifyweb.backend.permissions.models import SpqueryShare
+    from specifyweb.specify.models import Specifyuser
+    from .folder_sharing import descendants, sharing_ancestor
+
+    check_table_permissions(
+        request.specify_collection, request.specify_user_agent, Spquery, 'read'
     )
+    try:
+        data = json.loads(request.body)
+    except ValueError:
+        return HttpResponseBadRequest('Request body must contain valid JSON.')
+    if not isinstance(data, dict):
+        return HttpResponseBadRequest('Request body must be a JSON object.')
+    name = data.get('name')
+    if not isinstance(name, str) or not name.strip() or len(name.strip()) > 256:
+        return HttpResponseBadRequest('Folder name must contain 1 to 256 characters.')
+    appearance = folder_appearance(data)
+    if appearance is None:
+        return HttpResponseBadRequest('Invalid folder icon or icon color.')
+    parent_id = data.get('parentId')
+    if parent_id is not None and (type(parent_id) is not int or parent_id < 1):
+        return HttpResponseBadRequest('parentId must be a positive integer or null.')
+
+    with transaction.atomic():
+        Specifyuser.objects.select_for_update().get(pk=request.specify_user.id)
+        folder = get_object_or_404(models.QueryFolder, pk=id, owner=request.specify_user)
+        folders = list(models.QueryFolder.objects.filter(
+            owner=request.specify_user, section=folder.section
+        ))
+        subtree = descendants(folders, folder.id)
+        parent = next((item for item in folders if item.id == parent_id), None)
+        if parent_id is not None and (parent is None or parent_id in subtree):
+            return HttpResponseBadRequest(
+                'parentId must reference a different folder in the same section outside this folder.'
+            )
+        if folder.section == models.QueryFolder.Section.PERSONAL and parent_id != folder.parent_id:
+            old_parent = next((item for item in folders if item.id == folder.parent_id), None)
+            old_sharing = sharing_ancestor(folders, old_parent)
+            new_sharing = sharing_ancestor(folders, parent)
+            if new_sharing is not None and any(
+                item.id in subtree and item.sharing_group is not None for item in folders
+            ):
+                return HttpResponseConflict('An ancestor or descendant folder is already shared.')
+            old_id = old_sharing.id if old_sharing else None
+            new_id = new_sharing.id if new_sharing else None
+            if old_id != new_id:
+                if not request.specify_user.is_admin():
+                    return HttpResponseForbidden('Only a Specify Administrator can change folder sharing.')
+                if (
+                    data.get('confirmSharing') is not True
+                    or data.get('previousSharingId') != old_id
+                    or data.get('newSharingId') != new_id
+                    or data.get('previousSharingGroup') != (old_sharing.sharing_group if old_sharing else None)
+                    or data.get('previousSharingScopeId') != (old_sharing.sharing_scope_id if old_sharing else None)
+                    or data.get('newSharingGroup') != (new_sharing.sharing_group if new_sharing else None)
+                    or data.get('newSharingScopeId') != (new_sharing.sharing_scope_id if new_sharing else None)
+                ):
+                    return HttpResponseConflict('Folder sharing changes must be confirmed.')
+                memberships = models.QueryFolderMembership.objects.filter(
+                    owner=request.specify_user, section=folder.section,
+                    folder_id__in=subtree, sharing_folder_id=old_id,
+                    query__specifyuser=request.specify_user,
+                )
+                queries = list(Spquery.objects.filter(
+                    pk__in=memberships.values('query_id')
+                ).order_by('pk').select_for_update())
+                query_ids = [query.pk for query in queries]
+                if new_sharing is not None:
+                    SpqueryShare.objects.filter(query_id__in=query_ids).delete()
+                memberships.update(sharing_folder=new_sharing)
+                Spquery.objects.filter(pk__in=query_ids).update(version=F('version') + 1)
+
+        folder.name = name.strip()
+        folder.parent = parent
+        folder.icon, folder.icon_color = appearance
+        folder.save(update_fields=['name', 'parent', 'icon', 'icon_color'])
+        return JsonResponse(folder_json(folder))
 
 
 @require_POST

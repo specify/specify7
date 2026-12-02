@@ -4,7 +4,7 @@ import { commonText } from '../../localization/common';
 import { queryText } from '../../localization/query';
 import type { RA } from '../../utils/types';
 import { Button } from '../Atoms/Button';
-import { icons } from '../Atoms/Icons';
+import { QueryFolderIcon } from './QueryFolderIcon';
 
 type QuerySection = 'personal' | 'shared' | 'sharing';
 
@@ -23,6 +23,8 @@ export type QueryFolder = {
   readonly name: string;
   readonly parentId: number | null;
   readonly section: QuerySection;
+  readonly icon?: string;
+  readonly iconColor?: string;
   readonly sharingGroup?: QuerySharingGroup;
   readonly sharingScopeId?: number;
   readonly sharingScopeName?: string;
@@ -161,7 +163,10 @@ export function QueryFolderTree({
                 onClick={(): void => onSelect(folder.id)}
               >
                 <span className="flex h-4 w-4 shrink-0 items-center justify-center">
-                  {icons.folder}
+                  <QueryFolderIcon
+                    icon={folder.icon}
+                    color={folder.iconColor}
+                  />
                 </span>
                 <span className="min-w-0 truncate" title={folder.name}>
                   {folder.name}

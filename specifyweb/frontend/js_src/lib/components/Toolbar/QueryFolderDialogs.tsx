@@ -9,8 +9,12 @@ import { Input, Label } from '../Atoms/Form';
 import { icons } from '../Atoms/Icons';
 import { fetchCollection } from '../DataModel/collection';
 import { tables } from '../DataModel/tables';
+import { getAvailableImageIcons } from '../InitialContext/icons';
+import { userInformation } from '../InitialContext/userInformation';
 import { loadingGif } from '../Molecules';
 import { Dialog } from '../Molecules/Dialog';
+import { QueryFolderIcon } from './QueryFolderIcon';
+import { folderSharing, sharingTitle } from './QueryFolderTree';
 import type {
   QueryFolder,
   QueryFolderOption,
@@ -284,64 +288,240 @@ export function MoveQueryToFolderDialog({
 
 export function CreateQueryFolderDialog({
   folders,
+  folder,
+  pending,
   onClose,
-  onCreate,
+  onSave,
 }: {
   readonly folders: RA<QueryFolderOption>;
+  readonly folder?: QueryFolder;
+  readonly pending: boolean;
   readonly onClose: () => void;
-  readonly onCreate: (name: string, parentId: number | null) => void;
+  readonly onSave: (values: QueryFolderValues) => void;
 }): JSX.Element {
-  const [name, setName] = React.useState('');
-  const [parentId, setParentId] = React.useState('');
+  const [name, setName] = React.useState(folder?.name ?? '');
+  const [parentId, setParentId] = React.useState(
+    folder?.parentId?.toString() ?? ''
+  );
+  const [icon, setIcon] = React.useState<string | undefined>(folder?.icon);
+  const [color, setColor] = React.useState<string | undefined>(
+    folder?.iconColor
+  );
+  const [search, setSearch] = React.useState('');
+  const [confirmSharing, setConfirmSharing] = React.useState(false);
   const trimmedName = name.trim();
+  const allFolders = folders.map(({ folder: item }) => item);
+  const byId = (id: number | null): QueryFolder | undefined =>
+    allFolders.find((item) => item.id === id);
+  const sharingAncestor = (id: number | null): number | null => {
+    let current = byId(id);
+    while (current !== undefined) {
+      if (current.sharingGroup !== undefined) return current.id;
+      current = byId(current.parentId);
+    }
+    return null;
+  };
+  const isDescendant = (candidate: QueryFolder): boolean => {
+    let current: QueryFolder | undefined = candidate;
+    while (current !== undefined) {
+      if (current.id === folder?.id) return true;
+      current = byId(current.parentId);
+    }
+    return false;
+  };
+  const previousSharingId =
+    folder?.section === 'personal' ? sharingAncestor(folder.parentId) : null;
+  const selectedParentId = parentId === '' ? null : Number(parentId);
+  const newSharingId =
+    folder?.section === 'personal' ? sharingAncestor(selectedParentId) : null;
+  const sharingChanges = previousSharingId !== newSharingId;
+  const previousFolder = byId(previousSharingId);
+  const newFolder = byId(newSharingId);
+  const describeSharing = (item: QueryFolder | undefined): string => {
+    const sharing = item === undefined ? undefined : folderSharing(item);
+    return sharing === undefined
+      ? queryText.folderNotShared()
+      : sharingTitle(sharing);
+  };
+  const subtreeHasSharedFolder =
+    folder !== undefined &&
+    allFolders.some(
+      (candidate) =>
+        isDescendant(candidate) && candidate.sharingGroup !== undefined
+    );
+  const iconOptions = [
+    { id: undefined, name: queryText.defaultFolderIcon() },
+    ...Object.keys(icons).map((key) => ({ id: `svg:${key}`, name: key })),
+    ...getAvailableImageIcons().map(({ id, name }) => ({ id, name })),
+  ].filter(({ name: iconName }) =>
+    iconName.toLowerCase().includes(search.trim().toLowerCase())
+  );
 
   return (
     <Dialog
       buttons={
         <>
-          <Button.DialogClose>{commonText.cancel()}</Button.DialogClose>
+          <Button.DialogClose disabled={pending}>
+            {commonText.cancel()}
+          </Button.DialogClose>
           <Button.Info
-            disabled={trimmedName.length === 0}
+            disabled={trimmedName.length === 0 || pending}
             onClick={(): void =>
-              onCreate(trimmedName, parentId === '' ? null : Number(parentId))
+              sharingChanges && !confirmSharing
+                ? setConfirmSharing(true)
+                : onSave({
+                    name: trimmedName,
+                    parentId: selectedParentId,
+                    icon: icon ?? null,
+                    iconColor: color ?? null,
+                    ...(sharingChanges
+                      ? {
+                          confirmSharing: true,
+                          previousSharingId,
+                          newSharingId,
+                          previousSharingGroup:
+                            previousFolder?.sharingGroup ?? null,
+                          previousSharingScopeId:
+                            previousFolder?.sharingScopeId ?? null,
+                          newSharingGroup: newFolder?.sharingGroup ?? null,
+                          newSharingScopeId: newFolder?.sharingScopeId ?? null,
+                        }
+                      : {}),
+                  })
             }
           >
-            {commonText.save()}
+            {confirmSharing ? commonText.proceed() : commonText.save()}
           </Button.Info>
         </>
       }
-      header={queryText.newFolder()}
+      header={
+        folder === undefined ? queryText.newFolder() : queryText.editFolder()
+      }
       icon={icons.folder}
-      onClose={onClose}
+      onClose={(): void => {
+        if (!pending) onClose();
+      }}
     >
-      <div className="flex flex-col gap-4">
-        <Label.Block>
-          {queryText.folderName()}
-          <Input.Text
-            autoFocus
-            maxLength={256}
-            required
-            value={name}
-            onValueChange={setName}
-          />
-        </Label.Block>
-        <Label.Block>
-          {queryText.parentFolder()}
-          <select
-            aria-label={queryText.parentFolder()}
-            className="w-full rounded border border-gray-300 bg-white p-2 dark:border-neutral-600 dark:bg-neutral-800"
-            value={parentId}
-            onChange={(event): void => setParentId(event.target.value)}
-          >
-            <option value="">{queryText.topLevelFolder()}</option>
-            {folders.map(({ folder, depth }) => (
-              <option key={folder.id} value={folder.id}>
-                {`${'-- '.repeat(depth)}${folder.name}`}
+      {confirmSharing ? (
+        <div role="alert">
+          <p>{queryText.folderMoveSharingWarning()}</p>
+          <p>
+            {queryText.folderMoveSharingDetails({
+              previous: describeSharing(previousFolder),
+              next: describeSharing(newFolder),
+            })}
+          </p>
+        </div>
+      ) : (
+        <div className="flex flex-col gap-4">
+          <Label.Block>
+            {queryText.folderName()}
+            <Input.Text
+              autoFocus
+              maxLength={256}
+              required
+              value={name}
+              onValueChange={setName}
+            />
+          </Label.Block>
+          <Label.Block>
+            {queryText.parentFolder()}
+            <select
+              aria-label={queryText.parentFolder()}
+              className="w-full rounded border border-gray-300 bg-white p-2 dark:border-neutral-600 dark:bg-neutral-800"
+              value={parentId}
+              onChange={(event): void => setParentId(event.target.value)}
+            >
+              <option
+                disabled={
+                  folder?.section === 'personal' &&
+                  !userInformation.isadmin &&
+                  previousSharingId !== null
+                }
+                value=""
+              >
+                {queryText.topLevelFolder()}
               </option>
-            ))}
-          </select>
-        </Label.Block>
-      </div>
+              {folders.map(({ folder: optionFolder, depth }) => (
+                <option
+                  disabled={
+                    isDescendant(optionFolder) ||
+                    (subtreeHasSharedFolder &&
+                      sharingAncestor(optionFolder.id) !== null) ||
+                    (folder?.section === 'personal' &&
+                      !userInformation.isadmin &&
+                      previousSharingId !== sharingAncestor(optionFolder.id))
+                  }
+                  key={optionFolder.id}
+                  value={optionFolder.id}
+                >
+                  {`${'-- '.repeat(depth)}${optionFolder.name}`}
+                </option>
+              ))}
+            </select>
+          </Label.Block>
+          <Label.Block>
+            {queryText.searchFolderIcons()}
+            <Input.Text value={search} onValueChange={setSearch} />
+          </Label.Block>
+          <fieldset>
+            <legend>{queryText.folderIcon()}</legend>
+            <div className="grid max-h-40 grid-cols-[repeat(auto-fill,minmax(2.5rem,1fr))] gap-1 overflow-auto">
+              {iconOptions.map((option) => (
+                <button
+                  aria-label={queryText.selectFolderIcon({
+                    iconName: option.name,
+                  })}
+                  aria-pressed={icon === option.id}
+                  className="flex h-9 w-9 items-center justify-center rounded border p-1 aria-pressed:border-brand-500 aria-pressed:bg-brand-100 dark:aria-pressed:bg-neutral-700"
+                  key={option.id ?? 'default'}
+                  title={option.name}
+                  type="button"
+                  onClick={(): void => setIcon(option.id)}
+                >
+                  <QueryFolderIcon
+                    icon={option.id}
+                    color={icon === option.id ? color : undefined}
+                  />
+                </button>
+              ))}
+            </div>
+          </fieldset>
+          <Label.Inline>
+            <Input.Checkbox
+              checked={color !== undefined}
+              onValueChange={(checked): void =>
+                setColor(checked ? '#000000' : undefined)
+              }
+            />
+            {queryText.useCustomIconColor()}
+          </Label.Inline>
+          <Label.Block>
+            {queryText.folderIconColor()}
+            <input
+              className="h-9 w-16 cursor-pointer"
+              disabled={color === undefined}
+              type="color"
+              value={color ?? '#000000'}
+              onChange={(event): void => setColor(event.target.value)}
+            />
+          </Label.Block>
+        </div>
+      )}
     </Dialog>
   );
 }
+
+export type QueryFolderValues = {
+  readonly name: string;
+  readonly parentId: number | null;
+  readonly icon: string | null;
+  readonly iconColor: string | null;
+  readonly confirmSharing?: boolean;
+  readonly previousSharingId?: number | null;
+  readonly newSharingId?: number | null;
+  readonly previousSharingGroup?: QuerySharingGroup | null;
+  readonly previousSharingScopeId?: number | null;
+  readonly newSharingGroup?: QuerySharingGroup | null;
+  readonly newSharingScopeId?: number | null;
+};

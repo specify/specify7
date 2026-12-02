@@ -26,6 +26,7 @@ import * as permissions from '../../Permissions/helpers';
 import * as queryEdit from '../../QueryBuilder/Edit';
 import * as queryRefresh from '../../QueryBuilder/useQueryRefresh';
 import { QueryList, QueryListDialog } from '../Query';
+import { CreateQueryFolderDialog } from '../QueryFolderDialogs';
 
 jest.mock('../../QueryBuilder/Save', () => ({
   ...jest.requireActual('../../QueryBuilder/Save'),
@@ -1300,7 +1301,13 @@ describe('personal folder creation', () => {
     { id: 8, name: 'Child', parentId: 7, section: 'personal' },
     {
       method: 'POST',
-      body: { name: 'Child', parentId: 7, section: 'personal' },
+      body: {
+        name: 'Child',
+        parentId: 7,
+        section: 'personal',
+        icon: null,
+        iconColor: null,
+      },
     }
   );
 
@@ -1359,6 +1366,46 @@ describe('personal folder creation', () => {
   });
 });
 
+test('selects and colors a discipline icon for a new folder', () => {
+  const onSave = jest.fn();
+  render(
+    <UnloadProtectsContext.Provider value={[]}>
+      <CreateQueryFolderDialog
+        folders={[]}
+        pending={false}
+        onClose={jest.fn()}
+        onSave={onSave}
+      />
+    </UnloadProtectsContext.Provider>
+  );
+  fireEvent.change(
+    screen.getByRole('textbox', { name: queryText.folderName() }),
+    { target: { value: 'Birds' } }
+  );
+  fireEvent.change(
+    screen.getByRole('textbox', { name: queryText.searchFolderIcons() }),
+    { target: { value: 'Bird' } }
+  );
+  fireEvent.click(
+    screen.getByRole('button', {
+      name: queryText.selectFolderIcon({ iconName: 'Bird' }),
+    })
+  );
+  fireEvent.click(
+    screen.getByRole('checkbox', { name: queryText.useCustomIconColor() })
+  );
+  fireEvent.change(screen.getByLabelText(queryText.folderIconColor()), {
+    target: { value: '#abcdef' },
+  });
+  fireEvent.click(screen.getByRole('button', { name: commonText.save() }));
+  expect(onSave).toHaveBeenCalledWith({
+    name: 'Birds',
+    parentId: null,
+    icon: 'image:discipline:bird.png',
+    iconColor: '#abcdef',
+  });
+});
+
 describe.each([
   [queryText.sharedQueries(), 'Shared parent', 'Shared child', 21, 'shared'],
 ])(
@@ -1367,7 +1414,10 @@ describe.each([
     overrideAjax(
       '/stored_query/folders/',
       { id: parentId + 2, name: child, parentId, section },
-      { method: 'POST', body: { name: child, parentId, section } }
+      {
+        method: 'POST',
+        body: { name: child, parentId, section, icon: null, iconColor: null },
+      }
     );
 
     test('keeps its tree and parent options separate', async () => {
@@ -1440,6 +1490,132 @@ describe.each([
     });
   }
 );
+
+overrideAjax(
+  '/stored_query/folders/9/',
+  {
+    id: 9,
+    name: 'Renamed',
+    parentId: 11,
+    section: 'personal',
+    icon: 'svg:star',
+    iconColor: '#123456',
+  },
+  {
+    method: 'PUT',
+    body: {
+      name: 'Renamed',
+      parentId: 11,
+      icon: 'svg:star',
+      iconColor: '#123456',
+      confirmSharing: true,
+      previousSharingId: 7,
+      newSharingId: null,
+      previousSharingGroup: 'everyone',
+      previousSharingScopeId: null,
+      newSharingGroup: null,
+      newSharingScopeId: null,
+    },
+  }
+);
+
+test('edits a folder icon, color and parent after confirming sharing changes', async () => {
+  const descriptor = Object.getOwnPropertyDescriptor(
+    userInformation,
+    'isadmin'
+  );
+  Object.defineProperty(userInformation, 'isadmin', {
+    configurable: true,
+    value: true,
+  });
+  sharedParent = true;
+  const ajax = jest.spyOn(ajaxUtils, 'ajax');
+  jest
+    .spyOn(collection, 'fetchCollection')
+    .mockResolvedValue({ records: [], totalCount: 0 });
+  try {
+    render(
+      <LoadingContext.Provider
+        value={(promise): void => {
+          void promise;
+        }}
+      >
+        <UnloadProtectsContext.Provider value={[]}>
+          <QueryListDialog
+            newQueryUrl="/specify/query/new/"
+            onClose={jest.fn()}
+          >
+            {({ children }) => children}
+          </QueryListDialog>
+        </UnloadProtectsContext.Provider>
+      </LoadingContext.Provider>
+    );
+    expect(
+      screen.queryByRole('button', { name: queryText.editFolder() })
+    ).not.toBeInTheDocument();
+    fireEvent.click(await screen.findByRole('button', { name: 'Nested' }));
+    const editFolderButton = screen.getByRole('button', {
+      name: queryText.editFolder(),
+    });
+    expect(
+      screen.getByRole('heading', { name: 'Nested' }).nextElementSibling
+    ).toBe(editFolderButton);
+    fireEvent.click(editFolderButton);
+    const parents = screen.getByRole('combobox', {
+      name: queryText.parentFolder(),
+    });
+    expect(
+      within(parents).getByRole('option', { name: /Grandchild/ })
+    ).toBeDisabled();
+    fireEvent.change(parents, { target: { value: '11' } });
+    fireEvent.change(
+      screen.getByRole('textbox', { name: queryText.folderName() }),
+      {
+        target: { value: 'Renamed' },
+      }
+    );
+    fireEvent.change(
+      screen.getByRole('textbox', { name: queryText.searchFolderIcons() }),
+      {
+        target: { value: 'star' },
+      }
+    );
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: queryText.selectFolderIcon({ iconName: 'star' }),
+      })
+    );
+    fireEvent.click(
+      screen.getByRole('checkbox', { name: queryText.useCustomIconColor() })
+    );
+    fireEvent.change(screen.getByLabelText(queryText.folderIconColor()), {
+      target: { value: '#123456' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: commonText.save() }));
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      queryText.folderMoveSharingWarning()
+    );
+    expect(
+      ajax.mock.calls.some(([, options]) => options?.method === 'PUT')
+    ).toBe(false);
+    await act(async () => {
+      fireEvent.click(
+        screen.getByRole('button', { name: commonText.proceed() })
+      );
+    });
+    const renamed = await screen.findByRole('button', { name: 'Renamed' });
+    expect(renamed.querySelector('svg')?.parentElement).toHaveStyle({
+      color: '#123456',
+    });
+    expect(ajax).toHaveBeenCalledWith(
+      '/stored_query/folders/9/',
+      expect.objectContaining({ method: 'PUT' })
+    );
+  } finally {
+    if (descriptor !== undefined)
+      Object.defineProperty(userInformation, 'isadmin', descriptor);
+  }
+});
 
 test('collapses folders independently and preserves nested collapse state', async () => {
   jest

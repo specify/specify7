@@ -1,6 +1,6 @@
 import { requireContext } from '../../../tests/helpers';
 import { theories } from '../../../tests/utils';
-import { getIcon } from '../icons';
+import { getAvailableImageIcons, getIcon } from '../icons';
 
 requireContext();
 
@@ -17,7 +17,22 @@ theories(getIcon, [
     in: ['Reports32x32.png'],
     out: '/images/Reports32x32.png',
   },
+  {
+    in: ['Bird'],
+    out: '/images/disciplines/bird.png',
+  },
 ]);
+
+test('includes discipline images in the available icon catalog', () => {
+  expect(getAvailableImageIcons()).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        id: 'image:discipline:bird.png',
+        url: '/images/disciplines/bird.png',
+      }),
+    ])
+  );
+});
 
 test('Unknown icon', () => {
   const consoleWarn = jest.fn();

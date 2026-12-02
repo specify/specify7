@@ -42,6 +42,7 @@ import {
   MoveQueryToFolderDialog,
   ShareQueryFolderDialog,
 } from './QueryFolderDialogs';
+import type { QueryFolderValues } from './QueryFolderDialogs';
 import {
   flattenQueryFolders,
   folderSharing,
@@ -167,6 +168,8 @@ export function QueryListDialog({
   >({});
   const [folders, setFolders] = React.useState<RA<QueryFolder> | undefined>();
   const [isCreatingFolder, setIsCreatingFolder] = React.useState(false);
+  const [editingFolder, setEditingFolder] = React.useState<QueryFolder>();
+  const [folderSavePending, setFolderSavePending] = React.useState(false);
   const [movingQuery, setMovingQuery] = React.useState<
     SerializedResource<SpQuery> | undefined
   >();
@@ -364,18 +367,43 @@ export function QueryListDialog({
         .map(({ id }) => id),
     [folders]
   );
-  const handleCreateFolder = (name: string, parentId: number | null): void => {
+  const handleSaveFolder = (values: QueryFolderValues): void => {
+    if (folderSavePending) return;
+    setFolderSavePending(true);
     loading(
-      ajax<QueryFolder>('/stored_query/folders/', {
-        method: 'POST',
-        headers: { Accept: 'application/json' },
-        body: { name, parentId, section },
-      }).then(({ data }) => {
-        setFolders((current) =>
-          current === undefined ? [data] : [...current, data]
-        );
-        setIsCreatingFolder(false);
-      })
+      ajax<QueryFolder>(
+        editingFolder === undefined
+          ? '/stored_query/folders/'
+          : `/stored_query/folders/${editingFolder.id}/`,
+        {
+          method: editingFolder === undefined ? 'POST' : 'PUT',
+          headers: { Accept: 'application/json' },
+          body: {
+            ...values,
+            ...(editingFolder === undefined ? { section } : {}),
+          },
+        }
+      )
+        .then(({ data }) => {
+          setFolders((current) =>
+            editingFolder === undefined
+              ? [...(current ?? []), data]
+              : current?.map((item) =>
+                  item.id === data.id
+                    ? {
+                        ...item,
+                        ...data,
+                        icon: data.icon,
+                        iconColor: data.iconColor,
+                      }
+                    : item
+                )
+          );
+          setIsCreatingFolder(false);
+          setEditingFolder(undefined);
+          if (values.confirmSharing) setRefreshToken((token) => token + 1);
+        })
+        .finally(() => setFolderSavePending(false))
     );
   };
   const handleMoveQuery = (folderId: number, overwrite: boolean): void => {
@@ -651,8 +679,25 @@ export function QueryListDialog({
         </nav>
         <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden pl-3">
           {selectedFolderId !== null && (
-            <h2 className="flex items-center gap-2 pb-2 text-sm font-semibold">
-              {folders?.find((folder) => folder.id === selectedFolderId)?.name}
+            <div className="flex items-center gap-2 pb-2 text-sm font-semibold">
+              <h2>
+                {
+                  folders?.find((folder) => folder.id === selectedFolderId)
+                    ?.name
+                }
+              </h2>
+              <Button.Icon
+                aria-label={queryText.editFolder()}
+                className="shrink-0 rounded-full p-0.5 hover:bg-brand-100 dark:hover:bg-neutral-700"
+                disabled={isReadOnly || folders === undefined}
+                icon="pencil"
+                title={queryText.editFolder()}
+                onClick={(): void =>
+                  setEditingFolder(
+                    folders?.find((folder) => folder.id === selectedFolderId)
+                  )
+                }
+              />
               {selectedFolderSharing !== undefined && (
                 <>
                   <span
@@ -667,7 +712,7 @@ export function QueryListDialog({
                   </span>
                 </>
               )}
-            </h2>
+            </div>
           )}
           <div className="min-h-0 flex-1 overflow-auto">
             <table className="grid-table grid-cols-[repeat(3,auto)_min-content] gap-2">
@@ -850,13 +895,19 @@ export function QueryListDialog({
   return (
     <>
       {content}
-      {isCreatingFolder && folders !== undefined && (
-        <CreateQueryFolderDialog
-          folders={folderOptions}
-          onClose={(): void => setIsCreatingFolder(false)}
-          onCreate={handleCreateFolder}
-        />
-      )}
+      {(isCreatingFolder || editingFolder !== undefined) &&
+        folders !== undefined && (
+          <CreateQueryFolderDialog
+            folders={folderOptions}
+            folder={editingFolder}
+            pending={folderSavePending}
+            onClose={(): void => {
+              setIsCreatingFolder(false);
+              setEditingFolder(undefined);
+            }}
+            onSave={handleSaveFolder}
+          />
+        )}
       {movingQuery !== undefined && (
         <MoveQueryToFolderDialog
           folders={folderOptions}

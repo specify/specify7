@@ -166,6 +166,84 @@ class QueryFolderApiTests(ApiTests):
                 self.assertEqual(response.status_code, 400, response.content)
         self.assertFalse(stored_query_models.QueryFolder.objects.exists())
 
+    def test_create_and_edit_folder_appearance_and_parent(self):
+        parent = stored_query_models.QueryFolder.objects.create(
+            name="Parent", owner=self.specifyuser
+        )
+        response = self.client.post(
+            self.url,
+            data=json.dumps({
+                "name": "Folder", "icon": "image:discipline:bird.png",
+                "iconColor": "#123abc",
+            }),
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 201, response.content)
+        folder_id = response.json()["id"]
+        response = self.client.put(
+            f"{self.url}{folder_id}/",
+            data=json.dumps({
+                "name": " Renamed ", "parentId": parent.id,
+                "icon": "svg:star", "iconColor": "#abcdef",
+            }),
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        folder = stored_query_models.QueryFolder.objects.get(pk=folder_id)
+        self.assertEqual(
+            (folder.name, folder.parent_id, folder.icon, folder.icon_color),
+            ("Renamed", parent.id, "svg:star", "#abcdef"),
+        )
+        listing = self.client.get(self.url).json()["folders"]
+        self.assertEqual(
+            next(item for item in listing if item["id"] == folder_id),
+            response.json(),
+        )
+        response = self.client.put(
+            f"{self.url}{folder_id}/",
+            data=json.dumps({"name": "Renamed", "parentId": None}),
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        folder.refresh_from_db()
+        self.assertIsNone(folder.icon)
+        self.assertIsNone(folder.icon_color)
+
+    def test_rejects_invalid_appearance_cycles_and_foreign_parents(self):
+        parent = stored_query_models.QueryFolder.objects.create(
+            name="Parent", owner=self.specifyuser
+        )
+        child = stored_query_models.QueryFolder.objects.create(
+            name="Child", owner=self.specifyuser, parent=parent
+        )
+        other_user = models.Specifyuser.objects.create(
+            name="other_icon_folder_owner", password="unusable"
+        )
+        foreign = stored_query_models.QueryFolder.objects.create(
+            name="Foreign", owner=other_user
+        )
+        other_section = stored_query_models.QueryFolder.objects.create(
+            name="Other section", owner=self.specifyuser, section="shared"
+        )
+        url = f"{self.url}{parent.id}/"
+        for data in (
+            {"parentId": parent.id}, {"parentId": child.id},
+            {"parentId": foreign.id}, {"parentId": other_section.id},
+            {"icon": "image:discipline:../bird.png"},
+            {"iconColor": "red"}, {"iconColor": "#12345"},
+        ):
+            with self.subTest(data=data):
+                response = self.client.put(
+                    url, data=json.dumps({"name": "Parent", **data}),
+                    content_type="application/json",
+                )
+                self.assertEqual(response.status_code, 400, response.content)
+        response = self.client.post(
+            self.url, data=json.dumps({"name": "Invalid", "iconColor": "red"}),
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 400, response.content)
+
 
 class QueryFolderMoveTests(SharedQueryFixture, ApiTests):
     def setUp(self):
@@ -633,6 +711,113 @@ class QueryFolderSharingTests(SharedQueryFixture, ApiTests):
         self.assertEqual(response.status_code, 404)
         self.parent.refresh_from_db()
         self.assertIsNone(self.parent.sharing_group)
+
+    def test_move_folder_confirms_and_updates_inherited_sharing(self):
+        from specifyweb.backend.stored_queries.access import filter_queries_for_user
+
+        SpqueryShare.objects.create(query=self.query, recipient=self.recipient)
+        self.assertEqual(
+            self._share("everyone", url=f"/stored_query/folders/{self.other.id}/sharing/").status_code,
+            200,
+        )
+        url = f"/stored_query/folders/{self.parent.id}/"
+        data = {"name": "Parent", "parentId": self.other.id}
+        response = self.client.put(url, data=json.dumps(data), content_type="application/json")
+        self.assertEqual(response.status_code, 409)
+        self.assertTrue(self.query.share_grants.exists())
+        self.query.refresh_from_db()
+        version = self.query.version
+        data.update({
+            "confirmSharing": True, "previousSharingId": None,
+            "newSharingId": self.other.id,
+            "newSharingGroup": "admins",
+        })
+        response = self.client.put(url, data=json.dumps(data), content_type="application/json")
+        self.assertEqual(response.status_code, 409)
+        self.assertTrue(self.query.share_grants.exists())
+        data["newSharingGroup"] = "everyone"
+        response = self.client.put(url, data=json.dumps(data), content_type="application/json")
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertFalse(self.query.share_grants.exists())
+        self.membership.refresh_from_db()
+        self.assertEqual(self.membership.sharing_folder_id, self.other.id)
+        self.query.refresh_from_db()
+        self.assertGreater(self.query.version, version)
+        self.assertTrue(filter_queries_for_user(
+            models.Spquery.objects.filter(pk=self.query.id), self.recipient.id
+        ).exists())
+
+        data.update({
+            "parentId": None, "previousSharingId": self.other.id,
+            "newSharingId": None,
+            "previousSharingGroup": "everyone", "newSharingGroup": None,
+        })
+        response = self.client.put(url, data=json.dumps(data), content_type="application/json")
+        self.assertEqual(response.status_code, 200, response.content)
+        self.membership.refresh_from_db()
+        self.assertIsNone(self.membership.sharing_folder_id)
+        self.assertFalse(filter_queries_for_user(
+            models.Spquery.objects.filter(pk=self.query.id), self.recipient.id
+        ).exists())
+
+    def test_folder_move_rejects_overlapping_or_stale_sharing(self):
+        self.assertEqual(self._share("everyone").status_code, 200)
+        self.assertEqual(
+            self._share("admins", url=f"/stored_query/folders/{self.other.id}/sharing/").status_code,
+            200,
+        )
+        url = f"/stored_query/folders/{self.parent.id}/"
+        response = self.client.put(
+            url, data=json.dumps({
+                "name": "Parent", "parentId": self.other.id, "confirmSharing": True,
+                "previousSharingId": None, "newSharingId": self.other.id,
+            }), content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 409)
+        self.parent.refresh_from_db()
+        self.assertIsNone(self.parent.parent_id)
+        response = self.client.put(
+            f"/stored_query/folders/{self.child.id}/",
+            data=json.dumps({
+                "name": "Child", "parentId": self.other.id, "confirmSharing": True,
+                "previousSharingId": None, "newSharingId": self.other.id,
+            }), content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 409)
+        self.membership.refresh_from_db()
+        self.assertEqual(self.membership.sharing_folder_id, self.parent.id)
+
+    def test_only_owner_can_edit_and_only_admin_can_change_inherited_access(self):
+        from specifyweb.backend.permissions.models import UserPolicy
+
+        self.assertEqual(self._share("everyone").status_code, 200)
+        url = f"/stored_query/folders/{self.child.id}/"
+        data = {
+            "name": "Child", "parentId": None, "confirmSharing": True,
+            "previousSharingId": self.parent.id, "previousSharingGroup": "everyone",
+            "newSharingId": None,
+        }
+        recipient_client = self._recipient_client()
+        response = recipient_client.put(
+            url, data=json.dumps(data), content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 404)
+        UserPolicy.objects.filter(
+            specifyuser=self.specifyuser, collection=None, resource="%", action="%"
+        ).delete()
+        UserPolicy.objects.create(
+            specifyuser=self.specifyuser, collection=self.collection,
+            resource="/table/spquery", action="read",
+        )
+        self.assertFalse(self.specifyuser.is_admin())
+        response = self.client.put(
+            url, data=json.dumps(data), content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 403, response.content)
+        self.child.refresh_from_db()
+        self.membership.refresh_from_db()
+        self.assertEqual(self.child.parent_id, self.parent.id)
+        self.assertEqual(self.membership.sharing_folder_id, self.parent.id)
 
 
 class QueryFavoriteApiTests(SharedQueryFixture, ApiTests):

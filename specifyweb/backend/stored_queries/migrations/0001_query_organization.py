@@ -18,6 +18,8 @@ class Migration(migrations.Migration):
             fields=[
                 ('id', models.AutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
                 ('name', models.CharField(max_length=256)),
+                ('icon', models.CharField(blank=True, max_length=256, null=True)),
+                ('icon_color', models.CharField(blank=True, max_length=7, null=True)),
                 ('section', models.CharField(choices=[('personal', 'Your queries'), ('sharing', 'Queries I share'), ('shared', 'Shared queries')], default='personal', max_length=8)),
                 ('sharing_group', models.CharField(blank=True, max_length=10, null=True)),
                 ('sharing_scope_id', models.IntegerField(blank=True, null=True)),

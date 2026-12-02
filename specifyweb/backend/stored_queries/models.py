@@ -59,6 +59,8 @@ class QueryFolder(django_models.Model):
         SHARED = 'shared', 'Shared queries'
 
     name = django_models.CharField(max_length=256)
+    icon = django_models.CharField(max_length=256, null=True, blank=True)
+    icon_color = django_models.CharField(max_length=7, null=True, blank=True)
     section = django_models.CharField(
         max_length=8,
         choices=Section.choices,
