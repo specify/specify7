@@ -8,6 +8,7 @@ import { useOutletContext } from 'react-router';
 import { commonText } from '../../localization/common';
 import { queryText } from '../../localization/query';
 import { useAsyncState } from '../../hooks/useAsyncState';
+import { useResizablePane } from '../../hooks/useResizablePane';
 import { f } from '../../utils/functools';
 import type { RA } from '../../utils/types';
 import { ajax } from '../../utils/ajax';
@@ -319,6 +320,68 @@ function QueryFolderTree({
         );
       })}
     </ul>
+  );
+}
+
+const initialNavigationWidth = 176;
+const minimumNavigationWidth = 120;
+const maximumNavigationFraction = 0.7;
+
+function ResizableQueryList({
+  children,
+}: {
+  readonly children: readonly [JSX.Element, JSX.Element];
+}): JSX.Element {
+  const {
+    containerRef,
+    paneRef,
+    minWidth,
+    maxWidth,
+    width,
+    onKeyDown,
+    onPointerDown,
+    onPointerMove,
+    onPointerUp,
+    onPointerCancel,
+    onLostPointerCapture,
+  } = useResizablePane({
+    initialWidth: initialNavigationWidth,
+    minimumWidth: minimumNavigationWidth,
+    maximumFraction: maximumNavigationFraction,
+  });
+  const id = React.useId();
+  return (
+    <div
+      className="flex min-h-0 min-w-0 flex-1 overflow-hidden"
+      ref={containerRef}
+    >
+      <div
+        className="h-full min-h-0 shrink-0"
+        id={id}
+        ref={paneRef}
+        style={{ width }}
+      >
+        {children[0]}
+      </div>
+      <div
+        aria-controls={id}
+        aria-label={queryText.resizeQueryNavigation()}
+        aria-orientation="vertical"
+        aria-valuemax={Math.round(maxWidth)}
+        aria-valuemin={Math.round(minWidth)}
+        aria-valuenow={Math.round(width)}
+        className="relative w-2 shrink-0 cursor-col-resize touch-none bg-gray-200 hover:bg-gray-300 focus-visible:outline focus-visible:outline-brand-500 dark:bg-neutral-700 dark:hover:bg-neutral-600"
+        role="separator"
+        tabIndex={0}
+        onKeyDown={onKeyDown}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
+        onPointerCancel={onPointerCancel}
+        onLostPointerCapture={onLostPointerCapture}
+      />
+      {children[1]}
+    </div>
   );
 }
 
@@ -728,10 +791,10 @@ export function QueryListDialog({
     totalCount,
     records: data?.records,
     children: (
-      <div className="flex min-h-0 min-w-0 flex-1 gap-4 overflow-hidden">
+      <ResizableQueryList>
         <nav
           aria-label={queryText.queries()}
-          className="flex w-44 shrink-0 flex-col gap-1 border-r border-gray-200 pr-3 dark:border-neutral-700"
+          className="flex h-full min-w-0 w-full flex-col gap-1 pr-3"
         >
           {(
             [
@@ -853,7 +916,7 @@ export function QueryListDialog({
             </h2>
           </section>
         </nav>
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+        <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden pl-3">
           {selectedFolderId !== null && (
             <h2 className="flex items-center gap-2 pb-2 text-sm font-semibold">
               {folders?.find((folder) => folder.id === selectedFolderId)?.name}
@@ -1004,7 +1067,7 @@ export function QueryListDialog({
               : null}
           </div>
         </div>
-      </div>
+      </ResizableQueryList>
     ),
     dialog: (children) => (
       <Dialog

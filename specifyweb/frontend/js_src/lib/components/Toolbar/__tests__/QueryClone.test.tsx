@@ -1213,6 +1213,87 @@ test('shows query sections as icon navigation on the left', async () => {
   ).toBeEnabled();
 });
 
+test('resizes query navigation with pointer and keyboard', async () => {
+  jest
+    .spyOn(collection, 'fetchCollection')
+    .mockResolvedValue({ records: [], totalCount: 0 });
+  render(
+    <QueryListDialog newQueryUrl="/specify/query/new/" onClose={jest.fn()}>
+      {({ children }) => children}
+    </QueryListDialog>
+  );
+  const navigation = screen.getByRole('navigation', {
+    name: queryText.queries(),
+  });
+  const pane = navigation.parentElement;
+  const handle = screen.getByRole('separator', {
+    name: queryText.resizeQueryNavigation(),
+  });
+  const splitter = pane?.parentElement;
+  if (pane === null || splitter == null)
+    throw new Error('Query navigation splitter missing');
+  Object.defineProperty(splitter, 'clientWidth', {
+    configurable: true,
+    value: 800,
+  });
+  fireEvent(window, new Event('resize'));
+  const bounds = jest.spyOn(pane, 'getBoundingClientRect');
+  bounds.mockReturnValue(new DOMRect(0, 0, 176, 400));
+  Object.defineProperty(handle, 'setPointerCapture', {
+    configurable: true,
+    value: jest.fn(),
+  });
+  const pointer = (type: string, clientX: number): void => {
+    const event = new MouseEvent(type, { bubbles: true, clientX, button: 0 });
+    Object.defineProperty(event, 'pointerId', { value: 1 });
+    fireEvent(handle, event);
+  };
+  expect(pane).toHaveStyle({ width: '176px' });
+
+  pointer('pointerdown', 176);
+  pointer('pointermove', 260);
+  pointer('pointerup', 260);
+  expect(pane).toHaveStyle({ width: '260px' });
+  const parentFolder = await within(navigation).findByRole('button', {
+    name: 'Parent',
+  });
+  await act(async () => {
+    fireEvent.click(parentFolder);
+  });
+  expect(screen.getByRole('heading', { name: 'Parent' })).toBeVisible();
+  expect(pane).toHaveStyle({ width: '260px' });
+
+  bounds.mockReturnValue(new DOMRect(0, 0, 260, 400));
+  pointer('pointerdown', 260);
+  pointer('pointermove', 10);
+  pointer('pointerup', 10);
+  expect(pane).toHaveStyle({ width: '120px' });
+  fireEvent.keyDown(handle, { key: 'ArrowRight' });
+  expect(pane).toHaveStyle({ width: '130px' });
+  bounds.mockReturnValue(new DOMRect(0, 0, 130, 400));
+  pointer('pointerdown', 130);
+  pointer('pointermove', 1000);
+  pointer('pointerup', 1000);
+  expect(pane).toHaveStyle({ width: '560px' });
+  expect(handle).toHaveAttribute('aria-valuenow', '560');
+  fireEvent.keyDown(handle, { key: 'ArrowRight' });
+  expect(pane).toHaveStyle({ width: '560px' });
+
+  Object.defineProperty(splitter, 'clientWidth', {
+    configurable: true,
+    value: 300,
+  });
+  fireEvent(window, new Event('resize'));
+  expect(pane).toHaveStyle({ width: '210px' });
+  expect(handle).toHaveAttribute('aria-valuemax', '210');
+  Object.defineProperty(splitter, 'clientWidth', {
+    configurable: true,
+    value: 800,
+  });
+  fireEvent(window, new Event('resize'));
+  expect(pane).toHaveStyle({ width: '560px' });
+});
+
 describe('personal folder creation', () => {
   overrideAjax(
     '/stored_query/folders/',
