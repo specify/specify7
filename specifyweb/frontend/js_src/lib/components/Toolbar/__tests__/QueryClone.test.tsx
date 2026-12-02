@@ -1244,6 +1244,132 @@ describe('query move audience changes', () => {
       expect(onMove).toHaveBeenCalledWith(folderId, overwrite);
     }
   );
+
+  test.each([
+    ['private owner', false, true, undefined, [3], [1, 2, 4, 5]],
+    ['shared-folder owner', false, true, everyone, [1, 2], [3, 4, 5]],
+    ['administrator', true, true, undefined, [1, 2, 3, 4, 5], []],
+    ['shared query organizer', false, false, undefined, [1, 2, 3, 4, 5], []],
+  ] as const)(
+    'restricts destination folders for %s',
+    (
+      _description,
+      isAdmin,
+      isPersonal,
+      currentSharingFolder,
+      enabled,
+      disabled
+    ) => {
+      const descriptor = Object.getOwnPropertyDescriptor(
+        userInformation,
+        'isadmin'
+      );
+      Object.defineProperty(userInformation, 'isadmin', {
+        configurable: true,
+        value: isAdmin,
+      });
+      try {
+        const onMove = jest.fn();
+        render(
+          <UnloadProtectsContext.Provider value={[]}>
+            <MoveQueryToFolderDialog
+              currentSharingFolder={currentSharingFolder}
+              folders={folders.map((folder) => ({ folder, depth: 0 }))}
+              isPersonal={isPersonal}
+              isShared={currentSharingFolder !== undefined}
+              pending={false}
+              queryName="Query"
+              onClose={jest.fn()}
+              onMove={onMove}
+            />
+          </UnloadProtectsContext.Provider>
+        );
+        const select = screen.getByRole('combobox', {
+          name: queryText.folders(),
+        });
+        for (const id of enabled)
+          expect(
+            within(select).getByRole('option', { name: folders[id - 1].name })
+          ).toBeEnabled();
+        for (const id of disabled)
+          expect(
+            within(select).getByRole('option', { name: folders[id - 1].name })
+          ).toBeDisabled();
+        if (!isAdmin && isPersonal) {
+          const allowed = enabled[enabled.length - 1];
+          fireEvent.change(select, { target: { value: String(allowed) } });
+          fireEvent.click(
+            screen.getByRole('button', { name: queryText.moveQuery() })
+          );
+          expect(onMove).toHaveBeenCalledWith(allowed, false);
+          fireEvent.change(select, { target: { value: String(disabled[0]) } });
+          expect(
+            screen.getByRole('button', { name: queryText.moveQuery() })
+          ).toBeDisabled();
+        }
+      } finally {
+        if (descriptor === undefined)
+          Reflect.deleteProperty(userInformation, 'isadmin');
+        else Object.defineProperty(userInformation, 'isadmin', descriptor);
+      }
+    }
+  );
+});
+
+test('uses the selected source folder when restricting moves for a non-admin', async () => {
+  const descriptor = Object.getOwnPropertyDescriptor(
+    userInformation,
+    'isadmin'
+  );
+  Object.defineProperty(userInformation, 'isadmin', {
+    configurable: true,
+    value: false,
+  });
+  try {
+    sharedParent = true;
+    sharedOwnedIds = [33];
+    const query = serializeResource(
+      new tables.SpQuery.Resource<SpQuery>({
+        id: 33,
+        name: 'Shared folder query',
+        contextTableId: tables.CollectionObject.tableId,
+        specifyUser: userInformation.resource_uri,
+      })
+    );
+    jest.spyOn(collection, 'fetchCollection').mockResolvedValue({
+      records: [query],
+      totalCount: 1,
+    });
+    render(
+      <UnloadProtectsContext.Provider value={[]}>
+        <QueryListDialog newQueryUrl="/specify/query/new/" onClose={jest.fn()}>
+          {({ children }) => children}
+        </QueryListDialog>
+      </UnloadProtectsContext.Provider>
+    );
+    const navigation = screen.getByRole('navigation', {
+      name: queryText.queries(),
+    });
+    fireEvent.click(
+      await within(navigation).findByRole('button', { name: 'Nested' })
+    );
+    const move = await screen.findByRole('button', {
+      name: queryText.moveQueryToFolder({ queryName: query.name }),
+    });
+    await waitFor(() => expect(move).toBeEnabled());
+    fireEvent.click(move);
+    const select = screen.getByRole('combobox', { name: queryText.folders() });
+    expect(
+      within(select).getByRole('option', { name: /grandchild/i })
+    ).toBeEnabled();
+    expect(
+      within(select).getByRole('option', { name: /other parent/i })
+    ).toBeDisabled();
+  } finally {
+    if (descriptor === undefined)
+      Reflect.deleteProperty(userInformation, 'isadmin');
+    else Object.defineProperty(userInformation, 'isadmin', descriptor);
+  }
 });
 
 test('shared queries cannot be archived, including from Favorites', async () => {

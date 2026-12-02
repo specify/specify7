@@ -236,13 +236,22 @@ export function MoveQueryToFolderDialog({
 }): JSX.Element {
   const [folderId, setFolderId] = React.useState('');
   const [confirmSharing, setConfirmSharing] = React.useState(false);
+  const allFolders = folders.map(({ folder }) => folder);
+  const sharingFolderFor = (id: number): QueryFolder | undefined =>
+    sharingAncestor(allFolders, id);
+  const isDestinationDisabled = (id: number): boolean =>
+    isPersonal &&
+    !userInformation.isadmin &&
+    currentSharingFolder?.id !== sharingFolderFor(id)?.id;
+  const selectedFolder = allFolders.find(
+    (folder) => folder.id.toString() === folderId
+  );
+  const cannotMove =
+    selectedFolder === undefined || isDestinationDisabled(selectedFolder.id);
   const destination =
-    folderId === ''
+    selectedFolder === undefined
       ? undefined
-      : sharingAncestor(
-          folders.map(({ folder }) => folder),
-          Number(folderId)
-        );
+      : sharingFolderFor(selectedFolder.id);
   const individuallyShared = isShared && currentSharingFolder === undefined;
   const overwrite =
     isPersonal && individuallyShared && destination !== undefined;
@@ -272,14 +281,14 @@ export function MoveQueryToFolderDialog({
           <Button.DialogClose>{commonText.cancel()}</Button.DialogClose>
           {confirmSharing ? (
             <Button.Warning
-              disabled={pending}
+              disabled={pending || cannotMove}
               onClick={(): void => onMove(Number(folderId), overwrite)}
             >
               {commonText.proceed()}
             </Button.Warning>
           ) : (
             <Button.Info
-              disabled={folderId === '' || pending}
+              disabled={cannotMove || pending}
               onClick={(): void => {
                 if (sharingChanges) setConfirmSharing(true);
                 else onMove(Number(folderId), false);
@@ -311,7 +320,11 @@ export function MoveQueryToFolderDialog({
             >
               <option value="">{queryText.chooseFolder()}</option>
               {folders.map(({ folder, depth }) => (
-                <option key={folder.id} value={folder.id}>
+                <option
+                  disabled={isDestinationDisabled(folder.id)}
+                  key={folder.id}
+                  value={folder.id}
+                >
                   {`${'-- '.repeat(depth)}${folder.name}`}
                 </option>
               ))}
