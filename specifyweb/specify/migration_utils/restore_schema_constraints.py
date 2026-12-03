@@ -11,10 +11,18 @@ operation after the failure point in 0001 (indexes and unique_together) and all
 deferred SQL (foreign keys and db_index indexes) was never run, leaving databases
 where most lookups are full table scans.
 
-The repair only runs when localityNameIDX is missing, which is the signature of
-that failure. Healthy databases, including those upgraded from Specify 6, always
-have it, so they are left untouched. The repair creates localityNameIDX last, so
-an interrupted repair is resumed on the next attempt.
+A database is treated as affected when localityNameIDX is missing, or when any
+foreign key or unique constraint declared by the models is missing. This also
+catches an install that was interrupted after 0001 created localityNameIDX but
+before Django ran its deferred foreign keys, and a repair whose unique constraint
+was blocked by duplicate rows. Healthy databases, including those upgraded from
+Specify 6, have all of these, so they are left untouched.
+
+localityNameIDX is created last, and only when every other repair succeeded. If a
+unique constraint or foreign key cannot be created because of existing data
+(duplicate values or orphaned references), the remaining repairs still run, then
+SchemaRepairIncomplete is raised so the migration is not recorded as applied and
+is retried on the next start, once the data has been corrected.
 """
 import logging
 
@@ -43,6 +51,22 @@ PREFIX_INDEX_SQL = {
     ("agentidentifier", "agentidentifier_identifier_idx"):
         "CREATE INDEX `agentidentifier_identifier_idx` ON `agentidentifier` (`Identifier`(768))",
 }
+
+INDEX, UNIQUE, FOREIGN_KEY, SIGNATURE = "index", "unique", "foreign key", "signature"
+
+
+class SchemaRepairIncomplete(Exception):
+    """Raised when existing data prevented some constraints from being restored."""
+
+    def __init__(self, report):
+        self.report = report
+        failed = "\n".join(f"  - {description}: {error}" for description, error in report["failed"])
+        super().__init__(
+            f"Restored {len(report['applied'])} of {len(report['planned'])} missing schema objects, "
+            f"but {len(report['failed'])} could not be created because of existing data:\n{failed}\n"
+            "Correct the duplicate or orphaned rows listed above. The migration has not been "
+            "recorded as applied and will resume where it stopped on the next run."
+        )
 
 
 def _constraints(connection, table):
@@ -75,14 +99,9 @@ def _has_foreign_key(constraints, column):
     return any(c["foreign_key"] and _lower(c["columns"]) == [column.lower()] for c in constraints.values())
 
 
-def needs_repair(connection):
-    if SIGNATURE_TABLE not in connection.introspection.table_names():
-        return False
-    return SIGNATURE_INDEX not in _constraints(connection, SIGNATURE_TABLE)
-
-
-def _planned_statements(apps, schema_editor):
-    """Yield (description, sql) for every missing index, unique constraint and foreign key."""
+def _plan(apps, schema_editor):
+    """Return (kind, description, sql) for every missing index, unique constraint and
+    foreign key, in the order they should be created. The signature index is last."""
     connection = schema_editor.connection
     tables = set(connection.introspection.table_names())
     models = [
@@ -98,37 +117,49 @@ def _planned_statements(apps, schema_editor):
         for field in meta.local_fields:
             if field.db_index and not field.unique and not field.remote_field and not _has_index(existing, [field.column]):
                 for sql in schema_editor._field_indexes_sql(model, field):
-                    indexes.append((f"index {table}({field.column})", str(sql)))
+                    indexes.append((INDEX, f"index {table}({field.column})", str(sql)))
 
         for index in meta.indexes:
             columns = [meta.get_field(name.lstrip("-")).column for name in index.fields]
             if not _has_index(existing, columns, index.name):
                 sql = PREFIX_INDEX_SQL.get((table, index.name)) or str(index.create_sql(model, schema_editor))
-                target = signature if (table, index.name) == (SIGNATURE_TABLE, SIGNATURE_INDEX) else indexes
-                target.append((f"index {index.name} on {table}", sql))
+                if (table, index.name) == (SIGNATURE_TABLE, SIGNATURE_INDEX):
+                    signature.append((SIGNATURE, f"index {index.name} on {table}", sql))
+                else:
+                    indexes.append((INDEX, f"index {index.name} on {table}", sql))
 
         for field_names in meta.unique_together:
             fields = [meta.get_field(name) for name in field_names]
             if (table, tuple(_lower(f.column for f in fields))) in DROPPED_UNIQUE_CONSTRAINTS:
                 continue
             if not _has_unique(existing, [f.column for f in fields]):
-                uniques.append((f"unique {table}{tuple(f.column for f in fields)}",
+                uniques.append((UNIQUE, f"unique {table}{tuple(f.column for f in fields)}",
                                 str(schema_editor._create_unique_sql(model, fields))))
 
         for field in meta.local_fields:
             if (field.remote_field and field.db_constraint
                     and field.remote_field.model._meta.db_table in tables
                     and not _has_foreign_key(existing, field.column)):
-                foreign_keys.append((f"foreign key {table}.{field.column}",
+                foreign_keys.append((FOREIGN_KEY, f"foreign key {table}.{field.column}",
                                      str(schema_editor._create_fk_sql(model, field, "_fk_%(to_table)s_%(to_column)s"))))
-    yield from indexes
-    yield from uniques
-    yield from foreign_keys
-    # The signature index is created last so that it only exists once everything
-    # else has been restored. If the repair is interrupted, the next attempt still
-    # sees the database as affected and resumes; statements that already ran are
-    # no longer planned.
-    yield from signature
+    return indexes + uniques + foreign_keys + signature
+
+
+def _is_affected(plan):
+    # Unique constraints and foreign keys are the objects existing data can block, so
+    # counting them keeps a blocked repair pending until it succeeds, even when the
+    # signature index is already present.
+    return any(kind in (SIGNATURE, FOREIGN_KEY, UNIQUE) for kind, _, _ in plan)
+
+
+def needs_repair(connection, apps=None):
+    """True if the database shows the partial 0001 failure (see module docstring)."""
+    if SIGNATURE_TABLE not in connection.introspection.table_names():
+        return False
+    if apps is None:
+        from django.apps import apps
+    with connection.schema_editor(atomic=False) as editor:
+        return _is_affected(_plan(apps, editor))
 
 
 def _error_code(error):
@@ -141,22 +172,31 @@ def _error_code(error):
 
 def restore_missing_constraints(apps, schema_editor, dry_run=False, force=False):
     """
-    Create missing indexes, then unique constraints, then foreign keys.
+    Create missing indexes, then unique constraints, then foreign keys, then the
+    signature index.
 
-    A unique constraint or foreign key that cannot be created because of existing
-    data (duplicate values or orphaned references) is logged and skipped so the rest
-    of the repair still completes. Any other database error, such as a lock wait
-    timeout or a lost connection, is raised so the migration fails and is retried.
+    Statements that fail because of existing data (duplicate values or orphaned
+    references) are logged and skipped so the rest of the repair still runs. If any
+    were skipped, the signature index is not created and SchemaRepairIncomplete is
+    raised. Any other database error, such as a lock wait timeout or a lost
+    connection, is raised immediately. Either way the migration is not recorded as
+    applied, and the next attempt resumes where this one stopped.
+
     Returns a dict of planned, applied and failed items.
     """
     report = {"planned": [], "applied": [], "failed": []}
-    if not force and not needs_repair(schema_editor.connection):
+    plan = _plan(apps, schema_editor)
+    if not force and (SIGNATURE_TABLE not in schema_editor.connection.introspection.table_names()
+                      or not _is_affected(plan)):
         logger.info("Schema constraints are intact; nothing to restore.")
         return report
-    for description, sql in list(_planned_statements(apps, schema_editor)):
-        report["planned"].append((description, sql))
-        if dry_run:
-            continue
+    report["planned"] = [(description, sql) for _, description, sql in plan]
+    if dry_run:
+        return report
+
+    for kind, description, sql in plan:
+        if kind == SIGNATURE and report["failed"]:
+            break
         try:
             schema_editor.execute(sql)
             report["applied"].append(description)
@@ -165,8 +205,11 @@ def restore_missing_constraints(apps, schema_editor, dry_run=False, force=False)
                 raise
             logger.warning("Could not restore %s because of existing data: %s", description, e)
             report["failed"].append((description, str(e)))
+
     logger.info(
-        "Restored %d of %d missing schema constraints (%d failed).",
+        "Restored %d of %d missing schema objects (%d blocked by existing data).",
         len(report["applied"]), len(report["planned"]), len(report["failed"]),
     )
+    if report["failed"]:
+        raise SchemaRepairIncomplete(report)
     return report
