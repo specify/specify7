@@ -28,16 +28,19 @@ jest.mock('../../Forms/ResourceView', () => ({
   ResourceView: ({
     headerButtons,
     isLoading,
+    resource,
   }: {
     readonly headerButtons: (
       specifyNetworkBadge: JSX.Element,
       showParentResource: JSX.Element
     ) => JSX.Element;
     readonly isLoading: boolean;
+    readonly resource?: { readonly id: number };
   }) => (
     <>
       {headerButtons(<span />, <span />)}
       {isLoading && <span>Loading form</span>}
+      {resource !== undefined && <span>Record ID: {resource.id}</span>}
     </>
   ),
 }));
@@ -82,7 +85,8 @@ test('shows the attachment gallery for collection objects', async () => {
 
 // [FormSliders] Load the clamped row when Last goes past the results
 test('recovers when Last goes past the results', async () => {
-  const rows = Array.from({ length: 80 }, () => [2]);
+  const ids = Array.from({ length: 80 }, (_, index) => 1001 + index);
+  const rows = ids.map((id) => [id]);
   const ajax = jest
     .spyOn(ajaxModule, 'ajax')
     .mockImplementation(async (_, options) => {
@@ -105,7 +109,7 @@ test('recovers when Last goes past the results', async () => {
             query: serializeResource(
               makeDataViewQuery('Agent', defaultDataViewQuery('Agent'))
             ),
-            selection: { mode: 'include', ids: new Set([2]) },
+            selection: { mode: 'include', ids: new Set(ids) },
           }}
           selectedCount={200}
           onDelete={jest.fn()}
@@ -130,11 +134,13 @@ test('recovers when Last goes past the results', async () => {
     name: formsText.currentRecord({ total: 80 }),
   });
   expect(position).toHaveValue(41);
+  expect(screen.getByText('Record ID: 1041')).toBeInTheDocument();
   expect(
     screen.getByRole('button', { name: formsText.goToNextRecord() })
   ).toBeEnabled();
   fireEvent.click(last);
   expect(position).toHaveValue(80);
+  expect(screen.getByText('Record ID: 1080')).toBeInTheDocument();
   expect(screen.queryByText('Loading form')).not.toBeInTheDocument();
   expect(ajax.mock.calls.map(([, options]) => options?.body)).toEqual(
     [0, 160, 40].map((offset) =>
