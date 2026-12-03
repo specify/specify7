@@ -239,7 +239,7 @@ def _handle_remote_fk_field(obj, field, value, read_checker):
         remote_to_ones.append((field.remote_field, rel_data, dependent))
     return dependents_to_delete, dirty, remote_to_ones
 
-def handle_to_many(collection, agent, obj, data: dict[str, Any]) -> None:
+def handle_to_many(collection, agent, obj, data: dict[str, Any], *, save_related) -> None:
     """For every key in the dict 'data' which is a *-to-many field in the
     Django model instance 'obj', if nested data is provided, use it to
     update the set of related objects.
@@ -260,7 +260,7 @@ def handle_to_many(collection, agent, obj, data: dict[str, Any]) -> None:
                     raise BusinessRuleException(f'{field_name} does not allow linking records.')
                 if not isinstance(val, dict):
                     raise BusinessRuleException(f'{field_name} expects an update/remove object.')
-                _handle_many_to_many_links(collection, agent, obj, field, val)
+                _handle_many_to_many_links(collection, agent, obj, field, val, save_related)
             continue
         dependent = is_dependent_field(obj, field_name)
 
@@ -280,8 +280,7 @@ def handle_to_many(collection, agent, obj, data: dict[str, Any]) -> None:
             _handle_independent_to_many(collection, agent, obj, field, val)
 
 
-def _handle_many_to_many_links(collection, agent, obj, field, value):
-    from specifyweb.specify.api.crud import update_or_create_resource
+def _handle_many_to_many_links(collection, agent, obj, field, value, save_related):
     from specifyweb.specify.api.filter_by_col import filter_by_collection
 
     updates = value.get('update', [])
@@ -323,7 +322,7 @@ def _handle_many_to_many_links(collection, agent, obj, field, value):
                 related_model.objects.filter(pk=record['id']), collection
             ).exists():
                 raise BusinessRuleException('The related record is outside the current collection.')
-            related = update_or_create_resource(collection, agent, related_model, record, parent_obj=None)
+            related = save_related(collection, agent, related_model, record, parent_obj=None)
             updated_ids.add(related.pk)
 
     if updated_ids:
