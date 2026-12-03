@@ -20,6 +20,11 @@ def copy_links(apps, schema_editor):
         """)
 
 
+def clear_staged_links(apps, schema_editor):
+    Link = apps.get_model('specify', 'Treatmentevent_collectionobject')
+    Link.objects.using(schema_editor.connection.alias).all().delete()
+
+
 def update_schema_config(apps, schema_editor, *, reverse=False):
     alias = schema_editor.connection.alias
     Discipline = apps.get_model('specify', 'Discipline')
@@ -74,6 +79,6 @@ class Migration(migrations.Migration):
     ]
 
     operations = [
-        migrations.RunPython(copy_links, migrations.RunPython.noop, atomic=True),
+        migrations.RunPython(copy_links, clear_staged_links, atomic=True),
         migrations.RunPython(update_schema_config, restore_schema_config, atomic=True),
     ]
