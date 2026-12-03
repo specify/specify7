@@ -85,7 +85,7 @@ def _through_model(relationship: ManyToMany):
 def get_many_to_many_join_info(
     datamodel: Datamodel, reldef: Relationship
 ) -> ManyToManyJoinInfo | None:
-    if not isinstance(reldef, ManyToMany) or not reldef.editable:
+    if not isinstance(reldef, ManyToMany):
         return None
 
     reverse = datamodel.reverse_relationship(reldef)

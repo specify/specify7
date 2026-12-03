@@ -597,6 +597,7 @@ export function getMappingLineData({
 
             if (field.isRelationship) {
               isIncluded &&=
+                spec.includeReadOnly ||
                 field.type !== 'many-to-many' ||
                 field.datamodelDefinition.editable === true;
               isIncluded &&=

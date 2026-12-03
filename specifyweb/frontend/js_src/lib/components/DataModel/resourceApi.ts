@@ -817,7 +817,7 @@ export const ResourceBase = Backbone.Model.extend({
           : this.getIndependentToMany(field, options);
       }
       case 'many-to-many': {
-        if (!field.datamodelDefinition.editable || path.length !== 1)
+        if (path.length !== 1)
           throw new Error(`Unsupported many-to-many path: ${field.name}`);
         return this.getIndependentToMany(field, options);
       }
