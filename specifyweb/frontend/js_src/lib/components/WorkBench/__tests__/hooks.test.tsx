@@ -81,7 +81,7 @@ describe('rearranging, resizing, and sorting columns', () => {
   test('saves the new column order after a column is rearranged', async () => {
     const { hooks, dataset, loading } = renderGridHooks();
 
-    hooks.afterColumnMove!([2], 0, 0, true);
+    hooks.afterColumnMove!([2], 0, 0, true, true);
 
     expect(dataset.visualorder).toEqual(visualToPhysical);
     expect(loading).toHaveBeenCalledTimes(1);
