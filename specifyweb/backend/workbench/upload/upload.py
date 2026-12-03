@@ -130,7 +130,7 @@ ACTION_RESULTS = [
     NoChange
 ]
 
-def unupload_record(upload_result: UploadResult, agent) -> None:
+def unupload_record(upload_result: UploadResult, agent, *, links_only=False) -> None:
     link = upload_result.created_link
     if link is not None:
         table = datamodel.get_table(link.parent_table)
@@ -150,9 +150,13 @@ def unupload_record(upload_result: UploadResult, agent) -> None:
         upload_result.toMany.items(), key=lambda kv: kv[0], reverse=True
     ):
         for record in reversed(toMany):
-            unupload_record(record, agent)
+            unupload_record(record, agent, links_only=links_only)
 
-    if not is_action_result:
+    if links_only or not is_action_result:
+        # A matched parent can contain a to-one that added links during upload.
+        # Preserve the existing rollback behavior for the nested records themselves.
+        for record in upload_result.toOne.values():
+            unupload_record(record, agent, links_only=True)
         return
 
     if isinstance(upload_result.record_result, Uploaded):
