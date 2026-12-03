@@ -6,6 +6,7 @@ from specifyweb.specify.models_utils.load_datamodel import (
     ManyToMany,
     Relationship,
     Table,
+    TableDoesNotExistError,
 )
 from sqlalchemy import Table as Table_Sqlalchemy, Column, ForeignKey, types, orm, MetaData
 from sqlalchemy.dialects.mysql import BIT as mysql_bit_type
@@ -88,7 +89,10 @@ def get_many_to_many_join_info(
     if not isinstance(reldef, ManyToMany):
         return None
 
-    reverse = datamodel.reverse_relationship(reldef)
+    try:
+        reverse = datamodel.reverse_relationship(reldef)
+    except TableDoesNotExistError:
+        return None
     if not isinstance(reverse, ManyToMany) or reverse.through_model != reldef.through_model:
         raise ValueError(f"Many-to-many relationship {reldef.name} needs a matching reverse relationship")
 
