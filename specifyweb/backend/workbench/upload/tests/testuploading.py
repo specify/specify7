@@ -909,6 +909,8 @@ class UploadTests(UploadTestsBase):
         self.assertEqual(preparation.collectionobject, specimen)
 
     def test_upload_links_to_a_shared_project_and_rolls_back_only_new_links(self):
+        from ..disambiguation import DisambiguationInfo
+
         Project = get_table('Project')
         project = Project.objects.create(
             collectionmemberid=self.collection.pk, projectname='Shared Project',
@@ -931,8 +933,12 @@ class UploadTests(UploadTestsBase):
         project.collectionobjects.add(first)
         rows = [{**row, 'Project': project.projectname} for row in original_rows]
 
-        results = do_upload(self.collection, rows, plan, self.agent.id)
+        results = do_upload(
+            self.collection, rows, plan, self.agent.id,
+            [None, DisambiguationInfo({(): second.pk})],
+        )
         self.assertTrue(all(not result.contains_failure() for result in results), results)
+        self.assertEqual(results[1].get_id(), second.pk)
         self.assertCountEqual(project.collectionobjects.all(), [first, second])
         self.assertEqual(Project.objects.count(), 1)
         serialized = [result.to_json() for result in results]

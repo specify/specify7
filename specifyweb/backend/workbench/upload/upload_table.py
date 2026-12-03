@@ -570,11 +570,10 @@ class BoundUploadTable(NamedTuple):
         model = self.django_model
         if self.disambiguation is not None:
             if model.objects.filter(pk=self.disambiguation).exists():
-                return UploadResult(
+                return self._matched_result(
                     Matched(
                         id=self.disambiguation, info=ReportInfo(self.name, [], None)
                     ),
-                    {},
                     {},
                 )
 
@@ -653,14 +652,19 @@ class BoundUploadTable(NamedTuple):
 
             match = self._match(filter_predicate, info) if filter_predicate.filters else None
             if match:
-                links = (
-                    self._handle_to_many(False, match.id, model, links_only=True)
-                    if isinstance(match, Matched) and not self.must_match()
-                    else {}
-                )
-                return UploadResult(match, to_one_results, links)
+                return self._matched_result(match, to_one_results)
 
         return self._do_upload(model, to_one_results, info)
+
+    def _matched_result(
+        self, match: Matched | MatchedMultiple, to_one_results: dict[str, UploadResult]
+    ) -> UploadResult:
+        links = (
+            self._handle_to_many(False, match.id, self.django_model, links_only=True)
+            if isinstance(match, Matched) and not self.must_match()
+            else {}
+        )
+        return UploadResult(match, to_one_results, links)
 
     def _process_to_ones(self) -> dict[str, UploadResult]:
         return {
