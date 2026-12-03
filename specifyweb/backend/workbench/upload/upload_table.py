@@ -554,6 +554,18 @@ class BoundUploadTable(NamedTuple):
             reference_record,
         )
 
+    def _has_many_to_many_input(self) -> bool:
+        for name, records in self.toMany.items():
+            is_many_to_many = self.django_model._meta.get_field(name).many_to_many
+            for record in records:
+                if is_many_to_many and not record.get_django_predicates(
+                    should_defer_match=True,
+                ).is_reducible():
+                    return True
+                if isinstance(record, BoundUploadTable) and record._has_many_to_many_input():
+                    return True
+        return False
+
     def _handle_row(self, skip_match: bool, allow_null: bool) -> UploadResult:
         model = self.django_model
         if self.disambiguation is not None:
@@ -615,7 +627,9 @@ class BoundUploadTable(NamedTuple):
         }
 
         if (
-            all(v is None for v in attrs.values()) and not filter_predicate.filters
+            all(v is None for v in attrs.values())
+            and not filter_predicate.filters
+            and not self._has_many_to_many_input()
         ) and allow_null:
             # nothing to upload
             return UploadResult(NullRecord(info), to_one_results, {})
@@ -637,7 +651,7 @@ class BoundUploadTable(NamedTuple):
                     origin_is_editable=False
                 )
 
-            match = self._match(filter_predicate, info)
+            match = self._match(filter_predicate, info) if filter_predicate.filters else None
             if match:
                 links = (
                     self._handle_to_many(False, match.id, model, links_only=True)
