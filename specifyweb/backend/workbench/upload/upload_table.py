@@ -821,9 +821,16 @@ class BoundUploadTable(NamedTuple):
                 # we don't care about checking for dependents if we aren't going to delete them!
                 self.auditor.props.allow_delete_dependents and self._relationship_is_dependent(fieldname),
                 self.auditor,
+                links_only=links_only,
             )
             for fieldname, records in Func.sort_by_key(self.toMany)
-            if not links_only or model._meta.get_field(fieldname).many_to_many
+            if not links_only
+            or model._meta.get_field(fieldname).many_to_many
+            or any(
+                isinstance(record, BoundUploadTable)
+                and record._has_many_to_many_input()
+                for record in records
+            )
         }
 
     def _do_insert(self, model, attrs) -> Any:
@@ -951,7 +958,7 @@ class BoundMustMatchTable(BoundUploadTable):
 
 
 def _upload_to_manys(
-    parent_model, parent_id, parent_field, is_update, records, is_dependent, auditor
+    parent_model, parent_id, parent_field, is_update, records, is_dependent, auditor, *, links_only=False
 ) -> list[UploadResult]:
     field = parent_model._meta.get_field(parent_field)
     if field.many_to_many:
@@ -990,6 +997,19 @@ def _upload_to_manys(
         )
         for record in records
     ]
+    if links_only:
+        results = []
+        for record in bound_tables:
+            if not isinstance(record, BoundUploadTable) or not record._has_many_to_many_input():
+                continue
+            result = record.match_row()
+            if isinstance(result.record_result, Matched):
+                result = result._replace(toMany=record._handle_to_many(
+                    False, result.record_result.id, record.django_model, links_only=True,
+                ))
+            results.append(result)
+        return results
+
     return [
         (
             record.force_upload_row()
