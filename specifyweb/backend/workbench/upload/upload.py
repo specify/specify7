@@ -152,9 +152,10 @@ def unupload_record(upload_result: UploadResult, agent, *, links_only=False) -> 
         for record in reversed(toMany):
             unupload_record(record, agent, links_only=links_only)
 
-    if links_only or not is_action_result:
+    uploaded_with_link = link is not None and isinstance(upload_result.record_result, Uploaded)
+    if (links_only and not uploaded_with_link) or not is_action_result:
         # A matched parent can contain a to-one that added links during upload.
-        # Preserve the existing rollback behavior for the nested records themselves.
+        # Preserve matched records, but roll back records created with a new link.
         for record in upload_result.toOne.values():
             unupload_record(record, agent, links_only=True)
         return
