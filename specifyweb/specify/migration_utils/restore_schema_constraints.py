@@ -137,6 +137,11 @@ def _plan(apps, schema_editor):
                                 str(schema_editor._create_unique_sql(model, fields))))
 
         for field in meta.local_fields:
+            if field.unique and not field.primary_key and not _has_unique(existing, [field.column]):
+                uniques.append((UNIQUE, f"unique {table}({field.column})",
+                                str(schema_editor._create_unique_sql(model, [field]))))
+
+        for field in meta.local_fields:
             if (field.remote_field and field.db_constraint
                     and field.remote_field.model._meta.db_table in tables
                     and not _has_foreign_key(existing, field.column)):

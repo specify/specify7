@@ -168,6 +168,17 @@ class RestoreSchemaConstraintsTests(TransactionTestCase):
         self.assertIsNotNone(unique_name("accessionagent", ["Role", "AgentID", "AccessionID"]))
         self.assertFalse(needs_repair(connection))
 
+    def test_restores_field_level_unique_constraint(self):
+        unique = unique_name("appraisal", ["AppraisalNumber"])
+        with connection.cursor() as cursor:
+            cursor.execute(f"ALTER TABLE `appraisal` DROP INDEX `{unique}`")
+        self.assertTrue(needs_repair(connection))
+
+        report = self.run_repair()
+        self.assertEqual(report["applied"], ["unique appraisal(AppraisalNumber)"])
+        self.assertIsNotNone(unique_name("appraisal", ["AppraisalNumber"]))
+        self.assertFalse(needs_repair(connection))
+
     def test_operational_errors_stop_the_repair_and_it_resumes(self):
         self.drop(collecting_event_fk=True, signature=True, guid_index=True)
 
