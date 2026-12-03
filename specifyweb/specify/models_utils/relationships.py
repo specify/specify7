@@ -309,6 +309,11 @@ def _handle_many_to_many_links(collection, agent, obj, field, value):
             raise BusinessRuleException(f'Invalid resource URI for {field.name}.') from error
 
     removed_ids = {related_id(uri) for uri in removals}
+    if removed_ids and filter_by_collection(
+        links.filter(pk__in=removed_ids), collection
+    ).count() != links.filter(pk__in=removed_ids).count():
+        raise BusinessRuleException('A related record is outside the current collection.')
+
     updated_ids = set()
     for record in updates:
         if isinstance(record, str):
