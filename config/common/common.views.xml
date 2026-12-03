@@ -6580,7 +6580,7 @@
 					<cell type="field" id="10" name="remarks" uitype="textareabrief" rows="2" colspan="10"/>
 				</row>
 				<row>
-					<cell type="subview" id="collectionObjects" viewname="CollectionObjectSub" name="collectionObjects" colspan="13" initialize="btn=true"/>
+					<cell type="subview" viewname="CollectionObjectSub" id="collectionObjects" colspan="17" name="collectionObjects" initialize="addsearch=true"/>
 				</row>
 				<row>
 					<cell type="subview" id="attachments" viewname="ObjectAttachment" name="treatmentEventAttachments" colspan="13" initialize="btn=true;icon=TreatmentEventAttachment"/>
