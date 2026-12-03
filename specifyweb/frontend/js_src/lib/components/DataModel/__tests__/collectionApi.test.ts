@@ -82,6 +82,27 @@ describe('Independent Collection', () => {
   }));
 
   overrideAjax(
+    '/api/specify/collectionobject/?domainfilter=false&accession=1&offset=0&limit=0',
+    {
+      objects: collectionObjectsResponse,
+      meta: { total_count: collectionObjectsResponse.length },
+    }
+  );
+
+  test('an unlimited fetch completes a collection with a page pending', async () => {
+    const collection = new tables.CollectionObject.IndependentCollection({
+      related: new tables.Accession.Resource({ id: 1 }),
+      field: tables.CollectionObject.strictGetRelationship('accession'),
+    });
+
+    await collection.fetch();
+    const pendingPage = collection.fetch();
+    const allRecords = collection.fetch({ limit: 0, offset: 0 });
+    await pendingPage;
+    expect(await allRecords).toHaveLength(collectionObjectsResponse.length);
+  });
+
+  overrideAjax(
     '/api/specify/collectionobject/?domainfilter=false&accession=1&offset=0',
     {
       objects: collectionObjectsResponse.slice(0, DEFAULT_FETCH_LIMIT),

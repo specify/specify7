@@ -531,6 +531,12 @@ export const ResourceBase = Backbone.Model.extend({
     // BUG: don't do anything for virtual fields
 
     switch (field.type) {
+      case 'many-to-many':
+        if (Array.isArray(value))
+          throw new Error(
+            `Cannot set ${fieldName} to an inline array. Use the relationship collection to manage links.`
+          );
+        return value;
       case 'one-to-many': {
         /*
          * Should we handle preserving collection events when a
