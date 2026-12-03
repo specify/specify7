@@ -20,7 +20,7 @@ from specifyweb.specify.models import (
     datamodel,
 )
 from specifyweb.backend.stored_queries import models as models
-from specifyweb.backend.stored_queries.queryfield import fields_from_json
+from specifyweb.backend.stored_queries.queryfield import fields_from_json, QueryfieldOperation
 from specifyweb.backend.stored_queries.queryfieldspec import TreeRankQuery
 from specifyweb.backend.stored_queries.tree_rank import resolve_page
 from specifyweb.backend.stored_queries.execution import (
@@ -85,11 +85,7 @@ class TestBuildQuery(SQLAlchemySetup):
             "isdisplay": True,
             "isnot": False,
             "isrelfld": False,
-            # operstart 8 = Don't Care / Any
-            # REFACTOR: Make an OpNum Enum with possible values
-            # There's QUERYFIELD_OPERATION_NUMBER type, but no easy-to-read
-            # value we can use
-            "operstart": 8,
+            "operstart": QueryfieldOperation.ANY.value,
             "sorttype": QuerySort.NONE,
             "startvalue": "",
             "isstrict": False

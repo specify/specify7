@@ -37,18 +37,12 @@ from specifyweb.backend.permissions.permissions import check_table_permissions
 from specifyweb.specify.models import Loan, Loanpreparation, Loanreturnpreparation, Taxontreedef
 from specifyweb.backend.workbench.upload.auditlog import auditlog
 from specifyweb.backend.stored_queries.group_concat import group_by_displayed_fields
-from specifyweb.backend.stored_queries.queryfield import fields_from_json, QUREYFIELD_SORT_T
+from specifyweb.backend.stored_queries.queryfield import fields_from_json, QUREYFIELD_SORT_T, QueryField, QueryfieldOperation
 from specifyweb.backend.stored_queries.query_construct_model import QueryConstruct
 from specifyweb.backend.stored_queries.synonomy import synonymize_tree_query
 from specifyweb.backend.stored_queries.tree_rank import prepare_tree_ranks, rank_path, path_key, resolve_page
 from specifyweb.specify.datamodel import datamodel, is_tree_table
 from specifyweb.specify.models_utils.load_datamodel import Table
-
-# This likely isn't entirely needed, but there is little harm in this as
-# QueryField is only needed as a type, so in the case there would be a cyclical
-# import it would already be handled.
-if TYPE_CHECKING:
-    from specifyweb.backend.stored_queries.queryfield import QueryField
 
 logger = logging.getLogger(__name__)
 
@@ -96,7 +90,7 @@ def set_group_concat_max_len(connection):
     connection.execute("SET group_concat_max_len = 1024 * 1024 * 1024")
 
 
-def filter_by_collection(model, query, collection):
+def filter_by_collection(model, query: QueryConstruct, collection):
     """Add predicates to the given query to filter result to items scoped
     to the given collection. The model argument indicates the "base"
     table of the query. E.g. If model was CollectingEvent, this
@@ -1131,7 +1125,7 @@ def add_fields_to_query(
     if not is_tree_table(query.base_table) and any(rank_path(f.fieldspec) is not None for f in query_fields):
         for query_field in query_fields:
             if (rank_path(query_field.fieldspec) is None
-                    and (query_field.op_num != 8 or query_field.negate)):
+                    and (query_field.op_num != QueryfieldOperation.ANY.value or query_field.negate)):
                 query, _, predicate = query_field.add_to_query(
                     query, formatauditobjs=formatauditobjs, collection=collection, user=user)
                 if predicate is not None:

@@ -1,5 +1,6 @@
 import re
 from datetime import date
+from enum import IntEnum, unique
 import sqlalchemy
 from sqlalchemy.orm.query import Query
 from collections import namedtuple
@@ -17,34 +18,14 @@ from specifyweb.specify.utils.uiformatters import (
 
 CATALOG_NUMBER_RANGE_RE = re.compile(r"^\s*([0-9]+)\s*-\s*([0-9]+)\s*$")
 
-QUERYFIELD_OPERATION_NUMBER = Literal[
-    0,  # Like
-    1,  # Equals
-    2,  # Greater Than
-    3,  # Less Than
-    4,  # Greater Than or Equals
-    5,  # Less Than or Equals
-    6,  # True
-    7,  # False
-    8,  # Dont Care / Any
-    9,  # Between
-    10, # In
-    11, # Contains
-    12, # Null / Empty
-    13, # True or Null/Empty
-    14, # False or Null/Empty
-    15, # Starts With
-    16, # Age Range
-    17, # Age Period
-    18  # Ends With
-]
-
 class QueryOps(namedtuple("QueryOps", "uiformatter")):
     """Instances of this class turn Spqueryfield operation numbers into
     functions that turn lookup keys and predicate values into Django filters.
     """
     uiformatter: UIFormatter | None
 
+    # REFACTOR: This violates the DRY principle. We should be able to derive
+    # the operations from the above QueryfieldOperation enum
     OPERATIONS = [
         # operation,            # op number
         "op_like",              # 0
