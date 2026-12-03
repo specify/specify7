@@ -43,7 +43,9 @@ import {
   emptySelection,
   allSelection,
   isSelected,
+  isSelectionEmpty,
   maxSelectionIds,
+  queryIdField,
   selectRecords,
 } from './selection';
 import { useSelectedQueryCount } from './useSelectedQuery';
@@ -195,7 +197,13 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
     fetchSize: props.fetchSize,
     totalCount: props.totalCount,
   });
-  const selectedCount = useSelectedQueryCount(selectedQuery, totalCount);
+  const [selectedCountVersion, setSelectedCountVersion] = React.useState(0);
+  const selectedCount = useSelectedQueryCount(
+    selectedQuery,
+    totalCount,
+    results,
+    selectedCountVersion
+  );
   const currentResultsRef = React.useRef(results);
   currentResultsRef.current = results;
   const executedQueryRef = React.useRef(props.executedQuery);
@@ -215,8 +223,10 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
       !Array.isArray(currentResults) ||
       fetchCount === undefined ||
       fetchResults === undefined
-    )
+    ) {
+      setSelectedCountVersion((version) => version + 1);
       return;
+    }
 
     const generation = ++refreshGenerationRef.current;
     fetchCount()
@@ -260,6 +270,8 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
         );
         setTotalCount(refreshedResultCount);
         setResults(refreshedResults);
+        // Take the selected count from the same data as the refreshed rows.
+        setSelectedCountVersion((version) => version + 1);
       })
       .catch(() => undefined);
   }, [
@@ -400,13 +412,15 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
       const newSelectedRows = (selectedRows: ReadonlySet<number>) =>
         new Set(Array.from(selectedRows).filter((id) => id !== recordId));
       setSelectedRows(newSelectedRows(selectedRows));
-      if (explicitSelection !== undefined)
+      if (explicitSelection !== undefined) {
         setExplicitSelection?.({
           ...explicitSelection,
           ids: new Set(
             Array.from(explicitSelection.ids).filter((id) => id !== recordId)
           ),
         });
+        setSelectedCountVersion((version) => version + 1);
+      }
       if (explicitSelection !== undefined && fetchCount !== undefined) {
         const executedQuery = props.executedQuery;
         const generation = ++deleteCountGenerationRef.current;
@@ -601,7 +615,9 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
         {(selectedQuery !== undefined || selectedRows.size > 0) && (
           <Button.Small
             disabled={
-              isLoading || (selectedQuery !== undefined && selectedCount === 0)
+              isLoading ||
+              (selectedQuery !== undefined &&
+                isSelectionEmpty(selectedQuery.selection))
             }
             onClick={(): void => {
               setSelectedRows(new Set());
@@ -962,7 +978,7 @@ function TableHeaderCell({
 const fetchTreeRanks = async (): Promise<true> => treeRanksPromise.then(f.true);
 
 /** Record ID column index in Query Results when not in distinct mode */
-export const queryIdField = 0;
+export { queryIdField } from './selection';
 
 export function canMerge(table: SpecifyTable): boolean {
   const isEmbeddedCollectingEvent = schema.embeddedCollectingEvent;

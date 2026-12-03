@@ -1,4 +1,5 @@
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -7,8 +8,12 @@ import {
 } from '@testing-library/react';
 import React from 'react';
 
+import * as infiniteScroll from '../../../hooks/useInfiniteScroll';
 import { commonText } from '../../../localization/common';
+import { queryText } from '../../../localization/query';
 import { requireContext } from '../../../tests/helpers';
+import * as ajaxModule from '../../../utils/ajax';
+import { Http } from '../../../utils/ajax/definitions';
 import { serializeResource } from '../../DataModel/serializers';
 import { tables } from '../../DataModel/tables';
 import {
@@ -30,8 +35,9 @@ jest.mock('../../Permissions/helpers', () => ({
   hasToolPermission: () => false,
 }));
 jest.mock('../../Merging', () => ({ RecordMergingLink: () => null }));
-jest.mock('../SelectedQueryForms', () => ({ SelectedQueryForms: () => null }));
 jest.mock('../ToMap', () => ({ QueryToMap: () => null }));
+
+afterEach(() => jest.restoreAllMocks());
 
 function makeFields(names: readonly string[]): readonly QueryField[] {
   return names.map((name, id) => ({
@@ -152,6 +158,132 @@ test('clicking a results heading cycles the sort order', async () => {
   expect(onSortChange).toHaveBeenLastCalledWith(fieldSpecs[0], 'descending');
   expect(onSortChange).toHaveBeenCalledTimes(2);
 });
+
+// [QueryBuilder] Browse in Forms stays enabled when a selected row moves or stops matching
+test.each([
+  {
+    beforePage: false,
+    total: 4,
+    serverCount: 3,
+    selectedCount: 2,
+    ids: [1, 2],
+  },
+  { beforePage: true, total: 3, serverCount: 1, selectedCount: 1, ids: [1] },
+])(
+  'keeps Browse in Forms enabled during refresh (toggle before page: $beforePage)',
+  async ({ beforePage, total, serverCount, selectedCount, ids }) => {
+    jest.spyOn(infiniteScroll, 'useInfiniteScroll').mockReturnValue({
+      isFetching: false,
+      handleScroll: jest.fn(),
+    });
+    type CountResponse = ajaxModule.AjaxResponseObject<{
+      readonly count: number;
+    }>;
+    let resolveCount!: (response: CountResponse) => void;
+    const pendingCount = new Promise<CountResponse>((resolve) => {
+      resolveCount = resolve;
+    });
+    const ajax = jest
+      .spyOn(ajaxModule, 'ajax')
+      .mockReturnValueOnce(pendingCount);
+    const newRows = [
+      [1, 'First'],
+      [3, 'Third'],
+    ] as const;
+    let resolvePage!: (rows: typeof newRows) => void;
+    const pendingPage = new Promise<typeof newRows>((resolve) => {
+      resolvePage = resolve;
+    });
+    const fields = makeFields(['lastName']);
+    const executedQuery = serializeResource(
+      makeDataViewQuery('Agent', defaultDataViewQuery('Agent'))
+    );
+    const props = {
+      table: tables.Agent,
+      queryResource: undefined,
+      fetchSize: 2,
+      totalCount: 4,
+      fetchCount: jest.fn().mockResolvedValue(total),
+      fetchResults: jest.fn().mockReturnValue(pendingPage),
+      fieldSpecs: queryFieldsToFieldSpecs('Agent', fields).map(
+        ([, fieldSpec]) => fieldSpec
+      ),
+      displayedFields: fields,
+      allFields: fields,
+      initialData: [
+        [1, 'First'],
+        [2, 'Second'],
+      ],
+      selectedRows: [new Set<number>(), jest.fn()] as const,
+      onReRun: jest.fn(),
+      createRecordSet: undefined,
+      extraButtons: undefined,
+    };
+
+    function Results({ refreshToken }: { readonly refreshToken: number }) {
+      const [selection, setSelection] = React.useState(emptySelection);
+      return (
+        <QueryResults
+          {...props}
+          executedQuery={executedQuery}
+          refreshToken={refreshToken}
+          selection={[selection, setSelection]}
+          showSelectionControls
+        />
+      );
+    }
+
+    const { rerender } = render(<Results refreshToken={0} />);
+    fireEvent.click(await screen.findByText('First'));
+    fireEvent.click(screen.getByText('Second'));
+    expect(
+      screen.getByRole('heading', { name: 'Results: (2/4)' })
+    ).toBeVisible();
+
+    rerender(<Results refreshToken={1} />);
+    if (beforePage) fireEvent.click(screen.getByText('Second'));
+    await act(async () => {
+      resolvePage(newRows);
+      await pendingPage;
+    });
+    expect(await screen.findByText('Third')).toBeVisible();
+    expect(screen.queryByText('Second')).not.toBeInTheDocument();
+    if (!beforePage) fireEvent.click(screen.getByText('First'));
+
+    const browse = screen.getByRole('button', {
+      name: queryText.browseInForms(),
+    });
+    expect(browse).toBeEnabled();
+    expect(
+      screen.getByRole('heading', { name: `Results: (1/${total})` })
+    ).toBeVisible();
+
+    await act(async () => {
+      resolveCount({
+        data: { count: serverCount },
+        status: Http.OK,
+        response: new Response('', { status: Http.OK }),
+      });
+      await pendingCount;
+    });
+    expect(
+      screen.getByRole('heading', {
+        name: `Results: (${selectedCount}/${total})`,
+      })
+    ).toBeVisible();
+    expect(browse).toBeEnabled();
+    const requests = ajax.mock.calls.filter(
+      ([url]) => url === '/stored_query/ephemeral/'
+    );
+    expect(requests).toHaveLength(1);
+    expect(requests[0][1]?.body).toEqual(
+      expect.objectContaining({
+        countonly: true,
+        selection: { mode: 'include', ids },
+      })
+    );
+  }
+);
 
 test.each([false, true])(
   'row clicks add, range-select, and toggle result selections (query selection: %s)',
