@@ -916,6 +916,48 @@ class UploadTests(UploadTestsBase):
         preparation.refresh_from_db()
         self.assertEqual(preparation.collectionobject, specimen)
 
+    def test_new_nested_project_under_matched_preparation(self):
+        plan = parse_plan({
+            'baseTableName': 'preparation',
+            'uploadable': {'uploadTable': {
+                'wbcols': {'barcode': 'Barcode'},
+                'static': {},
+                'toOne': {'preptype': {'uploadTable': {
+                    'wbcols': {'name': 'Prep Type'}, 'static': {}, 'toOne': {},
+                }}, 'collectionobject': {'uploadTable': {
+                    'wbcols': {'catalognumber': 'Catalog Number'},
+                    'static': {}, 'toOne': {},
+                    'toMany': {'projects': [{
+                        'wbcols': {'projectname': 'Project'},
+                        'static': {}, 'toOne': {},
+                    }]},
+                }}},
+            }},
+        })
+        row = {
+            'Barcode': 'Matched preparation project test',
+            'Catalog Number': '101',
+            'Prep Type': 'Matched preparation type',
+            'Project': '',
+        }
+        initial, = do_upload(self.collection, [row], plan, self.agent.id)
+        self.assertFalse(initial.contains_failure(), initial)
+
+        result, = do_upload(
+            self.collection,
+            [{**row, 'Project': 'New project under matched preparation'}],
+            plan,
+            self.agent.id,
+        )
+        self.assertIsInstance(result.record_result, Matched, result)
+        project = get_table('Project').objects.get(
+            projectname='New project under matched preparation',
+        )
+        specimen = get_table('Preparation').objects.get(
+            pk=initial.get_id(),
+        ).collectionobject
+        self.assertCountEqual(project.collectionobjects.all(), [specimen])
+
     def test_upload_links_to_a_shared_project_and_rolls_back_only_new_links(self):
         from ..disambiguation import DisambiguationInfo
 

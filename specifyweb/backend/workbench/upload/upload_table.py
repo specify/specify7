@@ -653,6 +653,18 @@ class BoundUploadTable(NamedTuple):
 
             match = self._match(filter_predicate, info) if filter_predicate.filters else None
             if match:
+                if isinstance(match, Matched) and not self.must_match():
+                    selected = model.objects.filter(pk=match.id).first()
+                    if selected is not None:
+                        nested_links = self._links_under_to_ones(selected)
+                        to_one_results = {
+                            name: _merge_link_results(to_one_results.get(name), result)
+                            for name, result in nested_links.items()
+                        } | {
+                            name: result
+                            for name, result in to_one_results.items()
+                            if name not in nested_links
+                        }
                 return self._matched_result(match, to_one_results)
 
         return self._do_upload(model, to_one_results, info)
@@ -1048,6 +1060,20 @@ def _upload_to_manys(
         )
         for record in bound_tables
     ]
+
+
+def _merge_link_results(existing: UploadResult | None, links: UploadResult) -> UploadResult:
+    if existing is None:
+        return links
+    to_one = dict(existing.toOne)
+    to_one.update(
+        {
+            name: _merge_link_results(to_one.get(name), result)
+            for name, result in links.toOne.items()
+        }
+    )
+    to_many = {**existing.toMany, **links.toMany}
+    return existing._replace(toOne=to_one, toMany=to_many)
 
 
 class BoundUpdateTable(BoundUploadTable):
