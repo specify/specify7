@@ -966,7 +966,10 @@ def _upload_to_manys(
         links = getattr(parent, parent_field)
         results = []
         for record in records:
-            result = record.save_row(force=True) if is_update else record.process_row()
+            if is_update and record.current_id is not None:
+                result = record.save_row(force=True)
+            else:
+                result = record.process_row()
             related_id = result.get_id()
             if isinstance(related_id, int):
                 auditor.pre_log(parent, 'update')
