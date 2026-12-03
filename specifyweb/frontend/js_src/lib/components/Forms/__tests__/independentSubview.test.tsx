@@ -508,3 +508,90 @@ test('shows loading while fetching the first page of a large independent subview
     )
   ).toHaveLength(1);
 });
+
+const gridAccessionId = 502;
+const gridRecordCount = 81;
+const firstGridRecordId = 1001;
+const gridRecords = Array.from({ length: gridRecordCount }, (_, index) => ({
+  id: firstGridRecordId + index,
+  catalogNumber: (firstGridRecordId + index)
+    .toString()
+    .padStart(catalogNumberLength, '0'),
+  resource_uri: `/api/specify/collectionobject/${firstGridRecordId + index}/`,
+}));
+overrideAjax(`/api/specify/accession/${gridAccessionId}/`, () =>
+  addMissingFields('Accession', {
+    id: gridAccessionId,
+    resource_uri: `/api/specify/accession/${gridAccessionId}/`,
+  })
+);
+gridRecords.forEach((record) => {
+  overrideAjax(record.resource_uri, () =>
+    addMissingFields('CollectionObject', record)
+  );
+});
+Array.from(
+  { length: Math.ceil(gridRecordCount / DEFAULT_FETCH_LIMIT) },
+  (_, page) => page * DEFAULT_FETCH_LIMIT
+).forEach((offset) => {
+  overrideAjax(
+    `/api/specify/collectionobject/?domainfilter=false&accession=${gridAccessionId}&offset=${offset}`,
+    () => ({
+      meta: {
+        total_count: gridRecordCount,
+        limit: DEFAULT_FETCH_LIMIT,
+        offset,
+      },
+      objects: gridRecords
+        .slice(offset, offset + DEFAULT_FETCH_LIMIT)
+        .map((record) => addMissingFields('CollectionObject', record)),
+    })
+  );
+});
+
+test('switches an independent subview to grid mode and loads all related pages', async () => {
+  jest.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+  const accession = new tables.Accession.Resource(
+    { id: gridAccessionId },
+    { noBusinessRules: true }
+  );
+  const { user } = renderIndependentSubview(
+    accession,
+    tables.Accession.strictGetRelationship('collectionObjects')
+  );
+  await screen.findByRole('textbox', { name: 'Cat #' });
+  await user.click(screen.getByRole('button', { name: 'Form Meta' }));
+  const metadata = await screen.findByRole('dialog', {
+    name: tables.CollectionObject.label,
+  });
+  await user.selectOptions(
+    within(metadata).getByRole('combobox', { name: 'Type' }),
+    'formTable'
+  );
+  const grid = await screen.findByRole('table');
+  // eslint-disable-next-line testing-library/no-node-access -- The scroll viewport has no accessible role or label.
+  const viewport = grid.parentElement!;
+  await Array.from(
+    { length: Math.ceil(gridRecordCount / DEFAULT_FETCH_LIMIT) - 1 },
+    (_, page) => Math.min((page + 2) * DEFAULT_FETCH_LIMIT, gridRecordCount)
+  ).reduce(async (previous, expectedCount) => {
+    await previous;
+    await act(async () => {
+      viewport.dispatchEvent(new Event('scroll'));
+      await Promise.resolve();
+    });
+    await waitFor(() =>
+      expect(
+        within(grid).getAllByRole('textbox').length
+      ).toBeGreaterThanOrEqual(expectedCount)
+    );
+  }, Promise.resolve());
+  expect(
+    within(grid)
+      .getAllByRole<HTMLInputElement>('textbox')
+      .map((input) => input.value)
+  ).toEqual(gridRecords.map(({ catalogNumber }) => catalogNumber));
+  expect(
+    screen.queryByRole('dialog', { name: tables.CollectionObject.label })
+  ).not.toBeInTheDocument();
+});
