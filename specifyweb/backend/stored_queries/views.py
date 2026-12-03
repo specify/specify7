@@ -1,23 +1,28 @@
 import json
 import logging
-
-from django.core.exceptions import BadRequest
+import re
 from collections import defaultdict
 from datetime import datetime
 from threading import Thread
 
-from django.http import HttpResponse, HttpResponseBadRequest, \
+from django.core.exceptions import BadRequest
+from django.http import HttpResponse, HttpResponseBadRequest, HttpResponseForbidden, \
     HttpResponseRedirect, JsonResponse, HttpRequest
 from django.views.decorators.cache import never_cache
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_http_methods, require_POST
 from django.db import transaction
+from django.shortcuts import get_object_or_404
 from django.utils import timezone
 
 from specifyweb.middleware.general import require_GET
 from specifyweb.backend.stats.coordination import (
-    StatisticsBusy, busy_response, statistics_result,
+    StatisticsBusy, busy_response, run_statistics_query, statistics_result,
 )
 from specifyweb.backend.stored_queries.batch_edit import run_batch_edit
+from specifyweb.backend.stored_queries.access import (
+    ensure_query_access, ensure_query_write_access, filter_queries_for_user,
+    query_is_shared, shared_query_ids,
+)
 from specifyweb.specify.models_utils.models_by_table_id import model_names_by_table_id
 from specifyweb.specify.api.serializers import toJson, uri_for_model
 from specifyweb.specify.datamodel import datamodel
@@ -28,13 +33,42 @@ from .selection import parse_selection
 from specifyweb.backend.permissions.permissions import PermissionTarget, PermissionTargetAction, \
     check_permission_targets, check_table_permissions
 from specifyweb.specify.models import Collection, Recordset, Recordsetitem, \
-    Loanreturnpreparation, Loanpreparation, Loan
-from specifyweb.specify.views import login_maybe_required
+    Loanreturnpreparation, Loanpreparation, Loan, Spquery
+from specifyweb.specify.views import HttpResponseConflict, login_maybe_required
 from .execution import execute, run_ephemeral_query, do_export, recordset, \
     return_loan_preps as rlp, get_query_tables
 
 
 logger = logging.getLogger(__name__)
+
+
+def folder_appearance(data):
+    icon = data.get('icon')
+    color = data.get('iconColor')
+    if icon is not None and (
+        not isinstance(icon, str) or len(icon) > 256 or not re.fullmatch(
+            r'(?:svg:[A-Za-z0-9]+|image:(?:datamodel|discipline|imgproc|plugin|default):[A-Za-z0-9_.-]+)',
+            icon,
+        )
+    ):
+        return None
+    if color is not None and (
+        not isinstance(color, str) or not re.fullmatch(r'#[0-9a-fA-F]{6}', color)
+    ):
+        return None
+    return icon, color
+
+
+def folder_json(folder):
+    return {
+        'id': folder.id,
+        'name': folder.name,
+        'parentId': folder.parent_id,
+        'section': folder.section,
+        **({'icon': folder.icon} if folder.icon is not None else {}),
+        **({'iconColor': folder.icon_color} if folder.icon_color is not None else {}),
+    }
+
 
 class QueryBuilderPt(PermissionTarget):
     resource = "/querybuilder/query"
@@ -43,6 +77,388 @@ class QueryBuilderPt(PermissionTarget):
     export_kml = PermissionTargetAction()
     export_to_web_portal = PermissionTargetAction()
     create_recordset = PermissionTargetAction()
+
+@require_http_methods(['GET', 'POST'])
+@login_maybe_required
+@never_cache
+def query_folders(request: HttpRequest) -> JsonResponse | HttpResponseBadRequest:
+    """List the user's folders or create one; omitted sections default to personal."""
+    if request.method == 'GET':
+        check_table_permissions(
+            request.specify_collection, request.specify_user_agent, Spquery, 'read'
+        )
+        from .folder_sharing import sharing_scope_names
+        folders = list(models.QueryFolder.objects.filter(
+            owner=request.specify_user
+        ).order_by('name', 'id'))
+        scope_names = sharing_scope_names(folders)
+        return JsonResponse(
+            {
+                'folders': [
+                    {
+                        **folder_json(folder),
+                        **({'sharingGroup': folder.sharing_group} if folder.sharing_group else {}),
+                        **(
+                            {
+                                'sharingScopeId': folder.sharing_scope_id,
+                                'sharingScopeName': scope_names.get(
+                                    (folder.sharing_group, folder.sharing_scope_id)
+                                ),
+                            }
+                            if folder.sharing_group and folder.sharing_scope_id is not None
+                            else {}
+                        ),
+                    }
+                    for folder in folders
+                ]
+            }
+        )
+
+    check_table_permissions(
+        request.specify_collection, request.specify_user_agent, Spquery, 'create'
+    )
+    try:
+        data = json.loads(request.body)
+    except ValueError:
+        return HttpResponseBadRequest('Request body must contain valid JSON.')
+
+    if not isinstance(data, dict):
+        return HttpResponseBadRequest('Request body must be a JSON object.')
+
+    section = data.get('section', 'personal')
+    if not isinstance(section, str) or section not in models.QueryFolder.Section.values:
+        return HttpResponseBadRequest(
+            'section must be personal, sharing, or shared.'
+        )
+
+    name = data.get('name')
+    if not isinstance(name, str) or not name.strip() or len(name.strip()) > 256:
+        return HttpResponseBadRequest(
+            'Folder name must contain 1 to 256 characters.'
+        )
+    appearance = folder_appearance(data)
+    if appearance is None:
+        return HttpResponseBadRequest('Invalid folder icon or icon color.')
+
+    parent_id = data.get('parentId')
+    if parent_id is not None and (type(parent_id) is not int or parent_id < 1):
+        return HttpResponseBadRequest(
+            'parentId must be a positive integer or null.'
+        )
+
+    parent = None
+    if parent_id is not None:
+        parent = models.QueryFolder.objects.filter(
+            id=parent_id, owner=request.specify_user, section=section
+        ).first()
+        if parent is None:
+            return HttpResponseBadRequest(
+                'parentId must reference a folder belonging to the current user '
+                'in the same query section.'
+            )
+
+    folder = models.QueryFolder.objects.create(
+        name=name.strip(),
+        parent=parent,
+        owner=request.specify_user,
+        section=section,
+        icon=appearance[0],
+        icon_color=appearance[1],
+    )
+    return JsonResponse(folder_json(folder), status=201)
+
+
+@require_http_methods(['PUT'])
+@login_maybe_required
+@never_cache
+def edit_query_folder(request: HttpRequest, id: int) -> HttpResponse:
+    from django.db.models import F
+    from specifyweb.backend.permissions.models import SpqueryShare
+    from specifyweb.specify.models import Specifyuser
+    from .folder_sharing import descendants, exclude_archived_memberships, sharing_ancestor
+
+    check_table_permissions(
+        request.specify_collection, request.specify_user_agent, Spquery, 'read'
+    )
+    try:
+        data = json.loads(request.body)
+    except ValueError:
+        return HttpResponseBadRequest('Request body must contain valid JSON.')
+    if not isinstance(data, dict):
+        return HttpResponseBadRequest('Request body must be a JSON object.')
+    name = data.get('name')
+    if not isinstance(name, str) or not name.strip() or len(name.strip()) > 256:
+        return HttpResponseBadRequest('Folder name must contain 1 to 256 characters.')
+    appearance = folder_appearance(data)
+    if appearance is None:
+        return HttpResponseBadRequest('Invalid folder icon or icon color.')
+    parent_id = data.get('parentId')
+    if parent_id is not None and (type(parent_id) is not int or parent_id < 1):
+        return HttpResponseBadRequest('parentId must be a positive integer or null.')
+
+    with transaction.atomic():
+        Specifyuser.objects.select_for_update().get(pk=request.specify_user.id)
+        folder = get_object_or_404(models.QueryFolder, pk=id, owner=request.specify_user)
+        folders = list(models.QueryFolder.objects.filter(
+            owner=request.specify_user, section=folder.section
+        ))
+        subtree = descendants(folders, folder.id)
+        parent = next((item for item in folders if item.id == parent_id), None)
+        if parent_id is not None and (parent is None or parent_id in subtree):
+            return HttpResponseBadRequest(
+                'parentId must reference a different folder in the same section outside this folder.'
+            )
+        if folder.section == models.QueryFolder.Section.PERSONAL and parent_id != folder.parent_id:
+            old_parent = next((item for item in folders if item.id == folder.parent_id), None)
+            old_sharing = sharing_ancestor(folders, old_parent)
+            new_sharing = sharing_ancestor(folders, parent)
+            if new_sharing is not None and any(
+                item.id in subtree and item.sharing_group is not None for item in folders
+            ):
+                return HttpResponseConflict('An ancestor or descendant folder is already shared.')
+            old_id = old_sharing.id if old_sharing else None
+            new_id = new_sharing.id if new_sharing else None
+            if old_id != new_id:
+                if not request.specify_user.is_admin():
+                    return HttpResponseForbidden('Only a Specify Administrator can change folder sharing.')
+                if (
+                    data.get('confirmSharing') is not True
+                    or data.get('previousSharingId') != old_id
+                    or data.get('newSharingId') != new_id
+                    or data.get('previousSharingGroup') != (old_sharing.sharing_group if old_sharing else None)
+                    or data.get('previousSharingScopeId') != (old_sharing.sharing_scope_id if old_sharing else None)
+                    or data.get('newSharingGroup') != (new_sharing.sharing_group if new_sharing else None)
+                    or data.get('newSharingScopeId') != (new_sharing.sharing_scope_id if new_sharing else None)
+                ):
+                    return HttpResponseConflict('Folder sharing changes must be confirmed.')
+                memberships = models.QueryFolderMembership.objects.filter(
+                    owner=request.specify_user, section=folder.section,
+                    folder_id__in=subtree, sharing_folder_id=old_id,
+                    query__specifyuser=request.specify_user,
+                )
+                # Lock first so an archive cannot race the sharing decision.
+                list(Spquery.objects.filter(
+                    pk__in=memberships.values('query_id')
+                ).order_by('pk').select_for_update())
+                if new_sharing is not None:
+                    memberships = exclude_archived_memberships(
+                        memberships, request.specify_user
+                    )
+                query_ids = list(memberships.values_list('query_id', flat=True))
+                if new_sharing is not None:
+                    SpqueryShare.objects.filter(query_id__in=query_ids).delete()
+                memberships.update(sharing_folder=new_sharing)
+                Spquery.objects.filter(pk__in=query_ids).update(version=F('version') + 1)
+
+        folder.name = name.strip()
+        folder.parent = parent
+        folder.icon, folder.icon_color = appearance
+        folder.save(update_fields=['name', 'parent', 'icon', 'icon_color'])
+        return JsonResponse(folder_json(folder))
+
+
+@require_POST
+@login_maybe_required
+@never_cache
+def move_query_to_folder(request: HttpRequest, id: int) -> HttpResponse:
+    """Organize a visible query, updating inherited folder sharing as needed."""
+    check_table_permissions(
+        request.specify_collection, request.specify_user_agent, Spquery, 'read'
+    )
+    ensure_query_access(id, request.specify_user.id)
+    try:
+        data = json.loads(request.body)
+    except ValueError:
+        return HttpResponseBadRequest('Request body must contain valid JSON.')
+    if not isinstance(data, dict):
+        return HttpResponseBadRequest('Request body must be a JSON object.')
+    folder_id = data.get('folderId')
+    if type(folder_id) is not int or folder_id < 1:
+        return HttpResponseBadRequest('folderId must be a positive integer.')
+    folder = models.QueryFolder.objects.filter(
+        pk=folder_id, owner=request.specify_user
+    ).first()
+    if folder is None:
+        return HttpResponseBadRequest(
+            'folderId must reference a folder belonging to the current user.'
+        )
+    query = Spquery.objects.filter(pk=id)
+    if folder.section == models.QueryFolder.Section.SHARED:
+        query = filter_queries_for_user(query, request.specify_user.id).exclude(
+            specifyuser=request.specify_user
+        )
+    else:
+        query = query.filter(specifyuser=request.specify_user)
+    if not query.exists():
+        return HttpResponseBadRequest('The query does not belong to this query section.')
+    from .folder_sharing import sharing_ancestor
+    from specifyweb.specify.models import Specifyuser
+    from django.db.models import F
+
+    with transaction.atomic():
+        Specifyuser.objects.select_for_update().get(pk=request.specify_user.id)
+        locked_query = get_object_or_404(Spquery.objects.select_for_update(), pk=id)
+        membership = models.QueryFolderMembership.objects.filter(
+            owner=request.specify_user, query_id=id, section=folder.section
+        ).first()
+        previous_sharing = membership.sharing_folder_id if membership else None
+        folders = list(models.QueryFolder.objects.filter(
+            owner=request.specify_user, section=folder.section
+        ))
+        current_folder = next((item for item in folders if item.id == folder.id), None)
+        if current_folder is None:
+            return HttpResponseBadRequest('The destination folder no longer exists.')
+        shared_folder = sharing_ancestor(folders, current_folder)
+        removed_grants = False
+        if folder.section == models.QueryFolder.Section.PERSONAL:
+            new_sharing = shared_folder.id if shared_folder else None
+            if previous_sharing != new_sharing and not request.specify_user.is_admin():
+                return HttpResponseForbidden('Only a Specify Administrator can change folder sharing.')
+            if shared_folder is not None:
+                if models.QueryArchive.objects.filter(
+                    owner=request.specify_user, query=locked_query
+                ).exists():
+                    return HttpResponseBadRequest('Restore this query before sharing it.')
+                grants = locked_query.share_grants.all()
+                if grants.exists() and data.get('overwrite') is not True:
+                    return HttpResponseConflict(
+                        'Existing query sharing must be confirmed before it is overwritten.'
+                    )
+                removed_grants = grants.delete()[0] > 0
+        elif folder.section == models.QueryFolder.Section.SHARING and not query_is_shared(id):
+            return HttpResponseBadRequest('The query does not belong to this query section.')
+        models.QueryFolderMembership.objects.update_or_create(
+            owner=request.specify_user,
+            query_id=id,
+            section=folder.section,
+            defaults={'folder': folder, 'sharing_folder': shared_folder},
+        )
+        if removed_grants or previous_sharing != (shared_folder.id if shared_folder else None):
+            Spquery.objects.filter(pk=locked_query.pk).update(version=F('version') + 1)
+    return JsonResponse({'queryId': id, 'folderId': folder.id, 'section': folder.section})
+
+
+@require_GET
+@login_maybe_required
+@never_cache
+def shared_owned_queries(request: HttpRequest) -> JsonResponse:
+    """Return owned query IDs shared individually or through a folder."""
+    from django.db.models import Q
+
+    check_table_permissions(
+        request.specify_collection, request.specify_user_agent, Spquery, 'read'
+    )
+    grants, groups = shared_query_ids()
+    query_ids = Spquery.objects.filter(specifyuser=request.specify_user).filter(
+        Q(pk__in=grants) | Q(pk__in=groups)
+    ).order_by('pk').values_list('pk', flat=True)
+    return JsonResponse({'queryIds': list(query_ids)})
+
+
+@require_GET
+@login_maybe_required
+@never_cache
+def query_favorites(request: HttpRequest) -> JsonResponse:
+    """Return the current user's favorites that they can still access."""
+    check_table_permissions(
+        request.specify_collection, request.specify_user_agent, Spquery, 'read'
+    )
+    visible_queries = filter_queries_for_user(
+        Spquery.objects.all(), request.specify_user.id
+    )
+    query_ids = models.QueryFavorite.objects.filter(
+        owner=request.specify_user, query__in=visible_queries
+    ).order_by('query_id').values_list('query_id', flat=True)
+    return JsonResponse({'queryIds': list(query_ids)})
+
+
+@require_POST
+@login_maybe_required
+@never_cache
+def favorite_query(request: HttpRequest, id: int) -> JsonResponse | HttpResponseBadRequest:
+    """Add a visible query to personal favorites without modifying the query."""
+    check_table_permissions(
+        request.specify_collection, request.specify_user_agent, Spquery, 'read'
+    )
+    ensure_query_access(id, request.specify_user.id)
+    with transaction.atomic():
+        query = get_object_or_404(Spquery.objects.select_for_update(), pk=id)
+        if models.QueryArchive.objects.filter(
+            owner=request.specify_user, query=query
+        ).exists():
+            return HttpResponseBadRequest('Archived queries cannot be favorited.')
+        models.QueryFavorite.objects.get_or_create(
+            owner=request.specify_user, query=query
+        )
+    return JsonResponse({'queryId': id})
+
+
+@require_POST
+@login_maybe_required
+@never_cache
+def unfavorite_query(request: HttpRequest, id: int) -> JsonResponse:
+    """Remove only the current user's favorite, leaving the query unchanged."""
+    check_table_permissions(
+        request.specify_collection, request.specify_user_agent, Spquery, 'read'
+    )
+    ensure_query_access(id, request.specify_user.id)
+    with transaction.atomic():
+        query = get_object_or_404(Spquery.objects.select_for_update(), pk=id)
+        models.QueryFavorite.objects.filter(
+            owner=request.specify_user, query=query
+        ).delete()
+    return JsonResponse({'queryId': id})
+
+
+@require_POST
+@login_maybe_required
+@never_cache
+def archive_query(request: HttpRequest, id: int) -> JsonResponse | HttpResponseBadRequest:
+    """Archive an unshared owned query and remove its personal favorite status."""
+    check_table_permissions(
+        request.specify_collection, request.specify_user_agent, Spquery, 'read'
+    )
+    ensure_query_access(id, request.specify_user.id)
+    with transaction.atomic():
+        query = get_object_or_404(Spquery.objects.select_for_update(), pk=id)
+        ensure_query_write_access(query, request.specify_user.id)
+        if query_is_shared(query.id):
+            return HttpResponseBadRequest('Only queries in Your Queries can be archived.')
+        models.QueryArchive.objects.get_or_create(
+            owner=request.specify_user, query=query
+        )
+        models.QueryFavorite.objects.filter(
+            owner=request.specify_user, query=query
+        ).delete()
+    return JsonResponse({'queryId': id})
+
+
+@require_POST
+@login_maybe_required
+@never_cache
+def restore_query(request: HttpRequest, id: int) -> JsonResponse | HttpResponseBadRequest:
+    """Restore an archived personal query to the main Your Queries list."""
+    check_table_permissions(
+        request.specify_collection, request.specify_user_agent, Spquery, 'read'
+    )
+    ensure_query_access(id, request.specify_user.id)
+    with transaction.atomic():
+        query = get_object_or_404(Spquery.objects.select_for_update(), pk=id)
+        ensure_query_write_access(query, request.specify_user.id)
+        archived = models.QueryArchive.objects.filter(
+            owner=request.specify_user, query=query
+        )
+        if not archived.exists():
+            return HttpResponseBadRequest('Only archived queries can be restored.')
+        if query_is_shared(query.id):
+            return HttpResponseBadRequest('Stop sharing this query before restoring it to Your Queries.')
+        models.QueryFolderMembership.objects.filter(
+            owner=request.specify_user, query=query,
+            section=models.QueryFolder.Section.PERSONAL,
+        ).delete()
+        archived.delete()
+    return JsonResponse({'queryId': id})
+
 
 def value_from_request(field, get):
     try:
@@ -122,6 +538,7 @@ def query(request, id):
     """Executes and returns the results of query with id <id>.
     'limit' and 'offset' may be provided as GET parameters.
     """
+    ensure_query_access(id, request.specify_user.id)
     check_permission_targets(request.specify_collection.id, request.specify_user.id, [QueryBuilderPt.execute])
     limit = int(request.GET.get('limit', 20))
     offset = int(request.GET.get('offset', 0))
@@ -154,22 +571,35 @@ def query(request, id):
     return HttpResponse(toJson(data), content_type='application/json')
 
 def run_statistic_query(collection, user, spquery) -> HttpResponse:
+    query_fields = fields_from_json(spquery["fields"])
+    tables = get_query_tables(query_fields)
+    tables.add(datamodel.get_table_by_id_strict(spquery["contexttableid"]))
+    # Cached results cannot recheck query grants; formatters may follow extra paths.
+    needs_live_visibility = any(
+        table.name.lower() in {"spquery", "spqueryfield"} for table in tables
+    ) or any(
+        field.fieldspec.needs_formatted() for field in query_fields
+    )
+
     def calculate_statistics() -> str:
         data = run_ephemeral_query(collection, user, spquery)
-        tables = get_query_tables(fields_from_json(spquery["fields"]))
         return json.dumps({
             "content": toJson(data),
             "tables": sorted(table.name for table in tables),
         })
 
     try:
-        # Keep metadata-bearing entries separate from older body-only cache entries.
-        content = statistics_result(
-            collection,
-            user,
-            ephemeral_statistics_to_str(spquery),
-            calculate_statistics,
-        )
+        if needs_live_visibility:
+            with run_statistics_query(calculate_statistics) as content:
+                pass
+        else:
+            # Keep metadata-bearing entries separate from older body-only cache entries.
+            content = statistics_result(
+                collection,
+                user,
+                ephemeral_statistics_to_str(spquery),
+                calculate_statistics,
+            )
     except StatisticsBusy:
         return busy_response()
     result = json.loads(content)
@@ -183,11 +613,7 @@ def run_statistic_query(collection, user, spquery) -> HttpResponse:
 @login_maybe_required
 @never_cache
 def ephemeral(request):
-    """Execute the query provided as JSON in the POST body.
-
-    Statistics cache hits authorize the recorded table dependencies without
-    reparsing or rebuilding the query.
-    """
+    """Execute the query provided as JSON in the POST body."""
 
     spquery, collection = get_query(request)
     if request.headers.get("Specify-Statistic") == "true":

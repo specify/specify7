@@ -5,35 +5,64 @@
 import React from 'react';
 import { useOutletContext } from 'react-router';
 
-import { useAsyncState } from '../../hooks/useAsyncState';
 import { commonText } from '../../localization/common';
 import { queryText } from '../../localization/query';
 import { f } from '../../utils/functools';
 import type { RA } from '../../utils/types';
+import { ajax } from '../../utils/ajax';
+import { raise } from '../Errors/Crash';
 import { Button } from '../Atoms/Button';
 import { Input } from '../Atoms/Form';
 import { icons } from '../Atoms/Icons';
 import { Link } from '../Atoms/Link';
-import { ReadOnlyContext } from '../Core/Contexts';
+import { LoadingContext, ReadOnlyContext } from '../Core/Contexts';
 import { fetchCollection } from '../DataModel/collection';
+import type { SerializedCollection } from '../DataModel/collection';
 import { backendFilter, getField } from '../DataModel/helpers';
 import type { SerializedResource } from '../DataModel/helperTypes';
 import { idFromUrl, resourceEvents } from '../DataModel/resource';
-import { getTableById, tables } from '../DataModel/tables';
+import { tables } from '../DataModel/tables';
 import type { SpQuery } from '../DataModel/types';
 import { userInformation } from '../InitialContext/userInformation';
 import { loadingGif } from '../Molecules';
-import { DateElement } from '../Molecules/DateElement';
 import { Dialog, dialogClassNames } from '../Molecules/Dialog';
 import { usePaginator } from '../Molecules/Paginator';
 import { SortIndicator, useSortConfig } from '../Molecules/Sorting';
-import { TableIcon } from '../Molecules/TableIcon';
-import { hasPermission, hasToolPermission } from '../Permissions/helpers';
-import { QueryEditButton } from '../QueryBuilder/Edit';
+import {
+  hasPermission,
+  hasTablePermission,
+  hasToolPermission,
+} from '../Permissions/helpers';
 import { OverlayContext } from '../Router/Router';
 import { SafeOutlet } from '../Router/RouterUtils';
 import { DialogListSkeleton } from '../SkeletonLoaders/DialogList';
 import { QueryTablesWrapper } from './QueryTablesWrapper';
+import {
+  CreateQueryFolderDialog,
+  MoveQueryToFolderDialog,
+  ShareQueryFolderDialog,
+} from './QueryFolderDialogs';
+import type { QueryFolderValues } from './QueryFolderDialogs';
+import {
+  flattenQueryFolders,
+  folderSharing,
+  organizeQueryFolders,
+  QueryFolderTree,
+  selectedQueryNavigationClassName,
+  sharingAncestor,
+  sharingBadge,
+  sharingTitle,
+} from './QueryFolderTree';
+import type {
+  QueryFolder,
+  QuerySharingGroup,
+  SharingScopeOption,
+} from './QueryFolderTree';
+import { QueryList } from './QueryListRow';
+import type { CloneState } from './QueryListRow';
+import { ResizableQueryList } from './ResizableQueryList';
+
+export { QueryList } from './QueryListRow';
 
 export function QueriesOverlay(): JSX.Element {
   const handleClose = React.useContext(OverlayContext);
@@ -86,6 +115,11 @@ const defaultChildren: Exclude<QueryListContextType['children'], undefined> = ({
     dialog(children)
   );
 
+const defaultCloneState: CloneState = {
+  confirmClone: false,
+  clonePending: false,
+};
+
 export function QueryListDialog({
   newQueryUrl,
   onClose: handleClose,
@@ -108,130 +142,701 @@ export function QueryListDialog({
 
   const [search, setSearch] = React.useState('');
   const searchFilter = search.trim();
-
-  const [data, setData] = useAsyncState(
-    React.useCallback(
-      async () =>
-        fetchCollection(
-          'SpQuery',
-          {
-            limit,
-            domainFilter: false,
-            ...(filters ?? { specifyUser: userInformation.id }),
-            offset,
-            orderBy,
-          },
-          searchFilter === ''
-            ? undefined
-            : backendFilter('name').caseInsensitiveContains(searchFilter)
-        ),
-      [filters, limit, offset, orderBy, searchFilter]
-    ),
-    false
+  const [section, setSection] = React.useState<'personal' | 'shared'>(
+    'personal'
   );
+  const [showFavorites, setShowFavorites] = React.useState(false);
+  const [showArchive, setShowArchive] = React.useState(false);
+  const [archivePendingIds, setArchivePendingIds] = React.useState<RA<number>>(
+    []
+  );
+  const [favoriteIds, setFavoriteIds] = React.useState<
+    RA<number> | undefined
+  >();
+  const favoriteRevision = React.useRef(0);
+  const [favoriteRefreshToken, setFavoriteRefreshToken] = React.useState(0);
+  const [sharedOwnedIds, setSharedOwnedIds] = React.useState<
+    RA<number> | undefined
+  >();
+  const [favoritePendingIds, setFavoritePendingIds] = React.useState<
+    RA<number>
+  >([]);
+  const [selectedFolderId, setSelectedFolderId] = React.useState<number | null>(
+    null
+  );
+  const [refreshToken, setRefreshToken] = React.useState(0);
+  const [sharingRefreshToken, setSharingRefreshToken] = React.useState(0);
+  const [cloneStates, setCloneStates] = React.useState<
+    Readonly<Record<number, CloneState>>
+  >({});
+  const [folders, setFolders] = React.useState<RA<QueryFolder> | undefined>();
+  const [isCreatingFolder, setIsCreatingFolder] = React.useState(false);
+  const [editingFolder, setEditingFolder] = React.useState<QueryFolder>();
+  const [folderSavePending, setFolderSavePending] = React.useState(false);
+  const [movingQuery, setMovingQuery] = React.useState<
+    SerializedResource<SpQuery> | undefined
+  >();
+  const [movePending, setMovePending] = React.useState(false);
+  const [sharingFolder, setSharingFolder] = React.useState<{
+    readonly folder: QueryFolder;
+    readonly warning: boolean;
+  }>();
+  const [folderSharingPending, setFolderSharingPending] = React.useState(false);
+  const ownerId = filters?.specifyUser ?? userInformation.id;
+  const fetchQueries = React.useCallback(
+    async (waitForPendingGet = false) =>
+      fetchCollection(
+        'SpQuery',
+        {
+          limit,
+          domainFilter: false,
+          ...(showArchive || showFavorites || section === 'shared'
+            ? { contextTableId: filters?.contextTableId }
+            : { ...filters, specifyUser: ownerId }),
+          offset,
+          orderBy,
+        },
+        {
+          query_archive: showArchive ? 'true' : 'false',
+          ...(showArchive
+            ? {}
+            : showFavorites
+              ? { query_favorites: 'true' }
+              : {
+                  query_folder_section: section,
+                  ...(selectedFolderId === null
+                    ? {}
+                    : { query_folder_id: selectedFolderId }),
+                  query_sharing: section === 'personal' ? 'owned' : 'shared',
+                }),
+          ...(searchFilter === ''
+            ? {}
+            : backendFilter('name').caseInsensitiveContains(searchFilter)),
+        },
+        { waitForPendingGet }
+      ),
+    [
+      filters,
+      ownerId,
+      limit,
+      offset,
+      orderBy,
+      searchFilter,
+      section,
+      selectedFolderId,
+      showFavorites,
+      showArchive,
+    ]
+  );
+  const [data, setData] = React.useState<
+    SerializedCollection<SpQuery> | undefined
+  >(undefined);
+  const lastFetchQueries = React.useRef(fetchQueries);
+  const lastRefreshToken = React.useRef(refreshToken);
+  React.useLayoutEffect(() => {
+    const isRefresh = lastRefreshToken.current !== refreshToken;
+    lastRefreshToken.current = refreshToken;
+    if (lastFetchQueries.current !== fetchQueries) {
+      lastFetchQueries.current = fetchQueries;
+      setData(undefined);
+    }
+
+    let isCurrent = true;
+    void fetchQueries(isRefresh)
+      .then((newData) => {
+        if (isCurrent) setData(newData);
+      })
+      .catch(raise);
+    return (): void => {
+      isCurrent = false;
+    };
+  }, [fetchQueries, refreshToken]);
 
   React.useEffect(
     () =>
       resourceEvents.on('deleted', (resource) => {
         if (resource.specifyTable.name !== 'SpQuery' || data === undefined)
           return;
-        // Reconcile against searchFilter rather than current-page membership, since totalCount spans all pages
-        const name = (resource.get('name') as string | undefined) ?? '';
-        const matchesSearch =
-          searchFilter === '' ||
-          name.toLowerCase().includes(searchFilter.toLowerCase());
-        // Mirror every collection filter fetchCollection was called with,
-        // so an out-of-scope deletion doesn't decrement an unrelated count
-        const activeFilters = filters ?? { specifyUser: userInformation.id };
-        const specifyUserId = idFromUrl(
-          (resource.get('specifyUser') as string | null) ?? ''
-        );
-        const matchesSpecifyUser = specifyUserId === activeFilters.specifyUser;
-        const matchesContextTableId =
-          !('contextTableId' in activeFilters) ||
-          resource.get('contextTableId') === activeFilters.contextTableId;
-        if (!matchesSearch || !matchesSpecifyUser || !matchesContextTableId)
-          return;
-        const newTotalCount = Math.max(0, data.totalCount - 1);
-        currentPage[1](
-          Math.min(
-            currentPage[0],
-            Math.max(0, Math.ceil(newTotalCount / limit) - 1)
-          )
-        );
-        setData({
-          records: data.records.filter((query) => query.id !== resource.id),
-          totalCount: newTotalCount,
-        });
+        setRefreshToken((token) => token + 1);
       }),
-    [currentPage, data, filters, limit, searchFilter, setData]
+    [data]
   );
 
+  React.useEffect(() => {
+    const handleFocus = (): void => setRefreshToken((token) => token + 1);
+    window.addEventListener('focus', handleFocus);
+    const interval =
+      showFavorites || section === 'shared'
+        ? window.setInterval(handleFocus, 30_000)
+        : undefined;
+    return () => {
+      if (interval !== undefined) window.clearInterval(interval);
+      window.removeEventListener('focus', handleFocus);
+    };
+  }, [section, showFavorites]);
+
+  React.useEffect(() => {
+    let isCurrent = true;
+    setSharedOwnedIds(undefined);
+    void ajax<{ readonly queryIds: RA<number> }>(
+      '/stored_query/shared-owned/',
+      {
+        headers: { Accept: 'application/json' },
+        waitForPendingGet: refreshToken > 0 || sharingRefreshToken > 0,
+      }
+    )
+      .then(({ data: { queryIds } }) => {
+        if (isCurrent) setSharedOwnedIds(queryIds);
+      })
+      .catch(raise);
+    return (): void => {
+      isCurrent = false;
+    };
+  }, [refreshToken, sharingRefreshToken]);
+
+  React.useEffect(() => {
+    let isCurrent = true;
+    const revision = favoriteRevision.current;
+    void ajax<{ readonly queryIds: RA<number> }>('/stored_query/favorites/', {
+      headers: { Accept: 'application/json' },
+      waitForPendingGet: refreshToken > 0 || favoriteRefreshToken > 0,
+    })
+      .then(({ data: { queryIds } }) => {
+        if (isCurrent && revision === favoriteRevision.current)
+          setFavoriteIds(queryIds);
+      })
+      .catch(raise);
+    return (): void => {
+      isCurrent = false;
+    };
+  }, [refreshToken, favoriteRefreshToken]);
+
+  React.useEffect(() => {
+    let isCurrent = true;
+    void ajax<{ readonly folders: RA<QueryFolder> }>('/stored_query/folders/', {
+      headers: { Accept: 'application/json' },
+    })
+      .then(({ data: { folders: fetchedFolders } }) => {
+        if (isCurrent) setFolders(fetchedFolders);
+      })
+      .catch(raise);
+    return (): void => {
+      isCurrent = false;
+    };
+  }, []);
+
+  React.useEffect(() => {
+    if (data === undefined) return;
+    const lastPage = Math.max(0, Math.ceil(data.totalCount / limit) - 1);
+    if (currentPage[0] > lastPage) currentPage[1](lastPage);
+  }, [data, limit, currentPage]);
   const totalCountRef = React.useRef<number | undefined>(undefined);
   totalCountRef.current = data?.totalCount ?? totalCountRef.current;
   const totalCount = totalCountRef.current;
 
   const isReadOnly = React.useContext(ReadOnlyContext);
+  const loading = React.useContext(LoadingContext);
+  const folderTree = React.useMemo(
+    () =>
+      organizeQueryFolders(
+        folders?.filter((folder) => folder.section === section) ?? []
+      ),
+    [folders, section]
+  );
+  const folderOptions = React.useMemo(
+    () => flattenQueryFolders(folderTree),
+    [folderTree]
+  );
+  const selectedSharingFolder = React.useMemo(
+    () => sharingAncestor(folders ?? [], selectedFolderId),
+    [folders, selectedFolderId]
+  );
+  const selectedFolderSharing =
+    selectedSharingFolder === undefined
+      ? undefined
+      : folderSharing(selectedSharingFolder);
+  const handleSaveFolder = (values: QueryFolderValues): void => {
+    if (folderSavePending) return;
+    setFolderSavePending(true);
+    loading(
+      ajax<QueryFolder>(
+        editingFolder === undefined
+          ? '/stored_query/folders/'
+          : `/stored_query/folders/${editingFolder.id}/`,
+        {
+          method: editingFolder === undefined ? 'POST' : 'PUT',
+          headers: { Accept: 'application/json' },
+          body: {
+            ...values,
+            ...(editingFolder === undefined ? { section } : {}),
+          },
+        }
+      )
+        .then(({ data }) => {
+          setFolders((current) =>
+            editingFolder === undefined
+              ? [...(current ?? []), data]
+              : current?.map((item) =>
+                  item.id === data.id
+                    ? {
+                        ...item,
+                        ...data,
+                        icon: data.icon,
+                        iconColor: data.iconColor,
+                      }
+                    : item
+                )
+          );
+          setIsCreatingFolder(false);
+          setEditingFolder(undefined);
+          if (values.confirmSharing) setRefreshToken((token) => token + 1);
+        })
+        .finally(() => setFolderSavePending(false))
+    );
+  };
+  const handleMoveQuery = (folderId: number, overwrite: boolean): void => {
+    if (movingQuery === undefined || movePending) return;
+    setMovePending(true);
+    loading(
+      ajax(`/stored_query/query/${movingQuery.id}/folder/`, {
+        method: 'POST',
+        headers: { Accept: 'application/json' },
+        body: { folderId, ...(overwrite ? { overwrite: true } : {}) },
+      })
+        .then(() => {
+          setMovingQuery(undefined);
+          setData(undefined);
+          setRefreshToken((token) => token + 1);
+        })
+        .finally(() => setMovePending(false))
+    );
+  };
+  const handleFolderSharing = (folder: QueryFolder): void => {
+    const url = `/stored_query/folders/${folder.id}/sharing/`;
+    loading(
+      ajax<{ readonly hasSharedQueries: boolean }>(url, {
+        headers: { Accept: 'application/json' },
+      }).then(({ data }) =>
+        setSharingFolder({ folder, warning: data.hasSharedQueries })
+      )
+    );
+  };
+  const handleRevokeFolderSharing = (): void => {
+    if (sharingFolder === undefined || folderSharingPending) return;
+    const { folder } = sharingFolder;
+    setFolderSharingPending(true);
+    loading(
+      ajax(`/stored_query/folders/${folder.id}/sharing/`, {
+        method: 'DELETE',
+        headers: { Accept: 'application/json' },
+      })
+        .then(() => {
+          setFolders((current) =>
+            current?.map((item) =>
+              item.id === folder.id
+                ? {
+                    ...item,
+                    sharingGroup: undefined,
+                    sharingScopeId: undefined,
+                    sharingScopeName: undefined,
+                  }
+                : item
+            )
+          );
+          setSharingFolder(undefined);
+          setRefreshToken((token) => token + 1);
+        })
+        .finally(() => setFolderSharingPending(false))
+    );
+  };
+  const handleShareFolder = (
+    group: QuerySharingGroup,
+    scope?: SharingScopeOption
+  ): void => {
+    if (sharingFolder === undefined || folderSharingPending) return;
+    const { folder, warning } = sharingFolder;
+    setFolderSharingPending(true);
+    loading(
+      ajax(`/stored_query/folders/${folder.id}/sharing/`, {
+        method: 'PUT',
+        headers: { Accept: 'application/json' },
+        body: {
+          sharingGroup: group,
+          ...(scope === undefined ? {} : { sharingScopeId: scope.id }),
+          overwrite: warning,
+        },
+      })
+        .then(() => {
+          setFolders((current) =>
+            current?.map((item) =>
+              item.id === folder.id
+                ? {
+                    ...item,
+                    sharingGroup: group,
+                    sharingScopeId: scope?.id,
+                    sharingScopeName: scope?.name,
+                  }
+                : item
+            )
+          );
+          setSharingFolder(undefined);
+          setRefreshToken((token) => token + 1);
+        })
+        .finally(() => setFolderSharingPending(false))
+    );
+  };
+  const handleFavoriteQuery = (
+    queryId: number,
+    action: 'favorite' | 'unfavorite'
+  ): void => {
+    setFavoritePendingIds((current) => [...current, queryId]);
+    loading(
+      ajax(`/stored_query/query/${queryId}/${action}/`, {
+        method: 'POST',
+        headers: { Accept: 'application/json' },
+      })
+        .then(() => {
+          favoriteRevision.current += 1;
+          setFavoriteIds((current) =>
+            action === 'favorite'
+              ? [...new Set([...(current ?? []), queryId])]
+              : current?.filter((id) => id !== queryId)
+          );
+          setFavoriteRefreshToken((token) => token + 1);
+          if (action === 'unfavorite') {
+            setData(undefined);
+            setRefreshToken((token) => token + 1);
+          }
+        })
+        .finally(() =>
+          setFavoritePendingIds((current) =>
+            current.filter((id) => id !== queryId)
+          )
+        )
+    );
+  };
+  const handleArchiveAction = (
+    queryId: number,
+    action: 'archive' | 'restore'
+  ): void => {
+    setArchivePendingIds((current) => [...current, queryId]);
+    loading(
+      ajax(`/stored_query/query/${queryId}/${action}/`, {
+        method: 'POST',
+        headers: { Accept: 'application/json' },
+      })
+        .then(() => {
+          favoriteRevision.current += 1;
+          setFavoriteIds((current) => current?.filter((id) => id !== queryId));
+          setData(undefined);
+          setRefreshToken((token) => token + 1);
+        })
+        .finally(() =>
+          setArchivePendingIds((current) =>
+            current.filter((id) => id !== queryId)
+          )
+        )
+    );
+  };
 
-  return children({
+  const content = children({
     totalCount,
     records: data?.records,
     children: (
-      <>
-        <table className="grid-table grid-cols-[repeat(3,auto)_min-content] gap-2">
-          <thead>
-            <tr>
-              <th
-                className="pl-[calc(theme(spacing.table-icon)_+_theme(spacing.2))]"
-                scope="col"
-              >
-                <Button.LikeLink onClick={(): void => handleSort('name')}>
-                  {getField(tables.SpQuery, 'name').label}
-                  <SortIndicator fieldName="name" sortConfig={sortConfig} />
-                </Button.LikeLink>
-              </th>
-              <th scope="col">
-                <Button.LikeLink
-                  onClick={(): void => handleSort('timestampCreated')}
-                >
-                  {getField(tables.SpQuery, 'timestampCreated').label}
-                  <SortIndicator
-                    fieldName="timestampCreated"
-                    sortConfig={sortConfig}
-                  />
-                </Button.LikeLink>
-              </th>
-              <th scope="col">
-                <Button.LikeLink
-                  onClick={(): void => handleSort('timestampModified')}
-                >
-                  {getField(tables.SpQuery, 'timestampModified').label}
-                  <SortIndicator
-                    fieldName="timestampModified"
-                    sortConfig={sortConfig}
-                  />
-                </Button.LikeLink>
-              </th>
-              <td />
-            </tr>
-          </thead>
-          <tbody>
-            {data?.records.map((query) => (
-              <QueryList
-                getQuerySelectCallback={getQuerySelectCallback}
-                isReadOnly={isReadOnly}
-                key={query.id}
-                query={query}
+      <ResizableQueryList>
+        <nav
+          aria-label={queryText.queries()}
+          className="flex h-full min-w-0 w-full flex-col gap-1 pr-3"
+        >
+          {(
+            [
+              ['personal', queryText.yourQueries(), icons.folder],
+              ['shared', queryText.sharedQueries(), icons.globe],
+            ] as const
+          ).map(([value, label, icon]) => (
+            <Button.LikeLink
+              aria-current={
+                !showFavorites &&
+                !showArchive &&
+                section === value &&
+                selectedFolderId === null
+                  ? 'page'
+                  : undefined
+              }
+              className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left ${
+                !showFavorites && !showArchive && section === value
+                  ? selectedQueryNavigationClassName
+                  : 'hover:bg-brand-50 dark:hover:bg-neutral-700'
+              }`}
+              key={value}
+              onClick={(): void => {
+                currentPage[1](0);
+                setIsCreatingFolder(false);
+                setMovingQuery(undefined);
+                setSelectedFolderId(null);
+                setSection(value);
+                setShowFavorites(false);
+                setShowArchive(false);
+              }}
+            >
+              <span className="flex h-5 w-5 shrink-0 items-center justify-center">
+                {icon}
+              </span>
+              <span>{label}</span>
+            </Button.LikeLink>
+          ))}
+          <hr className="my-2 w-full border-gray-200 dark:border-neutral-700" />
+          <section
+            aria-label={queryText.folders()}
+            className="flex min-h-0 flex-1 flex-col"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-sm font-semibold text-gray-700 dark:text-gray-200">
+                {queryText.folders()}
+              </h2>
+              <Button.Icon
+                aria-label={queryText.addFolder()}
+                className="shrink-0 rounded-full p-0.5 hover:bg-brand-100 dark:hover:bg-neutral-700"
+                disabled={
+                  isReadOnly ||
+                  folders === undefined ||
+                  !hasTablePermission('SpQuery', 'create')
+                }
+                icon="plus"
+                title={queryText.addFolder()}
+                onClick={(): void => setIsCreatingFolder(true)}
               />
-            ))}
-          </tbody>
-        </table>
-        <span className="-ml-2 flex-1" />
-        {data === undefined && loadingGif}
-        {data !== undefined && data.records.length > 0
-          ? paginator(data?.totalCount)
-          : null}
-      </>
+            </div>
+            <div className="min-h-0 flex-1 overflow-auto">
+              {folders !== undefined && (
+                <QueryFolderTree
+                  folders={folderTree}
+                  selectedFolderId={selectedFolderId}
+                  onShare={
+                    section === 'personal' ? handleFolderSharing : undefined
+                  }
+                  shareDisabled={isReadOnly || !userInformation.isadmin}
+                  onSelect={(folderId): void => {
+                    currentPage[1](0);
+                    setSelectedFolderId(folderId);
+                    setShowFavorites(false);
+                    setShowArchive(false);
+                  }}
+                />
+              )}
+            </div>
+          </section>
+          <hr className="my-2 w-full border-gray-200 dark:border-neutral-700" />
+          <section className="flex shrink-0 flex-col gap-1">
+            <h2 className="text-sm font-semibold">
+              <Button.LikeLink
+                aria-current={showFavorites ? 'page' : undefined}
+                className={`flex w-full items-center gap-2 rounded px-2 py-1 ${
+                  showFavorites ? selectedQueryNavigationClassName : ''
+                }`}
+                onClick={(): void => {
+                  currentPage[1](0);
+                  setSelectedFolderId(null);
+                  setShowFavorites(true);
+                  setShowArchive(false);
+                  setIsCreatingFolder(false);
+                  setMovingQuery(undefined);
+                }}
+              >
+                {icons.star}
+                {queryText.favorites()}
+              </Button.LikeLink>
+            </h2>
+            <h2 className="text-sm font-semibold">
+              <Button.LikeLink
+                aria-current={showArchive ? 'page' : undefined}
+                className={`flex w-full items-center gap-2 rounded px-2 py-1 ${
+                  showArchive ? selectedQueryNavigationClassName : ''
+                }`}
+                onClick={(): void => {
+                  currentPage[1](0);
+                  setSelectedFolderId(null);
+                  setShowArchive(true);
+                  setShowFavorites(false);
+                  setIsCreatingFolder(false);
+                  setMovingQuery(undefined);
+                }}
+              >
+                {icons.archive}
+                {queryText.archive()}
+              </Button.LikeLink>
+            </h2>
+          </section>
+        </nav>
+        <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden pl-3">
+          {selectedFolderId !== null && (
+            <div className="flex items-center gap-2 pb-2 text-sm font-semibold">
+              <h2>
+                {
+                  folders?.find((folder) => folder.id === selectedFolderId)
+                    ?.name
+                }
+              </h2>
+              <Button.Icon
+                aria-label={queryText.editFolder()}
+                className="shrink-0 rounded-full p-0.5 hover:bg-brand-100 dark:hover:bg-neutral-700"
+                disabled={isReadOnly || folders === undefined}
+                icon="pencil"
+                title={queryText.editFolder()}
+                onClick={(): void =>
+                  setEditingFolder(
+                    folders?.find((folder) => folder.id === selectedFolderId)
+                  )
+                }
+              />
+              {selectedFolderSharing !== undefined && (
+                <>
+                  <span
+                    aria-hidden
+                    className="shrink-0 rounded bg-gray-100 px-1 text-xs font-normal text-gray-700 dark:bg-neutral-700 dark:text-gray-200"
+                    title={sharingTitle(selectedFolderSharing)}
+                  >
+                    {sharingBadge(selectedFolderSharing)}
+                  </span>
+                  <span className="sr-only">
+                    {sharingTitle(selectedFolderSharing)}
+                  </span>
+                </>
+              )}
+            </div>
+          )}
+          <div className="min-h-0 flex-1 overflow-auto">
+            <table className="grid-table grid-cols-[repeat(3,auto)_min-content] gap-2">
+              <thead>
+                <tr>
+                  <th
+                    className="pl-[calc(theme(spacing.table-icon)_+_theme(spacing.2))]"
+                    scope="col"
+                  >
+                    <Button.LikeLink onClick={(): void => handleSort('name')}>
+                      {getField(tables.SpQuery, 'name').label}
+                      <SortIndicator fieldName="name" sortConfig={sortConfig} />
+                    </Button.LikeLink>
+                  </th>
+                  <th scope="col">
+                    <Button.LikeLink
+                      onClick={(): void => handleSort('timestampCreated')}
+                    >
+                      {getField(tables.SpQuery, 'timestampCreated').label}
+                      <SortIndicator
+                        fieldName="timestampCreated"
+                        sortConfig={sortConfig}
+                      />
+                    </Button.LikeLink>
+                  </th>
+                  <th scope="col">
+                    <Button.LikeLink
+                      onClick={(): void => handleSort('timestampModified')}
+                    >
+                      {getField(tables.SpQuery, 'timestampModified').label}
+                      <SortIndicator
+                        fieldName="timestampModified"
+                        sortConfig={sortConfig}
+                      />
+                    </Button.LikeLink>
+                  </th>
+                  <td />
+                </tr>
+              </thead>
+              <tbody>
+                {data?.records.map((query) => (
+                  <QueryList
+                    getQuerySelectCallback={getQuerySelectCallback}
+                    isReadOnly={
+                      isReadOnly ||
+                      idFromUrl(query.specifyUser) !== userInformation.id
+                    }
+                    canClone={
+                      !showArchive &&
+                      (showFavorites
+                        ? idFromUrl(query.specifyUser) !== userInformation.id
+                        : section === 'shared') &&
+                      !isReadOnly &&
+                      hasToolPermission('queryBuilder', 'create')
+                    }
+                    key={query.id}
+                    query={query}
+                    isShared={sharedOwnedIds?.includes(query.id) === true}
+                    onSharingChange={(): void =>
+                      setSharingRefreshToken((token) => token + 1)
+                    }
+                    cloneState={cloneStates[query.id] ?? defaultCloneState}
+                    onCloneStateChange={(state): void =>
+                      setCloneStates((states) => ({
+                        ...states,
+                        [query.id]: {
+                          ...(states[query.id] ?? defaultCloneState),
+                          ...state,
+                        },
+                      }))
+                    }
+                    onMoveToFolder={
+                      showArchive ||
+                      showFavorites ||
+                      isReadOnly ||
+                      (section === 'personal' &&
+                        sharedOwnedIds === undefined) ||
+                      folders === undefined
+                        ? undefined
+                        : (): void => setMovingQuery(query)
+                    }
+                    isFavorite={
+                      showFavorites ||
+                      (!showArchive && favoriteIds?.includes(query.id) === true)
+                    }
+                    canRemoveFavorite={showFavorites}
+                    favoritePending={favoritePendingIds.includes(query.id)}
+                    onFavorite={
+                      showArchive ||
+                      isReadOnly ||
+                      favoriteIds === undefined ||
+                      archivePendingIds.includes(query.id)
+                        ? undefined
+                        : (): void =>
+                            handleFavoriteQuery(
+                              query.id,
+                              showFavorites ? 'unfavorite' : 'favorite'
+                            )
+                    }
+                    archivePending={
+                      archivePendingIds.includes(query.id) ||
+                      favoritePendingIds.includes(query.id)
+                    }
+                    onArchive={
+                      isReadOnly ||
+                      (!showArchive &&
+                        (sharedOwnedIds === undefined ||
+                          sharedOwnedIds.includes(query.id))) ||
+                      (!showArchive &&
+                        (showFavorites || section !== 'personal')) ||
+                      idFromUrl(query.specifyUser) !== userInformation.id
+                        ? undefined
+                        : (): void =>
+                            handleArchiveAction(
+                              query.id,
+                              showArchive ? 'restore' : 'archive'
+                            )
+                    }
+                    isArchived={showArchive}
+                  />
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="flex flex-shrink-0 items-center pt-2">
+            <span className="-ml-2 flex-1" />
+            {data === undefined && loadingGif}
+            {data !== undefined && data.records.length > 0
+              ? paginator(data?.totalCount)
+              : null}
+          </div>
+        </div>
+      </ResizableQueryList>
     ),
     dialog: (children) => (
       <Dialog
@@ -260,8 +865,8 @@ export function QueryListDialog({
           </>
         }
         className={{
-          container: `${dialogClassNames.narrowContainer}
-            h-[min(40rem)] w-[min(45rem)]`,
+          container: `${dialogClassNames.normalContainer}
+            h-[min(40rem)] w-[min(55rem,90vw)]`,
         }}
         header={
           totalCount === undefined
@@ -278,59 +883,45 @@ export function QueryListDialog({
       </Dialog>
     ),
   });
-}
-
-export function QueryList({
-  query,
-  getQuerySelectCallback,
-  isReadOnly,
-}: {
-  readonly query: SerializedResource<SpQuery>;
-  readonly getQuerySelectCallback?: (
-    query: SerializedResource<SpQuery>
-  ) => string | (() => void);
-  readonly isReadOnly: boolean;
-}): JSX.Element {
-  const callBack =
-    getQuerySelectCallback?.(query) ?? `/specify/query/${query.id}/`;
-  const text = (
-    <>
-      <TableIcon label name={getTableById(query.contextTableId).name} />
-      {query.name}
-    </>
-  );
   return (
-    <tr title={query.remarks ?? undefined}>
-      <td>
-        {typeof callBack === 'string' ? (
-          <Link.Default
-            /*
-             * BUG: consider applying these styles everywhere
-             * className="max-w-full overflow-auto"
-             */
-            className="overflow-x-auto"
-            href={callBack}
-          >
-            {text}
-          </Link.Default>
-        ) : (
-          <Button.LikeLink className="overflow-x-auto" onClick={callBack}>
-            {text}
-          </Button.LikeLink>
+    <>
+      {content}
+      {(isCreatingFolder || editingFolder !== undefined) &&
+        folders !== undefined && (
+          <CreateQueryFolderDialog
+            folders={folderOptions}
+            folder={editingFolder}
+            pending={folderSavePending}
+            onClose={(): void => {
+              setIsCreatingFolder(false);
+              setEditingFolder(undefined);
+            }}
+            onSave={handleSaveFolder}
+          />
         )}
-      </td>
-      <td>
-        <DateElement date={query.timestampCreated} />
-      </td>
-      <td>
-        {typeof query.timestampModified === 'string' && (
-          <DateElement date={query.timestampModified} />
-        )}
-      </td>
-      <td className="justify-end">
-        {!isReadOnly && <QueryEditButton query={query} />}
-      </td>
-    </tr>
+      {movingQuery !== undefined && (
+        <MoveQueryToFolderDialog
+          folders={folderOptions}
+          queryName={movingQuery.name}
+          pending={movePending}
+          isShared={sharedOwnedIds?.includes(movingQuery.id) === true}
+          isPersonal={section === 'personal'}
+          currentSharingFolder={selectedSharingFolder}
+          onClose={(): void => setMovingQuery(undefined)}
+          onMove={handleMoveQuery}
+        />
+      )}
+      {sharingFolder !== undefined && (
+        <ShareQueryFolderDialog
+          folder={sharingFolder.folder}
+          pending={folderSharingPending}
+          warning={sharingFolder.warning}
+          onClose={(): void => setSharingFolder(undefined)}
+          onRevoke={handleRevokeFolderSharing}
+          onShare={handleShareFolder}
+        />
+      )}
+    </>
   );
 }
 

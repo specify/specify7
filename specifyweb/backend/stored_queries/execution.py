@@ -301,7 +301,6 @@ def do_export(spquery, collection, user, filename, exporttype, host):
                     distinct=spquery['selectdistinct'],
                     selection=selection,
                     search_synonymy=spquery.get("searchsynonymy", False),
-                    
                 )
                 message_type = 'query-export-to-webportal-complete'
             else:
@@ -342,7 +341,6 @@ def query_to_web_portal_zip(
     distinct=False,
     selection=None,
     search_synonymy=False,
-    
 ):
     query, _ = build_query(
         session=session,
@@ -1052,7 +1050,8 @@ def build_query_construct_base(
             props=props.formatter_props,
         ),
         query=query_construct_query,
-        base_table=base_table
+        query_user_id=user.id,
+        base_table=base_table,
     )
     return query
 
@@ -1281,6 +1280,11 @@ def build_query(
         model=model,
         props=props,
     )
+
+    root_table = datamodel.get_table_by_id_strict(tableid)
+    visibility_filter = query.query_visibility_filter(model, root_table)
+    if visibility_filter is not None:
+        query = query.filter(visibility_filter)
 
     query_fields = list(transform_field_specs(query_fields, user))
 

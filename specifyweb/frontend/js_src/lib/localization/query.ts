@@ -9,6 +9,170 @@ import { createDictionary } from './utils';
 // Refer to "Guidelines for Programmers" in ./README.md before editing this file
 
 export const queryText = createDictionary({
+  queryRefreshConflict: {
+    'en-us':
+      'The query changed on the server while you were editing it. Choose which value to keep for each conflicting field. Other changes will be combined.',
+  },
+  queryRefreshOutdated: {
+    'en-us':
+      'This conflict is out of date. Close this dialog and refresh the query again.',
+  },
+  localQueryChanges: { 'en-us': 'Your changes' },
+  serverQueryChanges: { 'en-us': 'Server changes' },
+  chooseQueryChanges: { 'en-us': 'Choose a value' },
+  yourQueries: {
+    'en-us': 'Your Queries',
+  },
+  folders: {
+    'en-us': 'Folders',
+  },
+  resizeQueryNavigation: { 'en-us': 'Resize query navigation' },
+  shareFolder: { 'en-us': 'Share folder' },
+  manageFolderSharing: { 'en-us': 'Manage folder sharing' },
+  revokeFolderSharingDescription: {
+    'en-us':
+      'Revoke folder sharing for all recipients? Queries and existing personal copies will not be deleted.',
+  },
+  queryIsShared: { 'en-us': 'Shared query' },
+  folderSharingDescription: {
+    'en-us':
+      'Share queries in this folder and its subfolders with a group. Queries added later are shared automatically. Archived queries remain private.',
+  },
+  folderSharingWarning: {
+    'en-us':
+      'Some queries are already shared. Their existing sharing will be overwritten by folder sharing.',
+  },
+  folderSharingManaged: {
+    'en-us':
+      'Sharing is managed by a shared folder. Remove folder sharing before changing individual sharing.',
+  },
+  folderSharingOverlap: {
+    'en-us':
+      'Remove sharing from the related folder before sharing this folder.',
+  },
+  shareWithEveryone: { 'en-us': 'Share with all users' },
+  shareWithAdmins: { 'en-us': 'Share with Admins' },
+  shareWithScope: { 'en-us': 'Share with all users in "{scopeName:string}"' },
+  sharingBadgeAdmins: { 'en-us': 'Admins' },
+  sharedWithEveryone: { 'en-us': 'Shared with everyone' },
+  sharedWithAdmins: { 'en-us': 'Shared with Admins' },
+  sharedWithScope: { 'en-us': 'Shared with "{scopeName:string}"' },
+  favorites: {
+    'en-us': 'Favorites',
+  },
+  favoriteQuery: {
+    'en-us': 'Add "{queryName}" to favorites',
+  },
+  removeFavoriteQuery: {
+    'en-us': 'Remove "{queryName}" from favorites',
+  },
+  favoritedQuery: {
+    'en-us': '"{queryName}" is in your favorites',
+  },
+  archive: {
+    'en-us': 'Archive',
+  },
+  archiveQuery: {
+    'en-us': 'Archive "{queryName}"',
+  },
+  restoreQuery: {
+    'en-us': 'Restore "{queryName}" to Your Queries',
+  },
+  addFolder: {
+    'en-us': 'Add folder',
+  },
+  newFolder: {
+    'en-us': 'New folder',
+  },
+  editFolder: { 'en-us': 'Edit folder' },
+  folderIcon: { 'en-us': 'Folder icon' },
+  selectFolderIcon: { 'en-us': 'Select icon: {iconName:string}' },
+  searchFolderIcons: { 'en-us': 'Search icons' },
+  folderIconColor: { 'en-us': 'Icon color' },
+  useCustomIconColor: { 'en-us': 'Use a custom icon color' },
+  defaultFolderIcon: { 'en-us': 'Default folder' },
+  unknownFolderIcon: { 'en-us': 'Unknown folder icon' },
+  folderMoveSharingWarning: {
+    'en-us':
+      'Moving this folder will change access to its queries. Individual shares may be replaced by folder sharing. Continue?',
+  },
+  folderMoveSharingDetails: {
+    'en-us':
+      'Current folder access: {previous:string}. New folder access: {next:string}.',
+  },
+  folderNotShared: { 'en-us': 'Not shared through a folder' },
+  queryMoveAudienceWarning: {
+    'en-us': 'Moving this query will change who can access it. Continue?',
+  },
+  queryMoveDestinationAudience: {
+    'en-us': 'Destination audience: {audience:string}.',
+  },
+  queryMovePrivateAudience: { 'en-us': 'Private (only you)' },
+  queryMoveIndividualAudience: { 'en-us': 'Existing individual recipients' },
+  queryMoveUnchangedAudience: { 'en-us': 'Unchanged' },
+  folderName: {
+    'en-us': 'Folder name',
+  },
+  parentFolder: {
+    'en-us': 'Parent folder',
+  },
+  topLevelFolder: {
+    'en-us': 'Top level',
+  },
+  noFolders: {
+    'en-us': 'No folders yet',
+  },
+  moveQueryToFolder: {
+    'en-us': 'Move "{queryName}" to a folder',
+  },
+  chooseFolder: {
+    'en-us': 'Choose a folder',
+  },
+  moveQuery: {
+    'en-us': 'Move',
+  },
+  sharedQueries: {
+    'en-us': 'Shared Queries',
+  },
+  queriesIShare: {
+    'en-us': 'Queries I Share',
+  },
+  sharedQueryReadOnly: {
+    'en-us': 'This shared query is read-only.',
+  },
+  sharedQuerySaveCopy: {
+    'en-us': 'Save a personal copy to edit it.',
+  },
+  cloneSharedQuery: {
+    'en-us': 'Clone shared query',
+  },
+  confirmCloneSharedQuery: {
+    'en-us': 'Clone "{queryName}" to your personal queries?',
+  },
+  shareQuery: {
+    'en-us': 'Share this query',
+  },
+  revokeQuerySharing: {
+    'en-us': 'Revoke sharing',
+  },
+  confirmQuerySharing: {
+    'en-us': 'Confirm query sharing',
+  },
+  querySharingDescription: {
+    'en-us':
+      'Select users who can run this query. The original remains read-only for recipients, and their existing data permissions still apply.',
+  },
+  confirmQuerySharingDescription: {
+    'en-us':
+      'The following users will have access to this query. Users removed from this list will lose access.',
+  },
+  revokeQuerySharingDescription: {
+    'en-us':
+      'Revoke access for all recipients? The original query and existing personal copies will not be deleted.',
+  },
+  noQueryRecipients: {
+    'en-us': 'No recipients selected. Saving will revoke all sharing.',
+  },
   selectionCount: {
     'en-us': '{selected:string} of {total:string} result rows selected',
     'de-ch': '{selected:string} von {total:string} Ergebniszeilen ausgewählt',
@@ -1369,6 +1533,13 @@ export const queryText = createDictionary({
     'uk-ua': 'Будь ласка, збережіть запит перед запуском пакетного редагування',
     'hr-hr': 'Spremite upit prije pokretanja skupnog uređivanja',
     nb: 'Lagre søket før du kjører batchredigering',
+  },
+  discardTemporarySort: {
+    'en-us': 'Discard temporary sorting',
+  },
+  discardTemporarySortDescription: {
+    'en-us':
+      'Discard the temporary sorting and rerun the query before starting Batch Edit.',
   },
   noPreparationsToReturn: {
     'en-us': 'There are no unresolved items to return',

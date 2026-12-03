@@ -417,13 +417,18 @@ class ObjectFormatter:
             collection=query.collection,
             objectformatter=self,
             query=subquery_query,
+            query_user_id=query.query_user_id,
             # This should probably remain the related table of the relationship,
             # though I think this can either be specify_model or
             # query.base_table.
             # Both should theoretically return the same query, though there
             # might be some edge cases with relationships that self-join
-            base_table=specify_model
+            base_table=specify_model,
         )
+        subquery_model = aliased_orm_table if is_self_join_aggregation else orm_table
+        visibility_filter = subquery.query_visibility_filter(subquery_model, specify_model)
+        if visibility_filter is not None:
+            subquery = subquery.filter(visibility_filter)
 
         subquery, formatted = self.objformat(subquery, orm_table, formatter_name, cycle_with_self) \
             if not is_self_join_aggregation \
