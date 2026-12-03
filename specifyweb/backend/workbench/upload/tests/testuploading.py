@@ -863,6 +863,7 @@ class UploadTests(UploadTestsBase):
 
     def test_new_project_through_matched_preparation_rolls_back(self):
         from specifyweb.backend.workbench.models import Spdataset
+        from ..disambiguation import DisambiguationInfo
 
         plan = parse_plan({
             'baseTableName': 'preparation',
@@ -889,7 +890,14 @@ class UploadTests(UploadTestsBase):
         self.assertFalse(initial.contains_failure(), initial)
         preparation = get_table('Preparation').objects.get(pk=initial.get_id())
         specimen = preparation.collectionobject
-        result, = do_upload(self.collection, rows, plan, self.agent.id)
+        alternate = get_table('CollectionObject').objects.create(
+            collection=self.collection, collectionmemberid=self.collection.pk,
+            catalognumber='102',
+        )
+        result, = do_upload(
+            self.collection, [{**rows[0], 'Catalog Number': alternate.catalognumber}],
+            plan, self.agent.id, [DisambiguationInfo({(): preparation.pk})],
+        )
         self.assertIsInstance(result.record_result, Matched, result)
         self.assertEqual(result.get_id(), preparation.pk)
         projects = get_table('Project').objects

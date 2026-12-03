@@ -569,12 +569,13 @@ class BoundUploadTable(NamedTuple):
     def _handle_row(self, skip_match: bool, allow_null: bool) -> UploadResult:
         model = self.django_model
         if self.disambiguation is not None:
-            if model.objects.filter(pk=self.disambiguation).exists():
+            selected = model.objects.filter(pk=self.disambiguation).first()
+            if selected is not None:
                 return self._matched_result(
                     Matched(
                         id=self.disambiguation, info=ReportInfo(self.name, [], None)
                     ),
-                    {},
+                    {} if self.must_match() else self._links_under_to_ones(selected),
                 )
 
         info = ReportInfo(
@@ -655,6 +656,28 @@ class BoundUploadTable(NamedTuple):
                 return self._matched_result(match, to_one_results)
 
         return self._do_upload(model, to_one_results, info)
+
+    def _links_under_to_ones(self, parent) -> dict[str, UploadResult]:
+        results = {}
+        for name, record in Func.sort_by_key(self.toOne):
+            if not isinstance(record, BoundUploadTable) or record.must_match():
+                continue
+            field = parent._meta.get_field(name)
+            if not field.many_to_one:
+                continue
+            related = getattr(parent, name)
+            if related is None:
+                continue
+            to_ones = record._links_under_to_ones(related)
+            to_many = (
+                record._handle_to_many(False, related.pk, record.django_model, links_only=True)
+                if record._has_many_to_many_input()
+                else {}
+            )
+            if to_ones or to_many:
+                match = Matched(related.pk, ReportInfo(record.name, [], None))
+                results[name] = UploadResult(match, to_ones, to_many)
+        return results
 
     def _matched_result(
         self, match: Matched | MatchedMultiple, to_one_results: dict[str, UploadResult]
