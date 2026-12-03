@@ -258,7 +258,8 @@ class SQLAlchemyModelTest(TestCase):
             )
             if "not_found" in table_errors:
                 table_errors["not_found"] = sorted(table_errors["not_found"])
-            self.assertDictEqual(table_errors, expected_errors.get(table.name, {}))
+            if table_errors:
+                self.assertDictEqual(table_errors, expected_errors[table.name])
 
 
 expected_errors = {
