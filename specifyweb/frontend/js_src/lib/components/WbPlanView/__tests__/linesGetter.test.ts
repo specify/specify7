@@ -4,12 +4,28 @@ import { requireContext } from '../../../tests/helpers';
 import { theories } from '../../../tests/utils';
 import type { IR, RA } from '../../../utils/types';
 import type { Tables } from '../../DataModel/types';
+import { ATTACHMENTS_COLUMN } from '../../WorkBench/attachmentHelpers';
+import { getDatasetUserHeaders } from '../helpers';
 import { getLinesFromHeaders, getLinesFromUploadPlan } from '../linesGetter';
 import type { MappingLine } from '../Mapper';
 import { emptyMapping } from '../mappingHelpers';
 import type { UploadPlan } from '../uploadPlanParser';
 
 requireContext();
+
+test('reads user headers in the source display order', () => {
+  const columns = ['Cat #', ATTACHMENTS_COLUMN, 'Method', 'Unmapped'];
+  expect(getDatasetUserHeaders({ columns, visualorder: null })).toEqual([
+    'Cat #',
+    'Method',
+    'Unmapped',
+  ]);
+  expect(getDatasetUserHeaders({ columns, visualorder: [2, 1, 0] })).toEqual([
+    'Method',
+    'Cat #',
+    'Unmapped',
+  ]);
+});
 
 theories(getLinesFromHeaders, [
   {
