@@ -3,8 +3,10 @@ import type Handsontable from 'handsontable';
 import type { DetailedSettings } from 'handsontable/plugins/contextMenu';
 import React from 'react';
 
+import { commonText } from '../../../localization/common';
 import { wbText } from '../../../localization/workbench';
 import { requireContext } from '../../../tests/helpers';
+import { tables } from '../../DataModel/tables';
 import { WbCellMeta } from '../CellMeta';
 import { WbSpreadsheet } from '../WbSpreadsheet';
 import type { Workbench } from '../WbView';
@@ -164,6 +166,27 @@ describe('new cells and error cells', () => {
       '/specify/view/collectionobject/5/'
     );
     expect(wrapper.parentElement).not.toHaveClass('htDisabled');
+  });
+
+  test('context menu of a new cell shows the icon of the created record table', () => {
+    const { workbench, hot, select } = createWorkbench();
+    workbench.cells.updateCellMeta(...newCell, 'isNew', true);
+    select(newCell);
+
+    const wrapper = renderUploadResultsMenuItem(workbench, hot);
+    const link = wrapper.querySelector('a')!;
+    const tableIcon = link.querySelector(':scope > svg[role="img"]');
+    const externalLinkIcon = link.querySelector(
+      `span[title="${commonText.opensInNewTab()}"] > svg`
+    );
+
+    expect(tableIcon).not.toBeNull();
+    expect(tableIcon?.querySelector('title')).toHaveTextContent(
+      tables.CollectionObject.label
+    );
+    expect(tableIcon?.querySelector('text')).toHaveTextContent('CO');
+    expect(externalLinkIcon).toHaveAttribute('aria-hidden', 'true');
+    expect(externalLinkIcon).not.toBe(tableIcon);
   });
 
   test('context menu of an error cell has no upload results', () => {
