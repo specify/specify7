@@ -15,10 +15,6 @@ requireContext();
 
 const datasetId = 1;
 
-/*
- * Visual column order after the user dragged "Species" (physical column 2)
- * in front of the other columns
- */
 const visualToPhysical = [2, 0, 1];
 
 function renderGridHooks(): {
@@ -70,7 +66,6 @@ describe('rearranging, resizing, and sorting columns', () => {
   });
 
   beforeEach(() => {
-    // Use the character-count fallback for measuring header text
     jest
       .spyOn(HTMLCanvasElement.prototype, 'getContext')
       .mockReturnValue(null);
@@ -90,7 +85,6 @@ describe('rearranging, resizing, and sorting columns', () => {
 
   test('does not let a column be resized narrower than its header', () => {
     const { hooks } = renderGridHooks();
-    // "Species" is 7 characters: 7 * 7px of text + 72px for icon and padding
     const headerMinWidth = 121;
 
     expect(hooks.modifyColWidth!(30, 0)).toBe(headerMinWidth);
