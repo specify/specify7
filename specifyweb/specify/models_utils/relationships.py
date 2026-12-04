@@ -281,8 +281,6 @@ def handle_to_many(collection, agent, obj, data: dict[str, Any], *, save_related
 
 
 def _handle_many_to_many_links(collection, agent, obj, field, value, save_related):
-    from specifyweb.specify.api.filter_by_col import filter_by_collection
-
     updates = value.get('update', [])
     removals = value.get('remove', [])
     if (
@@ -297,8 +295,6 @@ def _handle_many_to_many_links(collection, agent, obj, field, value, save_relate
     related_model = field.related_model
     check_field_permissions(collection, agent, obj, [field.name], 'update')
     check_table_permissions(collection, agent, related_model, 'read')
-    if not filter_by_collection(type(obj).objects.filter(pk=obj.pk), collection).exists():
-        raise BusinessRuleException('The record is outside the current collection.')
     links = getattr(obj, field.name)
 
     def related_id(uri):
@@ -308,29 +304,18 @@ def _handle_many_to_many_links(collection, agent, obj, field, value, save_relate
             raise BusinessRuleException(f'Invalid resource URI for {field.name}.') from error
 
     removed_ids = {related_id(uri) for uri in removals}
-    if removed_ids and filter_by_collection(
-        links.filter(pk__in=removed_ids), collection
-    ).count() != links.filter(pk__in=removed_ids).count():
-        raise BusinessRuleException('A related record is outside the current collection.')
+    updated_ids = {related_id(record) for record in updates if isinstance(record, str)}
+    if updated_ids:
+        existing_ids = set(related_model.objects.filter(pk__in=updated_ids).values_list('pk', flat=True))
+        if missing_ids := updated_ids - existing_ids:
+            raise Http404(f'{related_model.specify_model.name} with id {min(missing_ids)} does not exist')
 
-    updated_ids = set()
     for record in updates:
-        if isinstance(record, str):
-            updated_ids.add(related_id(record))
-        else:
-            if 'id' in record and not filter_by_collection(
-                related_model.objects.filter(pk=record['id']), collection
-            ).exists():
-                raise BusinessRuleException('The related record is outside the current collection.')
+        if isinstance(record, dict):
             related = save_related(collection, agent, related_model, record, parent_obj=None)
             updated_ids.add(related.pk)
 
     if updated_ids:
-        allowed_ids = set(filter_by_collection(
-            related_model.objects.filter(pk__in=updated_ids), collection
-        ).values_list('pk', flat=True))
-        if updated_ids != allowed_ids:
-            raise BusinessRuleException('A related record is outside the current collection or does not exist.')
         links.add(*updated_ids)
 
     if removed_ids:
