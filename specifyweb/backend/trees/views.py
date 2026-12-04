@@ -31,7 +31,6 @@ from specifyweb.backend.trees.default_tree_files import load_default_tree_json
 from specifyweb.backend.trees.utils import get_tree_defs_in_collection
 from specifyweb.backend.trees.defaults import create_default_tree_task, queue_create_default_tree_task, get_active_create_default_tree_tasks
 from specifyweb.specify.utils.field_change_info import FieldChangeInfo
-from specifyweb.backend.trees.ranks import tree_rank_count
 from . import extras
 from specifyweb.backend.workbench.upload.auditcodes import TREE_MOVE
 from specifyweb.backend.trees.utils import SPECIFY_TREES, TREE_NAMES
@@ -503,18 +502,6 @@ def add_root(request, tree, treeid):
     cursor.execute(f"UPDATE {tree_name.lower()} SET NodeNumber = 1 WHERE {tree}id = {root.id}")
 
     return http.HttpResponse(status=204)
-
-@login_maybe_required
-@require_GET
-def tree_rank_item_count(request, tree, rankid):
-    """Returns the number of items in the tree rank with id <rank_id>."""
-    tree_rank_model_name = (
-        tree if tree.endswith("treedefitem") else tree + "treedefitem"
-    )
-    rank = get_object_or_404(tree_rank_model_name, id=rankid)
-    count = tree_rank_count(tree, rank.id)
-    return HttpResponse(toJson(count), content_type="application/json")
-
 
 
 @openapi(schema={

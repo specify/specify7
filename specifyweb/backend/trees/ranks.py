@@ -100,7 +100,8 @@ TREE_RANKS_MAPPING = {
     'tectonicunit': (TECTONIC_UNIT_RANKS, TECTONIC_UNIT_INCREMENT),
 }
 
-TREE_RANK_TO_ITEM_MAP = {
+
+TREE_RANK_TO_TREE_NAME_MAP = {
     'Taxontreedefitem': 'Taxon',
     'Geographytreedefitem': 'Geography',
     'Storagetreedefitem': 'Storage',
@@ -110,16 +111,10 @@ TREE_RANK_TO_ITEM_MAP = {
 }
 
 def get_tree_item_model(tree_rank_model_name):
-    tree_item_model_name = TREE_RANK_TO_ITEM_MAP.get(tree_rank_model_name.title(), None)
+    tree_item_model_name = TREE_RANK_TO_TREE_NAME_MAP.get(tree_rank_model_name.title(), None)
     if not tree_item_model_name:
         return None
     return getattr(spmodels, tree_item_model_name, None)
-
-def tree_rank_count(tree_rank_model_name, tree_rank_id) -> int:
-    tree_item_model = get_tree_item_model(tree_rank_model_name)
-    if not tree_item_model:
-        return 0
-    return tree_item_model.objects.filter(definitionitem_id=tree_rank_id).count()
 
 def is_tree_rank_empty(tree_rank_model, tree_rank) -> bool:
     tree_item_model = get_tree_item_model(tree_rank_model.__name__)
