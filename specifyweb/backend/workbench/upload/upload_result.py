@@ -405,10 +405,17 @@ RecordResult = (
 )
 
 
+class CreatedLink(NamedTuple):
+    parent_table: str
+    relationship: str
+    id: int
+
+
 class UploadResult(NamedTuple):
     record_result: RecordResult
     toOne: dict[str, Any]
     toMany: dict[str, list[Any]]
+    created_link: CreatedLink | None = None
 
     def get_id(self) -> int | None | Failure:
         return self.record_result.get_id()
@@ -430,7 +437,8 @@ class UploadResult(NamedTuple):
         self, success=[Uploaded, Matched, MatchedAndChanged, Updated, Deleted]
     ) -> bool:
         return (
-            any(isinstance(self.record_result, _success)
+            self.created_link is not None
+            or any(isinstance(self.record_result, _success)
                 for _success in success)
             or any(result.contains_success() for result in self.toOne.values())
             or any(
@@ -448,11 +456,13 @@ class UploadResult(NamedTuple):
                 "toMany": {
                     k: [v.to_json() for v in vs] for k, vs in self.toMany.items()
                 },
+                **({"created_link": self.created_link._asdict()} if self.created_link else {}),
             }
         }
 
     @staticmethod
     def from_json(json: dict) -> "UploadResult":
+        link = json["UploadResult"].get("created_link")
         return UploadResult(
             record_result=json_to_record_result(
                 json["UploadResult"]["record_result"]),
@@ -464,6 +474,7 @@ class UploadResult(NamedTuple):
                 k: [UploadResult.from_json(v) for v in vs]
                 for k, vs in json["UploadResult"]["toMany"].items()
             },
+            created_link=CreatedLink(**link) if link else None,
         )
 
 

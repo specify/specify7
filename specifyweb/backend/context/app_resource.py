@@ -344,6 +344,35 @@ def merge_formatters(custom_xml, default_xml):
         class_attr = format_elem.get('class')
         if class_attr and class_attr not in custom_classes:
             custom_root.append(format_elem)
+
+    # Aggregators live inside their own element and need to be inherited too,
+    # otherwise a collection-level formatter resource would hide the default
+    # aggregators for many-to-many relationships.
+    custom_aggregators = custom_root.find('aggregators')
+    default_aggregators = default_root.find('aggregators')
+    if default_aggregators is not None:
+        if custom_aggregators is None:
+            custom_aggregators = ElementTree.SubElement(custom_root, 'aggregators')
+
+        custom_names = {
+            aggregator.get('name')
+            for aggregator in custom_aggregators.findall('aggregator')
+            if aggregator.get('name')
+        }
+        custom_default_classes = {
+            aggregator.get('class')
+            for aggregator in custom_aggregators.findall('aggregator')
+            if aggregator.get('class') and aggregator.get('default') == 'true'
+        }
+
+        for aggregator in default_aggregators.findall('aggregator'):
+            name = aggregator.get('name')
+            class_attr = aggregator.get('class')
+            if name in custom_names or (
+                class_attr and class_attr in custom_default_classes
+            ):
+                continue
+            custom_aggregators.append(aggregator)
     
     # Convert the merged XML tree back to a string
     return ElementTree.tostring(custom_root, encoding='utf-8').decode('utf-8')

@@ -597,6 +597,10 @@ export function getMappingLineData({
 
             if (field.isRelationship) {
               isIncluded &&=
+                spec.includeReadOnly ||
+                field.type !== 'many-to-many' ||
+                field.supportsManyToManyLinks;
+              isIncluded &&=
                 parentRelationship === undefined ||
                 (!isCircularRelationship(parentRelationship, field) &&
                   (spec.allowNestedToMany ||

@@ -64,6 +64,13 @@ class Datamodel:
             _("No table with id: %(table_id)d") % {"table_id": table_id}
         )
 
+    def supports_many_to_many_links(self, table: "Table", field: "Field | None") -> bool:
+        return (
+            isinstance(field, ManyToMany)
+            and not table.system
+            and not self.get_table_strict(field.relatedModelName).system
+        )
+
     def reverse_relationship(
         self, relationship: "Relationship"
     ) -> Optional["Relationship"]:
@@ -489,7 +496,6 @@ sp6_dependent_fields = {
     'Collectionobject.preparations',
     'Collectionobject.collectionobjectproperties',
     'CollectionObject.rightsiderels',
-    'Collectionobject.treatmentevents',
     'Collectionobject.voucherrelationships',
     'Commonnametx.citations',
     'Conservdescription.events',

@@ -19,6 +19,14 @@ import type {
 
 requireContext();
 
+test('rejects inline arrays for many-to-many relationships', () => {
+  const specimen = new tables.CollectionObject.Resource();
+  const project = new tables.Project.Resource({ id: 1 });
+  expect(() => specimen.set('projects', [project])).toThrow(
+    'Cannot set projects to an inline array'
+  );
+});
+
 test('resource is created for correct table', () =>
   expect(new tables.CollectionObject.Resource().specifyTable).toBe(
     tables.CollectionObject

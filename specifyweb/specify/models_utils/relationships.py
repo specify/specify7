@@ -1,7 +1,8 @@
 import logging
 from collections.abc import Callable
 from django.http import Http404
-from specifyweb.backend.permissions.permissions import check_table_permissions, table_permissions_checker
+from specifyweb.backend.businessrules.exceptions import BusinessRuleException
+from specifyweb.backend.permissions.permissions import check_field_permissions, check_table_permissions, table_permissions_checker
 from specifyweb.backend.workbench.upload.auditlog import auditlog
 from specifyweb.specify import models
 from ..datamodel import datamodel, Table, Relationship
@@ -238,7 +239,7 @@ def _handle_remote_fk_field(obj, field, value, read_checker):
         remote_to_ones.append((field.remote_field, rel_data, dependent))
     return dependents_to_delete, dirty, remote_to_ones
 
-def handle_to_many(collection, agent, obj, data: dict[str, Any]) -> None:
+def handle_to_many(collection, agent, obj, data: dict[str, Any], *, save_related) -> None:
     """For every key in the dict 'data' which is a *-to-many field in the
     Django model instance 'obj', if nested data is provided, use it to
     update the set of related objects.
@@ -252,6 +253,15 @@ def handle_to_many(collection, agent, obj, data: dict[str, Any]) -> None:
     for field_name, val in list(data.items()):
         field = obj._meta.get_field(field_name)
         if not field.is_relation or (field.many_to_one or field.one_to_one): continue # Skip *-to-one fields.
+        if field.many_to_many:
+            rel = obj.specify_model.get_field(field_name)
+            if isinstance(val, (dict, list)):
+                if not datamodel.supports_many_to_many_links(obj.specify_model, rel):
+                    raise BusinessRuleException(f'{field_name} does not allow linking records.')
+                if not isinstance(val, dict):
+                    raise BusinessRuleException(f'{field_name} expects an update/remove object.')
+                _handle_many_to_many_links(collection, agent, obj, field, val, save_related)
+            continue
         dependent = is_dependent_field(obj, field_name)
 
         if isinstance(val, list): 
@@ -268,6 +278,49 @@ def handle_to_many(collection, agent, obj, data: dict[str, Any]) -> None:
             _handle_dependent_to_many(collection, agent, obj, field, val)
         else: 
             _handle_independent_to_many(collection, agent, obj, field, val)
+
+
+def _handle_many_to_many_links(collection, agent, obj, field, value, save_related):
+    updates = value.get('update', [])
+    removals = value.get('remove', [])
+    if (
+        not isinstance(updates, list) or not isinstance(removals, list)
+        or any(not isinstance(record, (str, dict)) for record in updates)
+        or any(not isinstance(uri, str) for uri in removals)
+    ):
+        raise BusinessRuleException(f'Invalid records for {field.name}.')
+    if not updates and not removals:
+        return
+
+    related_model = field.related_model
+    check_field_permissions(collection, agent, obj, [field.name], 'update')
+    check_table_permissions(collection, agent, related_model, 'read')
+    links = getattr(obj, field.name)
+
+    def related_id(uri):
+        try:
+            return strict_uri_to_model(uri, related_model.__name__)[1]
+        except (AssertionError, ValueError) as error:
+            raise BusinessRuleException(f'Invalid resource URI for {field.name}.') from error
+
+    removed_ids = {related_id(uri) for uri in removals}
+    updated_ids = {related_id(record) for record in updates if isinstance(record, str)}
+    if updated_ids:
+        existing_ids = set(related_model.objects.filter(pk__in=updated_ids).values_list('pk', flat=True))
+        if missing_ids := updated_ids - existing_ids:
+            raise Http404(f'{related_model.specify_model.name} with id {min(missing_ids)} does not exist')
+
+    for record in updates:
+        if isinstance(record, dict):
+            related = save_related(collection, agent, related_model, record, parent_obj=None)
+            updated_ids.add(related.pk)
+
+    if updated_ids:
+        links.add(*updated_ids)
+
+    if removed_ids:
+        # Removal only changes the join rows, even when a linked resource is shared.
+        links.remove(*removed_ids)
 
 def _handle_dependent_to_many(collection, agent, obj, field, value):
     from specifyweb.specify.api.crud import update_or_create_resource

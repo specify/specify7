@@ -205,7 +205,12 @@ async function formatField(
         ? ''
         : await (relationshipIsToMany(field) && field.type !== 'zero-to-one'
             ? aggregate(
-                await resource.rgetCollection(field.name),
+                await resource.rgetCollection(
+                  field.name,
+                  field.type === 'many-to-many'
+                    ? { limit: 0, offset: 0 }
+                    : undefined
+                ),
                 aggregator,
                 cycleDetector
               )

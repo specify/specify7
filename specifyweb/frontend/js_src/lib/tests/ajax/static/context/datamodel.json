@@ -7603,11 +7603,11 @@
       },
       {
         "name": "treatmentEvents",
-        "type": "one-to-many",
+        "type": "many-to-many",
         "required": false,
-        "dependent": true,
+        "dependent": false,
         "relatedModelName": "TreatmentEvent",
-        "otherSideName": "collectionObject"
+        "otherSideName": "collectionObjects"
       },
       {
         "name": "visibilitySetBy",
@@ -31384,16 +31384,7 @@
         "type": "java.lang.Integer"
       }
     ],
-    "relationships": [
-      {
-        "name": "principals",
-        "type": "many-to-many",
-        "required": false,
-        "dependent": false,
-        "relatedModelName": "SpPrincipal",
-        "otherSideName": "permissions"
-      }
-    ],
+    "relationships": [],
     "fieldAliases": []
   },
   {
@@ -31490,14 +31481,6 @@
         "column": "ModifiedByAgentID"
       },
       {
-        "name": "permissions",
-        "type": "many-to-many",
-        "required": false,
-        "dependent": false,
-        "relatedModelName": "SpPermission",
-        "otherSideName": "principals"
-      },
-      {
         "name": "scope",
         "type": "many-to-one",
         "required": false,
@@ -31505,14 +31488,6 @@
         "relatedModelName": "UserGroupScope",
         "column": "userGroupScopeID",
         "otherSideName": "userGroups"
-      },
-      {
-        "name": "specifyUsers",
-        "type": "many-to-many",
-        "required": false,
-        "dependent": false,
-        "relatedModelName": "SpecifyUser",
-        "otherSideName": "spPrincipals"
       }
     ],
     "fieldAliases": []
@@ -32778,14 +32753,6 @@
         "dependent": false,
         "relatedModelName": "SpAppResource",
         "otherSideName": "specifyUser"
-      },
-      {
-        "name": "spPrincipals",
-        "type": "many-to-many",
-        "required": false,
-        "dependent": false,
-        "relatedModelName": "SpPrincipal",
-        "otherSideName": "specifyUsers"
       },
       {
         "name": "spQuerys",
@@ -36578,12 +36545,11 @@
         "column": "AuthorizedByID"
       },
       {
-        "name": "collectionObject",
-        "type": "many-to-one",
+        "name": "collectionObjects",
+        "type": "many-to-many",
         "required": false,
         "dependent": false,
         "relatedModelName": "CollectionObject",
-        "column": "CollectionObjectID",
         "otherSideName": "treatmentEvents"
       },
       {
@@ -36627,7 +36593,12 @@
         "otherSideName": "treatmentEvent"
       }
     ],
-    "fieldAliases": []
+    "fieldAliases": [
+      {
+        "aname": "collectionObjects",
+        "vname": "collectionObject"
+      }
+    ]
   },
   {
     "classname": "edu.ku.brc.specify.datamodel.TreatmentEventAttachment",
