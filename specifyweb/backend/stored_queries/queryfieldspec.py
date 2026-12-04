@@ -153,7 +153,7 @@ def null_safe_not(field_expr, predicate):
 
 
 QueryNode = Field | Relationship | TreeRankQuery
-FieldSpecJoinPath = tuple[QueryNode]
+FieldSpecJoinPath = tuple[QueryNode, ...]
 
 
 class QueryFieldSpec(
@@ -462,6 +462,7 @@ class QueryFieldSpec(
                         # Let add_fields_to_query handle display, position and sorting.
                         [computed_column] = added_columns
                         orm_field = computed_column["expr"]
+                        # TODO: replace with with_only_columns
                         f = f.with_entities(*(
                             column["expr"] for column in original_columns
                         ))

@@ -7,7 +7,7 @@ import os
 import re
 import traceback
 
-from typing import TYPE_CHECKING, Callable, Literal, NamedTuple, Iterable
+from typing import Callable, Literal, NamedTuple, Iterable
 import xml.dom.minidom
 from collections import namedtuple, defaultdict
 from functools import reduce
@@ -23,7 +23,6 @@ from sqlalchemy import sql, orm, func, text
 from sqlalchemy.sql.expression import asc, desc, insert, literal
 
 from specifyweb.specify.models_utils.models_by_table_id import get_table_id_by_model_name
-from specifyweb.backend.stored_queries.group_concat import group_by_displayed_fields
 from specifyweb.backend.trees.utils import get_treedef_scope_filters
 
 from . import models
@@ -69,6 +68,32 @@ def DefaultQueryFormatterProps():
     )
 
 class BuildQueryProps(NamedTuple):
+    """
+    recordsetid = integer id of a row from the RecordSet table. Results
+    will be filtered to items from the given record set unless None.
+
+    replace_nulls = if True, replace null values with ""
+
+    distinct = if True, group by all display fields, and return all record IDs associated with a row
+
+    series = (only for CO) if True, group by all display fields.
+    Group catalog numbers that fall within the same range together.
+    Return all record IDs associated with a row.
+
+    search_synonymy = if True, search synonym nodes as well, and return all record IDs associated with parent node
+
+    FIXME: Remove these or add descriptions
+    implicit_or
+    formatter_props
+
+    defer_tree_display = internal execution mode: display-only scalar ranks
+    remain unresolved until resolve_page() selects the requested page. Direct
+    callers that execute the returned query must leave this disabled.
+
+    FIXME: Remove these or add descriptions
+    count_only
+    selection
+    """
     recordsetid: int | None = None
     replace_nulls: bool = False
     formatauditobjs: bool = False
@@ -775,6 +800,7 @@ def recordset(collection, user, user_agent, recordset_info): # pragma: no cover
                 selection=parse_selection(spquery.get("selection")),
             ),
         )
+        # TODO: replace with with_only_columns
         query = query.with_entities(model._id, literal(new_rs_id)).distinct()
         RSI = models.RecordSetItem
         ins = insert(RSI).from_select((RSI.recordId, RSI.RecordSetID), query)
@@ -811,6 +837,7 @@ def return_loan_preps(collection, user, agent, data):
             sql.functions.coalesce(model.quantity, 0)
             - sql.functions.coalesce(sql.functions.sum(lrp.quantityResolved), 0)
         ).label("unresolved")
+        # TODO: replace with with_only_columns
         query = query.with_entities(
             model._id, unresolved, loan.loanId, loan.loanNumber
         ).group_by(model._id)
@@ -1122,6 +1149,7 @@ def add_fields_to_query(
     ordinary_predicates = defaultdict(list)
     # BUG: for Queries based on tree tables, #8560 might still occur
     # See https://github.com/specify/specify7/pull/8670
+    # Not a tree table but contains relationships to tree tables
     if not is_tree_table(query.base_table) and any(rank_path(f.fieldspec) is not None for f in query_fields):
         for query_field in query_fields:
             if (rank_path(query_field.fieldspec) is None
@@ -1245,23 +1273,6 @@ def build_query(
 
     field_specs = [QueryField instances] defining the fields of
     the Specify query.
-
-    recordsetid = integer id of a row from the RecordSet table. Results
-    will be filtered to items from the given record set unless None.
-
-    replace_nulls = if True, replace null values with ""
-
-    distinct = if True, group by all display fields, and return all record IDs associated with a row
-
-    series = (only for CO) if True, group by all display fields.
-    Group catalog numbers that fall within the same range together.
-    Return all record IDs associated with a row.
-
-    search_synonymy = if True, search synonym nodes as well, and return all record IDs associated with parent node
-
-    defer_tree_display = internal execution mode: display-only scalar ranks
-    remain unresolved until resolve_page() selects the requested page. Direct
-    callers that execute the returned query must leave this disabled.
     """
     base_table = datamodel.get_table_by_id_strict(tableid)
     model = models.models_by_tableid[tableid]

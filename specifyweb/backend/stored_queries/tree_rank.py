@@ -124,6 +124,7 @@ class TreeRanks:
             return query.outerjoin(ancestor, ancestor._id == node._id)
         key = table if node in self.mapped_nodes else (table, node)
         if key not in self.mappings:
+            # TODO: replace with with_only_columns
             seeds = query.query.with_entities(node._id.label("node_id")).distinct().subquery()
             self.mappings[key] = ancestor_mapping(seeds, table)
         mapping = self.mappings[key]
@@ -172,6 +173,7 @@ def prepare_tree_ranks(
         slots = sql.union_all(*[
             sql.select(sql.literal(i).label("slot")) for i in range(len(nodes))
         ]).subquery()
+        # TODO: replace with with_only_columns
         candidate = query.query.with_entities(*[
             node._id.label(f"node_{i}") for i, node in enumerate(nodes)
         ]).subquery()
@@ -185,7 +187,7 @@ def prepare_tree_ranks(
     return query
 
 
-def resolve_page(query, order, ranks, limit, offset):
+def resolve_page(query, order, ranks: TreeRanks, limit: int, offset: int):
     """Walk display-only ancestors from selected rows, not the whole result.
 
     Base/to-many IDs break requested-sort ties without collapsing duplicate rows.
@@ -205,6 +207,7 @@ def resolve_page(query, order, ranks, limit, offset):
     ]
     page_columns += [node._id.label(f"node_{i}") for i, node in enumerate(nodes)]
     page_columns.append(sql.func.row_number().over(order_by=order).label("page_order"))
+    # TODO: replace with with_only_columns
     selected = query.with_entities(*page_columns).order_by(*order).offset(offset)
     if limit:
         selected = selected.limit(limit)
@@ -276,7 +279,7 @@ def resolve_page(query, order, ranks, limit, offset):
         replacements[index] = formatter.fieldformat(query_field, column)
     # REFACTOR: We can remove the specify_tree_ranks execution option
     # Only tests are using it at the moment
+    # TODO: replace with with_only_columns
     return result.with_entities(*[
         replacements.get(i, walk.c[f"value_{i}"]) for i in range(len(columns))
     ]).order_by(walk.c.page_order).execution_options(specify_tree_ranks=ranks)
-
