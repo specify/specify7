@@ -20,6 +20,7 @@ test('reads user headers in the source display order', () => {
     'Method',
     'Unmapped',
   ]);
+  // An older visual order may omit appended columns.
   expect(getDatasetUserHeaders({ columns, visualorder: [2, 1, 0] })).toEqual([
     'Method',
     'Cat #',
