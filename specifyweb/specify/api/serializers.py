@@ -1,6 +1,7 @@
 import json
 from typing import Any
 from specifyweb.specify import models
+from specifyweb.specify.datamodel import datamodel
 from specifyweb.specify.api.calculated_fields import calculate_extra_fields
 from specifyweb.specify.api.crud import ReadPermChecker
 from specifyweb.specify.models_utils.relationships import is_dependent_field
@@ -67,7 +68,7 @@ def _obj_to_data(obj, perm_checker: ReadPermChecker) -> dict[str, Any]:
     for field in fields:
         if field.many_to_many:
             relationship = obj.specify_model.get_field(field.name)
-            if getattr(relationship, 'editable', False):
+            if datamodel.supports_many_to_many_links(obj.specify_model, relationship):
                 uri = uri_for_model(field.related_model)
                 data[field.name] = uri + '?' + urlencode({relationship.otherSideName.lower(): obj.pk})
     # Add a metadata field with the resource's URI.

@@ -1618,9 +1618,9 @@ datamodel = Datamodel(tables=[
             Relationship(name='otherIdentifiers', type='one-to-many',required=False, relatedModelName='OtherIdentifier', otherSideName='collectionObject', dependent=True),
             Relationship(name='paleoContext', type='many-to-one',required=False, relatedModelName='PaleoContext', column='PaleoContextID', otherSideName='collectionObjects'),
             Relationship(name='preparations', type='one-to-many',required=False, relatedModelName='Preparation', otherSideName='collectionObject', dependent=True),
-            ManyToMany(name='projects', required=False, relatedModelName="Project", otherSideName="collectionObjects", through_model="Project_colobj", through_field="collectionobject", editable=True),
+            ManyToMany(name='projects', required=False, relatedModelName="Project", otherSideName="collectionObjects", through_model="Project_colobj", through_field="collectionobject"),
             Relationship(name='rightSideRels', type='one-to-many',required=False, relatedModelName='CollectionRelationship', otherSideName='rightSide', dependent=True),
-            ManyToMany(name='treatmentEvents', required=False, relatedModelName='TreatmentEvent', otherSideName='collectionObjects', through_model='Treatmentevent_collectionobject', through_field='collectionobject', editable=True),
+            ManyToMany(name='treatmentEvents', required=False, relatedModelName='TreatmentEvent', otherSideName='collectionObjects', through_model='Treatmentevent_collectionobject', through_field='collectionobject'),
             Relationship(name='visibilitySetBy', type='many-to-one',required=False, relatedModelName='SpecifyUser', column='VisibilitySetByID'),
             Relationship(name='voucherRelationships', type='one-to-many',required=False, relatedModelName='VoucherRelationship', otherSideName='collectionObject', dependent=True),
             Relationship(name='collectionObjectType', type='many-to-one', required=True, relatedModelName='CollectionObjectType', column='CollectionObjectTypeID'),
@@ -5917,7 +5917,7 @@ datamodel = Datamodel(tables=[
         ],
         relationships=[
             Relationship(name='agent', type='many-to-one',required=False, relatedModelName='Agent', column='ProjectAgentID'),
-            ManyToMany(name='collectionObjects', required=False, relatedModelName="CollectionObject", otherSideName="projects", through_model="Project_colobj", through_field="project", editable=True),
+            ManyToMany(name='collectionObjects', required=False, relatedModelName="CollectionObject", otherSideName="projects", through_model="Project_colobj", through_field="project"),
             Relationship(name='createdByAgent', type='many-to-one',required=False, relatedModelName='Agent', column='CreatedByAgentID'),
             Relationship(name='modifiedByAgent', type='many-to-one',required=False, relatedModelName='Agent', column='ModifiedByAgentID')
         ],
@@ -6630,7 +6630,6 @@ datamodel = Datamodel(tables=[
 
         ],
         relationships=[
-            ManyToMany(name='principals', required=False, relatedModelName="SpPrincipal", otherSideName="permissions", through_model="Spprincipal_sppermission", through_field="sppermission"),
         ],
         fieldAliases=[
 
@@ -6660,9 +6659,7 @@ datamodel = Datamodel(tables=[
         relationships=[
             Relationship(name='createdByAgent', type='many-to-one',required=False, relatedModelName='Agent', column='CreatedByAgentID'),
             Relationship(name='modifiedByAgent', type='many-to-one',required=False, relatedModelName='Agent', column='ModifiedByAgentID'),
-            ManyToMany(name='permissions', required=False, relatedModelName="SpPermission", otherSideName="principals", through_model="Spprincipal_sppermission", through_field="spprincipal"),
             Relationship(name='scope', type='many-to-one',required=False, relatedModelName='UserGroupScope', column='userGroupScopeID', otherSideName='userGroups'),
-            ManyToMany(name='specifyUsers', required=False, relatedModelName="SpecifyUser", otherSideName="spPrincipals", through_model="Specifyuser_spprincipal", through_field="spprincipal"),
         ],
         fieldAliases=[
 
@@ -6971,7 +6968,6 @@ datamodel = Datamodel(tables=[
             Relationship(name='modifiedByAgent', type='many-to-one',required=False, relatedModelName='Agent', column='ModifiedByAgentID'),
             Relationship(name='spAppResourceDirs', type='one-to-many',required=False, relatedModelName='SpAppResourceDir', otherSideName='specifyUser'),
             Relationship(name='spAppResources', type='one-to-many',required=False, relatedModelName='SpAppResource', otherSideName='specifyUser'),
-            ManyToMany(name='spPrincipals', required=False, relatedModelName="SpPrincipal", otherSideName="specifyUsers", through_model="Specifyuser_spprincipal", through_field="specifyuser"),
             Relationship(name='spQuerys', type='one-to-many',required=False, relatedModelName='SpQuery', otherSideName='specifyUser'),
             Relationship(name='taskSemaphores', type='one-to-many',required=False, relatedModelName='SpTaskSemaphore', otherSideName='owner'),
             Relationship(name='workbenchTemplates', type='one-to-many',required=False, relatedModelName='WorkbenchTemplate', otherSideName='specifyUser'),
@@ -7623,7 +7619,7 @@ datamodel = Datamodel(tables=[
         relationships=[
             Relationship(name='accession', type='many-to-one',required=False, relatedModelName='Accession', column='AccessionID', otherSideName='treatmentEvents'),
             Relationship(name='authorizedBy', type='many-to-one',required=False, relatedModelName='Agent', column='AuthorizedByID'),
-            ManyToMany(name='collectionObjects', required=False, relatedModelName='CollectionObject', otherSideName='treatmentEvents', through_model='Treatmentevent_collectionobject', through_field='treatmentevent', editable=True),
+            ManyToMany(name='collectionObjects', required=False, relatedModelName='CollectionObject', otherSideName='treatmentEvents', through_model='Treatmentevent_collectionobject', through_field='treatmentevent'),
             Relationship(name='createdByAgent', type='many-to-one',required=False, relatedModelName='Agent', column='CreatedByAgentID'),
             Relationship(name='division', type='many-to-one',required=False, relatedModelName='Division', column='DivisionID'),
             Relationship(name='modifiedByAgent', type='many-to-one',required=False, relatedModelName='Agent', column='ModifiedByAgentID'),

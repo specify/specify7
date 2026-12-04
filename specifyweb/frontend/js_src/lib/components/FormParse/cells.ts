@@ -225,7 +225,7 @@ const processCellType: {
       return { type: 'Blank' };
     } else if (
       relationship?.type === 'many-to-many' &&
-      !relationship.datamodelDefinition.editable
+      !relationship.supportsManyToManyLinks
     ) {
       console.error(
         'This many-to-many relationship is not supported in subviews'

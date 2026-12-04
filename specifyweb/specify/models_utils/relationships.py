@@ -256,7 +256,7 @@ def handle_to_many(collection, agent, obj, data: dict[str, Any], *, save_related
         if field.many_to_many:
             rel = obj.specify_model.get_field(field_name)
             if isinstance(val, (dict, list)):
-                if not getattr(rel, 'editable', False):
+                if not datamodel.supports_many_to_many_links(obj.specify_model, rel):
                     raise BusinessRuleException(f'{field_name} does not allow linking records.')
                 if not isinstance(val, dict):
                     raise BusinessRuleException(f'{field_name} expects an update/remove object.')

@@ -7591,7 +7591,6 @@
         "required": false,
         "dependent": false,
         "relatedModelName": "Project",
-        "editable": true,
         "otherSideName": "collectionObjects"
       },
       {
@@ -7608,7 +7607,6 @@
         "required": false,
         "dependent": false,
         "relatedModelName": "TreatmentEvent",
-        "editable": true,
         "otherSideName": "collectionObjects"
       },
       {
@@ -28622,7 +28620,6 @@
         "required": false,
         "dependent": false,
         "relatedModelName": "CollectionObject",
-        "editable": true,
         "otherSideName": "projects"
       },
       {
@@ -31387,16 +31384,7 @@
         "type": "java.lang.Integer"
       }
     ],
-    "relationships": [
-      {
-        "name": "principals",
-        "type": "many-to-many",
-        "required": false,
-        "dependent": false,
-        "relatedModelName": "SpPrincipal",
-        "otherSideName": "permissions"
-      }
-    ],
+    "relationships": [],
     "fieldAliases": []
   },
   {
@@ -31493,14 +31481,6 @@
         "column": "ModifiedByAgentID"
       },
       {
-        "name": "permissions",
-        "type": "many-to-many",
-        "required": false,
-        "dependent": false,
-        "relatedModelName": "SpPermission",
-        "otherSideName": "principals"
-      },
-      {
         "name": "scope",
         "type": "many-to-one",
         "required": false,
@@ -31508,14 +31488,6 @@
         "relatedModelName": "UserGroupScope",
         "column": "userGroupScopeID",
         "otherSideName": "userGroups"
-      },
-      {
-        "name": "specifyUsers",
-        "type": "many-to-many",
-        "required": false,
-        "dependent": false,
-        "relatedModelName": "SpecifyUser",
-        "otherSideName": "spPrincipals"
       }
     ],
     "fieldAliases": []
@@ -32781,14 +32753,6 @@
         "dependent": false,
         "relatedModelName": "SpAppResource",
         "otherSideName": "specifyUser"
-      },
-      {
-        "name": "spPrincipals",
-        "type": "many-to-many",
-        "required": false,
-        "dependent": false,
-        "relatedModelName": "SpPrincipal",
-        "otherSideName": "specifyUsers"
       },
       {
         "name": "spQuerys",
@@ -36586,7 +36550,6 @@
         "required": false,
         "dependent": false,
         "relatedModelName": "CollectionObject",
-        "editable": true,
         "otherSideName": "treatmentEvents"
       },
       {

@@ -64,6 +64,13 @@ class Datamodel:
             _("No table with id: %(table_id)d") % {"table_id": table_id}
         )
 
+    def supports_many_to_many_links(self, table: "Table", field: "Field | None") -> bool:
+        return (
+            isinstance(field, ManyToMany)
+            and not table.system
+            and not self.get_table_strict(field.relatedModelName).system
+        )
+
     def reverse_relationship(
         self, relationship: "Relationship"
     ) -> Optional["Relationship"]:
@@ -389,8 +396,7 @@ class ManyToMany(Relationship):
                  relatedModelName = None,
                  otherSideName = None,
                  through_model = None,
-                 through_field = None,
-                 editable: bool = False):
+                 through_field = None):
         super().__init__(name=name,
                          type='many-to-many',
                          is_relationship=True,
@@ -408,7 +414,6 @@ class ManyToMany(Relationship):
 
         self.through_model = through_model
         self.through_field = through_field
-        self.editable = editable
 
 
 def add_collectingevents_to_locality(datamodel: Datamodel) -> None:

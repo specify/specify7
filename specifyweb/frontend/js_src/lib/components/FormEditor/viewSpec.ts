@@ -379,7 +379,7 @@ const subViewSpec = (
           }
           if (
             field?.type === 'many-to-many' &&
-            !field.datamodelDefinition.editable
+            !field.supportsManyToManyLinks
           ) {
             console.warn(
               'This many-to-many relationship is not supported in subviews'

@@ -135,7 +135,7 @@ def unupload_record(upload_result: UploadResult, agent, *, links_only=False) -> 
     if link is not None:
         table = datamodel.get_table(link.parent_table)
         field = table.get_field(link.relationship) if table else None
-        if table is None or field is None or not getattr(field, 'editable', False):
+        if table is None or not datamodel.supports_many_to_many_links(table, field):
             raise RollbackFailure(f'Cannot roll back a link for {link.parent_table}.{link.relationship}.')
         model = getattr(models, table.django_name)
         relationship = getattr(model, field.name.lower())

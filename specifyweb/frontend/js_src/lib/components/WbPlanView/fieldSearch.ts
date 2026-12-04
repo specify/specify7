@@ -282,7 +282,7 @@ export function searchFields({
           relationship.isVirtual ||
           (!spec.includeReadOnly &&
             relationship.type === 'many-to-many' &&
-            !relationship.datamodelDefinition.editable) ||
+            !relationship.supportsManyToManyLinks) ||
           fieldSearchExcludedTables.has(relationship.relatedTable.name)
         )
           return false;

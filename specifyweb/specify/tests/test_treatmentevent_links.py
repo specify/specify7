@@ -6,10 +6,17 @@ from specifyweb.backend.businessrules.exceptions import BusinessRuleException
 from specifyweb.specify import models
 from specifyweb.specify.api.crud import get_collection, get_resource, post_resource, put_resource
 from specifyweb.specify.api.serializers import uri_for_model
+from specifyweb.specify.datamodel import datamodel
 from specifyweb.specify.tests.test_api import ApiTests, ApiTransactionTests, skip_perms_check
 
 
 class TreatmentEventLinkTests(ApiTests):
+    def test_specify6_permission_relationships_are_absent_from_datamodel(self):
+        for table_name in ('SpPermission', 'SpPrincipal', 'SpecifyUser'):
+            with self.subTest(table=table_name):
+                table = datamodel.get_table_strict(table_name)
+                self.assertFalse(any(rel.type == 'many-to-many' for rel in table.relationships))
+
     def test_link_and_unlink_from_both_sides(self):
         first, second = self.collectionobjects[:2]
         event = post_resource(self.collection, self.agent, 'treatmentevent', {

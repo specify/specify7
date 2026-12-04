@@ -299,7 +299,7 @@ def apply_scoping_to_uploadtable(
         field = model._meta.get_field(key)
         if field.many_to_many:
             relationship = table.get_relationship_strict(key)
-            if not getattr(relationship, 'editable', False):
+            if not datamodel.supports_many_to_many_links(table, relationship):
                 raise BusinessRuleException(f'{table.name}.{key} does not allow linking records.')
             return [apply_scoping(key, record) for record in records]
         backref = field.remote_field.attname

@@ -63,7 +63,6 @@ export type FieldDefinition = {
 export type RelationshipDefinition = {
   readonly column?: string;
   readonly dependent: boolean;
-  readonly editable?: boolean;
   readonly name: string;
   readonly otherSideName?: string;
   readonly relatedModelName: keyof Tables | 'UserGroupScope';
@@ -300,6 +299,14 @@ export class Relationship extends FieldBase {
   private readonly dependent: boolean;
 
   public readonly isRelationship: true = true;
+
+  public get supportsManyToManyLinks(): boolean {
+    return (
+      this.type === 'many-to-many' &&
+      !this.table.isSystem &&
+      !this.relatedTable.isSystem
+    );
+  }
 
   public constructor(
     table: SpecifyTable,
