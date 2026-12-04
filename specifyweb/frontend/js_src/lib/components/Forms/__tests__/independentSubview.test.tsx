@@ -19,7 +19,7 @@ import type { Locality } from '../../DataModel/types';
 import { SetMenuContext } from '../../Header/MenuContext';
 import { UnloadProtectsContext } from '../../Router/UnloadProtect';
 import type * as generators from '../generateFormDefinition';
-import { SubView } from '../SubView';
+import { SubView, SubViewContext } from '../SubView';
 import type * as viewDefinitions from '../useViewDefinition';
 
 const mockLocalityId = 123;
@@ -68,7 +68,9 @@ jest.mock('../useViewDefinition', () => {
         : mockGenerate(table, formType, mode, [
             table.name === 'CollectionObject'
               ? 'catalogNumber'
-              : 'localityName',
+              : table.name === 'RepositoryAgreement'
+                ? 'repositoryAgreementNumber'
+                : 'localityName',
           ] as never),
   };
 });
@@ -130,7 +132,8 @@ function renderIndependentSubview(
   collectingEvent: SpecifyResource<AnySchema>,
   relationship: Relationship = tables.CollectingEvent.strictGetRelationship(
     'locality'
-  )
+  ),
+  subviewContext: React.ContextType<typeof SubViewContext> = undefined
 ): ReturnType<typeof mount> {
   return mount(
     <MemoryRouterWithFuture
@@ -139,16 +142,18 @@ function renderIndependentSubview(
       <SetMenuContext.Provider value={jest.fn()}>
         <UnloadProtectsContext.Provider value={[]}>
           <LoadingContext.Provider value={(promise) => void promise}>
-            <SubView
-              formType="form"
-              icon={undefined}
-              isButton={false}
-              parentFormType="form"
-              parentResource={collectingEvent}
-              relationship={relationship}
-              sortField={undefined}
-              viewName="IndependentLocalityTest"
-            />
+            <SubViewContext.Provider value={subviewContext}>
+              <SubView
+                formType="form"
+                icon={undefined}
+                isButton={false}
+                parentFormType="form"
+                parentResource={collectingEvent}
+                relationship={relationship}
+                sortField={undefined}
+                viewName="IndependentLocalityTest"
+              />
+            </SubViewContext.Provider>
           </LoadingContext.Provider>
         </UnloadProtectsContext.Provider>
       </SetMenuContext.Provider>
@@ -664,3 +669,64 @@ test('sorts independent subview grid records in ascending and descending order',
       .map(({ catalogNumber }) => catalogNumber)
   );
 });
+
+const baseAgreementId = 601;
+const otherAgreementId = 602;
+[baseAgreementId, otherAgreementId].forEach((id) => {
+  overrideAjax(`/api/specify/repositoryagreement/${id}/`, () =>
+    addMissingFields('RepositoryAgreement', {
+      id,
+      repositoryAgreementNumber: `RA-${id}`,
+      resource_uri: `/api/specify/repositoryagreement/${id}/`,
+    })
+  );
+});
+
+test.each([
+  { agreementId: baseAgreementId, readOnly: true },
+  { agreementId: otherAgreementId, readOnly: false },
+])(
+  'renders a referenced agreement $agreementId with readOnly=$readOnly',
+  async ({ agreementId, readOnly }) => {
+    const baseAgreement = new tables.RepositoryAgreement.Resource(
+      { id: baseAgreementId },
+      { noBusinessRules: true }
+    );
+    const accession = new tables.Accession.Resource(
+      {},
+      { noBusinessRules: true }
+    );
+    accession.set(
+      'repositoryAgreement',
+      `/api/specify/repositoryagreement/${agreementId}/`
+    );
+    const { user } = renderIndependentSubview(
+      accession,
+      tables.Accession.strictGetRelationship('repositoryAgreement'),
+      {
+        relationship:
+          tables.RepositoryAgreement.strictGetRelationship('accessions'),
+        formType: 'form',
+        sortField: undefined,
+        parentContext: [
+          {
+            relationship:
+              tables.RepositoryAgreement.strictGetRelationship('accessions'),
+            parentResource: baseAgreement,
+          },
+        ],
+        handleChangeFormType: jest.fn(),
+        handleChangeSortField: jest.fn(),
+      }
+    );
+    const field = await screen.findByRole<HTMLInputElement>('textbox', {
+      name: tables.RepositoryAgreement.strictGetField(
+        'repositoryAgreementNumber'
+      ).label,
+    });
+    expect(field).toHaveValue(`RA-${agreementId}`);
+    expect(field.readOnly).toBe(readOnly);
+    if (readOnly) await user.type(field, 'changed');
+    expect(field).toHaveValue(`RA-${agreementId}`);
+  }
+);
