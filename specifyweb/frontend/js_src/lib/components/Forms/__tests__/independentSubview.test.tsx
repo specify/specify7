@@ -595,3 +595,72 @@ test('switches an independent subview to grid mode and loads all related pages',
     screen.queryByRole('dialog', { name: tables.CollectionObject.label })
   ).not.toBeInTheDocument();
 });
+
+const sortingAccessionId = 503;
+const sortingRecords = [gridRecords[2], gridRecords[0], gridRecords[1]];
+overrideAjax(`/api/specify/accession/${sortingAccessionId}/`, () =>
+  addMissingFields('Accession', {
+    id: sortingAccessionId,
+    resource_uri: `/api/specify/accession/${sortingAccessionId}/`,
+  })
+);
+overrideAjax(
+  `/api/specify/collectionobject/?domainfilter=false&accession=${sortingAccessionId}&offset=0`,
+  () => ({
+    meta: {
+      total_count: sortingRecords.length,
+      limit: DEFAULT_FETCH_LIMIT,
+      offset: 0,
+    },
+    objects: sortingRecords.map((record) =>
+      addMissingFields('CollectionObject', record)
+    ),
+  })
+);
+
+test('sorts independent subview grid records in ascending and descending order', async () => {
+  jest.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+  const accession = new tables.Accession.Resource(
+    { id: sortingAccessionId },
+    { noBusinessRules: true }
+  );
+  const { user } = renderIndependentSubview(
+    accession,
+    tables.Accession.strictGetRelationship('collectionObjects')
+  );
+  await screen.findByRole('textbox', { name: 'Cat #' });
+  await user.click(screen.getByRole('button', { name: 'Form Meta' }));
+  const metadata = await screen.findByRole('dialog', {
+    name: tables.CollectionObject.label,
+  });
+  await user.selectOptions(
+    within(metadata).getByRole('combobox', { name: 'Type' }),
+    'formTable'
+  );
+  const grid = await screen.findByRole('table');
+  const values = (): readonly string[] =>
+    within(grid)
+      .getAllByRole<HTMLInputElement>('textbox')
+      .map((input) => input.value);
+  expect(values()).toEqual(
+    sortingRecords.map(({ catalogNumber }) => catalogNumber)
+  );
+  // The generated view has one data column; its sort button has no label.
+  const sortButton = within(grid).getByRole('button', {
+    name: '',
+    exact: true,
+  });
+  await user.click(sortButton);
+  expect(values()).toEqual(
+    gridRecords
+      .slice(0, sortingRecords.length)
+      .map(({ catalogNumber }) => catalogNumber)
+  );
+  await user.click(sortButton);
+  expect(values()).toEqual(
+    gridRecords
+      .slice(0, sortingRecords.length)
+      .reverse()
+      .map(({ catalogNumber }) => catalogNumber)
+  );
+});
