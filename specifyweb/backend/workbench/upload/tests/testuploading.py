@@ -917,6 +917,8 @@ class UploadTests(UploadTestsBase):
         self.assertEqual(preparation.collectionobject, specimen)
 
     def test_new_nested_project_under_matched_preparation(self):
+        from specifyweb.backend.workbench.models import Spdataset
+
         plan = parse_plan({
             'baseTableName': 'preparation',
             'uploadable': {'uploadTable': {
@@ -957,6 +959,20 @@ class UploadTests(UploadTestsBase):
             pk=initial.get_id(),
         ).collectionobject
         self.assertCountEqual(project.collectionobjects.all(), [specimen])
+
+        dataset = Spdataset.objects.create(
+            name='Matched preparation project rollback',
+            importedfilename='matched-preparation.csv',
+            columns=list(row),
+            data=[list({**row, 'Project': 'New project under matched preparation'}.values())],
+            collection=self.collection,
+            specifyuser=self.agent.specifyuser,
+            rowresults=json.dumps([result.to_json()]),
+        )
+        unupload_dataset(dataset, self.agent)
+
+        self.assertFalse(get_table('Project').objects.filter(pk=project.pk).exists())
+        self.assertCountEqual(specimen.projects.all(), [])
 
     def test_upload_links_to_a_shared_project_and_rolls_back_only_new_links(self):
         from ..disambiguation import DisambiguationInfo
