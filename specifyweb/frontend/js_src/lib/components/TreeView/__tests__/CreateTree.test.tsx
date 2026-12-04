@@ -702,14 +702,48 @@ describe('Delete a tree rank that is not the last in a tree', () => {
     deleteRequest,
     { method: 'DELETE', responseCode: Http.NO_CONTENT }
   );
+  const referencedTaxon = { id: 2, name: 'Carpiodes' };
+  const unreferencedTaxon = { id: 8, name: 'Ictiobus' };
   overrideAjax(
     `/delete_blockers/delete_blockers/taxontreedefitem/${genusRankId}/?limit=40`,
     {
-      results: [
+      results: [],
+      next: [
         {
           table: 'taxon',
           field: 'definitionitem',
-          ids: [2, 8],
+          ids: [referencedTaxon.id, unreferencedTaxon.id],
+          limit: 40,
+          complete: true,
+          anchor: null,
+          backwards: false,
+        },
+      ],
+    }
+  );
+  overrideAjax(`/delete_blockers/count/taxontreedefitem/${genusRankId}/`, {
+    results: [],
+    total_count: 0,
+  });
+  [referencedTaxon, unreferencedTaxon].forEach(({ id, name }) =>
+    overrideAjax(getResourceApiUrl('Taxon', id), () =>
+      addMissingFields('Taxon', {
+        id,
+        name,
+        fullName: name,
+        rankId: 180,
+        resource_uri: getResourceApiUrl('Taxon', id),
+      })
+    )
+  );
+  overrideAjax(
+    `/delete_blockers/delete_blockers/taxon/${referencedTaxon.id}/?limit=40`,
+    {
+      results: [
+        {
+          table: 'determination',
+          field: 'taxon',
+          ids: [100],
           limit: 40,
           complete: true,
           anchor: null,
@@ -719,9 +753,17 @@ describe('Delete a tree rank that is not the last in a tree', () => {
       next: [],
     }
   );
-  overrideAjax(`/delete_blockers/count/taxontreedefitem/${genusRankId}/`, {
-    results: [{ table: 'taxon', field: 'definitionitem', count: 2 }],
-    total_count: 2,
+  overrideAjax(`/delete_blockers/count/taxon/${referencedTaxon.id}/`, {
+    results: [{ table: 'determination', field: 'taxon', count: 1 }],
+    total_count: 1,
+  });
+  overrideAjax(
+    `/delete_blockers/delete_blockers/taxon/${unreferencedTaxon.id}/?limit=40`,
+    { results: [], next: [] }
+  );
+  overrideAjax(`/delete_blockers/count/taxon/${unreferencedTaxon.id}/`, {
+    results: [],
+    total_count: 0,
   });
   overrideAjax(
     getResourceApiUrl('TaxonTreeDefItem', genusRankId),
@@ -764,7 +806,7 @@ describe('Delete a tree rank that is not the last in a tree', () => {
     });
     expect(
       await within(blocked).findByRole('button', {
-        name: new RegExp(`${tables.Taxon.label} \\(2\\)$`, 'u'),
+        name: new RegExp(`${referencedTaxon.name} \\(1\\)$`, 'u'),
       })
     ).toBeInTheDocument();
     expect(
