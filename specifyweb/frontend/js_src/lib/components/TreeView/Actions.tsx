@@ -598,41 +598,39 @@ function ActiveAction<SCHEMA extends AnyTree>({
           }
           onClose={handleCancelAction}
         >
-          {type === 'move'
-            ? treeText.nodeMoveMessage({
+          {type === 'move' ? (
+            treeText.nodeMoveMessage({
+              treeName,
+              nodeName: actionRow.fullName,
+              parentName: focusedRow.fullName,
+            })
+          ) : type === 'bulkMove' ? (
+            treeText.nodeBulkMoveMessage({
+              treeName,
+              nodeName: actionRow.fullName,
+              parentName: focusedRow.fullName,
+            })
+          ) : type === 'merge' ? (
+            <>
+              {treeText.mergeNodeMessage({
                 treeName,
                 nodeName: actionRow.fullName,
                 parentName: focusedRow.fullName,
-              })
-            : type === 'bulkMove'
-              ? treeText.nodeBulkMoveMessage({
-                  treeName,
-                  nodeName: actionRow.fullName,
-                  parentName: focusedRow.fullName,
-                })
-              : type === 'merge'
-                ? (
-                    <>
-                      {treeText.mergeNodeMessage({
-                        treeName,
-                        nodeName: actionRow.fullName,
-                        parentName: focusedRow.fullName,
-                      })}
-                      {matchTaxonAuthors && (
-                        <> {treeText.taxonMergeAuthorMessage()}</>
-                      )}
-                    </>
-                  )
-                : type === 'synonymize'
-                  ? treeText.synonymizeMessage({
-                      treeName,
-                      nodeName: actionRow.fullName,
-                      synonymName: focusedRow.fullName,
-                    })
-                  : treeText.desynonymizeNodeMessage({
-                      nodeName: actionRow.fullName,
-                      synonymName: focusedRow.acceptedName!,
-                    })}
+              })}
+              {matchTaxonAuthors && <> {treeText.taxonMergeAuthorMessage()}</>}
+            </>
+          ) : type === 'synonymize' ? (
+            treeText.synonymizeMessage({
+              treeName,
+              nodeName: actionRow.fullName,
+              synonymName: focusedRow.fullName,
+            })
+          ) : (
+            treeText.desynonymizeNodeMessage({
+              nodeName: actionRow.fullName,
+              synonymName: focusedRow.acceptedName!,
+            })
+          )}
         </Dialog>
       ) : undefined}
     </menu>
