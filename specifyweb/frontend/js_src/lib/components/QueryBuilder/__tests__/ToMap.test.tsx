@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import React from 'react';
 
 import { requireContext } from '../../../tests/helpers';
@@ -235,6 +241,19 @@ test('reuses the map count only for the same selection and results', async () =>
   rerender(<Map selection={selection} version={1} />);
   await showAll();
   expect(countCalls()).toHaveLength(3);
+});
+
+// [QueryBuilder] Use a server count from a refresh without counting again
+test('reuses the exact count from a refresh', async () => {
+  const { Map, countCalls } = mapFixture(80, 40);
+  const { rerender } = render(<Map refresh={0} />);
+  await act(async () => rerender(<Map refresh={1} />));
+  expect(countCalls()).toHaveLength(1);
+  openMap();
+  expect(
+    await screen.findByText(localityText.queryMapAll({ plotted: 80 }))
+  ).toBeInTheDocument();
+  expect(countCalls()).toHaveLength(1);
 });
 
 test('fieldSpecsToLocalityMappings', () =>
