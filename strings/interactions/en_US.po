@@ -154,7 +154,7 @@ msgstr "Select all available preparations"
 #: components/Interactions/__tests__/PrepDialog.test.tsx:69
 #: components/Interactions/__tests__/PrepDialogRow.test.tsx:48
 #: components/Interactions/__tests__/PrepDialogRow.test.tsx:64
-#: components/QueryBuilder/Results.tsx:597
+#: components/QueryBuilder/Results.tsx:660
 #: components/QueryBuilder/__tests__/QuerySelection.test.tsx:122
 #: components/QueryBuilder/__tests__/QuerySelection.test.tsx:147
 #: components/QueryBuilder/__tests__/QuerySelection.test.tsx:166
@@ -215,7 +215,7 @@ msgstr ""
 #: components/Interactions/LoanReturn.tsx:197
 #: components/Interactions/PrepDialog.tsx:140
 #: components/Interactions/__tests__/PrepDialog.test.tsx:73
-#: components/QueryBuilder/Results.tsx:613
+#: components/QueryBuilder/Results.tsx:676
 #: components/QueryBuilder/__tests__/QuerySelection.test.tsx:132
 #: components/QueryBuilder/__tests__/QuerySelection.test.tsx:150
 #: components/QueryBuilder/__tests__/QuerySelection.test.tsx:154

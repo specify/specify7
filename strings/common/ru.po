@@ -355,6 +355,16 @@ msgstr "Создавать"
 msgid "close"
 msgstr "Закрывать"
 
+#: components/Molecules/CollapsibleAlert.tsx:32
+#. Used in: Components > Molecules > Collapsible Alert
+msgid "showDetails"
+msgstr ""
+
+#: components/Molecules/CollapsibleAlert.tsx:32
+#. Used in: Components > Molecules > Collapsible Alert
+msgid "hideDetails"
+msgstr ""
+
 #: components/Header/ExpressSearchTask.tsx:76
 #: components/Header/ExpressSearchTask.tsx:225
 #: components/HomePage/index.tsx:47

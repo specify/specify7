@@ -65,7 +65,7 @@ msgstr "Match Behavior:"
 msgid "columnMapping"
 msgstr "Column Mapping"
 
-#: components/WbPlanView/CustomSelectElement.tsx:895
+#: components/WbPlanView/CustomSelectElement.tsx:909
 #: components/WbPlanView/LineComponents.tsx:210
 #. Used in: Components > Wb Plan View > Custom Select Element ⬤ Components > Wb Plan View > Line Components
 msgid "suggestedMappings"

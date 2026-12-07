@@ -1,17 +1,17 @@
 msgid ""
 msgstr "Content-Type: text/plain; charset=utf-8\n"
 
-#: components/QueryBuilder/Results.tsx:563
+#: components/QueryBuilder/Results.tsx:626
 #. Used in: Components > Query Builder > Results
 msgid "selectionCount"
 msgstr "{selected:string} of {total:string} result rows selected"
 
-#: components/QueryBuilder/Results.tsx:589
+#: components/QueryBuilder/Results.tsx:652
 #. Used in: Components > Query Builder > Results
 msgid "selectionUnavailable"
 msgstr "Record selection is not available for grouped or count-only results."
 
-#: components/QueryBuilder/Results.tsx:825
+#: components/QueryBuilder/Results.tsx:895
 #. Used in: Components > Query Builder > Results
 msgid "selectionLimit"
 msgstr ""
@@ -24,10 +24,12 @@ msgstr ""
 msgid "mapSelectionLimit"
 msgstr "Select at most {limit:number} result rows to display on the map."
 
+#: components/DwcaDefinition/DwcaDefinition.tsx:1309
+#: components/DwcaDefinition/DwcaDefinition.tsx:2088
 #: components/Preferences/UserDefinitions.tsx:1643
 #: components/Preferences/UserDefinitions.tsx:2019
 #: components/Preferences/UserDefinitions.tsx:2464
-#: components/QueryBuilder/Header.tsx:108
+#: components/QueryBuilder/Header.tsx:110
 #: components/QueryBuilder/Toolbar.tsx:131
 #: components/QueryBuilder/__tests__/Submit.test.tsx:127
 #: components/Reports/RecordSets.tsx:97
@@ -35,7 +37,7 @@ msgstr "Select at most {limit:number} result rows to display on the map."
 #: components/TreeView/Actions.tsx:100
 #: components/TreeView/Actions.tsx:113
 #: components/TreeView/Actions.tsx:259
-#. Used in: Components > Preferences > User Definitions ⬤ Components > Query Builder > Header ⬤ Components > Query Builder > Toolbar ⬤ Query Builder > __tests__ > Submit ⬤ Components > Reports > Record Sets ⬤ Components > Toolbar > Record Set Edit ⬤ Components > Tree View > Actions
+#. Used in: Components > Dwca Definition > Dwca Definition ⬤ Components > Preferences > User Definitions ⬤ Components > Query Builder > Header ⬤ Components > Query Builder > Toolbar ⬤ Query Builder > __tests__ > Submit ⬤ Components > Reports > Record Sets ⬤ Components > Toolbar > Record Set Edit ⬤ Components > Tree View > Actions
 msgid "query"
 msgstr "Query"
 
@@ -59,6 +61,20 @@ msgstr "Queries"
 #. Used in: Components > Preferences > Collection Definitions ⬤ Components > Preferences > User Definitions ⬤ Components > Preferences > Index ⬤ Components > Search Dialog > Index ⬤ Components > Security > Registry
 msgid "queryBuilder"
 msgstr "Query Builder"
+
+#: components/QueryBuilder/Fields.tsx:89
+#: components/QueryBuilder/Wrapped.tsx:629
+#: components/QueryBuilder/__tests__/Line.test.tsx:21
+#. Used in: Components > Query Builder > Fields ⬤ Components > Query Builder > Wrapped ⬤ Query Builder > __tests__ > Line
+msgid "queryField"
+msgstr "Field"
+
+#: components/QueryBuilder/Fields.tsx:91
+#: components/QueryBuilder/Wrapped.tsx:631
+#: components/QueryBuilder/__tests__/Line.test.tsx:23
+#. Used in: Components > Query Builder > Fields ⬤ Components > Query Builder > Wrapped ⬤ Query Builder > __tests__ > Line
+msgid "queryOptions"
+msgstr "Options"
 
 #: components/QueryBuilder/Export.tsx:147
 #: components/QueryBuilder/index.tsx:130
@@ -123,7 +139,7 @@ msgstr ""
 "There are uncompleted fields in the query definition. Do you want to remove "
 "them?"
 
-#: components/QueryBuilder/Wrapped.tsx:183
+#: components/QueryBuilder/Wrapped.tsx:228
 #. Used in: Components > Query Builder > Wrapped
 msgid "queryUnloadProtect"
 msgstr "The new or modified query definition has not been saved"
@@ -167,13 +183,14 @@ msgstr ""
 "download."
 
 #: components/PickLists/index.tsx:188
-#: components/QueryBuilder/Formatter.tsx:220
+#: components/QueryBuilder/Formatter.tsx:270
+#: components/QueryBuilder/__tests__/Formatter.test.tsx:175
 #: components/SchemaConfig/Components.tsx:122
-#. 🟥Used when selected pick list value is not one of allowed values. Used in: Components > Pick Lists > Index ⬤ Components > Query Builder > Formatter ⬤ Components > Schema Config > Components
+#. 🟥Used when selected pick list value is not one of allowed values. Used in: Components > Pick Lists > Index ⬤ Components > Query Builder > Formatter ⬤ Query Builder > __tests__ > Formatter ⬤ Components > Schema Config > Components
 msgid "invalidPicklistValue"
 msgstr "{value:string} (current, invalid value)"
 
-#: components/QueryBuilder/Header.tsx:102
+#: components/QueryBuilder/Header.tsx:104
 #. 🟥Used in query builder header when querying on record set. Used in: Components > Query Builder > Header
 msgid "queryRecordSetTitle"
 msgstr ""
@@ -185,7 +202,7 @@ msgstr ""
 msgid "treeQueryName"
 msgstr "{tableName:string} using \"{nodeFullName:string}\""
 
-#: components/QueryBuilder/Wrapped.tsx:501
+#: components/QueryBuilder/Wrapped.tsx:619
 #. Used in: Components > Query Builder > Wrapped
 msgid "newButtonDescription"
 msgstr "Add New Field"
@@ -282,8 +299,8 @@ msgstr "(any tree)"
 
 #: components/Formatters/Fields.tsx:244
 #: components/Formatters/Fields.tsx:245
+#: components/QueryBuilder/QueryLineTools.tsx:101
 #: components/QueryBuilder/QueryLineTools.tsx:103
-#: components/QueryBuilder/QueryLineTools.tsx:105
 #: components/QueryBuilder/__tests__/QueryLineTools.test.tsx:45
 #: components/Toolbar/ListEdit.tsx:111
 #. 🟥As in move it up. Used in: Components > Formatters > Fields ⬤ Components > Query Builder > Query Line Tools ⬤ Query Builder > __tests__ > Query Line Tools ⬤ Components > Toolbar > List Edit
@@ -292,30 +309,30 @@ msgstr "Move Up"
 
 #: components/Formatters/Fields.tsx:251
 #: components/Formatters/Fields.tsx:252
+#: components/QueryBuilder/QueryLineTools.tsx:109
 #: components/QueryBuilder/QueryLineTools.tsx:111
-#: components/QueryBuilder/QueryLineTools.tsx:113
 #: components/QueryBuilder/__tests__/QueryLineTools.test.tsx:49
 #: components/Toolbar/ListEdit.tsx:117
 #. 🟥As in move it down. Used in: Components > Formatters > Fields ⬤ Components > Query Builder > Query Line Tools ⬤ Query Builder > __tests__ > Query Line Tools ⬤ Components > Toolbar > List Edit
 msgid "moveDown"
 msgstr "Move Down"
 
-#: components/QueryBuilder/QueryLineTools.tsx:76
-#: components/QueryBuilder/QueryLineTools.tsx:86
+#: components/QueryBuilder/QueryLineTools.tsx:74
+#: components/QueryBuilder/QueryLineTools.tsx:84
 #: components/QueryBuilder/__tests__/QueryLineTools.test.tsx:71
 #. Used in: Components > Query Builder > Query Line Tools ⬤ Query Builder > __tests__ > Query Line Tools
 msgid "sort"
 msgstr "Sort"
 
-#: components/QueryBuilder/QueryLineTools.tsx:73
-#: components/QueryBuilder/QueryLineTools.tsx:83
+#: components/QueryBuilder/QueryLineTools.tsx:71
+#: components/QueryBuilder/QueryLineTools.tsx:81
 #: components/QueryBuilder/__tests__/QueryLineTools.test.tsx:93
 #. Used in: Components > Query Builder > Query Line Tools ⬤ Query Builder > __tests__ > Query Line Tools
 msgid "ascendingSort"
 msgstr "Ascending Sort"
 
-#: components/QueryBuilder/QueryLineTools.tsx:75
-#: components/QueryBuilder/QueryLineTools.tsx:85
+#: components/QueryBuilder/QueryLineTools.tsx:73
+#: components/QueryBuilder/QueryLineTools.tsx:83
 #: components/QueryBuilder/__tests__/QueryLineTools.test.tsx:116
 #. Used in: Components > Query Builder > Query Line Tools ⬤ Query Builder > __tests__ > Query Line Tools
 msgid "descendingSort"
@@ -327,8 +344,8 @@ msgstr "Descending Sort"
 msgid "negate"
 msgstr "Negate"
 
-#: components/QueryBuilder/QueryLineTools.tsx:50
-#: components/QueryBuilder/QueryLineTools.tsx:57
+#: components/QueryBuilder/QueryLineTools.tsx:49
+#: components/QueryBuilder/QueryLineTools.tsx:55
 #. Used in: Components > Query Builder > Query Line Tools
 msgid "showButtonDescription"
 msgstr "Show in results"
@@ -451,11 +468,12 @@ msgstr "Ends With"
 msgid "or"
 msgstr "or"
 
+#: components/DwcaDefinition/DwcaDefinition.tsx:453
 #: components/SetupTool/SetupOverview.tsx:85
 #: components/TreeView/CreateTree.tsx:552
 #: utils/__tests__/fieldFormat.test.ts:92
 #: utils/parser/definitions.ts:121
-#. Used in: Components > Setup Tool > Setup Overview ⬤ Components > Tree View > Create Tree ⬤ Utils > __tests__ > Field Format ⬤ Utils > Parser > Definitions
+#. Used in: Components > Dwca Definition > Dwca Definition ⬤ Components > Setup Tool > Setup Overview ⬤ Components > Tree View > Create Tree ⬤ Utils > __tests__ > Field Format ⬤ Utils > Parser > Definitions
 msgid "yes"
 msgstr "Yes"
 
@@ -602,7 +620,7 @@ msgstr "Switch to relative"
 msgid "switchToAbsolute"
 msgstr "Switch to absolute"
 
-#: components/QueryBuilder/Header.tsx:116
+#: components/QueryBuilder/Header.tsx:118
 #. Used in: Components > Query Builder > Header
 msgid "scrollToEditor"
 msgstr "Scroll to editor"
@@ -613,10 +631,18 @@ msgstr "Scroll to editor"
 msgid "viewRecords"
 msgstr "View records"
 
-#: components/QueryBuilder/Formatter.tsx:184
-#: components/QueryBuilder/Formatter.tsx:194
-#: components/QueryBuilder/Formatter.tsx:202
-#. Used in: Components > Query Builder > Formatter
+#: components/QueryBuilder/Formatter.tsx:217
+#: components/QueryBuilder/Formatter.tsx:227
+#: components/QueryBuilder/Formatter.tsx:235
+#: components/QueryBuilder/__tests__/Formatter.test.tsx:76
+#: components/QueryBuilder/__tests__/Formatter.test.tsx:93
+#: components/QueryBuilder/__tests__/Formatter.test.tsx:96
+#: components/QueryBuilder/__tests__/Formatter.test.tsx:116
+#: components/QueryBuilder/__tests__/Formatter.test.tsx:124
+#: components/QueryBuilder/__tests__/Formatter.test.tsx:148
+#: components/QueryBuilder/__tests__/Formatter.test.tsx:166
+#: components/QueryBuilder/__tests__/Formatter.test.tsx:172
+#. Used in: Components > Query Builder > Formatter ⬤ Query Builder > __tests__ > Formatter
 msgid "chooseFormatter"
 msgstr "Choose formatter"
 
@@ -652,7 +678,7 @@ msgstr "{componentTableName: string}"
 msgid "uniqueCatalogNumberAcrossComponentAndCoTitle"
 msgstr "{componentTableName: string} & {collectionObjectTableName: string}"
 
-#: components/QueryBuilder/Formatter.tsx:127
+#: components/QueryBuilder/Formatter.tsx:148
 #. 🟥Used to indicate a text field will be formatted with a specific format. If a format can be identified/named in more than one way, names can be displayed in a comma-separated format Example: Format As: Ichthyology Example: Format As: Rock, Mineral. Used in: Components > Query Builder > Formatter
 msgid "formatInputAs"
 msgstr "Format As: {commaSeparatedFormats:string}"

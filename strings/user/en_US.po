@@ -195,7 +195,7 @@ msgstr ""
 "You lack sufficient privileges for that action, or your current session has "
 "been logged out."
 
-#: components/Formatters/formatters.ts:229
+#: components/Formatters/formatters.ts:228
 #: components/Forms/dataObjFormatters.ts:290
 #: components/QueryComboBox/index.tsx:206
 #: components/Statistics/Categories.tsx:76
@@ -268,7 +268,7 @@ msgstr "Save user first"
 msgid "mustBeManager"
 msgstr "User must be saved as Manager first"
 
-#: components/AppResources/tree.ts:231
+#: components/AppResources/tree.ts:256
 #: components/Security/CollectionRole.tsx:185
 #. Used in: Components > App Resources > Tree ⬤ Components > Security > Collection Role
 msgid "users"

@@ -341,6 +341,16 @@ msgstr "Skrivebeskyttet"
 msgid "fieldFormat"
 msgstr "Felt-format"
 
+#: components/SchemaConfig/Format.tsx:167
+#. Used in: Components > Schema Config > Format
+msgid "dataModelAlignment"
+msgstr ""
+
+#: components/SchemaConfig/Alignment.tsx:82
+#. Used in: Components > Schema Config > Alignment
+msgid "noDataModelAlignment"
+msgstr ""
+
 #: components/SchemaConfig/Format.tsx:91
 #. Used in: Components > Schema Config > Format
 msgid "uiFormattersForField"

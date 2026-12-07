@@ -73,6 +73,20 @@ msgstr "Utvidede søk"
 msgid "queryBuilder"
 msgstr "Bygg utvidet søk"
 
+#: components/QueryBuilder/Fields.tsx:89
+#: components/QueryBuilder/Wrapped.tsx:629
+#: components/QueryBuilder/__tests__/Line.test.tsx:21
+#. Used in: Components > Query Builder > Fields ⬤ Components > Query Builder > Wrapped ⬤ Query Builder > __tests__ > Line
+msgid "queryField"
+msgstr ""
+
+#: components/QueryBuilder/Fields.tsx:91
+#: components/QueryBuilder/Wrapped.tsx:631
+#: components/QueryBuilder/__tests__/Line.test.tsx:23
+#. Used in: Components > Query Builder > Fields ⬤ Components > Query Builder > Wrapped ⬤ Query Builder > __tests__ > Line
+msgid "queryOptions"
+msgstr ""
+
 #: components/QueryBuilder/Export.tsx:147
 #: components/QueryBuilder/index.tsx:130
 #: components/Router/OverlayRoutes.tsx:139

@@ -1,8 +1,75 @@
 msgid ""
 msgstr "Content-Type: text/plain; charset=utf-8\n"
 
-#: components/AppResources/Filters.tsx:87
-#: components/AppResources/Filters.tsx:134
+#: components/AppResources/Aside.tsx:93
+#: components/AppResources/Aside.tsx:358
+#: components/AppResources/index.tsx:127
+#: components/AppResources/index.tsx:142
+#: components/AppResources/index.tsx:160
+#: components/AppResources/index.tsx:173
+#: components/AppResources/index.tsx:192
+#: components/AppResources/__tests__/AppResourcesView.test.tsx:75
+#: components/AppResources/__tests__/AppResourcesView.test.tsx:78
+#: components/AppResources/__tests__/AppResourcesView.test.tsx:99
+#: components/AppResources/__tests__/AppResourcesView.test.tsx:101
+#: components/AppResources/__tests__/AppResourcesView.test.tsx:111
+#: components/AppResources/__tests__/AppResourcesView.test.tsx:133
+#: components/AppResources/__tests__/AppResourcesView.test.tsx:222
+#: components/AppResources/__tests__/AppResourcesView.test.tsx:228
+#: components/AppResources/__tests__/AppResourcesView.test.tsx:251
+#: components/AppResources/__tests__/AppResourcesView.test.tsx:279
+#: components/AppResources/__tests__/AppResourcesView.test.tsx:289
+#: components/AppResources/__tests__/AppResourcesView.test.tsx:296
+#: components/AppResources/__tests__/AppResourcesView.test.tsx:312
+#: components/AppResources/__tests__/AppResourcesView.test.tsx:329
+#: components/AppResources/__tests__/AppResourcesView.test.tsx:336
+#: components/AppResources/__tests__/AppResourcesView.test.tsx:347
+#. Used in: Components > App Resources > Aside ⬤ Components > App Resources > Index ⬤ App Resources > __tests__ > App Resources View
+msgid "browseResources"
+msgstr "Browse Resources"
+
+#: components/AppResources/index.tsx:88
+#: components/AppResources/__tests__/AppResourcesView.test.tsx:146
+#: components/AppResources/__tests__/AppResourcesView.test.tsx:173
+#: components/AppResources/__tests__/AppResourcesView.test.tsx:191
+#: components/ExportFeed/Dwca.tsx:113
+#: components/ExportFeed/__tests__/Dwca.test.tsx:168
+#. Used in: Components > App Resources > Index ⬤ App Resources > __tests__ > App Resources View ⬤ Components > Export Feed > Dwca ⬤ Export Feed > __tests__ > Dwca
+msgid "searchResources"
+msgstr "Search Resources"
+
+#: components/AppResources/Filters.tsx:76
+#: components/AppResources/__tests__/AppResourcesFilters.test.tsx:33
+#. Used in: Components > App Resources > Filters ⬤ App Resources > __tests__ > App Resources Filters
+msgid "showResources"
+msgstr "Filter Resources"
+
+#: components/AppResources/Filters.tsx:81
+#: components/AppResources/__tests__/AppResourcesFilters.test.tsx:36
+#: components/AppResources/__tests__/AppResourcesFilters.test.tsx:67
+#: components/AppResources/__tests__/AppResourcesFilters.test.tsx:115
+#: components/AppResources/__tests__/AppResourcesFilters.test.tsx:120
+#: components/AppResources/__tests__/AppResourcesFilters.test.tsx:140
+#: components/AppResources/__tests__/AppResourcesFilters.test.tsx:143
+#: components/AppResources/__tests__/AppResourcesFilters.test.tsx:155
+#: components/AppResources/__tests__/AppResourcesFilters.test.tsx:164
+#: components/AppResources/__tests__/AppResourcesFilters.test.tsx:167
+#: components/AppResources/__tests__/AppResourcesView.test.tsx:182
+#. Used in: Components > App Resources > Filters ⬤ App Resources > __tests__ > App Resources Filters ⬤ App Resources > __tests__ > App Resources View
+msgid "allResources"
+msgstr "All Resources"
+
+#: components/AppResources/Filters.tsx:120
+#: components/AppResources/Filters.tsx:128
+#: components/AppResources/__tests__/AppResourcesView.test.tsx:299
+#: components/AppResources/__tests__/AppResourcesView.test.tsx:315
+#: components/AppResources/__tests__/AppResourcesView.test.tsx:318
+#. Used in: Components > App Resources > Filters ⬤ App Resources > __tests__ > App Resources View
+msgid "filterByType"
+msgstr "Filter by type…"
+
+#: components/AppResources/Filters.tsx:116
+#: components/AppResources/Filters.tsx:175
 #: components/Header/userToolDefinitions.ts:82
 #: components/Preferences/UserDefinitions.tsx:2336
 #: components/Router/Routes.tsx:261
@@ -20,9 +87,8 @@ msgid "formDefinition"
 msgstr "Form Definition"
 
 #: components/AppResources/EditorComponents.tsx:51
-#: components/AppResources/Filters.tsx:73
-#: components/AppResources/Filters.tsx:118
-#: components/AppResources/types.tsx:36
+#: components/AppResources/Filters.tsx:154
+#: components/AppResources/types.tsx:37
 #. Used in: Components > App Resources > Editor Components ⬤ Components > App Resources > Filters ⬤ Components > App Resources > Types
 msgid "formDefinitions"
 msgstr "Form Definition"
@@ -56,35 +122,29 @@ msgstr "Discipline Resources"
 msgid "type"
 msgstr "Type"
 
-#: components/AppResources/tree.ts:239
+#: components/AppResources/tree.ts:264
 #. Used in: Components > App Resources > Tree
 msgid "userTypes"
 msgstr "User Types"
 
-#: components/AppResources/Aside.tsx:321
-#: components/AppResources/index.tsx:54
-#. Used in: Components > App Resources > Aside ⬤ Components > App Resources > Index
-msgid "resources"
-msgstr "Resources"
-
-#: components/AppResources/Aside.tsx:264
+#: components/AppResources/Aside.tsx:300
 #. Used in: Components > App Resources > Aside
 msgid "subCategories"
 msgstr "Sub-categories"
 
-#: components/AppResources/Aside.tsx:331
+#: components/AppResources/Aside.tsx:371
 #: components/Preferences/UserDefinitions.tsx:1317
 #: components/Router/Routes.tsx:269
 #. Used in: Components > App Resources > Aside ⬤ Components > Preferences > User Definitions ⬤ Components > Router > Routes
 msgid "addResource"
 msgstr "Add Resource"
 
-#: components/AppResources/types.tsx:31
+#: components/AppResources/types.tsx:32
 #. Used in: Components > App Resources > Types
 msgid "appResource"
 msgstr "App Resource"
 
-#: components/AppResources/types.tsx:149
+#: components/AppResources/types.tsx:150
 #. Used in: Components > App Resources > Types
 msgid "rssExportFeed"
 msgstr "RSS Export Feed"
@@ -94,24 +154,24 @@ msgstr "RSS Export Feed"
 msgid "exports"
 msgstr "Exports"
 
-#: components/AppResources/types.tsx:156
+#: components/AppResources/types.tsx:165
 #. Used in: Components > App Resources > Types
 msgid "expressSearchConfig"
 msgstr "Express Search Config"
 
-#: components/AppResources/types.tsx:164
+#: components/AppResources/types.tsx:173
 #. Used in: Components > App Resources > Types
 msgid "typeSearches"
 msgstr "Type Searches"
 
-#: components/AppResources/types.tsx:172
+#: components/AppResources/types.tsx:181
 #. Used in: Components > App Resources > Types
 msgid "webLinks"
 msgstr "Web Links"
 
-#: components/AppResources/types.tsx:180
+#: components/AppResources/types.tsx:189
 #: components/FieldFormatters/Element.tsx:16
-#: components/SchemaConfig/Format.tsx:108
+#: components/SchemaConfig/Format.tsx:110
 #. Used in: Components > App Resources > Types ⬤ Components > Field Formatters > Element ⬤ Components > Schema Config > Format
 msgid "uiFormatters"
 msgstr "Field Formatters"
@@ -124,7 +184,7 @@ msgstr ""
 "displayed in query results, exports, and forms. It manages autonumbering "
 "and the composition of various parts that define the field."
 
-#: components/AppResources/types.tsx:188
+#: components/AppResources/types.tsx:197
 #. Used in: Components > App Resources > Types
 msgid "dataObjectFormatters"
 msgstr "Record Formatters"
@@ -194,69 +254,70 @@ msgstr "Please designate one of the formatters as default"
 msgid "duplicateFormatters"
 msgstr "Record formatter names must be unique"
 
-#: components/AppResources/types.tsx:196
+#: components/AppResources/types.tsx:205
 #. Used in: Components > App Resources > Types
 msgid "dataEntryTables"
 msgstr "Data Entry Tables"
 
-#: components/AppResources/types.tsx:204
+#: components/AppResources/types.tsx:213
 #. Used in: Components > App Resources > Types
 msgid "interactionsTables"
 msgstr "Interactions Tables"
 
-#: components/AppResources/types.tsx:211
+#: components/AppResources/types.tsx:220
 #. Used in: Components > App Resources > Types
 msgid "otherXmlResource"
 msgstr "Other XML Resource"
 
-#: components/AppResources/types.tsx:218
+#: components/AppResources/types.tsx:227
 #. Used in: Components > App Resources > Types
 msgid "otherJsonResource"
 msgstr "Other JSON Resource"
 
-#: components/AppResources/types.tsx:225
+#: components/AppResources/types.tsx:234
 #. Used in: Components > App Resources > Types
 msgid "otherPropertiesResource"
 msgstr "Other Properties Resource"
 
-#: components/AppResources/types.tsx:232
+#: components/AppResources/types.tsx:241
 #. Used in: Components > App Resources > Types
 msgid "otherAppResource"
 msgstr "Other Resource"
 
-#: components/AppResources/Filters.tsx:63
-#. Used in: Components > App Resources > Filters
+#: components/AppResources/Filters.tsx:136
+#: components/AppResources/__tests__/AppResourcesView.test.tsx:301
+#: components/AppResources/__tests__/AppResourcesView.test.tsx:309
+#. Used in: Components > App Resources > Filters ⬤ App Resources > __tests__ > App Resources View
 msgid "filters"
 msgstr "Filters"
 
-#: components/AppResources/Filters.tsx:90
-#: components/AppResources/Filters.tsx:91
-#: components/AppResources/Filters.tsx:100
-#. Used in: Components > App Resources > Filters
+#: components/DwcaDefinition/DwcaDefinition.tsx:1671
+#: components/DwcaDefinition/DwcaDefinition.tsx:1923
+#. Used in: Components > Dwca Definition > Dwca Definition
 msgid "custom"
 msgstr "Custom"
 
-#: components/AppResources/types.tsx:141
+#: components/AppResources/types.tsx:142
 #. Used in: Components > App Resources > Types
 msgid "leafletLayers"
 msgstr "Leaflet Layers"
 
-#: components/AppResources/Tabs.tsx:145
+#: components/AppResources/Tabs.tsx:158
 #. Used in: Components > App Resources > Tabs
 msgid "textEditor"
 msgstr "Text Editor"
 
-#: components/AppResources/Tabs.tsx:143
+#: components/AppResources/Tabs.tsx:156
 #. Used in: Components > App Resources > Tabs
 msgid "xmlEditor"
 msgstr "XML Editor"
 
-#: components/AppResources/Tabs.tsx:144
+#: components/AppResources/Tabs.tsx:157
 #. Used in: Components > App Resources > Tabs
 msgid "jsonEditor"
 msgstr "JSON Editor"
 
-#: components/AppResources/Tabs.tsx:142
+#: components/AppResources/Tabs.tsx:155
 #. Used in: Components > App Resources > Tabs
 msgid "visualEditor"
 msgstr "Visual Editor"
@@ -267,8 +328,8 @@ msgstr "Visual Editor"
 msgid "selectResourceType"
 msgstr "Select Resource Type"
 
-#: components/AppResources/tree.ts:122
-#: components/AppResources/types.tsx:105
+#: components/AppResources/tree.ts:147
+#: components/AppResources/types.tsx:106
 #: components/AppResources/__tests__/disambiguateGlobalPrefs.test.ts:32
 #: components/AppResources/__tests__/getGlobalAllResources.test.ts:38
 #: components/Header/userToolDefinitions.ts:69
@@ -278,7 +339,7 @@ msgstr "Select Resource Type"
 msgid "globalPreferences"
 msgstr "Global Preferences"
 
-#: components/AppResources/tree.ts:124
+#: components/AppResources/tree.ts:149
 #: components/AppResources/__tests__/disambiguateGlobalPrefs.test.ts:55
 #: components/AppResources/__tests__/getGlobalAllResources.test.ts:69
 #. Used in: Components > App Resources > Tree ⬤ App Resources > __tests__ > Disambiguate Global Prefs ⬤ App Resources > __tests__ > Get Global All Resources
@@ -304,9 +365,10 @@ msgstr "Name"
 msgid "title"
 msgstr "Title"
 
+#: components/DwcaDefinition/DwcaDefinition.tsx:1308
 #: components/Formatters/Element.tsx:193
 #: components/Formatters/List.tsx:128
-#. Used in: Components > Formatters > Element ⬤ Components > Formatters > List
+#. Used in: Components > Dwca Definition > Dwca Definition ⬤ Components > Formatters > Element ⬤ Components > Formatters > List
 msgid "default"
 msgstr "Default"
 
@@ -330,7 +392,7 @@ msgstr "Limit"
 
 #: components/Formatters/Components.tsx:73
 #: components/Formatters/Components.tsx:131
-#: components/QueryBuilder/Formatter.tsx:212
+#: components/QueryBuilder/Formatter.tsx:261
 #. Used in: Components > Formatters > Components ⬤ Components > Query Builder > Formatter
 msgid "defaultInline"
 msgstr "(default)"
@@ -414,13 +476,15 @@ msgstr ""
 "This format will be used only if the condition field value equals this "
 "condition and is not null."
 
-#: components/AppResources/Tabs.tsx:165
+#: components/AppResources/Tabs.tsx:181
 #. Used in: Components > App Resources > Tabs
-msgid "wrongScopeWarning"
-msgstr ""
-"This resource belongs to a different collection/discipline than the one you "
-"are currently in. It's recommended to switch collection before editing this "
-"resource"
+msgid "wrongScopeWarningSummary"
+msgstr "Different collection or discipline"
+
+#: components/AppResources/Tabs.tsx:185
+#. Used in: Components > App Resources > Tabs
+msgid "wrongScopeWarningDetails"
+msgstr "Switch to that collection before editing this resource."
 
 #: components/WebLinks/Element.tsx:89
 #. Used in: Components > Web Links > Element
@@ -437,8 +501,9 @@ msgstr "Publish every N days"
 msgid "publish"
 msgstr "Publish"
 
+#: components/DwcaDefinition/DwcaDefinition.tsx:2014
 #: components/ExportFeed/Editor.tsx:184
-#. Used in: Components > Export Feed > Editor
+#. Used in: Components > Dwca Definition > Dwca Definition ⬤ Components > Export Feed > Editor
 msgid "fileName"
 msgstr "File name"
 

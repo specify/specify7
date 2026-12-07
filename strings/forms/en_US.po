@@ -11,15 +11,16 @@ msgstr ""
 "X-Generator: Weblate 5.4-dev\n"
 "Content-Transfer-Encoding: 8bit\n"
 
+#: components/AppResources/Filters.tsx:100
 #: components/Preferences/UserDefinitions.tsx:847
 #: components/Preferences/index.tsx:261
-#. Used in: Components > Preferences > User Definitions ⬤ Components > Preferences > Index
+#. Used in: Components > App Resources > Filters ⬤ Components > Preferences > User Definitions ⬤ Components > Preferences > Index
 msgid "forms"
 msgstr "Forms"
 
 #: components/Atoms/DataEntry.tsx:184
-#: components/Forms/Save.tsx:317
-#: components/Forms/__tests__/Save.test.tsx:53
+#: components/Forms/Save.tsx:342
+#: components/Forms/__tests__/Save.test.tsx:122
 #: components/Preferences/UserDefinitions.tsx:956
 #: components/Statistics/ResultsDialog.tsx:69
 #: components/Statistics/__tests__/StatsPageNoEditPermission.test.tsx:207
@@ -29,7 +30,7 @@ msgstr "Forms"
 msgid "clone"
 msgstr "Clone"
 
-#: components/Forms/Save.tsx:318
+#: components/Forms/Save.tsx:343
 #. Used in: Components > Forms > Save
 msgid "cloneDescription"
 msgstr "Create a full copy of current record"
@@ -220,18 +221,18 @@ msgstr "Current object (out of {total:number|formatted})"
 
 #: components/FormMeta/Definition.tsx:93
 #: components/Forms/ResourceView.tsx:464
-#: components/Forms/Save.tsx:39
+#: components/Forms/Save.tsx:41
 #. Used in: Components > Form Meta > Definition ⬤ Components > Forms > Resource View ⬤ Components > Forms > Save
 msgid "unsavedFormUnloadProtect"
 msgstr "This form has not been saved."
 
 #: components/AttachmentsBulkImport/utils.ts:618
-#: components/Forms/Save.tsx:351
+#: components/Forms/Save.tsx:376
 #. 🟥Meaning a conflict occurred when saving. Used in: Components > Attachments Bulk Import > Utils ⬤ Components > Forms > Save
 msgid "saveConflict"
 msgstr "Save conflict"
 
-#: components/Forms/Save.tsx:354
+#: components/Forms/Save.tsx:379
 #. Used in: Components > Forms > Save
 msgid "saveConflictDescription"
 msgstr ""
@@ -239,12 +240,12 @@ msgstr ""
 "browser tab and is out of date. The page must be reloaded to prevent "
 "inconsistent data from being saved."
 
-#: components/Forms/Save.tsx:385
+#: components/Forms/Save.tsx:410
 #. Used in: Components > Forms > Save
 msgid "saveBlocked"
 msgstr "Save blocked"
 
-#: components/Forms/Save.tsx:388
+#: components/Forms/Save.tsx:413
 #. Used in: Components > Forms > Save
 msgid "saveBlockedDescription"
 msgstr "Form cannot be saved because of the following error:"
@@ -324,6 +325,7 @@ msgstr "Plugin name"
 msgid "illegalBool"
 msgstr "Illegal value for a Yes/No field"
 
+#: components/DwcaDefinition/DwcaDefinition.tsx:2338
 #: hooks/__tests__/useResourceValue.test.tsx:146
 #: hooks/__tests__/useResourceValue.test.tsx:203
 #: utils/parser/parse.ts:33
@@ -331,7 +333,7 @@ msgstr "Illegal value for a Yes/No field"
 #: utils/parser/__tests__/parse.test.ts:79
 #: utils/parser/__tests__/parse.test.ts:207
 #: utils/parser/__tests__/parse.test.ts:209
-#. Used in: Hooks > __tests__ > Use Resource Value ⬤ Utils > Parser > Parse ⬤ Parser > __tests__ > Parse
+#. Used in: Components > Dwca Definition > Dwca Definition ⬤ Hooks > __tests__ > Use Resource Value ⬤ Utils > Parser > Parse ⬤ Parser > __tests__ > Parse
 msgid "requiredField"
 msgstr "Field is required."
 
@@ -477,8 +479,8 @@ msgid "nothingFound"
 msgstr "Nothing found"
 
 #: components/Forms/BulkCarryForward.tsx:290
-#: components/Forms/Save.tsx:304
-#: components/Forms/__tests__/Save.test.tsx:50
+#: components/Forms/Save.tsx:329
+#: components/Forms/__tests__/Save.test.tsx:119
 #: components/Preferences/UserDefinitions.tsx:953
 #. 🟥Verb. Button label. Used in: Components > Forms > Bulk Carry Forward ⬤ Components > Forms > Save ⬤ Forms > __tests__ > Save ⬤ Components > Preferences > User Definitions
 msgid "carryForward"
@@ -499,7 +501,7 @@ msgstr "Show Bulk Carry Forward count"
 msgid "bulkCarryForwardCount"
 msgstr "Bulk Carry Forward count"
 
-#: components/Forms/Save.tsx:305
+#: components/Forms/Save.tsx:330
 #. Used in: Components > Forms > Save
 msgid "carryForwardDescription"
 msgstr "Create a new record with certain fields carried over"
@@ -581,7 +583,7 @@ msgstr "Show Clone button"
 msgid "addButtonEnabled"
 msgstr "Show Add button"
 
-#: components/Forms/Save.tsx:326
+#: components/Forms/Save.tsx:351
 #. Used in: Components > Forms > Save
 msgid "addButtonDescription"
 msgstr "Create a new blank record"
@@ -715,15 +717,15 @@ msgid "formMeta"
 msgstr "Form Meta"
 
 #: components/AppResources/Create.tsx:287
-#: components/AppResources/Editor.tsx:282
-#: components/Formatters/formatters.ts:81
+#: components/AppResources/Editor.tsx:318
+#: components/Formatters/formatters.ts:80
 #: components/Forms/BaseResourceView.tsx:124
 #: components/Forms/dataObjFormatters.ts:160
 #. Used in: Components > App Resources > Create ⬤ Components > App Resources > Editor ⬤ Components > Formatters > Formatters ⬤ Components > Forms > Base Resource View ⬤ Components > Forms > Data Obj Formatters
 msgid "newResourceTitle"
 msgstr "New {tableName:string}"
 
-#: components/Formatters/formatters.ts:82
+#: components/Formatters/formatters.ts:81
 #: components/Forms/dataObjFormatters.ts:161
 #. 🟥When resource does not have a formatter defined, this formatter is used. Used in: Components > Formatters > Formatters ⬤ Components > Forms > Data Obj Formatters
 msgid "resourceFormatter"

@@ -65,12 +65,14 @@ msgstr "Export feed update started"
 msgid "feedExportStartedDescription"
 msgstr "Update started. You will receive a notification for each feed item updated."
 
-#: components/ExportFeed/Dwca.tsx:129
-#. Used in: Components > Export Feed > Dwca
+#: components/ExportFeed/Dwca.tsx:146
+#: components/ExportFeed/__tests__/Dwca.test.tsx:135
+#: components/ExportFeed/__tests__/Dwca.test.tsx:148
+#. Used in: Components > Export Feed > Dwca ⬤ Export Feed > __tests__ > Dwca
 msgid "dwcaExportStarted"
 msgstr "DwCA export started"
 
-#: components/ExportFeed/Dwca.tsx:132
+#: components/ExportFeed/Dwca.tsx:149
 #. Used in: Components > Export Feed > Dwca
 msgid "dwcaExportStartedDescription"
 msgstr "Export started. You will receive a notification when the export is complete."
@@ -123,7 +125,7 @@ msgstr "Tree repair is complete."
 msgid "choose"
 msgstr "Choose"
 
-#: components/ExportFeed/Dwca.tsx:42
+#: components/ExportFeed/Dwca.tsx:45
 #: components/ExportFeed/Editor.tsx:323
 #. Used in: Components > Export Feed > Dwca ⬤ Components > Export Feed > Editor
 msgid "chooseDwca"
@@ -134,9 +136,10 @@ msgstr "Choose DwCA"
 msgid "dwcaResource"
 msgstr "DwCA Resource"
 
-#: components/ExportFeed/Dwca.tsx:52
+#: components/ExportFeed/Dwca.tsx:56
 #: components/ExportFeed/Editor.tsx:324
-#. Used in: Components > Export Feed > Dwca ⬤ Components > Export Feed > Editor
+#: components/ExportFeed/__tests__/Dwca.test.tsx:139
+#. Used in: Components > Export Feed > Dwca ⬤ Components > Export Feed > Editor ⬤ Export Feed > __tests__ > Dwca
 msgid "chooseMetadataResource"
 msgstr "Choose Metadata resource"
 
@@ -228,17 +231,24 @@ msgstr "Operations API"
 
 #: components/AppResources/Create.tsx:97
 #: components/AppResources/Create.tsx:133
-#: components/AppResources/Filters.tsx:171
+#: components/AppResources/Filters.tsx:218
+#: components/AppResources/index.tsx:136
+#: components/AppResources/index.tsx:200
+#: components/AppResources/__tests__/AppResourcesView.test.tsx:81
+#: components/AppResources/__tests__/AppResourcesView.test.tsx:84
+#: components/AppResources/__tests__/AppResourcesView.test.tsx:232
 #: components/AttachmentsBulkImport/ViewAttachmentFiles.tsx:271
 #: components/Header/ExpressSearchTask.tsx:161
 #: components/Header/userToolDefinitions.ts:158
 #: components/Preferences/UserDefinitions.tsx:639
 #: components/Preferences/index.tsx:91
 #: components/Preferences/index.tsx:97
+#: components/SchemaConfig/Format.tsx:169
+#: components/SchemaConfig/Format.tsx:174
 #: components/SetupTool/index.tsx:285
 #: components/Toolbar/WbsDialog.tsx:227
 #: components/WbPlanView/MapperComponents.tsx:89
-#. Used in: Components > App Resources > Create ⬤ Components > App Resources > Filters ⬤ Components > Attachments Bulk Import > View Attachment Files ⬤ Components > Header > Express Search Task ⬤ Components > Header > User Tool Definitions ⬤ Components > Preferences > User Definitions ⬤ Components > Preferences > Index ⬤ Components > Setup Tool > Index ⬤ Components > Toolbar > Wbs Dialog ⬤ Components > Wb Plan View > Mapper Components
+#. Used in: Components > App Resources > Create ⬤ Components > App Resources > Filters ⬤ Components > App Resources > Index ⬤ App Resources > __tests__ > App Resources View ⬤ Components > Attachments Bulk Import > View Attachment Files ⬤ Components > Header > Express Search Task ⬤ Components > Header > User Tool Definitions ⬤ Components > Preferences > User Definitions ⬤ Components > Preferences > Index ⬤ Components > Schema Config > Format ⬤ Components > Setup Tool > Index ⬤ Components > Toolbar > Wbs Dialog ⬤ Components > Wb Plan View > Mapper Components
 msgid "documentation"
 msgstr "Documentation"
 

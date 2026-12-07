@@ -12,6 +12,108 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
 "X-Generator: Weblate 2026.12.dev0\n"
 
+#: components/Errors/JsonError.tsx:150
+#. Used in: Components > Errors > Json Error
+msgid "dwcaMissingRowType"
+msgstr ""
+
+#: components/Errors/JsonError.tsx:152
+#. Used in: Components > Errors > Json Error
+msgid "dwcaMissingQueries"
+msgstr ""
+
+#: components/Errors/JsonError.tsx:154
+#. Used in: Components > Errors > Json Error
+msgid "dwcaConflictingFields"
+msgstr ""
+
+#: components/Errors/JsonError.tsx:156
+#. Used in: Components > Errors > Json Error
+msgid "dwcaMissingIdField"
+msgstr ""
+
+#: components/Errors/JsonError.tsx:158
+#. Used in: Components > Errors > Json Error
+msgid "dwcaMultipleIdFields"
+msgstr ""
+
+#: components/Errors/JsonError.tsx:160
+#. Used in: Components > Errors > Json Error
+msgid "dwcaMissingQueryTableOrFile"
+msgstr ""
+
+#: components/Errors/JsonError.tsx:162
+#. Used in: Components > Errors > Json Error
+msgid "dwcaEmptyFileName"
+msgstr ""
+
+#: components/Errors/JsonError.tsx:164
+#. Used in: Components > Errors > Json Error
+msgid "dwcaInvalidFileName"
+msgstr ""
+
+#: components/Errors/JsonError.tsx:166
+#. Used in: Components > Errors > Json Error
+msgid "dwcaInvalidQueryAttributes"
+msgstr ""
+
+#: components/Errors/JsonError.tsx:168
+#: components/ExportFeed/__tests__/Dwca.test.tsx:102
+#. Used in: Components > Errors > Json Error ⬤ Export Feed > __tests__ > Dwca
+msgid "dwcaDuplicateCoreIdentifier"
+msgstr ""
+
+#: components/Errors/JsonError.tsx:172
+#. Used in: Components > Errors > Json Error
+msgid "dwcaOneCoreRequired"
+msgstr ""
+
+#: components/Errors/JsonError.tsx:174
+#. Used in: Components > Errors > Json Error
+msgid "dwcaInvalidCoreIdentifier"
+msgstr ""
+
+#: components/Errors/JsonError.tsx:176
+#. Used in: Components > Errors > Json Error
+msgid "dwcaMissingCoreFieldTerm"
+msgstr ""
+
+#: components/Errors/JsonError.tsx:178
+#. Used in: Components > Errors > Json Error
+msgid "dwcaInvalidExtensionIdentifier"
+msgstr ""
+
+#: components/Errors/JsonError.tsx:180
+#. Used in: Components > Errors > Json Error
+msgid "dwcaMissingExtensionFieldTerm"
+msgstr ""
+
+#: components/Errors/JsonError.tsx:182
+#: components/ExportFeed/__tests__/Dwca.test.tsx:80
+#. Used in: Components > Errors > Json Error ⬤ Export Feed > __tests__ > Dwca
+msgid "dwcaInvalidXml"
+msgstr ""
+
+#: components/Errors/JsonError.tsx:184
+#. Used in: Components > Errors > Json Error
+msgid "dwcaInvalidDefinitionAttributes"
+msgstr ""
+
+#: components/Errors/JsonError.tsx:186
+#. Used in: Components > Errors > Json Error
+msgid "dwcaIncorrectBaseTable"
+msgstr ""
+
+#: components/Errors/JsonError.tsx:188
+#. Used in: Components > Errors > Json Error
+msgid "dwcaReservedFileName"
+msgstr ""
+
+#: components/Errors/JsonError.tsx:190
+#. Used in: Components > Errors > Json Error
+msgid "dwcaDuplicateFileName"
+msgstr ""
+
 #: components/WorkBench/resultMessageResolvers.ts:24
 #: components/WorkBench/__tests__/resultsParser.test.ts:91
 #. Used in: Components > Work Bench > Result Message Resolvers ⬤ Work Bench > __tests__ > Results Parser

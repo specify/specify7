@@ -1,7 +1,7 @@
 msgid ""
 msgstr "Content-Type: text/plain; charset=utf-8\n"
 
-#: components/AppResources/types.tsx:78
+#: components/AppResources/types.tsx:79
 #. Used in: Components > App Resources > Types
 msgid "label"
 msgstr "Label"
@@ -11,7 +11,7 @@ msgstr "Label"
 msgid "labels"
 msgstr "Labels"
 
-#: components/AppResources/types.tsx:86
+#: components/AppResources/types.tsx:87
 #. Used in: Components > App Resources > Types
 msgid "report"
 msgstr "Report"

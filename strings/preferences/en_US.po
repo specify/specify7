@@ -29,13 +29,13 @@ msgstr "Preferences"
 msgid "customization"
 msgstr "Customization"
 
-#: components/AppResources/types.tsx:94
+#: components/AppResources/types.tsx:95
 #: components/Header/userToolDefinitions.ts:57
 #. Used in: Components > App Resources > Types ⬤ Components > Header > User Tool Definitions
 msgid "userPreferences"
 msgstr "User Preferences"
 
-#: components/AppResources/types.tsx:115
+#: components/AppResources/types.tsx:116
 #. Used in: Components > App Resources > Types
 msgid "defaultUserPreferences"
 msgstr "Default User Preferences"
@@ -1065,7 +1065,7 @@ msgstr ""
 "When merging agents, automatically create {agentVariantTable:string} "
 "records based on the variations of first name/last name."
 
-#: components/AppResources/types.tsx:132
+#: components/AppResources/types.tsx:133
 #: components/Header/userToolDefinitions.ts:62
 #: components/Preferences/index.tsx:130
 #: components/Router/Routes.tsx:403
@@ -1275,13 +1275,13 @@ msgstr ""
 "Allows the following filters to apply to text fields: Greater Than, Less "
 "Than, Greater Than or Equal to, and Less Than or Equal to"
 
-#: components/QueryBuilder/Header.tsx:151
+#: components/QueryBuilder/Header.tsx:153
 #: components/Reports/Parameters.tsx:101
 #. Used in: Components > Query Builder > Header ⬤ Components > Reports > Parameters
 msgid "basicView"
 msgstr "Basic view"
 
-#: components/QueryBuilder/Header.tsx:150
+#: components/QueryBuilder/Header.tsx:152
 #: components/Reports/Parameters.tsx:100
 #. Used in: Components > Query Builder > Header ⬤ Components > Reports > Parameters
 msgid "detailedView"

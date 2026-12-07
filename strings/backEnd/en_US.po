@@ -11,6 +11,112 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
 "X-Generator: Weblate 4.16-dev\n"
 
+#: components/Errors/JsonError.tsx:150
+#. Used in: Components > Errors > Json Error
+msgid "dwcaMissingRowType"
+msgstr "Definition is missing a row type."
+
+#: components/Errors/JsonError.tsx:152
+#. Used in: Components > Errors > Json Error
+msgid "dwcaMissingQueries"
+msgstr "Definition doesn't include any queries."
+
+#: components/Errors/JsonError.tsx:154
+#. Used in: Components > Errors > Json Error
+msgid "dwcaConflictingFields"
+msgstr "Query definitions have conflicting fields."
+
+#: components/Errors/JsonError.tsx:156
+#. Used in: Components > Errors > Json Error
+msgid "dwcaMissingIdField"
+msgstr "Definition doesn't include id field."
+
+#: components/Errors/JsonError.tsx:158
+#. Used in: Components > Errors > Json Error
+msgid "dwcaMultipleIdFields"
+msgstr "Definition includes multiple id fields."
+
+#: components/Errors/JsonError.tsx:160
+#. Used in: Components > Errors > Json Error
+msgid "dwcaMissingQueryTableOrFile"
+msgstr "Query is missing its table or file name."
+
+#: components/Errors/JsonError.tsx:162
+#. Used in: Components > Errors > Json Error
+msgid "dwcaEmptyFileName"
+msgstr "Query file name must not be empty."
+
+#: components/Errors/JsonError.tsx:164
+#. Used in: Components > Errors > Json Error
+msgid "dwcaInvalidFileName"
+msgstr "Query file name must be a file name without a path."
+
+#: components/Errors/JsonError.tsx:166
+#. Used in: Components > Errors > Json Error
+msgid "dwcaInvalidQueryAttributes"
+msgstr "Query contains invalid attributes."
+
+#: components/Errors/JsonError.tsx:168
+#: components/ExportFeed/__tests__/Dwca.test.tsx:102
+#. Used in: Components > Errors > Json Error ⬤ Export Feed > __tests__ > Dwca
+msgid "dwcaDuplicateCoreIdentifier"
+msgstr ""
+"The core query returned duplicate {identifierTerm:string} values. Each core "
+"row must have a unique {identifierTerm:string}."
+
+#: components/Errors/JsonError.tsx:172
+#. Used in: Components > Errors > Json Error
+msgid "dwcaOneCoreRequired"
+msgstr "Definition must include exactly one core."
+
+#: components/Errors/JsonError.tsx:174
+#. Used in: Components > Errors > Json Error
+msgid "dwcaInvalidCoreIdentifier"
+msgstr "The core identifier must use the identifier term for its core row type."
+
+#: components/Errors/JsonError.tsx:176
+#. Used in: Components > Errors > Json Error
+msgid "dwcaMissingCoreFieldTerm"
+msgstr "Every displayed core field must have a term."
+
+#: components/Errors/JsonError.tsx:178
+#. Used in: Components > Errors > Json Error
+msgid "dwcaInvalidExtensionIdentifier"
+msgstr "Every extension identifier must use the core identifier term."
+
+#: components/Errors/JsonError.tsx:180
+#. Used in: Components > Errors > Json Error
+msgid "dwcaMissingExtensionFieldTerm"
+msgstr "Every displayed extension field must have a term."
+
+#: components/Errors/JsonError.tsx:182
+#: components/ExportFeed/__tests__/Dwca.test.tsx:80
+#. Used in: Components > Errors > Json Error ⬤ Export Feed > __tests__ > Dwca
+msgid "dwcaInvalidXml"
+msgstr "Definition is not valid XML."
+
+#: components/Errors/JsonError.tsx:184
+#. Used in: Components > Errors > Json Error
+msgid "dwcaInvalidDefinitionAttributes"
+msgstr "Definition contains invalid query attributes."
+
+#: components/Errors/JsonError.tsx:186
+#. Used in: Components > Errors > Json Error
+msgid "dwcaIncorrectBaseTable"
+msgstr ""
+"All Darwin Core queries must use the base table associated with the core "
+"row type."
+
+#: components/Errors/JsonError.tsx:188
+#. Used in: Components > Errors > Json Error
+msgid "dwcaReservedFileName"
+msgstr "Query file name is reserved for archive metadata."
+
+#: components/Errors/JsonError.tsx:190
+#. Used in: Components > Errors > Json Error
+msgid "dwcaDuplicateFileName"
+msgstr "Archive queries must have unique file names."
+
 #: components/WorkBench/resultMessageResolvers.ts:24
 #: components/WorkBench/__tests__/resultsParser.test.ts:91
 #. Used in: Components > Work Bench > Result Message Resolvers ⬤ Work Bench > __tests__ > Results Parser
@@ -111,13 +217,13 @@ msgstr "Missing or unmapped required tree parent rank value for \"{names:string}
 msgid "showTraceback"
 msgstr "Show Traceback"
 
-#: components/Errors/JsonError.tsx:189
+#: components/Errors/JsonError.tsx:231
 #: components/WorkBench/resultMessageResolvers.ts:157
 #. Used in: Components > Errors > Json Error ⬤ Components > Work Bench > Result Message Resolvers
 msgid "fieldNotUnique"
 msgstr "{tableName:string} must have unique {fieldName:string}"
 
-#: components/Errors/JsonError.tsx:194
+#: components/Errors/JsonError.tsx:236
 #: components/WorkBench/resultMessageResolvers.ts:175
 #. Used in: Components > Errors > Json Error ⬤ Components > Work Bench > Result Message Resolvers
 msgid "childFieldNotUnique"
@@ -131,25 +237,25 @@ msgstr ""
 msgid "conflictingRecordIds"
 msgstr "Conflicting record IDs: {ids:string}"
 
-#: components/Errors/JsonError.tsx:154
+#: components/Errors/JsonError.tsx:196
 #: components/WorkBench/resultMessageResolvers.ts:187
 #. Used in: Components > Errors > Json Error ⬤ Components > Work Bench > Result Message Resolvers
 msgid "deletingTreeRoot"
 msgstr "Can not delete root level tree definition item"
 
-#: components/Errors/JsonError.tsx:156
+#: components/Errors/JsonError.tsx:198
 #: components/WorkBench/resultMessageResolvers.ts:189
 #. Used in: Components > Errors > Json Error ⬤ Components > Work Bench > Result Message Resolvers
 msgid "nodeParentInvalidRank"
 msgstr "Tree node's parent has rank greater than itself"
 
-#: components/Errors/JsonError.tsx:158
+#: components/Errors/JsonError.tsx:200
 #: components/WorkBench/resultMessageResolvers.ts:191
 #. Used in: Components > Errors > Json Error ⬤ Components > Work Bench > Result Message Resolvers
 msgid "nodeChildrenInvalidRank"
 msgstr "Tree node's rank is greater than some of its children"
 
-#: components/Errors/JsonError.tsx:160
+#: components/Errors/JsonError.tsx:202
 #: components/WorkBench/resultMessageResolvers.ts:193
 #. Used in: Components > Errors > Json Error ⬤ Components > Work Bench > Result Message Resolvers
 msgid "nodeOperationToSynonymizedParent"
@@ -157,19 +263,19 @@ msgstr ""
 "{operation:string} node \"{nodeName:string}\" to synonymized parent "
 "\"{parentName:string}\""
 
-#: components/Errors/JsonError.tsx:166
+#: components/Errors/JsonError.tsx:208
 #: components/WorkBench/resultMessageResolvers.ts:199
 #. Used in: Components > Errors > Json Error ⬤ Components > Work Bench > Result Message Resolvers
 msgid "nodeSynonymizeToSynonymized"
 msgstr "Synonymizing \"{nodeName:string}\" to synonymized node \"{intoName:string}\""
 
-#: components/Errors/JsonError.tsx:171
+#: components/Errors/JsonError.tsx:213
 #: components/WorkBench/resultMessageResolvers.ts:204
 #. Used in: Components > Errors > Json Error ⬤ Components > Work Bench > Result Message Resolvers
 msgid "nodeSynonimizeWithChildren"
 msgstr "Synonymizing node \"{nodeName:string}\" which has children"
 
-#: components/Errors/JsonError.tsx:150
+#: components/Errors/JsonError.tsx:192
 #: components/WorkBench/resultMessageResolvers.ts:184
 #. Used in: Components > Errors > Json Error ⬤ Components > Work Bench > Result Message Resolvers
 msgid "badTreeStructureInvalidRanks"
@@ -177,7 +283,7 @@ msgstr ""
 "Bad Tree Structure: Found {badRanks:number|formatted} cases where node rank "
 "is not greater than its parent"
 
-#: components/Errors/JsonError.tsx:175
+#: components/Errors/JsonError.tsx:217
 #: components/WorkBench/resultMessageResolvers.ts:208
 #. Used in: Components > Errors > Json Error ⬤ Components > Work Bench > Result Message Resolvers
 msgid "invalidNodeType"
@@ -185,13 +291,13 @@ msgstr ""
 "Unexpected type of node \"{node:string}\" during {operation:string}. "
 "Expected \"{nodeModel:string}\""
 
-#: components/Errors/JsonError.tsx:181
+#: components/Errors/JsonError.tsx:223
 #: components/WorkBench/resultMessageResolvers.ts:214
 #. Used in: Components > Errors > Json Error ⬤ Components > Work Bench > Result Message Resolvers
 msgid "operationAcrossTrees"
 msgstr "{operation:string} across trees"
 
-#: components/Errors/JsonError.tsx:185
+#: components/Errors/JsonError.tsx:227
 #: components/WorkBench/resultMessageResolvers.ts:218
 #. Used in: Components > Errors > Json Error ⬤ Components > Work Bench > Result Message Resolvers
 msgid "limitReachedDeterminingAccepted"
@@ -199,20 +305,20 @@ msgstr ""
 "Could not find accepted taxon for synonymized taxon with ID of "
 "{taxonId:number}"
 
-#: components/Errors/JsonError.tsx:200
+#: components/Errors/JsonError.tsx:242
 #: components/WorkBench/resultMessageResolvers.ts:222
 #: components/WorkBench/__tests__/resultsParser.test.ts:74
 #. Used in: Components > Errors > Json Error ⬤ Components > Work Bench > Result Message Resolvers ⬤ Work Bench > __tests__ > Results Parser
 msgid "resourceInPermissionRegistry"
 msgstr "Resource {resource:string} already in Permissions registry"
 
-#: components/Errors/JsonError.tsx:204
+#: components/Errors/JsonError.tsx:246
 #: components/WorkBench/resultMessageResolvers.ts:226
 #. 🟥Agent "Abc" is not a Specify User. Used in: Components > Errors > Json Error ⬤ Components > Work Bench > Result Message Resolvers
 msgid "actorIsNotSpecifyUser"
 msgstr "{agentTable:string} {actor:string} is not a {specifyUserTable:string}"
 
-#: components/Errors/JsonError.tsx:210
+#: components/Errors/JsonError.tsx:252
 #: components/WorkBench/resultMessageResolvers.ts:232
 #. Used in: Components > Errors > Json Error ⬤ Components > Work Bench > Result Message Resolvers
 msgid "unexpectedCollectionType"
@@ -220,7 +326,7 @@ msgstr ""
 "Unexpected type of collection \"{unexpectedTypeName:string}\". Expected "
 "\"{collectionName:string}\""
 
-#: components/Errors/JsonError.tsx:215
+#: components/Errors/JsonError.tsx:257
 #: components/WorkBench/resultMessageResolvers.ts:237
 #. Used in: Components > Errors > Json Error ⬤ Components > Work Bench > Result Message Resolvers
 msgid "invalidReportMimetype"
@@ -228,13 +334,13 @@ msgstr ""
 "Can not create report: {mimeTypeField:string} is not one of \"jrxml/label\" "
 "or \"jrxml/report\""
 
-#: components/Errors/JsonError.tsx:219
+#: components/Errors/JsonError.tsx:261
 #: components/WorkBench/resultMessageResolvers.ts:241
 #. Used in: Components > Errors > Json Error ⬤ Components > Work Bench > Result Message Resolvers
 msgid "fieldNotRelationship"
 msgstr "Field {field:string} is not a Relationship"
 
-#: components/Errors/JsonError.tsx:221
+#: components/Errors/JsonError.tsx:263
 #: components/WorkBench/resultMessageResolvers.ts:245
 #. Used in: Components > Errors > Json Error ⬤ Components > Work Bench > Result Message Resolvers
 msgid "unexpectedTableId"
@@ -242,13 +348,13 @@ msgstr ""
 "Unexpected table id \"{tableId:string}\" in request. Expected "
 "\"{expectedTableId:string}\""
 
-#: components/Errors/JsonError.tsx:226
+#: components/Errors/JsonError.tsx:268
 #: components/WorkBench/resultMessageResolvers.ts:250
 #. Used in: Components > Errors > Json Error ⬤ Components > Work Bench > Result Message Resolvers
 msgid "noCollectionInQuery"
 msgstr "No Collection found in Query for table {table:string}"
 
-#: components/Errors/JsonError.tsx:228
+#: components/Errors/JsonError.tsx:270
 #: components/WorkBench/resultMessageResolvers.ts:254
 #. Used in: Components > Errors > Json Error ⬤ Components > Work Bench > Result Message Resolvers
 msgid "invalidDatePart"
@@ -256,7 +362,7 @@ msgstr ""
 "Invalid date part \"{datePart:string}\". Expected one of "
 "{validDateParts:string}"
 
-#: components/Errors/JsonError.tsx:233
+#: components/Errors/JsonError.tsx:275
 #: components/WorkBench/resultMessageResolvers.ts:259
 #. Used in: Components > Errors > Json Error ⬤ Components > Work Bench > Result Message Resolvers
 msgid "invalidUploadStatus"
@@ -264,7 +370,7 @@ msgstr ""
 "Invalid status \"{uploadStatus:string}\" for {operation:string}. Expected "
 "{expectedUploadStatus:string}"
 
-#: components/Errors/JsonError.tsx:239
+#: components/Errors/JsonError.tsx:281
 #: components/WorkBench/resultMessageResolvers.ts:265
 #: components/WorkBench/__tests__/resultsParser.test.ts:64
 #. Used in: Components > Errors > Json Error ⬤ Components > Work Bench > Result Message Resolvers ⬤ Work Bench > __tests__ > Results Parser

@@ -1,7 +1,7 @@
 msgid ""
 msgstr "Content-Type: text/plain; charset=utf-8\n"
 
-#: components/Notifications/NotificationRenderers.tsx:96
+#: components/Notifications/NotificationRenderers.tsx:97
 #: components/Notifications/Notifications.tsx:128
 #. Used in: Components > Notifications > Notification Renderers ⬤ Components > Notifications > Notifications
 msgid "notifications"
@@ -22,11 +22,11 @@ msgstr "Notifications: …"
 msgid "mostRecentNotificationsTop"
 msgstr "(Ordered from most recent to the oldest.)"
 
-#: components/Notifications/NotificationRenderers.tsx:130
-#: components/Notifications/NotificationRenderers.tsx:160
-#: components/Notifications/NotificationRenderers.tsx:196
-#: components/Notifications/NotificationRenderers.tsx:217
-#: components/Notifications/NotificationRenderers.tsx:270
+#: components/Notifications/NotificationRenderers.tsx:134
+#: components/Notifications/NotificationRenderers.tsx:167
+#: components/Notifications/NotificationRenderers.tsx:203
+#: components/Notifications/NotificationRenderers.tsx:224
+#: components/Notifications/NotificationRenderers.tsx:277
 #. 🟥Used as a label for a button that downloads the error message. Used in: Components > Notifications > Notification Renderers
 msgid "exception"
 msgstr "Error"
@@ -35,69 +35,69 @@ msgstr "Error"
 #: components/Attachments/Cell.tsx:87
 #: components/Attachments/Viewer.tsx:264
 #: components/LocalityUpdate/Status.tsx:417
-#: components/Notifications/NotificationRenderers.tsx:146
-#: components/Notifications/NotificationRenderers.tsx:176
-#: components/Notifications/NotificationRenderers.tsx:234
-#: components/Notifications/NotificationRenderers.tsx:250
-#: components/Notifications/NotificationRenderers.tsx:486
+#: components/Notifications/NotificationRenderers.tsx:150
+#: components/Notifications/NotificationRenderers.tsx:183
+#: components/Notifications/NotificationRenderers.tsx:241
+#: components/Notifications/NotificationRenderers.tsx:257
+#: components/Notifications/NotificationRenderers.tsx:493
 #: components/Toolbar/BackupDatabase.tsx:76
 #: components/Toolbar/BackupStatus.tsx:74
 #. Used in: Components > App Resources > Editor Components ⬤ Components > Attachments > Cell ⬤ Components > Attachments > Viewer ⬤ Components > Locality Update > Status ⬤ Components > Notifications > Notification Renderers ⬤ Components > Toolbar > Backup Database ⬤ Components > Toolbar > Backup Status
 msgid "download"
 msgstr "Download"
 
-#: components/Notifications/NotificationRenderers.tsx:39
+#: components/Notifications/NotificationRenderers.tsx:40
 #. Used in: Components > Notifications > Notification Renderers
 msgid "feedItemUpdated"
 msgstr "RSS Export feed has been updated."
 
-#: components/Notifications/NotificationRenderers.tsx:40
+#: components/Notifications/NotificationRenderers.tsx:41
 #. Used in: Components > Notifications > Notification Renderers
 msgid "updateFeedFailed"
 msgstr "Export feed update failed."
 
-#: components/Notifications/NotificationRenderers.tsx:41
+#: components/Notifications/NotificationRenderers.tsx:42
 #. Used in: Components > Notifications > Notification Renderers
 msgid "dwcaExportCompleted"
 msgstr "DwCA export completed."
 
-#: components/Notifications/NotificationRenderers.tsx:42
+#: components/Notifications/NotificationRenderers.tsx:43
 #. Used in: Components > Notifications > Notification Renderers
 msgid "dwcaExportFailed"
 msgstr "DwCA export failed."
 
-#: components/Notifications/NotificationRenderers.tsx:44
+#: components/Notifications/NotificationRenderers.tsx:45
 #. Used in: Components > Notifications > Notification Renderers
 msgid "queryExportToCsvCompleted"
 msgstr "Query export to CSV completed."
 
-#: components/Notifications/NotificationRenderers.tsx:48
+#: components/Notifications/NotificationRenderers.tsx:49
 #. Used in: Components > Notifications > Notification Renderers
 msgid "queryExportToKmlCompleted"
 msgstr "Query export to KML completed."
 
-#: components/Notifications/NotificationRenderers.tsx:52
+#: components/Notifications/NotificationRenderers.tsx:53
 #. Used in: Components > Notifications > Notification Renderers
 msgid "queryExportToWebPortalCompleted"
 msgstr "Query export to Web Portal completed."
 
-#: components/Notifications/NotificationRenderers.tsx:46
+#: components/Notifications/NotificationRenderers.tsx:47
 #. Used in: Components > Notifications > Notification Renderers
 msgid "queryExportToCsvFailed"
 msgstr "Query export to CSV failed."
 
-#: components/Notifications/NotificationRenderers.tsx:50
+#: components/Notifications/NotificationRenderers.tsx:51
 #. Used in: Components > Notifications > Notification Renderers
 msgid "queryExportToKmlFailed"
 msgstr "Query export to KML failed."
 
-#: components/Notifications/NotificationRenderers.tsx:54
+#: components/Notifications/NotificationRenderers.tsx:55
 #. Used in: Components > Notifications > Notification Renderers
 msgid "queryExportToWebPortalFailed"
 msgstr "Query export to Web Portal failed."
 
-#: components/Notifications/NotificationRenderers.tsx:56
-#: components/Notifications/NotificationRenderers.tsx:289
+#: components/Notifications/NotificationRenderers.tsx:57
+#: components/Notifications/NotificationRenderers.tsx:296
 #. Used in: Components > Notifications > Notification Renderers
 msgid "dataSetOwnershipTransferred"
 msgstr ""

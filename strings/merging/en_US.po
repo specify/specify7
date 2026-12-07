@@ -111,27 +111,27 @@ msgstr "Merge Succeeded"
 msgid "merging"
 msgstr "Merging"
 
-#: components/Notifications/NotificationRenderers.tsx:66
+#: components/Notifications/NotificationRenderers.tsx:67
 #. Used in: Components > Notifications > Notification Renderers
 msgid "mergingHasStarted"
 msgstr "The merge process has started."
 
-#: components/Notifications/NotificationRenderers.tsx:69
+#: components/Notifications/NotificationRenderers.tsx:70
 #. Used in: Components > Notifications > Notification Renderers
 msgid "mergingHasSucceeded"
 msgstr "The merge process has succeeded."
 
-#: components/Notifications/NotificationRenderers.tsx:67
+#: components/Notifications/NotificationRenderers.tsx:68
 #. Used in: Components > Notifications > Notification Renderers
 msgid "mergingHasFailed"
 msgstr "The merge process has failed."
 
-#: components/Notifications/NotificationRenderers.tsx:68
+#: components/Notifications/NotificationRenderers.tsx:69
 #. Used in: Components > Notifications > Notification Renderers
 msgid "mergingHasBeenCanceled"
 msgstr "The merge process has been cancelled."
 
-#: components/Notifications/NotificationRenderers.tsx:323
+#: components/Notifications/NotificationRenderers.tsx:330
 #. Used in: Components > Notifications > Notification Renderers
 msgid "retryMerge"
 msgstr "Retry merge."

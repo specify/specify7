@@ -1,0 +1,309 @@
+msgid ""
+msgstr "Content-Type: text/plain\n"
+
+#: components/DwcaDefinition/DwcaDefinition.tsx:2299
+#. Used in: Components > Dwca Definition > Dwca Definition
+msgid "dwcaQueryFieldsMustMatch"
+msgstr ""
+"All queries in a mapping must export the same fields and terms. Update the "
+"other queries in the XML editor before saving."
+
+#: components/DwcaDefinition/DwcaDefinition.tsx:2107
+#. Used in: Components > Dwca Definition > Dwca Definition
+msgid "dwcaChangeCoreConfirmation"
+msgstr "Change the Darwin Core type and reset mappings?"
+
+#: components/DwcaDefinition/DwcaDefinition.tsx:2111
+#. Used in: Components > Dwca Definition > Dwca Definition
+msgid "dwcaChangeCoreConfirmationDescription"
+msgstr ""
+"Changing the core changes the query base table and will erase the current "
+"core and extension mappings."
+
+#: components/DwcaDefinition/DwcaDefinition.tsx:2126
+#. Used in: Components > Dwca Definition > Dwca Definition
+msgid "dwcaReplaceMappingConfirmation"
+msgstr "Replace the current mapping?"
+
+#: components/DwcaDefinition/DwcaDefinition.tsx:2129
+#. Used in: Components > Dwca Definition > Dwca Definition
+msgid "dwcaReplaceMappingConfirmationDescription"
+msgstr ""
+"The selected template or query will replace the current field mappings and "
+"filters. A template may also replace the file name."
+
+#: components/DwcaDefinition/DwcaDefinition.tsx:2121
+#. Used in: Components > Dwca Definition > Dwca Definition
+msgid "dwcaReplaceMapping"
+msgstr "Replace mapping"
+
+#: components/AppResources/types.tsx:157
+#: components/DwcaDefinition/DwcaDefinition.tsx:430
+#. Used in: Components > App Resources > Types ⬤ Components > Dwca Definition > Dwca Definition
+msgid "dwcaDefinition"
+msgstr "Darwin Core definition"
+
+#: components/DwcaDefinition/DwcaDefinition.tsx:2143
+#. Used in: Components > Dwca Definition > Dwca Definition
+msgid "dwcaInvalidDefinition"
+msgstr ""
+"This definition contains invalid XML. Please fix it in the XML editor "
+"before using the visual editor."
+
+#: components/DwcaDefinition/DwcaDefinition.tsx:2148
+#. Used in: Components > Dwca Definition > Dwca Definition
+msgid "dwcaOpenXmlEditor"
+msgstr "Open XML Editor"
+
+#: components/DwcaDefinition/DwcaDefinition.tsx:2453
+#. Used in: Components > Dwca Definition > Dwca Definition
+msgid "dwcaMismatchedExtensionContext"
+msgstr "An extension query uses a different context table"
+
+#: components/DwcaDefinition/DwcaDefinition.tsx:2457
+#. Used in: Components > Dwca Definition > Dwca Definition
+msgid "dwcaMismatchedExtensionContextDescription"
+msgstr "Remove the extension below, or correct its Table ID in the XML editor."
+
+#: components/DwcaDefinition/DwcaDefinition.tsx:420
+#: components/DwcaDefinition/DwcaDefinition.tsx:1638
+#: components/DwcaDefinition/DwcaDefinition.tsx:2031
+#. Used in: Components > Dwca Definition > Dwca Definition
+msgid "dwcaTerm"
+msgstr "Term"
+
+#: components/DwcaDefinition/DwcaDefinition.tsx:2028
+#. Used in: Components > Dwca Definition > Dwca Definition
+msgid "dwcaSpecifyField"
+msgstr "Specify Field"
+
+#: components/DwcaDefinition/DwcaDefinition.tsx:2029
+#. Used in: Components > Dwca Definition > Dwca Definition
+msgid "dwcaFilter"
+msgstr "Filter"
+
+#: components/DwcaDefinition/DwcaDefinition.tsx:2030
+#. Used in: Components > Dwca Definition > Dwca Definition
+msgid "dwcaOptions"
+msgstr "Options"
+
+#: components/DwcaDefinition/DwcaDefinition.tsx:424
+#: components/DwcaDefinition/DwcaDefinition.tsx:1656
+#. Used in: Components > Dwca Definition > Dwca Definition
+msgid "dwcaVocabulary"
+msgstr "Vocabulary"
+
+#: components/DwcaDefinition/DwcaDefinition.tsx:440
+#. Used in: Components > Dwca Definition > Dwca Definition
+msgid "dwcaGroup"
+msgstr "Group"
+
+#: components/DwcaDefinition/DwcaDefinition.tsx:441
+#. Used in: Components > Dwca Definition > Dwca Definition
+msgid "dwcaNoGroupSpecified"
+msgstr "No group specified."
+
+#: components/DwcaDefinition/DwcaDefinition.tsx:1630
+#. Used in: Components > Dwca Definition > Dwca Definition
+msgid "dwcaUnspecifiedGroup"
+msgstr "Unspecified group"
+
+#: components/DwcaDefinition/DwcaDefinition.tsx:444
+#. Used in: Components > Dwca Definition > Dwca Definition
+msgid "dwcaIri"
+msgstr "IRI"
+
+#: components/DwcaDefinition/DwcaDefinition.tsx:452
+#. Used in: Components > Dwca Definition > Dwca Definition
+msgid "dwcaRequired"
+msgstr "Required"
+
+#: components/DwcaDefinition/DwcaDefinition.tsx:456
+#: components/DwcaDefinition/DwcaDefinition.tsx:1695
+#. Used in: Components > Dwca Definition > Dwca Definition
+msgid "dwcaDescription"
+msgstr "Description"
+
+#: components/DwcaDefinition/DwcaDefinition.tsx:465
+#. Used in: Components > Dwca Definition > Dwca Definition
+msgid "dwcaExamples"
+msgstr "Examples"
+
+#: components/DwcaDefinition/DwcaDefinition.tsx:459
+#: components/DwcaDefinition/DwcaDefinition.tsx:1697
+#. Used in: Components > Dwca Definition > Dwca Definition
+msgid "dwcaNoDescriptionAvailable"
+msgstr "No description is available."
+
+#: components/DwcaDefinition/DwcaDefinition.tsx:428
+#: components/DwcaDefinition/DwcaDefinition.tsx:929
+#: components/DwcaDefinition/DwcaDefinition.tsx:1194
+#: components/DwcaDefinition/DwcaDefinition.tsx:1234
+#: components/DwcaDefinition/DwcaDefinition.tsx:1310
+#: components/DwcaDefinition/DwcaDefinition.tsx:1873
+#: components/DwcaDefinition/DwcaDefinition.tsx:1879
+#: components/DwcaDefinition/DwcaDefinition.tsx:2001
+#: components/DwcaDefinition/DwcaDefinition.tsx:2511
+#: components/DwcaDefinition/DwcaDefinition.tsx:2518
+#: components/DwcaDefinition/DwcaDefinition.tsx:2520
+#. Used in: Components > Dwca Definition > Dwca Definition
+msgid "dwcaExtension"
+msgstr "Extension"
+
+#: components/DwcaDefinition/DwcaDefinition.tsx:1874
+#: components/DwcaDefinition/DwcaDefinition.tsx:1880
+#: components/DwcaDefinition/DwcaDefinition.tsx:1929
+#. Used in: Components > Dwca Definition > Dwca Definition
+msgid "dwcaRowType"
+msgstr "Row type"
+
+#: components/DwcaDefinition/DwcaDefinition.tsx:2340
+#. Used in: Components > Dwca Definition > Dwca Definition
+msgid "dwcaRowTypeRequired"
+msgstr "Row type is required."
+
+#: components/DwcaDefinition/DwcaDefinition.tsx:1931
+#. Used in: Components > Dwca Definition > Dwca Definition
+msgid "dwcaCustomRowTypePlaceholder"
+msgstr "http://rs.tdwg.org/dwc/terms/custom"
+
+#: components/DwcaDefinition/DwcaDefinition.tsx:2309
+#. Used in: Components > Dwca Definition > Dwca Definition
+msgid "dwcaFileNamesMustBeUnique"
+msgstr "File names must be unique."
+
+#: components/DwcaDefinition/DwcaDefinition.tsx:2311
+#. Used in: Components > Dwca Definition > Dwca Definition
+msgid "dwcaInvalidFileNames"
+msgstr ""
+"Query file names must not be empty, contain paths, or use the reserved "
+"names meta.xml and eml.xml."
+
+#: components/DwcaDefinition/DwcaDefinition.tsx:1264
+#: components/DwcaDefinition/DwcaDefinition.tsx:1278
+#. Used in: Components > Dwca Definition > Dwca Definition
+msgid "dwcaStartFromScratch"
+msgstr "Start from scratch"
+
+#: components/DwcaDefinition/DwcaDefinition.tsx:1262
+#: components/DwcaDefinition/DwcaDefinition.tsx:1914
+#. Used in: Components > Dwca Definition > Dwca Definition
+msgid "dwcaChooseExtension"
+msgstr "Choose an extension"
+
+#: components/DwcaDefinition/DwcaDefinition.tsx:1672
+#. Used in: Components > Dwca Definition > Dwca Definition
+msgid "dwcaChooseTerm"
+msgstr "Choose a term"
+
+#: components/DwcaDefinition/DwcaDefinition.tsx:1706
+#. Used in: Components > Dwca Definition > Dwca Definition
+msgid "dwcaUnmappedTerm"
+msgstr "Unmapped Darwin Core term"
+
+#: components/DwcaDefinition/DwcaDefinition.tsx:2243
+#. Used in: Components > Dwca Definition > Dwca Definition
+msgid "dwcaSaveWithUnmappedFields"
+msgstr "Save with unmapped fields?"
+
+#: components/DwcaDefinition/DwcaDefinition.tsx:2244
+#. Used in: Components > Dwca Definition > Dwca Definition
+msgid "dwcaSaveWithUnmappedFieldsDescription"
+msgstr ""
+"Any fields that are not mapped to a term will be hidden in the query and "
+"not included in the export."
+
+#: components/DwcaDefinition/DwcaDefinition.tsx:1915
+#. Used in: Components > Dwca Definition > Dwca Definition
+msgid "dwcaChooseRowType"
+msgstr "Choose a row type"
+
+#: components/DwcaDefinition/DwcaDefinition.tsx:1277
+#: components/DwcaDefinition/DwcaDefinition.tsx:1962
+#. Used in: Components > Dwca Definition > Dwca Definition
+msgid "dwcaChooseQuery"
+msgstr "Choose a query"
+
+#: components/DwcaDefinition/DwcaDefinition.tsx:1307
+#. Used in: Components > Dwca Definition > Dwca Definition
+msgid "dwcaNoDefaultOrSaved"
+msgstr ""
+"No {default:string} or saved {query:string} is available for this "
+"{extension:string}."
+
+#: components/DwcaDefinition/DwcaDefinition.tsx:1275
+#: components/DwcaDefinition/DwcaDefinition.tsx:1940
+#. Used in: Components > Dwca Definition > Dwca Definition
+msgid "dwcaChooseTemplateOrQuery"
+msgstr "Choose Template or Query"
+
+#: components/DwcaDefinition/DwcaDefinition.tsx:1987
+#: components/DwcaDefinition/DwcaDefinition.tsx:1989
+#: components/DwcaDefinition/DwcaDefinition.tsx:2009
+#. Used in: Components > Dwca Definition > Dwca Definition
+msgid "dwcaMappingSettings"
+msgstr "Mapping Settings"
+
+#: components/DwcaDefinition/DwcaDefinition.tsx:1996
+#. Used in: Components > Dwca Definition > Dwca Definition
+msgid "dwcaCheckFileNameInSettings"
+msgstr "Check file name in settings"
+
+#: components/DwcaDefinition/DwcaDefinition.tsx:1012
+#. Used in: Components > Dwca Definition > Dwca Definition
+msgid "dwcaRequiredTermsUnmapped"
+msgstr "{count:number} required terms unmapped"
+
+#: components/DwcaDefinition/DwcaDefinition.tsx:1011
+#. Used in: Components > Dwca Definition > Dwca Definition
+msgid "dwcaRequiredTermUnmapped"
+msgstr "1 required term unmapped"
+
+#: components/DwcaDefinition/DwcaDefinition.tsx:1280
+#. Used in: Components > Dwca Definition > Dwca Definition
+msgid "dwcaTemplates"
+msgstr "Templates"
+
+#: components/DwcaDefinition/DwcaDefinition.tsx:1828
+#. Used in: Components > Dwca Definition > Dwca Definition
+msgid "dwcaGeneric"
+msgstr "Generic"
+
+#: components/DwcaDefinition/DwcaDefinition.tsx:1292
+#: components/DwcaDefinition/DwcaDefinition.tsx:1976
+#. Used in: Components > Dwca Definition > Dwca Definition
+msgid "dwcaSavedQueries"
+msgstr "Saved Queries"
+
+#: components/DwcaDefinition/DwcaDefinition.tsx:2088
+#. Used in: Components > Dwca Definition > Dwca Definition
+msgid "dwcaAddField"
+msgstr "Add a {query:string} field to begin mapping."
+
+#: components/DwcaDefinition/DwcaDefinition.tsx:950
+#: components/DwcaDefinition/DwcaDefinition.tsx:978
+#. Used in: Components > Dwca Definition > Dwca Definition
+msgid "dwcaRequiredTerm"
+msgstr "{title:string} ({name:string})"
+
+#: components/DwcaDefinition/DwcaDefinition.tsx:362
+#. Used in: Components > Dwca Definition > Dwca Definition
+msgid "dwcaTermWithQualifier"
+msgstr "{title:string} ({qualifier:string})"
+
+#: components/DwcaDefinition/DwcaDefinition.tsx:2252
+#. Used in: Components > Dwca Definition > Dwca Definition
+msgid "dwcaMapRequiredTerms"
+msgstr "Map all required terms before saving: {terms:string}"
+
+#: components/DwcaDefinition/DwcaDefinition.tsx:1017
+#. Used in: Components > Dwca Definition > Dwca Definition
+msgid "dwcaMapRequiredTermsHeading"
+msgstr "Map all required terms before saving:"
+
+#: components/DwcaDefinition/DwcaDefinition.tsx:927
+#: components/DwcaDefinition/DwcaDefinition.tsx:929
+#: components/DwcaDefinition/DwcaDefinition.tsx:2512
+#. Used in: Components > Dwca Definition > Dwca Definition
+msgid "dwcaCore"
+msgstr "Core"

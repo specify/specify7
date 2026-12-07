@@ -325,28 +325,38 @@ msgid "readOnly"
 msgstr "Read-only"
 
 #: components/Formatters/Fields.tsx:77
-#: components/SchemaConfig/Format.tsx:67
+#: components/SchemaConfig/Format.tsx:69
 #. Used in: Components > Formatters > Fields ⬤ Components > Schema Config > Format
 msgid "fieldFormat"
 msgstr "Field Format"
 
-#: components/SchemaConfig/Format.tsx:91
+#: components/SchemaConfig/Format.tsx:167
+#. Used in: Components > Schema Config > Format
+msgid "dataModelAlignment"
+msgstr "Data Model Alignment"
+
+#: components/SchemaConfig/Alignment.tsx:82
+#. Used in: Components > Schema Config > Alignment
+msgid "noDataModelAlignment"
+msgstr "No alignment found."
+
+#: components/SchemaConfig/Format.tsx:93
 #. Used in: Components > Schema Config > Format
 msgid "uiFormattersForField"
 msgstr "Field Formatters for {fieldLabel:string}"
 
-#: components/SchemaConfig/Format.tsx:84
+#: components/SchemaConfig/Format.tsx:86
 #. Used in: Components > Schema Config > Format
 msgid "formatted"
 msgstr "Formatted"
 
-#: components/SchemaConfig/Format.tsx:131
+#: components/SchemaConfig/Format.tsx:133
 #: components/WebLinks/Element.tsx:30
 #. Used in: Components > Schema Config > Format ⬤ Components > Web Links > Element
 msgid "webLink"
 msgstr "Web Link"
 
-#: components/SchemaConfig/Format.tsx:159
+#: components/SchemaConfig/Format.tsx:161
 #. Used in: Components > Schema Config > Format
 msgid "userDefined"
 msgstr "User Defined"

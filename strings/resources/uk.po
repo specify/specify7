@@ -12,6 +12,73 @@ msgstr ""
 "n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
 "X-Generator: Weblate 2026.12.dev0\n"
 
+#: components/AppResources/Aside.tsx:93
+#: components/AppResources/Aside.tsx:358
+#: components/AppResources/index.tsx:127
+#: components/AppResources/index.tsx:142
+#: components/AppResources/index.tsx:160
+#: components/AppResources/index.tsx:173
+#: components/AppResources/index.tsx:192
+#: components/AppResources/__tests__/AppResourcesView.test.tsx:75
+#: components/AppResources/__tests__/AppResourcesView.test.tsx:78
+#: components/AppResources/__tests__/AppResourcesView.test.tsx:99
+#: components/AppResources/__tests__/AppResourcesView.test.tsx:101
+#: components/AppResources/__tests__/AppResourcesView.test.tsx:111
+#: components/AppResources/__tests__/AppResourcesView.test.tsx:133
+#: components/AppResources/__tests__/AppResourcesView.test.tsx:222
+#: components/AppResources/__tests__/AppResourcesView.test.tsx:228
+#: components/AppResources/__tests__/AppResourcesView.test.tsx:251
+#: components/AppResources/__tests__/AppResourcesView.test.tsx:279
+#: components/AppResources/__tests__/AppResourcesView.test.tsx:289
+#: components/AppResources/__tests__/AppResourcesView.test.tsx:296
+#: components/AppResources/__tests__/AppResourcesView.test.tsx:312
+#: components/AppResources/__tests__/AppResourcesView.test.tsx:329
+#: components/AppResources/__tests__/AppResourcesView.test.tsx:336
+#: components/AppResources/__tests__/AppResourcesView.test.tsx:347
+#. Used in: Components > App Resources > Aside ⬤ Components > App Resources > Index ⬤ App Resources > __tests__ > App Resources View
+msgid "browseResources"
+msgstr ""
+
+#: components/AppResources/index.tsx:88
+#: components/AppResources/__tests__/AppResourcesView.test.tsx:146
+#: components/AppResources/__tests__/AppResourcesView.test.tsx:173
+#: components/AppResources/__tests__/AppResourcesView.test.tsx:191
+#: components/ExportFeed/Dwca.tsx:113
+#: components/ExportFeed/__tests__/Dwca.test.tsx:168
+#. Used in: Components > App Resources > Index ⬤ App Resources > __tests__ > App Resources View ⬤ Components > Export Feed > Dwca ⬤ Export Feed > __tests__ > Dwca
+msgid "searchResources"
+msgstr ""
+
+#: components/AppResources/Filters.tsx:76
+#: components/AppResources/__tests__/AppResourcesFilters.test.tsx:33
+#. Used in: Components > App Resources > Filters ⬤ App Resources > __tests__ > App Resources Filters
+msgid "showResources"
+msgstr ""
+
+#: components/AppResources/Filters.tsx:81
+#: components/AppResources/__tests__/AppResourcesFilters.test.tsx:36
+#: components/AppResources/__tests__/AppResourcesFilters.test.tsx:67
+#: components/AppResources/__tests__/AppResourcesFilters.test.tsx:115
+#: components/AppResources/__tests__/AppResourcesFilters.test.tsx:120
+#: components/AppResources/__tests__/AppResourcesFilters.test.tsx:140
+#: components/AppResources/__tests__/AppResourcesFilters.test.tsx:143
+#: components/AppResources/__tests__/AppResourcesFilters.test.tsx:155
+#: components/AppResources/__tests__/AppResourcesFilters.test.tsx:164
+#: components/AppResources/__tests__/AppResourcesFilters.test.tsx:167
+#: components/AppResources/__tests__/AppResourcesView.test.tsx:182
+#. Used in: Components > App Resources > Filters ⬤ App Resources > __tests__ > App Resources Filters ⬤ App Resources > __tests__ > App Resources View
+msgid "allResources"
+msgstr ""
+
+#: components/AppResources/Filters.tsx:120
+#: components/AppResources/Filters.tsx:128
+#: components/AppResources/__tests__/AppResourcesView.test.tsx:299
+#: components/AppResources/__tests__/AppResourcesView.test.tsx:315
+#: components/AppResources/__tests__/AppResourcesView.test.tsx:318
+#. Used in: Components > App Resources > Filters ⬤ App Resources > __tests__ > App Resources View
+msgid "filterByType"
+msgstr ""
+
 #: components/AppResources/Filters.tsx:87
 #: components/AppResources/Filters.tsx:134
 #: components/Header/userToolDefinitions.ts:82
@@ -71,12 +138,6 @@ msgstr "Тип"
 #. Used in: Components > App Resources > Tree
 msgid "userTypes"
 msgstr "Типи користувачів"
-
-#: components/AppResources/Aside.tsx:321
-#: components/AppResources/index.tsx:54
-#. Used in: Components > App Resources > Aside ⬤ Components > App Resources > Index
-msgid "resources"
-msgstr "Ресурси"
 
 #: components/AppResources/Aside.tsx:264
 #. Used in: Components > App Resources > Aside
@@ -427,12 +488,15 @@ msgstr ""
 "Цей формат використовуватиметься, лише якщо значення поля умови дорівнює "
 "цій умові й не є нульовим."
 
-#: components/AppResources/Tabs.tsx:165
+#: components/AppResources/Tabs.tsx:181
 #. Used in: Components > App Resources > Tabs
-msgid "wrongScopeWarning"
-msgstr ""
-"Цей ресурс належить до іншої колекції/дисципліни, ніж та, у якій ви зараз "
-"перебуваєте. Рекомендовано змінити колекцію перед редагуванням цього ресурсу"
+msgid "wrongScopeWarningSummary"
+msgstr "Інша колекція або дисципліна"
+
+#: components/AppResources/Tabs.tsx:185
+#. Used in: Components > App Resources > Tabs
+msgid "wrongScopeWarningDetails"
+msgstr "Перейдіть до цієї колекції, перш ніж редагувати цей ресурс."
 
 #: components/WebLinks/Element.tsx:89
 #. Used in: Components > Web Links > Element
