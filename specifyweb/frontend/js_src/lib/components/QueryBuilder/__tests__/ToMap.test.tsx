@@ -188,6 +188,16 @@ test('plots only new rows on the last page', async () => {
   await waitFor(() => expect(mockAddMarkers.mock.calls).toEqual([[40], [5]]));
 });
 
+// [QueryBuilder] Stop paging if there are fewer rows than the server counted
+test('stops at the last available map row when the count is stale', async () => {
+  const { Map, bodies } = mapFixture(85, 40, undefined, 85, 82);
+  render(<Map />);
+  openMap();
+  await screen.findByText(localityText.queryMapAll({ plotted: 82 }));
+  expect(bodies()).toHaveLength(4);
+  expect(mockAddMarkers.mock.calls).toEqual([[40], [2]]);
+});
+
 test('fieldSpecsToLocalityMappings', () =>
   expect(
     fieldSpecsToLocalityMappings(
