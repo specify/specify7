@@ -447,6 +447,13 @@ function ActiveAction<SCHEMA extends AnyTree>({
 
   const table = genericTables[tableName] as SpecifyTable<AnyTree>;
   const treeName = table.label;
+  const matchTaxonAuthors =
+    tableName === 'Taxon' &&
+    collectionPreferences.get(
+      'treeManagement',
+      'merge',
+      'sp7.match_taxon_authors_on_merge'
+    );
 
   const [showPrompt, setShowPrompt] = React.useState(type === 'desynonymize');
   const loading = React.useContext(LoadingContext);
@@ -604,11 +611,18 @@ function ActiveAction<SCHEMA extends AnyTree>({
                   parentName: focusedRow.fullName,
                 })
               : type === 'merge'
-                ? treeText.mergeNodeMessage({
-                    treeName,
-                    nodeName: actionRow.fullName,
-                    parentName: focusedRow.fullName,
-                  })
+                ? (
+                    <>
+                      {treeText.mergeNodeMessage({
+                        treeName,
+                        nodeName: actionRow.fullName,
+                        parentName: focusedRow.fullName,
+                      })}
+                      {matchTaxonAuthors && (
+                        <> {treeText.taxonMergeAuthorMessage()}</>
+                      )}
+                    </>
+                  )
                 : type === 'synonymize'
                   ? treeText.synonymizeMessage({
                       treeName,
