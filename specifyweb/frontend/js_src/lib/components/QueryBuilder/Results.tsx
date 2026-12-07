@@ -198,12 +198,13 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
     totalCount: props.totalCount,
   });
   const [selectedCountVersion, setSelectedCountVersion] = React.useState(0);
-  const { count: selectedCount } = useSelectedQueryCount(
-    selectedQuery,
-    totalCount,
-    results,
-    selectedCountVersion
-  );
+  const { count: selectedCount, exactCount: exactSelectedCount } =
+    useSelectedQueryCount(
+      selectedQuery,
+      totalCount,
+      results,
+      selectedCountVersion
+    );
   const currentResultsRef = React.useRef(results);
   currentResultsRef.current = results;
   const executedQueryRef = React.useRef(props.executedQuery);
@@ -699,7 +700,8 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
               table={table}
               totalCount={totalCount}
               selectedQuery={selectedQuery}
-              selectedCount={selectedCount}
+              exactSelectedCount={exactSelectedCount}
+              countVersion={selectedCountVersion.toString()}
               onFetchMore={
                 canFetchMore && !isFetching
                   ? async (): Promise<void> => {

@@ -51,7 +51,7 @@ test.each([0, maxMapSelectionRows, maxMapSelectionRows + 1])(
           query,
           selection: { mode: 'exclude', ids: new Set() },
         }}
-        selectedCount={selectedCount}
+        exactSelectedCount={selectedCount}
         onFetchMore={undefined}
       />
     );

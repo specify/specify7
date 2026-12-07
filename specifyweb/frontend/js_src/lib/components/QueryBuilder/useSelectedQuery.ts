@@ -64,7 +64,7 @@ export async function fetchSelectedQuery(
   return data;
 }
 
-async function fetchSelectedQueryCount({
+export async function fetchSelectedQueryCount({
   query,
   selection,
 }: SelectedQuery): Promise<number> {
@@ -334,5 +334,5 @@ export function useSelectedQueryResults(
     lookAhead && page !== undefined
       ? (exactCount ?? Math.max(page.end, estimate ?? 0))
       : totalCount;
-  return { ...pagination, navigationCount };
+  return { ...pagination, navigationCount, exactCount };
 }
