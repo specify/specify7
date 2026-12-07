@@ -13,7 +13,11 @@ const isNumber = (value: unknown): value is number =>
 
 export const parseRebuildResponse = (
   response: unknown
-): { readonly accepted: number; readonly synonyms: number; readonly total: number } => {
+): {
+  readonly accepted: number;
+  readonly synonyms: number;
+  readonly total: number;
+} => {
   if (typeof response !== 'object' || response === null) {
     return { accepted: 0, synonyms: 0, total: 0 };
   }
@@ -22,9 +26,7 @@ export const parseRebuildResponse = (
 
   const accepted = isNumber(changed?.accepted) ? changed!.accepted : 0;
   const synonyms = isNumber(changed?.synonyms) ? changed!.synonyms : 0;
-  const total = isNumber(changed?.total)
-    ? changed!.total
-    : accepted + synonyms;
+  const total = isNumber(changed?.total) ? changed!.total : accepted + synonyms;
 
   return { accepted, synonyms, total };
 };

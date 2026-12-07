@@ -1,3 +1,4 @@
+import { batchIdentifyText } from '../../localization/batchIdentify';
 import { commonText } from '../../localization/common';
 import { headerText } from '../../localization/header';
 import { preferencesText } from '../../localization/preferences';
@@ -26,7 +27,7 @@ const rawUserTools = ensure<IR<IR<Omit<MenuItem, 'name'>>>>()({
   [userText.userAccount()]: {
     logOut: {
       title: userText.logOut(),
-      url: '/accounts/logout/',
+      url: '/specify/command/logout/',
       icon: icons.logout,
       enabled: () => userInformation.isauthenticated,
       onClick: async () =>
@@ -63,6 +64,12 @@ const rawUserTools = ensure<IR<IR<Omit<MenuItem, 'name'>>>>()({
       icon: icons.office,
       enabled: () =>
         hasPermission('/preferences/collection', 'edit_collection'),
+    },
+    globalPreferences: {
+      title: resourcesText.globalPreferences(),
+      url: '/specify/global-preferences/',
+      icon: icons.library,
+      enabled: () => hasPermission('/preferences/global', 'update'),
     },
     schemaConfig: {
       title: schemaText.schemaConfig(),
@@ -102,9 +109,14 @@ const rawUserTools = ensure<IR<IR<Omit<MenuItem, 'name'>>>>()({
       url: '/specify/overlay/tree-repair/',
       icon: icons.wrench,
       enabled: () =>
-        getDisciplineTrees().some((treeName) =>
-          hasPermission(`/tree/edit/${toLowerCase(treeName)}`, 'repair')
-        ),
+        getDisciplineTrees().some((treeName) => {
+          const permissionTarget =
+            `/tree/edit/${toLowerCase(treeName)}` as const;
+          return (
+            hasPermission(permissionTarget, 'repair') ||
+            hasPermission(permissionTarget, 'rebuild_fullname')
+          );
+        }),
     },
     generateMasterKey: {
       title: userText.generateMasterKey(),
@@ -132,12 +144,20 @@ const rawUserTools = ensure<IR<IR<Omit<MenuItem, 'name'>>>>()({
       icon: icons.rss,
     },
   },
-  [commonText.import()]: {
+  [commonText.tools()]: {
     localityUpdate: {
       title: headerText.localityUpdateTool(),
       enabled: () => userInformation.isadmin,
       url: '/specify/import/locality-dataset/',
       icon: icons.globe,
+    },
+    batchIdentify: {
+      title: batchIdentifyText.batchIdentify(),
+      url: '/specify/overlay/batch-identify/',
+      icon: icons.clipboardCopy,
+      enabled: () =>
+        hasTablePermission('CollectionObject', 'read') &&
+        hasTablePermission('Determination', 'create'),
     },
   },
   [headerText.documentation()]: {
@@ -148,12 +168,12 @@ const rawUserTools = ensure<IR<IR<Omit<MenuItem, 'name'>>>>()({
     },
     forum: {
       title: headerText.forum(),
-      url: 'https://discourse.specifysoftware.org/',
+      url: 'https://speciforum.org/',
       icon: icons.annotation,
     },
     technicalDocumentation: {
       title: headerText.technicalDocumentation(),
-      url: 'https://discourse.specifysoftware.org/c/docs/',
+      url: 'https://speciforum.org/c/docs/',
       icon: icons.bookOpen,
     },
   },

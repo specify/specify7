@@ -1,4 +1,4 @@
-// Jest Snapshot v1, https://goo.gl/fbAQLP
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
 exports[`Can use <summary> as a controlled component 1`] = `
 <DocumentFragment>
@@ -81,7 +81,7 @@ exports[`H2 renders without errors 1`] = `
 exports[`H3 renders without errors 1`] = `
 <DocumentFragment>
   <h3
-    class="text-gray-500 dark:text-neutral-400"
+    class="text-gray-600 dark:text-neutral-400"
   >
     View
   </h3>
@@ -91,7 +91,7 @@ exports[`H3 renders without errors 1`] = `
 exports[`Key renders without errors 1`] = `
 <DocumentFragment>
   <kbd
-    class="bg-gray-200 border-1 dark:border-none dark:bg-neutral-700 rounded-sm mx-1 p-0.5"
+    class="bg-gray-200 border-1 dark:border-none dark:bg-neutral-700 rounded-sm mx-1 p-0.5 text-xl"
   >
     View
   </kbd>

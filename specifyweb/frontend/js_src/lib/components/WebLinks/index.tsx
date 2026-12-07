@@ -19,12 +19,34 @@ import { getIcon, unknownIcon } from '../InitialContext/icons';
 import { xmlToSpec } from '../Syncer/xmlUtils';
 import { WebLinksContext } from './Editor';
 import type { WebLink } from './spec';
-import { webLinksSpec } from './spec';
+import { resolveWebLinkParts, webLinksSpec } from './spec';
 
-export const webLinks = Promise.all([
-  load<Element>(getAppResourceUrl('WebLinks'), 'text/xml'),
-  import('../DataModel/tables').then(async ({ fetchContext }) => fetchContext),
-]).then(([xml]) => xmlToSpec(xml, webLinksSpec()).webLinks);
+const loadWebLinks = (refresh = false): Promise<RA<WebLink>> =>
+  Promise.all([
+    load<Element>(getAppResourceUrl('WebLinks'), 'text/xml', refresh),
+    import('../DataModel/tables').then(
+      async ({ fetchContext }) => fetchContext
+    ),
+  ]).then(([xml]) => xmlToSpec(xml, webLinksSpec()).webLinks);
+
+export let webLinks = loadWebLinks();
+
+let webLinksGeneration = 0;
+
+// Re-fetch web links after the app resource is edited
+export const refreshWebLinks = async (): Promise<Awaited<typeof webLinks>> => {
+  const previous = webLinks;
+  const generation = ++webLinksGeneration;
+  const refreshed = loadWebLinks(true);
+  try {
+    const result = await refreshed;
+    if (generation === webLinksGeneration) webLinks = refreshed;
+    return result;
+  } catch (error) {
+    if (generation === webLinksGeneration) webLinks = previous;
+    throw error;
+  }
+};
 
 export function WebLinkField({
   resource,
@@ -53,13 +75,10 @@ export function WebLinkField({
   const url = builtUrl
     ?.map((part) => (typeof part === 'string' ? part : ''))
     .join('');
-  const isExternal = React.useMemo(() => {
-    try {
-      return url !== undefined && isExternalUrl(url);
-    } catch {
-      return true;
-    }
-  }, [url]);
+  const isExternal = React.useMemo(
+    () => url !== undefined && isExternalUrl(url),
+    [url]
+  );
 
   React.useEffect(() => {
     if (
@@ -85,7 +104,7 @@ export function WebLinkField({
                     ? format(resource, part.formatter, false)
                     : part.value
             )
-          ).then((values) => values.map((value) => value ?? ''));
+          ).then((values) => resolveWebLinkParts(parts, values));
 
     return resourceOn(
       resource,

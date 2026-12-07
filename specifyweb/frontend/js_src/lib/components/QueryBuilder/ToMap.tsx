@@ -2,7 +2,6 @@ import type L from 'leaflet';
 import React from 'react';
 
 import { useBooleanState } from '../../hooks/useBooleanState';
-import { useLiveState } from '../../hooks/useLiveState';
 import { localityText } from '../../localization/locality';
 import { f } from '../../utils/functools';
 import type { RA, WritableArray } from '../../utils/types';
@@ -38,11 +37,17 @@ import type { QueryFieldSpec } from './fieldSpec';
 import type { QueryField } from './helpers';
 import type { QueryResultRow } from './Results';
 import { queryIdField } from './Results';
+import { queryText } from '../../localization/query';
+import type { SelectedQuery } from './selection';
+import { maxMapSelectionRows } from './selection';
+import { useSelectedQueryResults } from './useSelectedQuery';
 
 export function QueryToMap({
   results,
   totalCount,
   selectedRows,
+  selectedQuery,
+  selectedCount,
   table,
   fieldSpecs,
   fields,
@@ -51,6 +56,8 @@ export function QueryToMap({
   readonly results: RA<QueryResultRow>;
   readonly totalCount: number | undefined;
   readonly selectedRows: ReadonlySet<number>;
+  readonly selectedQuery?: SelectedQuery;
+  readonly selectedCount?: number;
   readonly table: SpecifyTable;
   readonly fieldSpecs: RA<QueryFieldSpec>;
   readonly fields: RA<QueryField>;
@@ -58,24 +65,59 @@ export function QueryToMap({
 }): JSX.Element | null {
   const [isOpen, handleOpen, handleClose] = useBooleanState();
   const ids = useSelectedResults(results, selectedRows);
+  const selectionTooLarge =
+    selectedQuery !== undefined &&
+    (selectedCount === undefined || selectedCount > maxMapSelectionRows);
+  const selectedResults = useSelectedQueryResults(
+    selectedQuery,
+    isOpen && !selectionTooLarge,
+    selectedCount
+  );
+  const mapResults =
+    selectedQuery === undefined
+      ? ids.filter((row): row is QueryResultRow => row !== undefined)
+      : selectedResults.results[0]?.filter(
+          (row): row is QueryResultRow => row !== undefined
+        );
   const localityMappings = React.useMemo(
     () => fieldSpecsToLocalityMappings(table.name, fieldSpecs),
     [table.name, fieldSpecs]
   );
   return localityMappings.length === 0 ? null : (
     <>
-      <Button.Small disabled={results.length === 0} onClick={handleOpen}>
+      <Button.Small
+        disabled={
+          results.length === 0 ||
+          selectionTooLarge ||
+          (selectedQuery !== undefined && selectedCount === 0)
+        }
+        title={
+          selectionTooLarge
+            ? queryText.mapSelectionLimit({ limit: maxMapSelectionRows })
+            : undefined
+        }
+        onClick={handleOpen}
+      >
         {localityText.geoMap()}
       </Button.Small>
-      {isOpen && ids.length > 0 ? (
+      {isOpen && mapResults === undefined ? <LoadingScreen /> : null}
+      {isOpen && mapResults !== undefined && mapResults.length > 0 ? (
         <QueryToMapDialog
           fields={fields}
           localityMappings={localityMappings}
-          results={results}
+          results={mapResults}
           tableName={table.name}
-          totalCount={totalCount}
+          totalCount={selectedQuery === undefined ? totalCount : selectedCount}
           onClose={handleClose}
-          onFetchMore={selectedRows.size > 0 ? undefined : handleFetchMore}
+          onFetchMore={
+            selectedQuery === undefined
+              ? selectedRows.size > 0
+                ? undefined
+                : handleFetchMore
+              : selectedResults.canFetchMore
+                ? async () => selectedResults.onFetchMore()
+                : undefined
+          }
         />
       ) : undefined}
     </>
@@ -178,21 +220,13 @@ export function QueryToMapDialog({
 }): JSX.Element {
   const [map, setMap] = React.useState<LeafletInstance | undefined>(undefined);
   const localityData = React.useRef<RA<LocalityDataWithId>>([]);
-  const [initialData] = useLiveState<
-    | {
-        readonly localityData: RA<LocalityData>;
-        readonly onClick: ReturnType<typeof createClickCallback>;
-      }
-    | undefined
-  >(
-    React.useCallback(() => {
-      const extracted = extractLocalities(results, localityMappings);
-      return {
-        localityData: extracted.map(({ localityData }) => localityData),
-        onClick: createClickCallback(tableName, extracted),
-      };
-    }, [results])
-  );
+  const [initialData] = React.useState(() => {
+    const extracted = extractLocalities(results, localityMappings);
+    return {
+      localityData: extracted.map(({ localityData }) => localityData),
+      onClick: createClickCallback(tableName, extracted),
+    };
+  });
 
   const taxonId = React.useMemo(
     () => brokerData?.taxonId ?? extractQueryTaxonId(tableName, fields),
@@ -202,6 +236,8 @@ export function QueryToMapDialog({
   const description = useExtendedMap(map, data);
 
   const markerCountRef = React.useRef(results.length);
+  const mapRef = React.useRef(map);
+  mapRef.current = map;
 
   const handleAddPoints = React.useCallback(
     (results: RA<QueryResultRow>) => {
@@ -216,8 +252,8 @@ export function QueryToMapDialog({
         ...extractLocalities(results, localityMappings),
       ];
 
-      if (map === undefined) return;
-      addLeafletMarkers(tableName, map, localityData.current);
+      if (mapRef.current === undefined) return;
+      addLeafletMarkers(tableName, mapRef.current, localityData.current);
       localityData.current = [];
     },
     [tableName, localityMappings]
@@ -225,13 +261,16 @@ export function QueryToMapDialog({
 
   useFetchLoop(handleFetchMore, handleAddPoints);
 
+  React.useEffect(() => {
+    if (map === undefined || localityData.current.length === 0) return;
+    addLeafletMarkers(tableName, map, localityData.current);
+    localityData.current = [];
+  }, [map, tableName]);
+
   /*
    * The below is used for sanity checking at un-mount.
    * A unit test for this functionality is tricky. A runtime check is simpler
    */
-  const mapRef = React.useRef(map);
-  mapRef.current = map;
-
   React.useEffect(
     () => () => {
       if (mapRef.current === undefined) return;

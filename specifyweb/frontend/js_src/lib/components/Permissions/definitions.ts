@@ -43,10 +43,10 @@ export const operationPolicies = {
   '/tree/edit/storage': [
     'merge',
     'move',
+    'bulk_move',
     'synonymize',
     'desynonymize',
     'repair',
-    'bulk_move',
     'rebuild_fullname',
   ],
   '/tree/edit/geologictimeperiod': [
@@ -77,6 +77,7 @@ export const operationPolicies = {
     'execute',
     'export_csv',
     'export_kml',
+    'export_to_web_portal',
     'create_recordset',
   ],
   '/workbench/dataset': [
@@ -135,6 +136,7 @@ export const frontEndPermissions = {
   '/preferences/user': ['edit_protected'],
   '/preferences/statistics': ['edit_shared'],
   '/preferences/collection': ['edit_collection'],
+  '/preferences/global': ['update'],
 } as const;
 
 /**

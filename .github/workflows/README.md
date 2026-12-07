@@ -38,6 +38,25 @@ Documentation for used GitHub secrets.
                 </a>,
                 <a href="https://github.com/specify/specify7/blob/weblate-localization/.github/workflows/push.yml">
                     push.yml
+                </a>,
+                <a href="https://github.com/specify/specify7/blob/main/.github/workflows/weblate-daily-health.yml">
+                    weblate-daily-health.yml
+                </a>
+            </td>
+        </tr>
+        <tr>
+            <td>SLACK_WEBLATE_WEBHOOK_URL</td>
+            <td>Yes</td>
+            <td>
+                Slack incoming webhook for Weblate workflow failures and the
+                daily repository health report
+            </td>
+            <td>
+                <a href="https://github.com/specify/specify7/blob/weblate-localization/.github/workflows/push.yml">
+                    push.yml
+                </a>,
+                <a href="https://github.com/specify/specify7/blob/main/.github/workflows/weblate-daily-health.yml">
+                    weblate-daily-health.yml
                 </a>
             </td>
         </tr>
@@ -52,6 +71,9 @@ Documentation for used GitHub secrets.
             <td>
                 <a href="https://github.com/specify/specify7/blob/weblate-localization/.github/workflows/push.yml">
                     push.yml
+                </a>,
+                <a href="https://github.com/specify/specify7/blob/main/.github/workflows/weblate-daily-health.yml">
+                    weblate-daily-health.yml
                 </a>
             </td>
         </tr>
@@ -66,6 +88,18 @@ Documentation for used GitHub secrets.
             <td>
                 <a href="https://github.com/specify/specify7/blob/production/.github/workflows/test.yml">
                     test.yml
+                </a>
+            </td>
+        </tr>
+        <tr>
+            <td>COVERAGE_SCRIPT_CLONE</td>
+            <td>Yes</td>
+            <td>
+                Github Deploy token linked to the [development repo](https://github.com/specify/specify-development) to allow actions to clone it.
+            </td>
+            <td>
+                <a href="https://github.com/specify/specify7/pull/8278">
+                    #8278
                 </a>
             </td>
         </tr>

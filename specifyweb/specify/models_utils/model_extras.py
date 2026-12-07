@@ -3,15 +3,21 @@ import logging
 from django.db import models
 from django.contrib.auth.base_user import BaseUserManager
 from django.conf import settings
-from django.utils import timezone
+from specifyweb.specify.datamodel import Table
 
 from .model_timestamp import save_auto_timestamp_field_with_override
-from specifyweb.backend.trees.extras import Tree, TreeRank
 
 if settings.AUTH_LDAP_SERVER_URI is not None:
     from .auth import ldap_extras
 
 logger = logging.getLogger(__name__)
+
+# TODO: Use this everywhere
+class ModelWithTable(models.Model):
+    specify_model: Table
+    objects: models.Manager["ModelWithTable"]
+    class Meta:
+        abstract = True
 
 class SpecifyUserManager(BaseUserManager):
     def create_user(self, name, password=None):
@@ -97,16 +103,15 @@ class Specifyuser(models.Model):
         "Make the user not a Specify 6 admin."
         from django.db import connection, transaction
 
-        # TODO: UNCOMMENT THIS. Commented specifically for testing PR https://github.com/specify/specify7/pull/6671
-        # cursor = connection.cursor()
-        # cursor.execute("""
-        # DELETE FROM specifyuser_spprincipal
-        # WHERE SpecifyUserId = %s
-        # AND SpPrincipalId IN (
-        #   SELECT SpPrincipalId FROM spprincipal
-        #   WHERE Name = 'Administrator'
-        # )
-        # """, [self.id])
+        cursor = connection.cursor()
+        cursor.execute("""
+        DELETE FROM specifyuser_spprincipal
+        WHERE SpecifyUserId = %s
+        AND SpPrincipalId IN (
+          SELECT SpPrincipalId FROM spprincipal
+          WHERE Name = 'Administrator'
+        )
+        """, [self.id])
 
     def save(self, *args, **kwargs):
         # There is a signal handler that updates last_login when
@@ -227,53 +232,5 @@ class Discipline(models.Model):
     def is_paleo_geo(self): 
         return self.is_paleo() or self.is_geo()
     
-    class Meta:
-        abstract = True
-
-class Taxon(Tree):
-    class Meta:
-        abstract = True
-
-class Storage(Tree):
-    class Meta:
-        abstract = True
-
-class Geography(Tree):
-    class Meta:
-        abstract = True
-
-class Geologictimeperiod(Tree):
-    class Meta:
-        abstract = True
-
-class Lithostrat(Tree):
-    class Meta:
-        abstract = True
-
-class Tectonicunit(Tree):
-    class Meta:
-        abstract = True
-
-class Geographytreedefitem(TreeRank):
-    class Meta:
-        abstract = True
-
-class Geologictimeperiodtreedefitem(TreeRank):
-    class Meta:
-        abstract = True
-
-class Lithostrattreedefitem(TreeRank):
-    class Meta:
-        abstract = True
-
-class Storagetreedefitem(TreeRank):
-    class Meta:
-        abstract = True
-
-class Taxontreedefitem(TreeRank):
-    class Meta:
-        abstract = True
-
-class Tectonicunittreedefitem(TreeRank):
     class Meta:
         abstract = True

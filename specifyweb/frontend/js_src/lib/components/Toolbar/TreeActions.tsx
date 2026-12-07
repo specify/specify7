@@ -41,15 +41,22 @@ type ActionDef = {
   readonly run: () => void;
 };
 
-function ActionsMenu({ treeName, treeDefinition }: TreeActionsProps): JSX.Element | null {
+function ActionsMenu({
+  treeName,
+  treeDefinition,
+}: TreeActionsProps): JSX.Element | null {
   const [result, setResult] = React.useState<{
     readonly accepted: number;
     readonly synonyms: number;
     readonly total: number;
   } | null>(null);
   const [isRunning, setIsRunning] = React.useState(false);
-  const [repairStatus, setRepairStatus] = React.useState<'idle' | 'success'>('idle');
-  const [hoveredAction, setHoveredAction] = React.useState<ActionKey | null>(null);
+  const [repairStatus, setRepairStatus] = React.useState<'idle' | 'success'>(
+    'idle'
+  );
+  const [hoveredAction, setHoveredAction] = React.useState<ActionKey | null>(
+    null
+  );
 
   if (typeof treeDefinition !== 'object') return null;
   if (!(treeName in TREE_RESOURCES)) return null;
@@ -144,7 +151,9 @@ function ActionsMenu({ treeName, treeDefinition }: TreeActionsProps): JSX.Elemen
     (() => {
       const current = actions.find((action) => action.key === hoveredAction);
       return current ? (
-        <div className="text-xs leading-snug opacity-80">{current.description()}</div>
+        <div className="text-xs leading-snug opacity-80">
+          {current.description()}
+        </div>
       ) : null;
     })()
   ) : null;
@@ -176,17 +185,25 @@ function ActionsMenu({ treeName, treeDefinition }: TreeActionsProps): JSX.Elemen
   );
 }
 
-export function TreeActionsDropdown({ treeName, treeDefinition }: TreeActionsProps): JSX.Element | null {
+export function TreeActionsDropdown({
+  treeName,
+  treeDefinition,
+}: TreeActionsProps): JSX.Element | null {
   const [open, setOpen] = React.useState(false);
   const anchorRef = React.useRef<HTMLButtonElement | null>(null);
   const menuRef = React.useRef<HTMLDivElement | null>(null);
-  const [position, setPosition] = React.useState<{ readonly top: number; readonly left: number } | null>(null);
+  const [position, setPosition] = React.useState<{
+    readonly top: number;
+    readonly left: number;
+  } | null>(null);
 
   const hasAnyPermission = React.useMemo(() => {
     if (!(treeName in TREE_RESOURCES)) return false;
     return (
-      hasPermission(TREE_RESOURCES[treeName as TreeNameKey], 'rebuild_fullname') ||
-      hasPermission(TREE_RESOURCES[treeName as TreeNameKey], 'repair')
+      hasPermission(
+        TREE_RESOURCES[treeName as TreeNameKey],
+        'rebuild_fullname'
+      ) || hasPermission(TREE_RESOURCES[treeName as TreeNameKey], 'repair')
     );
   }, [treeName]);
 

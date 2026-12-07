@@ -1,3 +1,4 @@
+from __future__ import annotations
 
 import logging
 import re
@@ -9,7 +10,7 @@ from xml.sax.saxutils import quoteattr
 
 from specifyweb.backend.stored_queries.utils import ensure_string_type_if_null
 from specifyweb.specify.api.utils import get_picklists
-from sqlalchemy import Table as SQLTable, inspect, case, type_coerce
+from sqlalchemy import Table as SQLTable, inspect, case, type_coerce, and_, or_
 from sqlalchemy.orm import aliased, Query
 from sqlalchemy.sql.expression import func, cast, literal, Label
 from sqlalchemy.sql.functions import concat
@@ -19,20 +20,22 @@ from sqlalchemy.exc import InvalidRequestError
 from sqlalchemy import types
 
 import specifyweb.backend.context.app_resource as app_resource
-from specifyweb.backend.context.remote_prefs import get_remote_prefs
 
 from specifyweb.specify.utils.agent_types import agent_types
 from specifyweb.specify.models import datamodel, Splocalecontainer
 
 from specifyweb.specify.datamodel import Field, Relationship, Table
-from specifyweb.backend.stored_queries.queryfield import QueryField
 
 from . import models
+from .build_models import get_many_to_many_join_info
 from .group_concat import group_concat
 from .blank_nulls import blank_nulls
-from .query_construct import QueryConstruct
+from .query_construct_model import QueryConstruct
 from .queryfieldspec import QueryFieldSpec
-from typing import NamedTuple
+from typing import NamedTuple, TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from specifyweb.backend.stored_queries.queryfield import QueryField
 
 logger = logging.getLogger(__name__)
 
@@ -89,15 +92,28 @@ class ObjectFormatter:
             return None
 
         def getFormatterFromSchema() -> Element:
-
-            try:
-                formatter_name = Splocalecontainer.objects.get(
-                    name=specify_model.name.lower(),
-                    schematype=0,
-                    discipline=self.collection.discipline
-                ).format
-            except Splocalecontainer.DoesNotExist:
+            containers = Splocalecontainer.objects.filter(
+                name=specify_model.name.lower(),
+                schematype=0,
+                discipline=self.collection.discipline,
+            ).order_by('-timestampmodified', '-id')
+            container_count = containers.count()
+            if container_count == 0:
                 return None
+
+            formatter_name = (
+                containers.exclude(format__isnull=True)
+                .exclude(format='')
+                .values_list('format', flat=True)
+                .first()
+            )
+            if container_count > 1:
+                logger.warning(
+                    "Multiple Splocalecontainer rows found for %s in discipline %s using formatter %r",
+                    specify_model.name.lower(),
+                    self.collection.discipline_id,
+                    formatter_name,
+                )
 
             if formatter_name:
                 return lookup_name(formatter_name)
@@ -164,7 +180,15 @@ class ObjectFormatter:
         """
         if '%s' in format:
             before, after = format.split('%s')
-            return concat(before, expr, after)
+            formatted = concat(before, expr, after)
+            return (
+                case(
+                    (expr.startswith(before, autoescape=True), expr),
+                    else_=formatted,
+                )
+                if before and not after
+                else formatted
+            )
         elif '%d' in format:
             before, after = format.split('%d')
             return concat(before, expr, after)
@@ -178,9 +202,17 @@ class ObjectFormatter:
                   orm_table,
                   specify_model,
                   previous_tables=None,
-                  do_blank_null = True
+                  do_blank_null = True,
+                  apply_sep = True,
                   ) -> tuple[
         QueryConstruct, blank_nulls, QueryFieldSpec]:
+        if path is None:
+            # A field without a mapped field is static text. The editor uses
+            # ``sep`` for these entries so that the text is retained when
+            # neighbouring fields are null.
+            static_text = fieldNodeAttrib.get('format', fieldNodeAttrib.get('sep', ''))
+            return query, blank_nulls(literal(static_text)), None
+
         path = path.split('.')
         path = [inspect(orm_table).class_.__name__, *path]
         formatter_field_spec = QueryFieldSpec.from_path(path)
@@ -236,11 +268,19 @@ class ObjectFormatter:
 
             fmt = fieldNodeAttrib.get('format')
             if fmt is not None:
-                e = self.pseudo_sprintf(fmt, e)
+                # An empty value must not become a non-empty pattern such as
+                # "[]" before the separator is considered.
+                value = (
+                    func.nullif(cast(e, types.String()), '')
+                    if '%s' in fmt or '%d' in fmt
+                    else e
+                )
+                e = self.pseudo_sprintf(fmt, value)
 
             sep = fieldNodeAttrib.get('sep')
-            if sep is not None:
-                e = concat(sep, e)
+            if sep is not None and apply_sep:
+                # Cast before NULLIF so numeric zero remains a value.
+                e = concat(sep, func.nullif(cast(e, types.String()), ''))
 
             return e
 
@@ -283,9 +323,37 @@ class ObjectFormatter:
         def make_case(query: QueryConstruct, caseNode: Element) -> tuple[
             QueryConstruct, str | None, blank_nulls]:
             field_exprs = []
+            field_values = []
             for node in caseNode.findall('field'):
-                query, expr, _ = self.make_expr(query, node.text, node.attrib, orm_table, specify_model, cycle_with_self)
-                field_exprs.append(expr)
+                query, expr, _ = self.make_expr(
+                    query, node.text, node.attrib, orm_table, specify_model,
+                    cycle_with_self, apply_sep=False
+                )
+                if node.text is not None and 'sep' in node.attrib:
+                    # A separator belongs between populated fields. A static
+                    # field uses sep as its literal value instead.
+                    if field_values:
+                        has_value = and_(
+                            func.char_length(cast(expr, types.String())) > 0,
+                            or_(*(
+                                func.char_length(cast(value, types.String())) > 0
+                                for value in field_values
+                            )),
+                        )
+                        expr_with_sep = case(
+                            (has_value, concat(node.attrib['sep'], expr)),
+                            else_=expr,
+                        )
+                    else:
+                        expr_with_sep = case(
+                            (func.char_length(cast(expr, types.String())) > 0,
+                             concat(node.attrib['sep'], expr)),
+                            else_=expr,
+                        )
+                else:
+                    expr_with_sep = expr
+                field_values.append(expr)
+                field_exprs.append(expr_with_sep)
             if field_exprs:
                 if len(field_exprs) > 1:
                     expr = concat(*field_exprs)
@@ -313,8 +381,17 @@ class ObjectFormatter:
         else:
             query, formatted, switch_field_spec = self.make_expr(query, switchNode.attrib['field'], {}, orm_table, specify_model)
             def case_value_convert(value): return value == 'true' if switch_field_spec.get_field().type == 'java.lang.Boolean' else value
-            cases = [(case_value_convert(value), expr) for (value, expr) in cases]
-            expr = case(*cases, value=formatted)
+            default = next((expr for value, expr in cases if value is None), None)
+            cases = [
+                (case_value_convert(value), expr)
+                for value, expr in cases
+                if value is not None
+            ]
+            expr = (
+                case(*cases, value=formatted, else_=default)
+                if cases
+                else default if default is not None else literal(None)
+            )
         return query, blank_nulls(expr)
 
     def aggregate(self, query: QueryConstruct,
@@ -324,7 +401,7 @@ class ObjectFormatter:
 
         logger.info('aggregating field %s on %s using %s', field, rel_table,
                     aggregator_formatter_name)
-        specify_model = datamodel.get_table(field.relatedModelName, strict=True)
+        specify_model = datamodel.get_table_strict(field.relatedModelName)
         aggregatorNode = self.getAggregatorDef(specify_model, aggregator_formatter_name)
         cycle_with_self = [*cycle_detector, (field.relatedModelName, 'aggregating')] if (
                 cycle_detector is not None) else None
@@ -342,12 +419,24 @@ class ObjectFormatter:
         limit = None if limit == '' or int(limit) == 0 else limit
         orm_table = getattr(models, field.relatedModelName)
 
-        join_column = list(inspect(
-            getattr(orm_table, field.otherSideName)).property.local_columns)[0]
-        subquery_query = Query([]) \
-            .select_from(orm_table) \
-            .filter(join_column == rel_table._id) \
-            .correlate(rel_table)
+        join_info = get_many_to_many_join_info(datamodel, field)
+        if join_info is not None:
+            secondary_table = models.tables[join_info.table]
+            subquery_query = Query([]) \
+                .select_from(orm_table) \
+                .join(
+                    secondary_table,
+                    secondary_table.c[join_info.remote_column] == orm_table._id,
+                ) \
+                .filter(secondary_table.c[join_info.local_column] == rel_table._id) \
+                .correlate(rel_table)
+        else:
+            join_column = list(inspect(
+                getattr(orm_table, field.otherSideName)).property.local_columns)[0]
+            subquery_query = Query([]) \
+                .select_from(orm_table) \
+                .filter(join_column == rel_table._id) \
+                .correlate(rel_table)
 
         try:
             from_table_name = query.query.selectable.froms[0].name.lower()
@@ -381,7 +470,13 @@ class ObjectFormatter:
         subquery = QueryConstruct(
             collection=query.collection,
             objectformatter=self,
-            query=subquery_query
+            query=subquery_query,
+            # This should probably remain the related table of the relationship,
+            # though I think this can either be specify_model or
+            # query.base_table.
+            # Both should theoretically return the same query, though there
+            # might be some edge cases with relationships that self-join
+            base_table=specify_model
         )
 
         subquery, formatted = self.objformat(subquery, orm_table, formatter_name, cycle_with_self) \
@@ -394,31 +489,38 @@ class ObjectFormatter:
         else:
             order_by_expr = []
 
-        aggregated = blank_nulls(group_concat(formatted, separator, *order_by_expr))
+        # GROUP_CONCAT skips NULL rows, but not empty strings. A nested
+        # formatter can return '' for a related record with no values; leaving
+        # it in the group produces separators with nothing between them.
+        aggregated = blank_nulls(group_concat(func.nullif(formatted, ''), separator, *order_by_expr))
 
         aggregator_label = f"aggregator_{self.aggregator_count}"
         self.aggregator_count += 1
         return subquery.query.add_column(aggregated).limit(limit).label(aggregator_label)
 
-    def fieldformat(self, query_field: QueryField,
+    def fieldformat(self, query_field: "QueryField",
                     field: blank_nulls) -> blank_nulls:
         field_spec = query_field.fieldspec
         if field_spec.get_field() is not None:
             if field_spec.is_temporal() and field_spec.date_part == "Full Date":
                 field = self._dateformat(field_spec.get_field(), field)
-
+            elif field_spec.is_temporal() and field_spec.date_part is not None:
+                # Numeric date_part fields are already derived SQL expressions
+                pass
             elif field_spec.is_relationship():
                 pass
-
             else:
                 field = self._fieldformat(field_spec.table, field_spec.get_field(), field)
+        
         return blank_nulls(field) if self.replace_nulls else field
 
     def _dateformat(self, specify_field, field):
         if specify_field.type == "java.sql.Timestamp":
             return func.date_format(field, "%Y-%m-%dT%H:%i:%s")
 
-        prec_fld = getattr(field.class_, specify_field.name + 'Precision', None)
+        prec_fld = None
+        if hasattr(field, 'class_'):
+            prec_fld = getattr(field.class_, specify_field.name + 'Precision', None)
 
         # format_expr = (
         #     case(
@@ -444,7 +546,11 @@ class ObjectFormatter:
 
     def _fieldformat(self, table: Table, specify_field: Field,
                      field: InstrumentedAttribute | Extract):
-        if self.format_types and specify_field.is_temporal():
+        if (
+            self.format_types
+            and specify_field.is_temporal()
+            and isinstance(field, InstrumentedAttribute)
+        ):
             return self._dateformat(specify_field, field)
         
         if self.format_agent_type and specify_field is Agent_model.get_field("agenttype"):
@@ -498,8 +604,11 @@ class ObjectFormatter:
 
 
 def get_date_format() -> str:
-    match = re.search(r'ui\.formatting\.scrdateformat=(.+)', get_remote_prefs())
-    date_format = match.group(1).strip() if match is not None else 'yyyy-MM-dd'
+    from specifyweb.backend.context.remote_prefs import get_remote_pref
+
+    source_date_format = get_remote_pref('ui.formatting.scrdateformat')
+    
+    date_format = source_date_format.strip() if source_date_format is not None else 'yyyy-MM-dd'
     mysql_date_format = LDLM_TO_MYSQL.get(date_format, "%Y-%m-%d")
     logger.debug("dateformat = %s = %s", date_format, mysql_date_format)
     return mysql_date_format

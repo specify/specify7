@@ -1,18 +1,23 @@
 import React from 'react';
 import type { LocalizedString } from 'typesafe-i18n';
 
-import { useAsyncState } from '../../hooks/useAsyncState';
+import { useAsyncState, usePromise } from '../../hooks/useAsyncState';
 import { useInfiniteScroll } from '../../hooks/useInfiniteScroll';
+import { usePaginatedCollection } from '../../hooks/usePaginatedCollection';
 import { commonText } from '../../localization/common';
 import { interactionsText } from '../../localization/interactions';
+import { queryText } from '../../localization/query';
 import { f } from '../../utils/functools';
-import { type GetSet, type RA } from '../../utils/types';
+import { defined, type GetSet, type RA } from '../../utils/types';
 import { Container, H3 } from '../Atoms';
 import { Button } from '../Atoms/Button';
+import { RecordMergingContext } from '../Core/Contexts';
 import type { SpecifyResource } from '../DataModel/legacyTypes';
+import { serializeResource } from '../DataModel/serializers';
 import { schema } from '../DataModel/schema';
 import type { SpecifyTable } from '../DataModel/specifyTable';
-import type { SpQuery } from '../DataModel/types';
+import type { SpQuery, Tables } from '../DataModel/types';
+import { fetchFormatters } from '../Formatters/formatters';
 import { treeRanksPromise } from '../InitialContext/treeRanks';
 import { RecordMergingLink } from '../Merging';
 import { loadingGif } from '../Molecules';
@@ -26,17 +31,89 @@ import {
 import { fetchPickList } from '../PickLists/fetch';
 import { userPreferences } from '../Preferences/userPreferences';
 import { generateMappingPathPreview } from '../WbPlanView/mappingPreview';
+import { mappingPathToString } from '../WbPlanView/mappingHelpers';
 import { recordSetFromQueryLoading } from './Components';
 import { CreateRecordSet } from './CreateRecordSet';
 import type { QueryFieldSpec } from './fieldSpec';
 import type { QueryField } from './helpers';
-import { sortTypes } from './helpers';
-import { useFetchQueryResults } from './hooks';
+import { parseQueryFields, queryFieldFormatType, sortTypes } from './helpers';
 import { QueryResultsTable } from './ResultsTable';
-import { QueryToForms } from './ToForms';
 import { QueryToMap } from './ToMap';
+import { SplitView } from './SplitView';
+import { raise, softFail } from '../Errors/Crash';
+import type { ExecutedQuery, QuerySelection, SelectedQuery } from './selection';
+import {
+  emptySelection,
+  allSelection,
+  isSelected,
+  maxSelectionIds,
+  selectRecords,
+} from './selection';
+import { useSelectedQueryCount } from './useSelectedQuery';
+import { SelectedQueryForms } from './SelectedQueryForms';
 
 export type QueryResultRow = RA<number | string | null>;
+
+type ResultFormatDefinition = {
+  readonly table: { readonly name: string } | undefined;
+  readonly name: string;
+  readonly isDefault: boolean;
+};
+
+export function getResultHeaderFormatSuffix(
+  field: QueryField,
+  visibleFields: RA<QueryField>,
+  tableName: string,
+  formatters:
+    | {
+        readonly formatters: RA<ResultFormatDefinition>;
+        readonly aggregators: RA<ResultFormatDefinition>;
+      }
+    | undefined,
+  baseTableName: keyof Tables = 'CollectionObject'
+): string | undefined {
+  const type = queryFieldFormatType(field.mappingPath, baseTableName);
+  const formatName = field.filters.find(
+    ({ type }) => type === 'any'
+  )?.fieldFormat;
+  if (type === undefined || !formatName || formatters === undefined)
+    return undefined;
+  const definitions =
+    type === 'aggregator' ? formatters.aggregators : formatters.formatters;
+  if (
+    definitions.some(
+      ({ table, name, isDefault }) =>
+        table?.name === tableName && name === formatName && isDefault
+    )
+  )
+    return undefined;
+  const path = mappingPathToString(field.mappingPath);
+  return visibleFields.filter(
+    (other) => mappingPathToString(other.mappingPath) === path
+  ).length > 1
+    ? ` (${formatName})`
+    : undefined;
+}
+
+/*
+ * These values are somewhat arbitrary but are based on testing with real queries.
+ * Column widths smaller than 120px tend to cause readability issues, and widths
+ * larger than 600px are usually not helpful since users can just resize columns
+ * manually if they want them wider.
+ */
+
+const minAutoSizedQueryResultColumnWidth = 120;
+const minManualQueryResultColumnWidth = 60;
+const maxQueryResultColumnWidth = 600;
+
+const clampManualColumnWidth = (width: number): number =>
+  Math.max(minManualQueryResultColumnWidth, Math.ceil(width));
+
+const clampAutoSizedColumnWidth = (width: number): number =>
+  Math.min(
+    maxQueryResultColumnWidth,
+    Math.max(minAutoSizedQueryResultColumnWidth, Math.ceil(width))
+  );
 
 export type QueryResultsProps = {
   readonly table: SpecifyTable;
@@ -51,9 +128,11 @@ export type QueryResultsProps = {
   readonly fetchResults:
     | ((offset: number) => Promise<RA<QueryResultRow>>)
     | undefined;
+  readonly fetchCount: (() => Promise<number>) | undefined;
   readonly totalCount: number | undefined;
   readonly fieldSpecs: RA<QueryFieldSpec>;
   readonly displayedFields: RA<QueryField>;
+  readonly isExpressSearch?: boolean;
   readonly allFields: RA<QueryField>;
   // This is undefined when running query in countOnly mode
   readonly initialData: RA<QueryResultRow> | undefined;
@@ -66,11 +145,38 @@ export type QueryResultsProps = {
   readonly onReRun: () => void;
   readonly createRecordSet: JSX.Element | undefined;
   readonly extraButtons: JSX.Element | undefined;
+  readonly containerClassName?: string;
   readonly tableClassName?: string;
   readonly selectedRows: GetSet<ReadonlySet<number>>;
+  readonly selection?: GetSet<QuerySelection>;
+  readonly executedQuery?: ExecutedQuery;
+  readonly showSelectionControls?: boolean;
+  readonly onResults?: (results: RA<QueryResultRow | undefined>) => void;
+  readonly renderSplitPane?: (props: QueryResultsSplitPaneProps) => JSX.Element;
+  readonly isSplit?: boolean;
+  readonly splitHorizontal?: boolean;
+  readonly splitPrimaryPaneMaxWidth?: string;
+  readonly onDeleted?: (recordId: number) => void;
+  readonly onMerged?: () => void;
+  readonly scrollRef?: React.MutableRefObject<HTMLDivElement | null>;
+  readonly restoreScrollTopRef?: React.MutableRefObject<number | undefined>;
+  readonly refreshToken?: number;
   readonly resultsRef?: React.MutableRefObject<
     RA<QueryResultRow | undefined> | undefined
   >;
+  readonly isLoading?: boolean;
+};
+
+export type QueryResultsSplitPaneProps = {
+  readonly results: RA<QueryResultRow | undefined>;
+  readonly selectedRows: ReadonlySet<number>;
+  readonly totalCount: number | undefined;
+  readonly selectedQuery?: SelectedQuery;
+  readonly selectedCount?: number;
+  readonly onFetchMore:
+    | ((index?: number) => Promise<RA<QueryResultRow | undefined> | undefined>)
+    | undefined;
+  readonly onDelete: (id: number) => void;
 };
 
 export function QueryResults(props: QueryResultsProps): JSX.Element {
@@ -78,6 +184,7 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
     table,
     label = commonText.results(),
     queryResource,
+    fetchCount,
     fetchResults,
     fieldSpecs,
     allFields,
@@ -86,25 +193,179 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
     onSelected: handleSelected,
     onSortChange: handleSortChange,
     onReRun: handleReRun,
+    onMerged: handleMerged,
     createRecordSet,
     extraButtons,
+    containerClassName = '',
     tableClassName = '',
     selectedRows: [selectedRows, setSelectedRows],
+    onResults: handleResults,
+    renderSplitPane,
+    isSplit,
+    splitHorizontal,
+    splitPrimaryPaneMaxWidth,
+    onDeleted: handleDeleted,
+    scrollRef,
+    restoreScrollTopRef,
+    refreshToken,
     resultsRef,
     displayedFields,
+    isExpressSearch = false,
+    isLoading = false,
   } = props;
+  const explicitSelection = props.selection?.[0];
+  const setExplicitSelection = props.selection?.[1];
+  const supportsSelection =
+    props.executedQuery !== undefined &&
+    !props.executedQuery.selectDistinct &&
+    !props.executedQuery.smushed &&
+    !props.executedQuery.countOnly;
+  const selectedQuery = React.useMemo(
+    () =>
+      supportsSelection &&
+      props.executedQuery !== undefined &&
+      explicitSelection !== undefined
+        ? { query: props.executedQuery, selection: explicitSelection }
+        : undefined,
+    [supportsSelection, props.executedQuery, explicitSelection, refreshToken]
+  );
 
   const {
     results: [results, setResults],
     onFetchMore: handleFetchMore,
     totalCount: [totalCount, setTotalCount],
     canFetchMore,
-  } = useFetchQueryResults(props);
+  } = usePaginatedCollection({
+    initialRecords: initialData,
+    fetchMore: fetchResults,
+    fetchSize: props.fetchSize,
+    totalCount: props.totalCount,
+  });
+  const selectedCount = useSelectedQueryCount(selectedQuery, totalCount);
+  const currentResultsRef = React.useRef(results);
+  currentResultsRef.current = results;
+  const executedQueryRef = React.useRef(props.executedQuery);
+  executedQueryRef.current = props.executedQuery;
+  const previousRefreshToken = React.useRef(refreshToken);
+  const refreshGenerationRef = React.useRef(0);
 
-  const canMergeTable = canMerge(table);
+  React.useEffect(() => {
+    if (
+      refreshToken === undefined ||
+      refreshToken === previousRefreshToken.current
+    )
+      return;
+    previousRefreshToken.current = refreshToken;
+    const currentResults = currentResultsRef.current;
+    if (
+      !Array.isArray(currentResults) ||
+      fetchCount === undefined ||
+      fetchResults === undefined
+    )
+      return;
 
-  const visibleFieldSpecs = fieldSpecs.filter(({ isPhantom }) => !isPhantom);
+    const generation = ++refreshGenerationRef.current;
+    fetchCount()
+      .then(async (refreshedTotalCount) => {
+        if (generation !== refreshGenerationRef.current) return;
+        const offsets = Array.from(
+          {
+            length: Math.min(
+              Math.ceil(currentResults.length / props.fetchSize),
+              Math.ceil(refreshedTotalCount / props.fetchSize)
+            ),
+          },
+          (_, index) => index * props.fetchSize
+        ).filter((offset) =>
+          currentResults
+            .slice(offset, offset + props.fetchSize)
+            .some((result) => result !== undefined)
+        );
+        const pages = await Promise.all(
+          offsets.map((offset) => fetchResults(offset))
+        );
+        if (generation !== refreshGenerationRef.current) return;
+        const refreshedResults = (
+          currentResultsRef.current ?? currentResults
+        ).slice();
+        let refreshedResultCount = refreshedTotalCount;
+        // Stop applying pages once a short page is hit, so a later full page
+        // can't re-extend the array past the earliest known end of data
+        for (let pageIndex = 0; pageIndex < pages.length; pageIndex++) {
+          const page = pages[pageIndex];
+          const offset = offsets[pageIndex];
+          refreshedResults.splice(offset, page.length, ...page);
+          if (page.length < props.fetchSize) {
+            refreshedResultCount = offset + page.length;
+            break;
+          }
+        }
+        refreshedResults.length = Math.min(
+          refreshedResults.length,
+          refreshedResultCount
+        );
+        setTotalCount(refreshedResultCount);
+        setResults(refreshedResults);
+      })
+      .catch(() => undefined);
+  }, [
+    fetchCount,
+    fetchResults,
+    props.fetchSize,
+    refreshToken,
+    setResults,
+    setTotalCount,
+  ]);
+
+  const canMergeTable =
+    React.useContext(RecordMergingContext) && canMerge(table);
+
+  const visibleColumns = React.useMemo(
+    () =>
+      fieldSpecs
+        .flatMap((fieldSpec, fieldIndex) =>
+          fieldSpec.isPhantom ? [] : [{ fieldSpec, fieldIndex }]
+        )
+        .map((column, visibleIndex) => ({ ...column, visibleIndex })),
+    [fieldSpecs]
+  );
+  const resultFields = React.useMemo(
+    () =>
+      isExpressSearch
+        ? fieldSpecs.map((fieldSpec) =>
+            defined(
+              parseQueryFields([
+                serializeResource(fieldSpec.toSpQueryField()),
+              ])[0]
+            )
+          )
+        : displayedFields,
+    [displayedFields, fieldSpecs, isExpressSearch]
+  );
+  const [formatters] = usePromise(fetchFormatters, false);
+  const visibleFields = visibleColumns.map(
+    ({ fieldIndex }) => resultFields[fieldIndex]
+  );
   if (resultsRef !== undefined) resultsRef.current = results;
+
+  React.useEffect(() => {
+    if (results !== undefined) handleResults?.(results);
+  }, [handleResults, results]);
+
+  React.useEffect(() => {
+    const scrollTop = restoreScrollTopRef?.current;
+    if (
+      scrollTop === undefined ||
+      results === undefined ||
+      restoreScrollTopRef === undefined
+    )
+      return;
+    restoreScrollTopRef.current = undefined;
+    requestAnimationFrame(() => {
+      if (scrollRef?.current !== null && scrollRef?.current !== undefined)
+        scrollRef.current.scrollTop = scrollTop;
+    });
+  }, [results, restoreScrollTopRef, scrollRef]);
 
   const [pickListsLoaded = false] = useAsyncState(
     React.useCallback(
@@ -129,9 +390,24 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
 
   const [treeRanksLoaded = false] = useAsyncState(fetchTreeRanks, false);
 
+  const [columnWidths, setColumnWidths] = React.useState<
+    Record<number, number>
+  >({});
+  const [hasManualColumnResize, setHasManualColumnResize] =
+    React.useState(false);
+  const [showCellEllipsis, setShowCellEllipsis] = React.useState(false);
+
   const lastSelectedRow = React.useRef<number | undefined>(undefined);
-  // Unselect all rows when query is reRun
-  React.useEffect(() => setSelectedRows(new Set()), [fieldSpecs]);
+  // Unselect all rows when the query fields change, but do not clear the
+  // parent-owned selection when this component is remounted while changing
+  // split-view orientation.
+  const previousFieldSpecs = React.useRef(fieldSpecs);
+  React.useEffect(() => {
+    if (previousFieldSpecs.current === fieldSpecs) return;
+    previousFieldSpecs.current = fieldSpecs;
+    setSelectedRows(new Set());
+    setExplicitSelection?.(emptySelection());
+  }, [fieldSpecs, setSelectedRows]);
 
   const showResults =
     Array.isArray(results) &&
@@ -152,6 +428,7 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
 
   /* eslint-disable functional/prefer-readonly-type */
   const deletingRef = React.useRef<Set<number>>(new Set()); // Track recent deleted IDs to prevent duplicate deletion
+  const deleteCountGenerationRef = React.useRef(0);
 
   // TEST: try deleting while records are being fetched
   /**
@@ -172,9 +449,9 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
         if (resultsRef !== undefined) resultsRef.current = newResults;
         return newResults;
       }
-      setResults(newResults(results));
+      setResults(newResults);
       // Delete deletingRef if no records are able to be removed
-      if (removeCount === 0) {
+      if (removeCount === 0 && explicitSelection === undefined) {
         deletingRef.current.delete(recordId);
         return;
       }
@@ -186,9 +463,40 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
       const newSelectedRows = (selectedRows: ReadonlySet<number>) =>
         new Set(Array.from(selectedRows).filter((id) => id !== recordId));
       setSelectedRows(newSelectedRows(selectedRows));
+      if (explicitSelection !== undefined)
+        setExplicitSelection?.({
+          ...explicitSelection,
+          ids: new Set(
+            Array.from(explicitSelection.ids).filter((id) => id !== recordId)
+          ),
+        });
+      if (explicitSelection !== undefined && fetchCount !== undefined) {
+        const executedQuery = props.executedQuery;
+        const generation = ++deleteCountGenerationRef.current;
+        fetchCount()
+          .then((count) => {
+            if (
+              executedQueryRef.current === executedQuery &&
+              generation === deleteCountGenerationRef.current
+            )
+              setTotalCount(count);
+          })
+          .catch(softFail);
+      }
       setTimeout(() => deletingRef.current.delete(recordId), 100); // Remove the record from the deletingRef
     },
-    [setResults, setTotalCount, totalCount]
+    [
+      resultsRef,
+      selectedRows,
+      setResults,
+      setSelectedRows,
+      setTotalCount,
+      totalCount,
+      explicitSelection,
+      setExplicitSelection,
+      fetchCount,
+      props.executedQuery,
+    ]
   );
 
   const [showLineNumber] = userPreferences.use(
@@ -196,56 +504,215 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
     'appearance',
     'showLineNumber'
   );
+  const [wrapQueryResults = false] = userPreferences.use(
+    'queryBuilder',
+    'appearance',
+    'wrapQueryResults'
+  );
+
+  const autoSizeColumns = React.useCallback((): void => {
+    const tableElement = scrollerRef.current;
+    if (tableElement === null || visibleColumns.length === 0) return;
+
+    setColumnWidths(
+      Object.fromEntries(
+        visibleColumns.map(({ visibleIndex }) => {
+          const header = tableElement.querySelector<HTMLElement>(
+            `[data-query-results-header-col="${visibleIndex}"]`
+          );
+          const cells = Array.from(
+            tableElement.querySelectorAll<HTMLElement>(
+              `[data-query-results-cell-col="${visibleIndex}"]`
+            )
+          );
+          return [
+            visibleIndex,
+            clampAutoSizedColumnWidth(
+              Math.max(
+                header?.scrollWidth ?? 0,
+                header?.getBoundingClientRect().width ?? 0,
+                ...cells.flatMap((cell) => [
+                  cell.scrollWidth,
+                  cell.getBoundingClientRect().width,
+                ])
+              )
+            ),
+          ];
+        })
+      )
+    );
+  }, [visibleColumns]);
+
+  const resetToAutoSize = React.useCallback((): void => {
+    setHasManualColumnResize(false);
+    setColumnWidths({});
+    setShowCellEllipsis(false);
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        autoSizeColumns();
+        requestAnimationFrame(() => setShowCellEllipsis(true));
+      })
+    );
+  }, [autoSizeColumns]);
+
+  React.useEffect(() => {
+    if (
+      !showResults ||
+      !Array.isArray(initialData) ||
+      visibleColumns.length === 0
+    )
+      return;
+    resetToAutoSize();
+  }, [
+    fieldSpecs,
+    initialData,
+    resetToAutoSize,
+    showResults,
+    visibleColumns.length,
+  ]);
+
+  const handleColumnResizeStart = React.useCallback(
+    (columnIndex: number, event: React.MouseEvent<HTMLDivElement>): void => {
+      event.preventDefault();
+      event.stopPropagation();
+
+      setHasManualColumnResize(true);
+
+      const tableElement = scrollerRef.current;
+      if (tableElement === null) return;
+
+      const header = tableElement.querySelector<HTMLElement>(
+        `[data-query-results-header-col="${columnIndex}"]`
+      );
+      const startWidth =
+        columnWidths[columnIndex] ?? header?.getBoundingClientRect().width ?? 0;
+      const startX = event.clientX;
+
+      const handleMove = (moveEvent: MouseEvent): void => {
+        const nextWidth = clampManualColumnWidth(
+          startWidth + moveEvent.clientX - startX
+        );
+        setColumnWidths((columnWidths) => ({
+          ...columnWidths,
+          [columnIndex]: nextWidth,
+        }));
+      };
+
+      const handleUp = (): void => {
+        setHasManualColumnResize(true);
+        globalThis.removeEventListener('mousemove', handleMove);
+        globalThis.removeEventListener('mouseup', handleUp);
+      };
+
+      globalThis.addEventListener('mousemove', handleMove);
+      globalThis.addEventListener('mouseup', handleUp);
+    },
+    [columnWidths]
+  );
 
   const isDistinct =
     typeof loadedResults?.[0]?.[0] === 'string' && loadedResults !== undefined;
   const metaColumns = (showLineNumber ? 1 : 0) + 2;
 
-  return (
-    <Container.Base className="w-full !bg-[color:var(--form-background)]">
-      <div className="flex items-center items-stretch gap-2">
-        <H3>
+  const queryResults = (
+    <Container.Base
+      className={`w-full !bg-[color:var(--form-background)] ${containerClassName}`}
+    >
+      <div className="flex items-center gap-2">
+        <H3
+          title={
+            selectedQuery === undefined
+              ? undefined
+              : queryText.selectionCount({
+                  selected: (selectedCount ?? commonText.loading()).toString(),
+                  total: (totalCount ?? commonText.loading()).toString(),
+                })
+          }
+        >
           {commonText.colonLine({
             label,
-            value: `(${
-              selectedRows.size === 0
-                ? (totalCount ?? commonText.loading())
-                : `${selectedRows.size}/${totalCount ?? commonText.loading()}`
-            })`,
+            value:
+              selectedQuery !== undefined
+                ? `(${selectedCount ?? commonText.loading()}/${totalCount ?? commonText.loading()})`
+                : `(${
+                    selectedRows.size === 0
+                      ? (totalCount ?? commonText.loading())
+                      : `${selectedRows.size}/${totalCount ?? commonText.loading()}`
+                  })`,
           })}
         </H3>
-        {selectedRows.size > 0 && (
+        {props.showSelectionControls && (
+          <>
+            <Button.Small
+              disabled={
+                selectedQuery === undefined || isLoading || totalCount === 0
+              }
+              title={
+                !supportsSelection
+                  ? queryText.selectionUnavailable()
+                  : undefined
+              }
+              onClick={(): void => {
+                setExplicitSelection?.(allSelection());
+                lastSelectedRow.current = undefined;
+              }}
+            >
+              {interactionsText.selectAll()}
+            </Button.Small>
+          </>
+        )}
+        {(selectedQuery !== undefined || selectedRows.size > 0) && (
           <Button.Small
+            disabled={
+              isLoading || (selectedQuery !== undefined && selectedCount === 0)
+            }
             onClick={(): void => {
               setSelectedRows(new Set());
+              setExplicitSelection?.(emptySelection());
               handleSelected?.([]);
+              lastSelectedRow.current = undefined;
             }}
           >
             {interactionsText.deselectAll()}
           </Button.Small>
         )}
         <div className="-ml-2 flex-1" />
-        {displayedFields.length > 0 &&
-        visibleFieldSpecs.length > 0 &&
-        totalCount !== 0
-          ? extraButtons
-          : null}
+        {resultFields.length > 0 &&
+        visibleColumns.length > 0 &&
+        totalCount !== 0 ? (
+          <fieldset disabled={isLoading} className="contents">
+            {extraButtons}
+          </fieldset>
+        ) : null}
         {Array.isArray(results) &&
         Array.isArray(loadedResults) &&
         results.length > 0 &&
         typeof fetchResults === 'function' &&
-        visibleFieldSpecs.length > 0 ? (
+        visibleColumns.length > 0 ? (
           <>
-            {canMergeTable ? (
+            {canMergeTable && !isLoading ? (
               <RecordMergingLink
-                selectedRows={selectedRows}
+                selectedRows={
+                  explicitSelection === undefined
+                    ? selectedRows
+                    : explicitSelection.mode === 'include'
+                      ? explicitSelection.ids
+                      : new Set()
+                }
                 table={table}
-                onDeleted={handleDelete}
-                onMerged={handleReRun}
+                onDeleted={(recordId): void => {
+                  handleDelete(recordId);
+                  handleDeleted?.(recordId);
+                }}
+                onMerged={handleMerged ?? handleReRun}
               />
             ) : undefined}
-            {hasToolPermission('recordSets', 'create') && totalCount !== 0 ? (
-              selectedRows.size > 0 && !isDistinct ? (
+            {hasToolPermission('recordSets', 'create') &&
+            totalCount !== 0 &&
+            !isLoading ? (
+              selectedQuery !== undefined ? (
+                createRecordSet
+              ) : selectedRows.size > 0 && !isDistinct ? (
                 <CreateRecordSet
                   /*
                    * This is needed so that IDs are in the same order as they
@@ -278,18 +745,28 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
               selectedRows={selectedRows}
               table={table}
               totalCount={totalCount}
+              selectedQuery={selectedQuery}
+              selectedCount={selectedCount}
               onFetchMore={
-                canFetchMore && !isFetching ? handleFetchMore : undefined
+                canFetchMore && !isFetching
+                  ? async (): Promise<void> => {
+                      await handleFetchMore();
+                    }
+                  : undefined
               }
             />
             {isDistinct ? null : (
-              <QueryToForms
-                results={results}
-                selectedRows={selectedRows}
+              <SelectedQueryForms
+                {...(selectedQuery === undefined
+                  ? {
+                      results,
+                      selectedRows,
+                      totalCount,
+                      onFetchMore: isFetching ? undefined : handleFetchMore,
+                    }
+                  : { selectedQuery, selectedCount })}
                 table={table}
-                totalCount={totalCount}
                 onDelete={handleDelete}
-                onFetchMore={isFetching ? undefined : handleFetchMore}
               />
             )}
           </>
@@ -303,17 +780,26 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
           ${tableClassName}
           ${showResults ? 'border-b border-gray-500' : ''}
         `}
-        ref={scrollerRef}
+        ref={(element): void => {
+          scrollerRef.current = element;
+          if (scrollRef !== undefined) scrollRef.current = element;
+        }}
         role="table"
         style={{
           gridTemplateColumns: [
             ...Array.from({ length: metaColumns }).fill('min-content'),
-            ...Array.from({ length: visibleFieldSpecs.length }).fill('auto'),
+            ...visibleColumns.map(({ visibleIndex }) =>
+              typeof columnWidths[visibleIndex] === 'number'
+                ? hasManualColumnResize
+                  ? `${columnWidths[visibleIndex]}px`
+                  : `minmax(${columnWidths[visibleIndex]}px,1fr)`
+                : 'auto'
+            ),
           ].join(' '),
         }}
         onScroll={showResults && !canFetchMore ? undefined : handleScroll}
       >
-        {showResults && visibleFieldSpecs.length > 0 ? (
+        {showResults && visibleColumns.length > 0 ? (
           <div role="rowgroup">
             <div role="row">
               {showLineNumber && (
@@ -333,35 +819,52 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
                 sortConfig={undefined}
                 onSortChange={undefined}
               />
-              {fieldSpecs.map((fieldSpec, index) =>
-                fieldSpec.isPhantom ? undefined : (
-                  <TableHeaderCell
-                    fieldSpec={fieldSpec}
-                    key={index}
-                    sortConfig={sortConfig?.[index]}
-                    onSortChange={
-                      typeof handleSortChange === 'function'
-                        ? (sortType): void =>
-                            handleSortChange?.(fieldSpec, sortType)
-                        : undefined
-                    }
-                  />
-                )
-              )}
+              {visibleColumns.map(({ fieldSpec, fieldIndex, visibleIndex }) => (
+                <TableHeaderCell
+                  columnIndex={visibleIndex}
+                  fieldSpec={fieldSpec}
+                  formatSuffix={getResultHeaderFormatSuffix(
+                    defined(resultFields[fieldIndex]),
+                    visibleFields,
+                    fieldSpec.table.name,
+                    formatters,
+                    fieldSpec.baseTable.name
+                  )}
+                  key={fieldIndex}
+                  sortConfig={sortConfig?.[fieldIndex]}
+                  onResizeStart={(event): void =>
+                    handleColumnResizeStart(visibleIndex, event)
+                  }
+                  onSortChange={
+                    typeof handleSortChange === 'function'
+                      ? (sortType): void =>
+                          handleSortChange?.(fieldSpec, sortType)
+                      : undefined
+                  }
+                />
+              ))}
             </div>
           </div>
         ) : null}
         <div role="rowgroup">
           {showResults &&
-          visibleFieldSpecs.length > 0 &&
+          visibleColumns.length > 0 &&
           Array.isArray(loadedResults) &&
           Array.isArray(initialData) ? (
             <QueryResultsTable
               fieldSpecs={fieldSpecs}
               results={loadedResults}
+              showCellEllipsis={showCellEllipsis}
               selectedRows={selectedRows}
+              isRecordSelected={
+                selectedQuery === undefined
+                  ? undefined
+                  : (id) => isSelected(selectedQuery.selection, id)
+              }
               table={table}
+              wrapQueryResults={wrapQueryResults}
               onSelected={(rowIndex, isSelected, isShiftClick): void => {
+                if (isLoading) return;
                 /*
                  * If shift/ctrl/cmd key was held during click, toggle all rows
                  * between the current one, and the last selected one
@@ -380,6 +883,24 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
                 ).map(
                   (rowIndex) => loadedResults[rowIndex][queryIdField] as number
                 );
+                if (selectedQuery !== undefined) {
+                  const next = selectRecords(
+                    selectedQuery.selection,
+                    ids,
+                    isSelected
+                  );
+                  if (next.ids.size > maxSelectionIds) {
+                    raise(
+                      new Error(
+                        queryText.selectionLimit({ limit: maxSelectionIds })
+                      )
+                    );
+                    return;
+                  }
+                  setExplicitSelection?.(next);
+                  lastSelectedRow.current = rowIndex;
+                  return;
+                }
                 const newSelectedRows = [
                   ...Array.from(selectedRows).filter(
                     (id) => isSelected || !ids.includes(id)
@@ -394,7 +915,9 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
               }}
             />
           ) : undefined}
-          {isFetching || (!showResults && Array.isArray(results)) ? (
+          {isLoading ||
+          isFetching ||
+          (!showResults && Array.isArray(results)) ? (
             <div className="col-span-full" role="cell">
               {loadingGif}
             </div>
@@ -403,39 +926,78 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
       </div>
     </Container.Base>
   );
+
+  return renderSplitPane === undefined ? (
+    queryResults
+  ) : (
+    <SplitView
+      isHorizontal={splitHorizontal ?? true}
+      isSplit={isSplit}
+      primaryPane={queryResults}
+      primaryPaneKey="query-results"
+      primaryPaneMaxWidth={splitPrimaryPaneMaxWidth}
+      secondaryPane={
+        isSplit !== false ? (
+          renderSplitPane({
+            results: results ?? [],
+            selectedRows,
+            totalCount,
+            selectedQuery,
+            selectedCount,
+            onFetchMore: canFetchMore ? handleFetchMore : undefined,
+            onDelete: handleDelete,
+          })
+        ) : (
+          <></>
+        )
+      }
+      secondaryPaneKey="split-pane"
+    />
+  );
 }
 
 function TableHeaderCell({
+  columnIndex,
   fieldSpec,
+  formatSuffix,
   sortConfig,
   onSortChange: handleSortChange,
+  onResizeStart: handleResizeStart,
 }: {
+  readonly columnIndex?: number;
   readonly fieldSpec: QueryFieldSpec | undefined;
+  readonly formatSuffix?: string;
   readonly sortConfig: QueryField['sortType'];
   readonly onSortChange?: (sortType: QueryField['sortType']) => void;
+  readonly onResizeStart?: (event: React.MouseEvent<HTMLDivElement>) => void;
 }): JSX.Element {
   // TableName refers to the table the field is from, not the base table name of the query
   const tableName = fieldSpec?.table?.name;
 
   const content =
     typeof fieldSpec === 'object' ? (
-      <>
+      <span className="flex min-w-0 items-center gap-1 overflow-hidden">
         {tableName && <TableIcon label name={tableName} />}
-        {generateMappingPathPreview(
-          fieldSpec.baseTable.name,
-          fieldSpec.toMappingPath()
-        )}
-      </>
+        <span className="min-w-0 overflow-hidden text-ellipsis whitespace-nowrap">
+          {generateMappingPathPreview(
+            fieldSpec.baseTable.name,
+            fieldSpec.toMappingPath()
+          )}
+          {formatSuffix}
+        </span>
+      </span>
     ) : undefined;
 
   return (
     <div
-      className="bg-brand-100 dark:bg-brand-400 sticky z-[2] w-full
-        min-w-max border-b border-gray-500 p-1 [inset-block-start:_0]"
+      className="bg-brand-100 dark:bg-brand-400 sticky relative z-[2] w-full
+        min-w-0 overflow-hidden border-b border-gray-500 p-1 [inset-block-start:_0]"
+      data-query-results-header-col={columnIndex}
       role={typeof content === 'object' ? `columnheader` : 'cell'}
     >
       {typeof handleSortChange === 'function' ? (
         <Button.LikeLink
+          className="flex w-full min-w-0 items-center gap-1 overflow-hidden"
           onClick={(): void =>
             handleSortChange?.(
               sortTypes[(sortTypes.indexOf(sortConfig) + 1) % sortTypes.length]
@@ -455,6 +1017,16 @@ function TableHeaderCell({
         </Button.LikeLink>
       ) : (
         content
+      )}
+      {typeof columnIndex === 'number' && (
+        <div
+          aria-label="Resize column"
+          className="absolute inset-y-0 right-0 z-20 w-2 cursor-col-resize
+            touch-none before:absolute before:inset-y-0 before:right-0
+            before:w-px before:bg-gray-500 before:content-['']"
+          role="separator"
+          onMouseDown={handleResizeStart}
+        />
       )}
     </div>
   );

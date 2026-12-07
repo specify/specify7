@@ -88,8 +88,10 @@ const supportsBackdropBlur =
     '((-webkit-backdrop-filter: none) or (backdrop-filter: none))'
   ) ?? false;
 
-// Used for 'inert' attribute addition
-const root = globalThis.document?.getElementById('root');
+const inertRoots = new WeakMap<
+  HTMLElement,
+  { readonly owners: Set<object>; readonly wasInert: boolean }
+>();
 
 /**
  * Modal or non-modal dialog. Highly customizable. Used all over the place
@@ -189,10 +191,22 @@ export function Dialog({
   const id = useId('modal');
 
   React.useEffect(() => {
-    const shouldInert = modal && isOpen;
-    root?.toggleAttribute('inert', shouldInert);
+    const root = globalThis.document?.getElementById('root');
+    if (!modal || !isOpen || root === null || root === undefined) return;
+    const state = inertRoots.get(root) ?? {
+      owners: new Set<object>(),
+      wasInert: root.hasAttribute('inert'),
+    };
+    const owner = {};
+    state.owners.add(owner);
+    inertRoots.set(root, state);
+    root.setAttribute('inert', '');
     return () => {
-      root?.removeAttribute('inert');
+      state.owners.delete(owner);
+      if (state.owners.size === 0) {
+        root.toggleAttribute('inert', state.wasInert);
+        inertRoots.delete(root);
+      }
     };
   }, [modal, isOpen]);
 
@@ -217,7 +231,6 @@ export function Dialog({
   );
   const [showIcon] = userPreferences.use('general', 'dialog', 'showIcon');
 
-  const [closeOnEsc] = userPreferences.use('general', 'dialog', 'closeOnEsc');
   const [closeOnOutsideClick] = userPreferences.use(
     'general',
     'dialog',
@@ -353,6 +366,24 @@ export function Dialog({
 
   const [buttonContainer, setButtonContainer] =
     React.useState<HTMLDivElement | null>(null);
+  const saveButton = buttonContainer?.querySelector<HTMLElement>(
+    'input[type="submit"], button[type="submit"]'
+  );
+  userPreferences.useKeyboardShortcut(
+    'form',
+    'dialogs',
+    'close',
+    isOpen && typeof handleClose === 'function' ? handleClose : undefined
+  );
+  userPreferences.useKeyboardShortcut(
+    'form',
+    'dialogs',
+    'save',
+    isOpen && saveButton !== null && saveButton !== undefined
+      ? (): void => saveButton.click()
+      : undefined
+  );
+
   const iconType = React.useMemo(() => {
     if (!showIcon) return 'none';
     if (typeof defaultIcon === 'string') return defaultIcon;
@@ -479,9 +510,7 @@ export function Dialog({
       }}
       overlayElement={overlayElement}
       portalClassName=""
-      shouldCloseOnEsc={
-        modal && typeof handleClose === 'function' && closeOnEsc
-      }
+      shouldCloseOnEsc={false}
       /*
        * Adding aria-hidden to #root is a legacy solution. Modern solution
        * involves displaying an element with [role="dialog"][aria-modal="true"],
