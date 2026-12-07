@@ -157,6 +157,8 @@ function mapFixture(
 
 const openMap = () =>
   fireEvent.click(screen.getByRole('button', { name: localityText.geoMap() }));
+const closeMap = () =>
+  fireEvent.click(screen.getByRole('button', { name: 'Close map' }));
 
 // [QueryBuilder] Count all selected rows before loading GeoMap pages
 test('maps joined rows past the table count', async () => {
@@ -210,6 +212,29 @@ test.each([
     await screen.findByText(localityText.queryMapAll({ plotted: 80 }))
   ).toBeInTheDocument();
   expect(countCalls()).toEqual([]);
+});
+
+// [QueryBuilder] Reuse the last map count until the selected IDs or data change
+test('reuses the map count only for the same selection and results', async () => {
+  const { Map, countCalls } = mapFixture(80, 40);
+  const { rerender } = render(<Map />);
+  const showAll = async () => {
+    openMap();
+    await screen.findByText(localityText.queryMapAll({ plotted: 80 }));
+    closeMap();
+  };
+  await showAll();
+  rerender(<Map selection={{ mode: 'include', ids: new Set([1]) }} />);
+  await showAll();
+  expect(countCalls()).toHaveLength(1);
+  const selection = { mode: 'include' as const, ids: new Set([2]) };
+  rerender(<Map selection={selection} />);
+  expect(countCalls()).toHaveLength(1);
+  await showAll();
+  expect(countCalls()).toHaveLength(2);
+  rerender(<Map selection={selection} version={1} />);
+  await showAll();
+  expect(countCalls()).toHaveLength(3);
 });
 
 test('fieldSpecsToLocalityMappings', () =>
