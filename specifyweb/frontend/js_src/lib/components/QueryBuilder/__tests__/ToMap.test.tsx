@@ -17,7 +17,7 @@ import {
 import { QueryFieldSpec } from '../fieldSpec';
 import { fieldSpecsToLocalityMappings, QueryToMap } from '../ToMap';
 import type { QuerySelection } from '../selection';
-import { maxMapSelectionRows } from '../selection';
+import { allSelection, maxMapSelectionRows } from '../selection';
 import { useSelectedQueryCount } from '../useSelectedQuery';
 
 requireContext();
@@ -196,6 +196,20 @@ test('stops at the last available map row when the count is stale', async () => 
   await screen.findByText(localityText.queryMapAll({ plotted: 82 }));
   expect(bodies()).toHaveLength(4);
   expect(mockAddMarkers.mock.calls).toEqual([[40], [2]]);
+});
+
+// [QueryBuilder] Skip the map count request if the selected count is known
+test.each([
+  ['all rows are loaded', 80, undefined],
+  ['Select All has no exceptions', 40, allSelection()],
+] as const)('does not count again when %s', async (_, loaded, selection) => {
+  const { Map, countCalls } = mapFixture(80, loaded, selection);
+  render(<Map />);
+  openMap();
+  expect(
+    await screen.findByText(localityText.queryMapAll({ plotted: 80 }))
+  ).toBeInTheDocument();
+  expect(countCalls()).toEqual([]);
 });
 
 test('fieldSpecsToLocalityMappings', () =>
