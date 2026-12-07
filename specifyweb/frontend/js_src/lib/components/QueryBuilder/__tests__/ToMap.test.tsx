@@ -286,6 +286,22 @@ test.each([0, maxMapSelectionRows + 1])(
   }
 );
 
+// [QueryBuilder] Load more map rows when the selected count is too low
+test('loads rows past a stale map count', async () => {
+  const { Map, bodies } = mapFixture(41, 40, undefined, 40, 41);
+  render(<Map />);
+  await act(async () => openMap());
+  await waitFor(() =>
+    expect(bodies()).toEqual([
+      expect.objectContaining({ countonly: true }),
+      expect.objectContaining({ countonly: false, offset: 0 }),
+      expect.objectContaining({ countonly: false, offset: 40 }),
+    ])
+  );
+  await screen.findByText(localityText.queryMapAll({ plotted: 41 }));
+  expect(mockAddMarkers.mock.calls).toEqual([[1]]);
+});
+
 test('fieldSpecsToLocalityMappings', () =>
   expect(
     fieldSpecsToLocalityMappings(
