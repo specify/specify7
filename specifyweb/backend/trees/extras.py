@@ -387,7 +387,12 @@ def merge(node, into, agent):
     children_to_reparent = []
     for child in node.children.select_for_update():
         matched = [target_child for target_child in target_children
-                   if child.name == target_child.name and child.rankid == target_child.rankid]
+                   if child.name == target_child.name
+                   and child.rankid == target_child.rankid
+                   and (
+                       not hasattr(child, "author")
+                       or (child.author or "") == (target_child.author or "")
+                   )]
         if len(matched) > 0:
             merge(child, matched[0], agent)
         else:
