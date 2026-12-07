@@ -8,6 +8,7 @@ import {
 import React from 'react';
 
 import { requireContext } from '../../../tests/helpers';
+import { commonText } from '../../../localization/common';
 import { localityText } from '../../../localization/locality';
 import { queryText } from '../../../localization/query';
 import * as ajaxModule from '../../../utils/ajax';
@@ -255,6 +256,35 @@ test('reuses the exact count from a refresh', async () => {
   ).toBeInTheDocument();
   expect(countCalls()).toHaveLength(1);
 });
+
+// [QueryBuilder] Check the real map limit before fetching any selected rows
+test.each([0, maxMapSelectionRows + 1])(
+  'does not fetch rows after a count of %i',
+  async (selectedTotal) => {
+    const total = maxMapSelectionRows + 2;
+    const { Map, bodies } = mapFixture(
+      total,
+      40,
+      { mode: 'exclude', ids: new Set([2]) },
+      selectedTotal
+    );
+    render(<Map />);
+    openMap();
+    expect(
+      await screen.findByText(
+        selectedTotal === 0
+          ? commonText.noResults()
+          : queryText.mapSelectionLimit({ limit: maxMapSelectionRows })
+      )
+    ).toBeInTheDocument();
+    expect(bodies()).toEqual([
+      expect.objectContaining({
+        countonly: true,
+        selection: { mode: 'exclude', ids: [2] },
+      }),
+    ]);
+  }
+);
 
 test('fieldSpecsToLocalityMappings', () =>
   expect(
