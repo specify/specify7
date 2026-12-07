@@ -4,6 +4,7 @@ Logic for finding App Resources
 Specify Application resources are hierarchical in nature and may be stored in either the
 database or the filesystem with database resources taking precedence over the filesystem.
 """
+import copy
 import errno
 import json
 import logging
@@ -37,20 +38,6 @@ DISCIPLINE_DIRS = {
     "invertebrate": "invertebrate",
     "geology": "geology",
 }
-DISCIPLINE_NAMES = {
-    'fish': 'Ichthyology',
-    'herpetology': 'Herpetology',
-    'paleobotany': 'Paleobotany',
-    'invertpaleo': 'Invertebrate Paleontology',
-    'vertpaleo': 'Vertebrate Paleontology',
-    'bird': 'Ornithology',
-    'mammal': 'Mammalogy',
-    'insect': 'Entomology',
-    'botany': 'Botany',
-    'invertebrate': 'Invertebrate Zoology',
-    'geology': 'Geology',
-}
-
 FORM_RESOURCE_EXCLUDED_LST = [
     "backstop/system.views.xml",
 ]
@@ -323,56 +310,70 @@ def get_app_resource_dirs_for_level(collection, user, level):
     return Spappresourcedir.objects.filter(**filters)
 
 def merge_formatters(custom_xml, default_xml):
-    """Merge custom and default XML formatters.
-    This function takes two XML strings, one for custom formatters and one for default formatters,
-    and merges them by adding any formatters from the default XML that are not already present in
-    the custom XML. It returns the merged XML as a string.
-    """
+    """Keep custom definitions while supplying required backstop ID formats."""
     
     custom_root = ElementTree.fromstring(custom_xml)
     default_root = ElementTree.fromstring(default_xml)
     
-    # Create a set of existing classes in the custom XML to avoid duplicates
-    custom_classes = set()
-    for format_elem in custom_root.findall('format'):
-        class_attr = format_elem.get('class')
-        if class_attr:
-            custom_classes.add(class_attr)
+    # Custom resources override a table's ordinary formats. The named ID
+    # formats are also needed by the shipped DwC-A templates for that table.
+    required_formats = {'AgentIdentifier', 'DwCA AgentIdentifier', 'CollectorID', 'DeterminerID'}
+    required_aggregators = {'AgentIdentifier', 'DwCA AgentIdentifier', 'Collector Identifiers', 'Determiner Identifiers'}
+    custom_formats = custom_root.findall('format')
+    custom_classes = {element.get('class') for element in custom_formats}
+    custom_keys = {
+        (element.get('class'), element.get('name')) for element in custom_formats
+    }
+    for element in default_root.findall('format'):
+        class_name = element.get('class')
+        key = (class_name, element.get('name'))
+        if class_name and key not in custom_keys and (
+            class_name not in custom_classes or element.get('name') in required_formats
+        ):
+            if class_name in custom_classes and element.get('default') is not None:
+                element = copy.deepcopy(element)
+                element.attrib.pop('default')
+            custom_root.append(element)
+            custom_keys.add(key)
 
-    # Add formatters from default that don't exist in custom
-    for format_elem in default_root.findall('format'):
-        class_attr = format_elem.get('class')
-        if class_attr and class_attr not in custom_classes:
-            custom_root.append(format_elem)
-
-    # Aggregators live inside their own element and need to be inherited too,
-    # otherwise a collection-level formatter resource would hide the default
-    # aggregators for many-to-many relationships.
-    custom_aggregators = custom_root.find('aggregators')
+    # Inherit backstop aggregators for tables without a custom default,
+    # including the targets of many-to-many relationships.
     default_aggregators = default_root.find('aggregators')
     if default_aggregators is not None:
-        if custom_aggregators is None:
-            custom_aggregators = ElementTree.SubElement(custom_root, 'aggregators')
-
-        custom_names = {
-            aggregator.get('name')
-            for aggregator in custom_aggregators.findall('aggregator')
-            if aggregator.get('name')
-        }
-        custom_default_classes = {
-            aggregator.get('class')
-            for aggregator in custom_aggregators.findall('aggregator')
-            if aggregator.get('class') and aggregator.get('default') == 'true'
-        }
-
-        for aggregator in default_aggregators.findall('aggregator'):
-            name = aggregator.get('name')
-            class_attr = aggregator.get('class')
-            if name in custom_names or (
-                class_attr and class_attr in custom_default_classes
+        custom_aggregators = custom_root.find('aggregators')
+        existing = (
+            {
+                (element.get('class'), element.get('name'))
+                for element in custom_aggregators.findall('aggregator')
+            }
+            if custom_aggregators is not None else set()
+        )
+        custom_default_classes = (
+            {
+                element.get('class')
+                for element in custom_aggregators.findall('aggregator')
+                if element.get('default') == 'true'
+            }
+            if custom_aggregators is not None else set()
+        )
+        for element in default_aggregators.findall('aggregator'):
+            class_name = element.get('class')
+            name = element.get('name')
+            key = (class_name, name)
+            if key in existing or (
+                class_name in custom_default_classes and name not in required_aggregators
             ):
                 continue
-            custom_aggregators.append(aggregator)
+            if custom_aggregators is None:
+                custom_aggregators = ElementTree.SubElement(custom_root, 'aggregators')
+            if (
+                class_name in custom_default_classes
+                and element.get('default') is not None
+            ):
+                element = copy.deepcopy(element)
+                element.attrib.pop('default')
+            custom_aggregators.append(element)
+            existing.add(key)
     
     # Convert the merged XML tree back to a string
     return ElementTree.tostring(custom_root, encoding='utf-8').decode('utf-8')
