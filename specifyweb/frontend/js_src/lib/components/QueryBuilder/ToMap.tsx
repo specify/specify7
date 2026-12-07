@@ -123,7 +123,7 @@ export function QueryToMap({
     selectedCount !== undefined &&
     !selectionTooLarge &&
     !selectionEmpty;
-  // Keep pages sequential even if rows disappear after the count request.
+  // The selected count can change before the map fetches its rows.
   const selectedResults = useSelectedQueryResults(
     mapQuery,
     loadSelectedRows,
@@ -134,16 +134,20 @@ export function QueryToMap({
   const mapCount =
     selectedCount === undefined
       ? undefined
-      : Math.min(selectedCount, selectedResults.exactCount ?? selectedCount);
+      : (selectedResults.exactCount ??
+        Math.max(selectedCount, selectedResults.navigationCount ?? 0));
   const mapResults = (
     selectedQuery === undefined
       ? ids
-      : selectedRowsLoaded?.slice(0, selectedCount)
+      : selectedRowsLoaded?.slice(0, maxMapSelectionRows)
   )?.filter((row): row is QueryResultRow => row !== undefined);
-  const remaining = (mapCount ?? 0) - (selectedRowsLoaded?.length ?? 0);
-  const limitMessage = selectionTooLarge
-    ? queryText.mapSelectionLimit({ limit: maxMapSelectionRows })
-    : undefined;
+  const loadedCount = selectedRowsLoaded?.length ?? 0;
+  const remaining = maxMapSelectionRows - loadedCount;
+  const limitMessage =
+    selectionTooLarge ||
+    (selectedResults.navigationCount ?? 0) > maxMapSelectionRows
+      ? queryText.mapSelectionLimit({ limit: maxMapSelectionRows })
+      : undefined;
   const mapMessage =
     limitMessage ??
     (selectionEmpty || mapResults?.length === 0
@@ -186,7 +190,9 @@ export function QueryToMap({
                 ? selectedRows.size > 0
                   ? undefined
                   : handleFetchMore
-                : selectedResults.canFetchMore && remaining > 0
+                : selectedResults.canFetchMore &&
+                    (mapCount ?? 0) > loadedCount &&
+                    remaining > 0
                   ? async () => {
                       const page = await selectedResults.onFetchMore();
                       return page?.slice(0, remaining);
