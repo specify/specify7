@@ -1,9 +1,13 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import React from 'react';
 
 import { requireContext } from '../../../tests/helpers';
 import { localityText } from '../../../localization/locality';
 import { queryText } from '../../../localization/query';
+import * as ajaxModule from '../../../utils/ajax';
+import { Http } from '../../../utils/ajax/definitions';
+import { LoadingContext } from '../../Core/Contexts';
+import { UnloadProtectsContext } from '../../Router/UnloadProtect';
 import { tables } from '../../DataModel/tables';
 import { serializeResource } from '../../DataModel/serializers';
 import {
@@ -12,9 +16,168 @@ import {
 } from '../../DataViews/queries';
 import { QueryFieldSpec } from '../fieldSpec';
 import { fieldSpecsToLocalityMappings, QueryToMap } from '../ToMap';
+import type { QuerySelection } from '../selection';
 import { maxMapSelectionRows } from '../selection';
+import { useSelectedQueryCount } from '../useSelectedQuery';
 
 requireContext();
+
+const mockAddMarkers = jest.fn();
+jest.mock('../../Leaflet/Map', () => ({
+  LeafletMap: ({
+    forwardRef,
+    header,
+    localityPoints,
+    onClose,
+  }: {
+    readonly forwardRef: (map: {
+      readonly sp7MarkerCount: number;
+      readonly addMarkers: (markers: readonly unknown[]) => void;
+    }) => void;
+    readonly header: string;
+    readonly localityPoints: readonly unknown[];
+    readonly onClose: () => void;
+  }) => {
+    const { useEffect } = jest.requireActual<typeof React>('react');
+    useEffect(() => {
+      let count = localityPoints.length;
+      forwardRef({
+        get sp7MarkerCount() {
+          return count;
+        },
+        addMarkers: (markers) => {
+          count += markers.length;
+          mockAddMarkers(markers.length);
+        },
+      });
+    }, [forwardRef, localityPoints]);
+    return (
+      <>
+        <span>{header}</span>
+        <button type="button" onClick={onClose}>
+          Close map
+        </button>
+      </>
+    );
+  },
+}));
+
+afterEach(() => {
+  jest.restoreAllMocks();
+  mockAddMarkers.mockClear();
+});
+
+function mapFixture(
+  total: number,
+  loaded: number,
+  selection: QuerySelection = { mode: 'include', ids: new Set([1]) },
+  selectedTotal = total,
+  availableRows = selectedTotal
+) {
+  const row = [1, 40, -80, 1];
+  const rows = Array.from({ length: loaded }, () => row);
+  const selectedQuery = {
+    query: serializeResource(
+      makeDataViewQuery('Locality', defaultDataViewQuery('Locality'))
+    ),
+    selection,
+  };
+  const fieldSpecs = ['latitude1', 'longitude1', 'localityId'].map((field) =>
+    QueryFieldSpec.fromPath('Locality', [field])
+  );
+  const ajax = jest
+    .spyOn(ajaxModule, 'ajax')
+    .mockImplementation(async (_, options) => {
+      const { countonly, offset, limit } = options?.body as {
+        readonly countonly: boolean;
+        readonly offset: number;
+        readonly limit: number;
+      };
+      // Keep a regression from issuing unbounded requests in this test.
+      if (availableRows !== selectedTotal && ajax.mock.calls.length > 4)
+        return new Promise(() => undefined);
+      return {
+        data: countonly
+          ? { count: selectedTotal }
+          : {
+              results: Array.from(
+                { length: Math.min(limit, availableRows - offset) },
+                () => row
+              ),
+            },
+        status: Http.OK,
+        response: new Response('', { status: Http.OK }),
+      };
+    });
+  const bodies = () => ajax.mock.calls.map(([, options]) => options?.body);
+  const countCalls = () =>
+    bodies().filter(
+      (body) => (body as { readonly countonly?: boolean })?.countonly
+    );
+  function Map({
+    version = 0,
+    refresh,
+    selection = selectedQuery.selection,
+  }: {
+    readonly version?: number;
+    readonly refresh?: number;
+    readonly selection?: QuerySelection;
+  }) {
+    const currentQuery = React.useMemo(
+      () => ({ ...selectedQuery, selection }),
+      [selection]
+    );
+    const { exactCount } = useSelectedQueryCount(
+      currentQuery,
+      total,
+      rows,
+      refresh
+    );
+    return (
+      <UnloadProtectsContext.Provider value={[]}>
+        <LoadingContext.Provider value={jest.fn()}>
+          <QueryToMap
+            results={rows}
+            totalCount={total}
+            selectedRows={new Set()}
+            table={tables.Locality}
+            fields={[]}
+            fieldSpecs={fieldSpecs}
+            selectedQuery={currentQuery}
+            exactSelectedCount={exactCount}
+            countVersion={version.toString()}
+            onFetchMore={undefined}
+          />
+        </LoadingContext.Provider>
+      </UnloadProtectsContext.Provider>
+    );
+  }
+  return { Map, ajax, bodies, countCalls };
+}
+
+const openMap = () =>
+  fireEvent.click(screen.getByRole('button', { name: localityText.geoMap() }));
+
+// [QueryBuilder] Count all selected rows before loading GeoMap pages
+test('maps joined rows past the table count', async () => {
+  const { Map, ajax, bodies } = mapFixture(80, 40);
+  render(<Map />);
+  expect(ajax).not.toHaveBeenCalled();
+  openMap();
+  await waitFor(() =>
+    expect(bodies()).toEqual([
+      expect.objectContaining({
+        countonly: true,
+        selection: { mode: 'include', ids: [1] },
+      }),
+      expect.objectContaining({ countonly: false, offset: 0, limit: 41 }),
+      expect.objectContaining({ countonly: false, offset: 40, limit: 41 }),
+    ])
+  );
+  expect(
+    await screen.findByText(localityText.queryMapAll({ plotted: 80 }))
+  ).toBeInTheDocument();
+});
 
 test('fieldSpecsToLocalityMappings', () =>
   expect(
