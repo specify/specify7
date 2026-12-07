@@ -89,7 +89,7 @@ export function useSelectedQueryCount(
   totalCount: number | undefined,
   results: RA<QueryResultRow | undefined> | undefined,
   refreshToken?: number
-): number | undefined {
+) {
   const [serverCount, setServerCount] = React.useState<{
     readonly query: SelectedQuery;
     readonly count: number;
@@ -175,27 +175,12 @@ export function useSelectedQueryCount(
     previousCountsRef.current = counts;
   }, [counts, refreshToken, selectionIds]);
 
-  if (selectedQuery === undefined) return undefined;
+  if (selectedQuery === undefined)
+    return { count: undefined, exactCount: undefined };
   const { mode, ids } = selectedQuery.selection;
-  if (ids.size === 0) return mode === 'include' ? 0 : totalCount;
-  if (
-    serverCount !== undefined &&
-    serverCount.refreshToken === refreshToken &&
-    serverCount.query.query === selectedQuery.query &&
-    serverCount.query.selection.mode === mode
-  ) {
-    let change = 0;
-    forEachChangedId(serverCount.query.selection.ids, ids, (id, direction) => {
-      const count = Math.max(
-        serverCount.changedCounts.get(id) ?? 0,
-        counts.get(id) ?? previousCountsRef.current?.get(id) ?? 0
-      );
-      change += direction * count;
-    });
-    return Math.max(
-      0,
-      serverCount.count + (mode === 'include' ? change : -change)
-    );
+  if (ids.size === 0) {
+    const count = mode === 'include' ? 0 : totalCount;
+    return { count, exactCount: count };
   }
   let selectedRows = 0;
   let missingIds = 0;
@@ -204,17 +189,55 @@ export function useSelectedQueryCount(
     if (count === undefined) missingIds += 1;
     else selectedRows += count;
   });
+  const exactCount =
+    totalCount === loadedRows
+      ? mode === 'include'
+        ? selectedRows
+        : totalCount - selectedRows
+      : undefined;
+  if (
+    serverCount !== undefined &&
+    serverCount.refreshToken === refreshToken &&
+    serverCount.query.query === selectedQuery.query &&
+    serverCount.query.selection.mode === mode
+  ) {
+    let change = 0;
+    let sameIds = true;
+    forEachChangedId(serverCount.query.selection.ids, ids, (id, direction) => {
+      sameIds = false;
+      const count = Math.max(
+        serverCount.changedCounts.get(id) ?? 0,
+        counts.get(id) ?? previousCountsRef.current?.get(id) ?? 0
+      );
+      change += direction * count;
+    });
+    return {
+      count: Math.max(
+        0,
+        serverCount.count + (mode === 'include' ? change : -change)
+      ),
+      exactCount: exactCount ?? (sameIds ? serverCount.count : undefined),
+    };
+  }
   if (mode === 'include')
-    return totalCount === 0
-      ? 0
-      : selectedRows +
-          Math.min(
-            missingIds,
-            Math.max(0, (totalCount ?? Number.POSITIVE_INFINITY) - loadedRows)
-          );
-  return totalCount === undefined || results === undefined
-    ? undefined
-    : Math.max(0, totalCount - selectedRows);
+    return {
+      count:
+        totalCount === 0
+          ? 0
+          : selectedRows +
+            Math.min(
+              missingIds,
+              Math.max(0, (totalCount ?? Number.POSITIVE_INFINITY) - loadedRows)
+            ),
+      exactCount,
+    };
+  return {
+    count:
+      totalCount === undefined || results === undefined
+        ? undefined
+        : Math.max(0, totalCount - selectedRows),
+    exactCount,
+  };
 }
 
 async function fetchSelectedPage(

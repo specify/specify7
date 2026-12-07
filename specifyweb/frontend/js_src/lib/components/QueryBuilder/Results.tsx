@@ -198,7 +198,7 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
     totalCount: props.totalCount,
   });
   const [selectedCountVersion, setSelectedCountVersion] = React.useState(0);
-  const selectedCount = useSelectedQueryCount(
+  const { count: selectedCount } = useSelectedQueryCount(
     selectedQuery,
     totalCount,
     results,
