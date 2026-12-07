@@ -179,6 +179,15 @@ test('maps joined rows past the table count', async () => {
   ).toBeInTheDocument();
 });
 
+// [QueryBuilder] Do not plot the previous rows twice on a short last page
+test('plots only new rows on the last page', async () => {
+  const { Map } = mapFixture(85, 40);
+  render(<Map />);
+  openMap();
+  await screen.findByText(localityText.queryMapAll({ plotted: 85 }));
+  await waitFor(() => expect(mockAddMarkers.mock.calls).toEqual([[40], [5]]));
+});
+
 test('fieldSpecsToLocalityMappings', () =>
   expect(
     fieldSpecsToLocalityMappings(
