@@ -25,6 +25,7 @@ import { queryFieldsToFieldSpecs } from '../helpers';
 import { QueryResults } from '../Results';
 import type { QuerySelection } from '../selection';
 import { emptySelection } from '../selection';
+import { QueryToMap } from '../ToMap';
 
 requireContext();
 
@@ -35,7 +36,7 @@ jest.mock('../../Permissions/helpers', () => ({
   hasToolPermission: () => false,
 }));
 jest.mock('../../Merging', () => ({ RecordMergingLink: () => null }));
-jest.mock('../ToMap', () => ({ QueryToMap: () => null }));
+jest.mock('../ToMap', () => ({ QueryToMap: jest.fn(() => null) }));
 
 afterEach(() => jest.restoreAllMocks());
 
@@ -48,6 +49,48 @@ function makeFields(names: readonly string[]): readonly QueryField[] {
     filters: [{ type: 'any', startValue: '', isNot: false, isStrict: false }],
   }));
 }
+
+// [QueryBuilder] Do not give GeoMap an old exact count after editing a record
+test('invalidates the map count before refreshed rows arrive', async () => {
+  const fields = makeFields(['latitude1', 'longitude1', 'localityId']);
+  let rejectCount!: (error: Error) => void;
+  const pendingCount = new Promise<number>((_, reject) => {
+    rejectCount = reject;
+  });
+  const selection: QuerySelection = { mode: 'include', ids: new Set([1]) };
+  const props = {
+    table: tables.Locality,
+    queryResource: undefined,
+    fetchSize: 40,
+    totalCount: 1,
+    fetchCount: jest.fn().mockReturnValue(pendingCount),
+    fetchResults: jest.fn(),
+    fieldSpecs: queryFieldsToFieldSpecs('Locality', fields).map(
+      ([, spec]) => spec
+    ),
+    displayedFields: fields,
+    allFields: fields,
+    initialData: [[1, 40, -80, 1]],
+    selectedRows: [new Set<number>(), jest.fn()] as const,
+    selection: [selection, jest.fn()] as const,
+    executedQuery: serializeResource(
+      makeDataViewQuery('Locality', defaultDataViewQuery('Locality'))
+    ),
+    onReRun: jest.fn(),
+    createRecordSet: undefined,
+    extraButtons: undefined,
+  };
+  const mapProps = () => jest.mocked(QueryToMap).mock.lastCall?.[0];
+  const { rerender } = render(<QueryResults {...props} refreshToken={0} />);
+  expect(mapProps()?.exactSelectedCount).toBe(1);
+  const oldVersion = mapProps()?.countVersion;
+
+  rerender(<QueryResults {...props} refreshToken={1} />);
+  expect(mapProps()?.countVersion).not.toBe(oldVersion);
+  expect(mapProps()?.exactSelectedCount).toBeUndefined();
+  await act(async () => rejectCount(new Error('Query refresh failed')));
+  expect(mapProps()?.exactSelectedCount).toBeUndefined();
+});
 
 test.each([
   ['removing the first field', ['lastName'], ['New last']],
