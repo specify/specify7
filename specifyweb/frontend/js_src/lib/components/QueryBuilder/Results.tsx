@@ -198,6 +198,8 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
     totalCount: props.totalCount,
   });
   const [selectedCountVersion, setSelectedCountVersion] = React.useState(0);
+  const [appliedRefreshToken, setAppliedRefreshToken] =
+    React.useState(refreshToken);
   const { count: selectedCount, exactCount: exactSelectedCount } =
     useSelectedQueryCount(
       selectedQuery,
@@ -271,6 +273,7 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
         );
         setTotalCount(refreshedResultCount);
         setResults(refreshedResults);
+        setAppliedRefreshToken(refreshToken);
         // Take the selected count from the same data as the refreshed rows.
         setSelectedCountVersion((version) => version + 1);
       })
@@ -700,8 +703,12 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
               table={table}
               totalCount={totalCount}
               selectedQuery={selectedQuery}
-              exactSelectedCount={exactSelectedCount}
-              countVersion={selectedCountVersion.toString()}
+              exactSelectedCount={
+                refreshToken === appliedRefreshToken
+                  ? exactSelectedCount
+                  : undefined
+              }
+              countVersion={`${refreshToken ?? ''}:${selectedCountVersion}`}
               onFetchMore={
                 canFetchMore && !isFetching
                   ? async (): Promise<void> => {
