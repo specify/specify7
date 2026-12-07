@@ -86,7 +86,7 @@ function ActionsMenu({
         errorMode: 'dismissible',
       }
     )
-      .then((resp) => setResult(parseRebuildResponse(resp)))
+      .then(({ data }) => setResult(parseRebuildResponse(data)))
       .finally(() => setIsRunning(false));
   };
 
