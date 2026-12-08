@@ -15,7 +15,8 @@ msgid "badStructure"
 msgstr "Bad tree structure."
 
 #: components/TreeView/Actions.tsx:278
-#. Used in: Components > Tree View > Actions
+#: components/TreeView/__tests__/TreeViewActions.test.tsx:1007
+#. Used in: Components > Tree View > Actions ⬤ Tree View > __tests__ > Tree View Actions
 msgid "move"
 msgstr "Move"
 
@@ -28,7 +29,8 @@ msgstr "Move"
 #: components/SearchDialog/SelectRecordSet.tsx:136
 #: components/Toolbar/MergeRecordSets.tsx:79
 #: components/TreeView/Actions.tsx:318
-#. Used in: Components > Merging > Compare Field ⬤ Components > Merging > Index ⬤ Components > Search Dialog > Select Record Set ⬤ Components > Toolbar > Merge Record Sets ⬤ Components > Tree View > Actions
+#: components/TreeView/__tests__/TreeViewActions.test.tsx:1079
+#. Used in: Components > Merging > Compare Field ⬤ Components > Merging > Index ⬤ Components > Search Dialog > Select Record Set ⬤ Components > Toolbar > Merge Record Sets ⬤ Components > Tree View > Actions ⬤ Tree View > __tests__ > Tree View Actions
 msgid "merge"
 msgstr "Merge"
 
@@ -38,7 +40,8 @@ msgid "undoSynonymy"
 msgstr "Undo Synonymy"
 
 #: components/TreeView/Actions.tsx:342
-#. Used in: Components > Tree View > Actions
+#: components/TreeView/__tests__/TreeViewActions.test.tsx:1155
+#. Used in: Components > Tree View > Actions ⬤ Tree View > __tests__ > Tree View Actions
 msgid "synonymize"
 msgstr "Synonymize"
 
@@ -55,23 +58,29 @@ msgstr "The operation could not be completed due to the following errors:"
 #: components/Preferences/UserDefinitions.tsx:1646
 #: components/TreeView/Actions.tsx:570
 #: components/TreeView/Actions.tsx:583
-#. Used in: Components > Preferences > User Definitions ⬤ Components > Tree View > Actions
+#: components/TreeView/__tests__/TreeViewActions.test.tsx:1018
+#: components/TreeView/__tests__/TreeViewActions.test.tsx:1021
+#. Used in: Components > Preferences > User Definitions ⬤ Components > Tree View > Actions ⬤ Tree View > __tests__ > Tree View Actions
 msgid "moveNode"
 msgstr "Move node"
 
 #: components/Preferences/UserDefinitions.tsx:1645
 #: components/TreeView/Actions.tsx:154
-#. Used in: Components > Preferences > User Definitions ⬤ Components > Tree View > Actions
+#: components/TreeView/__tests__/TreeViewActions.test.tsx:383
+#: components/TreeView/__tests__/TreeViewActions.test.tsx:1190
+#. Used in: Components > Preferences > User Definitions ⬤ Components > Tree View > Actions ⬤ Tree View > __tests__ > Tree View Actions
 msgid "addChild"
 msgstr "Add Child"
 
 #: components/TreeView/Actions.tsx:528
-#. Used in: Components > Tree View > Actions
+#: components/TreeView/__tests__/TreeViewActions.test.tsx:1013
+#. Used in: Components > Tree View > Actions ⬤ Tree View > __tests__ > Tree View Actions
 msgid "moveNodeHere"
 msgstr "Move \"{nodeName:string}\" here"
 
 #: components/TreeView/Actions.tsx:530
-#. Used in: Components > Tree View > Actions
+#: components/TreeView/__tests__/TreeViewActions.test.tsx:679
+#. Used in: Components > Tree View > Actions ⬤ Tree View > __tests__ > Tree View Actions
 msgid "moveNodePreparationsHere"
 msgstr "Move all \"{nodeName:string}\" preparations here"
 
@@ -122,12 +131,15 @@ msgstr "Select a new parent for \"{nodeName:string}\""
 #: components/Preferences/UserDefinitions.tsx:1648
 #: components/TreeView/Actions.tsx:574
 #: components/TreeView/Actions.tsx:587
-#. Used in: Components > Preferences > User Definitions ⬤ Components > Tree View > Actions
+#: components/TreeView/__tests__/TreeViewActions.test.tsx:1090
+#: components/TreeView/__tests__/TreeViewActions.test.tsx:1093
+#. Used in: Components > Preferences > User Definitions ⬤ Components > Tree View > Actions ⬤ Tree View > __tests__ > Tree View Actions
 msgid "mergeNode"
 msgstr "Merge node"
 
 #: components/TreeView/Actions.tsx:534
-#. Used in: Components > Tree View > Actions
+#: components/TreeView/__tests__/TreeViewActions.test.tsx:1085
+#. Used in: Components > Tree View > Actions ⬤ Tree View > __tests__ > Tree View Actions
 msgid "mergeNodeHere"
 msgstr "Merge \"{nodeName:string}\" here"
 
@@ -153,12 +165,15 @@ msgstr ""
 #: components/Preferences/UserDefinitions.tsx:1649
 #: components/TreeView/Actions.tsx:576
 #: components/TreeView/Actions.tsx:589
-#. Used in: Components > Preferences > User Definitions ⬤ Components > Tree View > Actions
+#: components/TreeView/__tests__/TreeViewActions.test.tsx:1169
+#: components/TreeView/__tests__/TreeViewActions.test.tsx:1172
+#. Used in: Components > Preferences > User Definitions ⬤ Components > Tree View > Actions ⬤ Tree View > __tests__ > Tree View Actions
 msgid "synonymizeNode"
 msgstr "Synonymize node"
 
 #: components/TreeView/Actions.tsx:536
-#. Used in: Components > Tree View > Actions
+#: components/TreeView/__tests__/TreeViewActions.test.tsx:1161
+#. Used in: Components > Tree View > Actions ⬤ Tree View > __tests__ > Tree View Actions
 msgid "makeSynonym"
 msgstr "Make {nodeName:string} a synonym of {synonymName:string}"
 
@@ -196,7 +211,8 @@ msgid "acceptedName"
 msgstr "Preferred: {name:string}"
 
 #: components/TreeView/Row.tsx:305
-#. Used in: Components > Tree View > Row
+#: components/TreeView/__tests__/Row.test.tsx:63
+#. Used in: Components > Tree View > Row ⬤ Tree View > __tests__ > Row
 msgid "synonyms"
 msgstr "Synonyms: {names:string}"
 
@@ -208,7 +224,9 @@ msgstr "{treeName:string} Tree"
 #: components/TreeView/Search.tsx:84
 #: components/TreeView/Search.tsx:85
 #: components/TreeView/Search.tsx:86
-#. Used in: Components > Tree View > Search
+#: components/TreeView/__tests__/Search.test.tsx:61
+#: components/TreeView/__tests__/Search.test.tsx:116
+#. Used in: Components > Tree View > Search ⬤ Tree View > __tests__ > Search
 msgid "searchTreePlaceholder"
 msgstr "Search Tree"
 
@@ -300,7 +318,9 @@ msgid "biostratBio"
 msgstr "Biostratigraphy"
 
 #: components/TreeView/Tree.tsx:257
-#. Used in: Components > Tree View > Tree
+#: components/TreeView/__tests__/CreateTree.test.tsx:248
+#: components/TreeView/__tests__/CreateTree.test.tsx:642
+#. Used in: Components > Tree View > Tree ⬤ Tree View > __tests__ > Create Tree
 msgid "editRanks"
 msgstr "Edit Ranks"
 
@@ -349,13 +369,17 @@ msgstr "Synchronize"
 
 #: components/TreeView/AddRank.tsx:47
 #: components/TreeView/AddRank.tsx:95
-#. Used in: Components > Tree View > Add Rank
+#: components/TreeView/__tests__/CreateTree.test.tsx:488
+#: components/TreeView/__tests__/CreateTree.test.tsx:506
+#. Used in: Components > Tree View > Add Rank ⬤ Tree View > __tests__ > Create Tree
 msgid "addNewRank"
 msgstr "Add New Rank"
 
 #: components/TreeView/AddRank.tsx:66
 #: components/TreeView/AddRank.tsx:71
-#. Used in: Components > Tree View > Add Rank
+#: components/TreeView/__tests__/CreateTree.test.tsx:491
+#: components/TreeView/__tests__/CreateTree.test.tsx:495
+#. Used in: Components > Tree View > Add Rank ⬤ Tree View > __tests__ > Create Tree
 msgid "chooseParentRank"
 msgstr "Choose Parent Rank"
 
@@ -363,13 +387,18 @@ msgstr "Choose Parent Rank"
 #: components/TreeView/Actions.tsx:298
 #: components/TreeView/Actions.tsx:572
 #: components/TreeView/Actions.tsx:585
-#. Used in: Components > Preferences > User Definitions ⬤ Components > Tree View > Actions
+#: components/TreeView/__tests__/TreeViewActions.test.tsx:673
+#: components/TreeView/__tests__/TreeViewActions.test.tsx:686
+#: components/TreeView/__tests__/TreeViewActions.test.tsx:689
+#. Used in: Components > Preferences > User Definitions ⬤ Components > Tree View > Actions ⬤ Tree View > __tests__ > Tree View Actions
 msgid "moveItems"
 msgstr "Move Items"
 
 #: components/TreeView/CreateTree.tsx:144
 #: components/TreeView/CreateTree.tsx:157
-#. Used in: Components > Tree View > Create Tree
+#: components/TreeView/__tests__/CreateTree.test.tsx:151
+#: components/TreeView/__tests__/CreateTree.test.tsx:153
+#. Used in: Components > Tree View > Create Tree ⬤ Tree View > __tests__ > Create Tree
 msgid "addTree"
 msgstr "Add Tree"
 
@@ -435,7 +464,14 @@ msgid "vertpaleo"
 msgstr "Vertebrate Paleontology"
 
 #: components/TreeView/defaults.ts:704
-#. Used in: Components > Tree View > Defaults
+#: components/TreeView/__tests__/CreateTree.test.tsx:141
+#: components/TreeView/__tests__/CreateTree.test.tsx:156
+#: components/TreeView/__tests__/CreateTree.test.tsx:166
+#: components/TreeView/__tests__/CreateTree.test.tsx:263
+#: components/TreeView/__tests__/CreateTree.test.tsx:271
+#: components/TreeView/__tests__/CreateTree.test.tsx:285
+#: components/TreeView/__tests__/CreateTree.test.tsx:417
+#. Used in: Components > Tree View > Defaults ⬤ Tree View > __tests__ > Create Tree
 msgid "emptyTree"
 msgstr "Empty Tree"
 

@@ -3,8 +3,8 @@ msgstr ""
 "Report-Msgid-Bugs-To: support@specifysoftware.org\n"
 "PO-Revision-Date: 2026-12-07 21:51+0000\n"
 "Last-Translator: Google Translate <noreply-mt-google-translate@weblate.org>\n"
-"Language-Team: Russian <https://hosted.weblate.org/projects/specify-7/"
-"backEnd/ru/>\n"
+"Language-Team: Russian "
+"<https://hosted.weblate.org/projects/specify-7/backEnd/ru/>\n"
 "Language: ru\n"
 "Content-Type: text/plain; charset=utf-8\n"
 "Content-Transfer-Encoding: 8bit\n"
@@ -12,63 +12,63 @@ msgstr ""
 "n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
 "X-Generator: Weblate 2026.12.2.dev0\n"
 
-#. Used in: Components > Errors > Json Error
 #: components/Errors/JsonError.tsx:150
+#. Used in: Components > Errors > Json Error
 #, fuzzy
 msgid "dwcaMissingRowType"
 msgstr "В определении отсутствует тип строки."
 
-#. Used in: Components > Errors > Json Error
 #: components/Errors/JsonError.tsx:152
+#. Used in: Components > Errors > Json Error
 #, fuzzy
 msgid "dwcaMissingQueries"
 msgstr "В определение не включены никакие запросы."
 
-#. Used in: Components > Errors > Json Error
 #: components/Errors/JsonError.tsx:154
+#. Used in: Components > Errors > Json Error
 #, fuzzy
 msgid "dwcaConflictingFields"
 msgstr "В определениях запросов содержатся конфликтующие поля."
 
-#. Used in: Components > Errors > Json Error
 #: components/Errors/JsonError.tsx:156
+#. Used in: Components > Errors > Json Error
 #, fuzzy
 msgid "dwcaMissingIdField"
 msgstr "В определение не включено поле id."
 
-#. Used in: Components > Errors > Json Error
 #: components/Errors/JsonError.tsx:158
+#. Used in: Components > Errors > Json Error
 #, fuzzy
 msgid "dwcaMultipleIdFields"
 msgstr "Определение включает в себя несколько полей идентификатора."
 
-#. Used in: Components > Errors > Json Error
 #: components/Errors/JsonError.tsx:160
+#. Used in: Components > Errors > Json Error
 #, fuzzy
 msgid "dwcaMissingQueryTableOrFile"
 msgstr "В запросе отсутствует имя таблицы или файла."
 
-#. Used in: Components > Errors > Json Error
 #: components/Errors/JsonError.tsx:162
+#. Used in: Components > Errors > Json Error
 #, fuzzy
 msgid "dwcaEmptyFileName"
 msgstr "Имя файла запроса не должно быть пустым."
 
-#. Used in: Components > Errors > Json Error
 #: components/Errors/JsonError.tsx:164
+#. Used in: Components > Errors > Json Error
 #, fuzzy
 msgid "dwcaInvalidFileName"
 msgstr "Имя файла запроса должно быть именем файла без пути."
 
-#. Used in: Components > Errors > Json Error
 #: components/Errors/JsonError.tsx:166
+#. Used in: Components > Errors > Json Error
 #, fuzzy
 msgid "dwcaInvalidQueryAttributes"
 msgstr "Запрос содержит недопустимые атрибуты."
 
-#. Used in: Components > Errors > Json Error ⬤ Export Feed > __tests__ > Dwca
 #: components/Errors/JsonError.tsx:168
 #: components/ExportFeed/__tests__/Dwca.test.tsx:102
+#. Used in: Components > Errors > Json Error ⬤ Export Feed > __tests__ > Dwca
 #, fuzzy
 msgid "dwcaDuplicateCoreIdentifier"
 msgstr ""
@@ -76,371 +76,371 @@ msgstr ""
 "Каждая основная строка должна иметь уникальное значение "
 "{identifierTerm:string}."
 
-#. Used in: Components > Errors > Json Error
 #: components/Errors/JsonError.tsx:172
+#. Used in: Components > Errors > Json Error
 #, fuzzy
 msgid "dwcaOneCoreRequired"
 msgstr "Определение должно включать ровно одно ядро."
 
-#. Used in: Components > Errors > Json Error
 #: components/Errors/JsonError.tsx:174
+#. Used in: Components > Errors > Json Error
 #, fuzzy
 msgid "dwcaInvalidCoreIdentifier"
 msgstr ""
 "Основной идентификатор должен использовать термин идентификатора для своего "
 "основного типа строки."
 
-#. Used in: Components > Errors > Json Error
 #: components/Errors/JsonError.tsx:176
+#. Used in: Components > Errors > Json Error
 #, fuzzy
 msgid "dwcaMissingCoreFieldTerm"
 msgstr "Каждое отображаемое основное поле должно содержать термин."
 
-#. Used in: Components > Errors > Json Error
 #: components/Errors/JsonError.tsx:178
+#. Used in: Components > Errors > Json Error
 #, fuzzy
 msgid "dwcaInvalidExtensionIdentifier"
 msgstr ""
 "Для каждого идентификатора расширения необходимо использовать основной "
 "идентификатор."
 
-#. Used in: Components > Errors > Json Error
 #: components/Errors/JsonError.tsx:180
+#. Used in: Components > Errors > Json Error
 #, fuzzy
 msgid "dwcaMissingExtensionFieldTerm"
 msgstr "Каждое отображаемое поле расширения должно содержать термин."
 
-#. Used in: Components > Errors > Json Error ⬤ Export Feed > __tests__ > Dwca
 #: components/Errors/JsonError.tsx:182
 #: components/ExportFeed/__tests__/Dwca.test.tsx:80
+#. Used in: Components > Errors > Json Error ⬤ Export Feed > __tests__ > Dwca
 #, fuzzy
 msgid "dwcaInvalidXml"
 msgstr "Определение не является допустимым XML-файлом."
 
-#. Used in: Components > Errors > Json Error
 #: components/Errors/JsonError.tsx:184
+#. Used in: Components > Errors > Json Error
 #, fuzzy
 msgid "dwcaInvalidDefinitionAttributes"
 msgstr "Определение содержит недопустимые атрибуты запроса."
 
-#. Used in: Components > Errors > Json Error
 #: components/Errors/JsonError.tsx:186
+#. Used in: Components > Errors > Json Error
 #, fuzzy
 msgid "dwcaIncorrectBaseTable"
 msgstr ""
 "Все запросы к Darwin Core должны использовать базовую таблицу, связанную с "
 "основным типом строки."
 
-#. Used in: Components > Errors > Json Error
 #: components/Errors/JsonError.tsx:188
+#. Used in: Components > Errors > Json Error
 #, fuzzy
 msgid "dwcaReservedFileName"
 msgstr "Имя файла запроса зарезервировано для метаданных архива."
 
-#. Used in: Components > Errors > Json Error
 #: components/Errors/JsonError.tsx:190
+#. Used in: Components > Errors > Json Error
 #, fuzzy
 msgid "dwcaDuplicateFileName"
 msgstr "В архивных запросах необходимо использовать уникальные имена файлов."
 
-#. Used in: Components > Work Bench > Result Message Resolvers ⬤ Work Bench > __tests__ > Results Parser
 #: components/WorkBench/resultMessageResolvers.ts:24
 #: components/WorkBench/__tests__/resultsParser.test.ts:91
+#. Used in: Components > Work Bench > Result Message Resolvers ⬤ Work Bench > __tests__ > Results Parser
 msgid "failedParsingBoolean"
 msgstr "значение \"{value:string}\" не разрешается to True or False"
 
-#. Used in: Components > Work Bench > Result Message Resolvers
 #: components/WorkBench/resultMessageResolvers.ts:26
+#. Used in: Components > Work Bench > Result Message Resolvers
 msgid "failedParsingDecimal"
 msgstr "значение \"{value:string}\" не является допустимым чеслом"
 
-#. Used in: Components > Work Bench > Result Message Resolvers
 #: components/WorkBench/resultMessageResolvers.ts:28
+#. Used in: Components > Work Bench > Result Message Resolvers
 msgid "failedParsingFloat"
 msgstr "значение \"{value:string}\" не является допустимым числом с плавающей точкой"
 
-#. Used in: Components > Work Bench > Cell Meta ⬤ Components > Work Bench > Hooks ⬤ Components > Work Bench > Result Message Resolvers
 #: components/WorkBench/CellMeta.ts:159
 #: components/WorkBench/hooks.ts:262
 #: components/WorkBench/hooks.ts:271
 #: components/WorkBench/resultMessageResolvers.ts:281
+#. Used in: Components > Work Bench > Cell Meta ⬤ Components > Work Bench > Hooks ⬤ Components > Work Bench > Result Message Resolvers
 msgid "failedParsingPickList"
 msgstr ""
 "{value:string} не является допустимым значением в этом списке.\n"
 "Нажмите на стрелку, чтобы выбрать один из доступных вариантов."
 
-#. 🟥Example: bad agent type: "ab". Expected one of "Person", "Group" or "Organization". Used in: Components > Work Bench > Result Message Resolvers
 #: components/WorkBench/resultMessageResolvers.ts:30
+#. 🟥Example: bad agent type: "ab". Expected one of "Person", "Group" or "Organization". Used in: Components > Work Bench > Result Message Resolvers
 msgid "failedParsingAgentType"
 msgstr ""
 "неверный {agentTypeField:string}: \"{badType:string}\". Ожидается один из "
 "{validTypes:string}"
 
-#. Used in: Components > Work Bench > Result Message Resolvers
 #: components/WorkBench/resultMessageResolvers.ts:285
+#. Used in: Components > Work Bench > Result Message Resolvers
 msgid "pickListValueTooLong"
 msgstr ""
 "значение из {pickListTable:string} {pickList:string} длиннее максимального "
 "значения {maxLength:number|formatted} для поля"
 
-#. Used in: Components > Work Bench > Result Message Resolvers
 #: components/WorkBench/resultMessageResolvers.ts:38
+#. Used in: Components > Work Bench > Result Message Resolvers
 msgid "valueTooLong"
 msgstr "значение не должно быть длиннее {maxLength:number|formatted}"
 
-#. Used in: Components > Work Bench > Result Message Resolvers
 #: components/WorkBench/resultMessageResolvers.ts:42
+#. Used in: Components > Work Bench > Result Message Resolvers
 msgid "invalidYear"
 msgstr "значение даты должно содержать четырехзначный год: {value:string}"
 
-#. Used in: Components > Work Bench > Result Message Resolvers
 #: components/WorkBench/resultMessageResolvers.ts:46
+#. Used in: Components > Work Bench > Result Message Resolvers
 msgid "badDateFormat"
 msgstr "неверное значение даты: {value:string}. ожидается: {format:string}"
 
-#. Used in: Components > Work Bench > Result Message Resolvers
 #: components/WorkBench/resultMessageResolvers.ts:51
+#. Used in: Components > Work Bench > Result Message Resolvers
 msgid "coordinateBadFormat"
 msgstr "неверное значение широты или долготы: {value:string}"
 
-#. Used in: Components > Work Bench > Result Message Resolvers
 #: components/WorkBench/resultMessageResolvers.ts:55
+#. Used in: Components > Work Bench > Result Message Resolvers
 msgid "latitudeOutOfRange"
 msgstr "широта должна быть между -90 и 90. Фактически: {value:string}"
 
-#. Used in: Components > Work Bench > Result Message Resolvers
 #: components/WorkBench/resultMessageResolvers.ts:59
+#. Used in: Components > Work Bench > Result Message Resolvers
 msgid "longitudeOutOfRange"
 msgstr "долгота должна быть между -180 и 180. Фактически: {value:string}"
 
-#. Used in: Components > Work Bench > Result Message Resolvers
 #: components/WorkBench/resultMessageResolvers.ts:63
+#. Used in: Components > Work Bench > Result Message Resolvers
 msgid "formatMismatch"
 msgstr "Значение {value:string} не соответствует форматтеру {formatter:string}"
 
-#. Used in: Components > Work Bench > Result Message Resolvers
 #: components/WorkBench/resultMessageResolvers.ts:291
+#. Used in: Components > Work Bench > Result Message Resolvers
 msgid "invalidPartialRecord"
 msgstr "это поле должно быть пустым, если {column:string} пусто"
 
-#. Used in: Components > Work Bench > Result Message Resolvers
 #: components/WorkBench/resultMessageResolvers.ts:295
+#. Used in: Components > Work Bench > Result Message Resolvers
 msgid "fieldRequiredByUploadPlan"
 msgstr "поле обязательно для загрузки плана"
 
-#. Used in: Components > Work Bench > Result Message Resolvers
 #: components/WorkBench/resultMessageResolvers.ts:297
+#. Used in: Components > Work Bench > Result Message Resolvers
 msgid "invalidTreeStructure"
 msgstr "В дереве есть несколько веток с именем \"Uploaded\"!"
 
-#. Used in: Components > Work Bench > Result Message Resolvers
 #: components/WorkBench/resultMessageResolvers.ts:307
+#. Used in: Components > Work Bench > Result Message Resolvers
 msgid "missingRequiredTreeParent"
 msgstr ""
 "Отсутствует или не сопоставлено необходимое значение родительского ранга "
 "для дерева \"{names:string}\"."
 
-#. Used in: Components > Errors > Json Error
 #: components/Errors/JsonError.tsx:70
+#. Used in: Components > Errors > Json Error
 msgid "showTraceback"
 msgstr "Показать обратную ссылку"
 
-#. Used in: Components > Errors > Json Error ⬤ Components > Work Bench > Result Message Resolvers
 #: components/Errors/JsonError.tsx:189
 #: components/WorkBench/resultMessageResolvers.ts:157
+#. Used in: Components > Errors > Json Error ⬤ Components > Work Bench > Result Message Resolvers
 msgid "fieldNotUnique"
 msgstr "{tableName:string} должен иметь уникальный {fieldName:string}"
 
-#. Used in: Components > Errors > Json Error ⬤ Components > Work Bench > Result Message Resolvers
 #: components/Errors/JsonError.tsx:194
 #: components/WorkBench/resultMessageResolvers.ts:175
+#. Used in: Components > Errors > Json Error ⬤ Components > Work Bench > Result Message Resolvers
 msgid "childFieldNotUnique"
 msgstr ""
 "{tableName:string} должен иметь уникальный {fieldName:string} в "
 "{parentField:string}"
 
-#. Used in: Components > Work Bench > Result Message Resolvers ⬤ Work Bench > __tests__ > Results Parser
 #: components/WorkBench/resultMessageResolvers.ts:92
 #: components/WorkBench/__tests__/resultsParser.test.ts:18
+#. Used in: Components > Work Bench > Result Message Resolvers ⬤ Work Bench > __tests__ > Results Parser
 msgid "conflictingRecordIds"
 msgstr "Конфликтующие идентификаторы записей: {ids:string}"
 
-#. Used in: Components > Errors > Json Error ⬤ Components > Work Bench > Result Message Resolvers
 #: components/Errors/JsonError.tsx:154
 #: components/WorkBench/resultMessageResolvers.ts:187
+#. Used in: Components > Errors > Json Error ⬤ Components > Work Bench > Result Message Resolvers
 msgid "deletingTreeRoot"
 msgstr "Невозможно удалить элемент определения дерева корневого уровня."
 
-#. Used in: Components > Errors > Json Error ⬤ Components > Work Bench > Result Message Resolvers
 #: components/Errors/JsonError.tsx:156
 #: components/WorkBench/resultMessageResolvers.ts:189
+#. Used in: Components > Errors > Json Error ⬤ Components > Work Bench > Result Message Resolvers
 msgid "nodeParentInvalidRank"
 msgstr "Родительский узел дерева имеет ранг выше, чем сам родительский узел."
 
-#. Used in: Components > Errors > Json Error ⬤ Components > Work Bench > Result Message Resolvers
 #: components/Errors/JsonError.tsx:158
 #: components/WorkBench/resultMessageResolvers.ts:191
+#. Used in: Components > Errors > Json Error ⬤ Components > Work Bench > Result Message Resolvers
 msgid "nodeChildrenInvalidRank"
 msgstr "Ранг узла дерева выше, чем у некоторых его дочерних узлов."
 
-#. Used in: Components > Errors > Json Error ⬤ Components > Work Bench > Result Message Resolvers
 #: components/Errors/JsonError.tsx:160
 #: components/WorkBench/resultMessageResolvers.ts:193
+#. Used in: Components > Errors > Json Error ⬤ Components > Work Bench > Result Message Resolvers
 msgid "nodeOperationToSynonymizedParent"
 msgstr ""
 "{operation:string} узел \"{nodeName:string}\" к синонимизированному "
 "родительскому \"{parentName:string}\""
 
-#. Used in: Components > Errors > Json Error ⬤ Components > Work Bench > Result Message Resolvers
 #: components/Errors/JsonError.tsx:166
 #: components/WorkBench/resultMessageResolvers.ts:199
+#. Used in: Components > Errors > Json Error ⬤ Components > Work Bench > Result Message Resolvers
 msgid "nodeSynonymizeToSynonymized"
 msgstr ""
 "Синонимизация \"{nodeName:string}\" в синонимизированный узел "
 "\"{intoName:string}\""
 
-#. Used in: Components > Errors > Json Error ⬤ Components > Work Bench > Result Message Resolvers
 #: components/Errors/JsonError.tsx:171
 #: components/WorkBench/resultMessageResolvers.ts:204
+#. Used in: Components > Errors > Json Error ⬤ Components > Work Bench > Result Message Resolvers
 msgid "nodeSynonimizeWithChildren"
 msgstr "Синонимизирующий узел \"{nodeName:string}\", имеющий дочерние узлы"
 
-#. Used in: Components > Errors > Json Error ⬤ Components > Work Bench > Result Message Resolvers
 #: components/Errors/JsonError.tsx:150
 #: components/WorkBench/resultMessageResolvers.ts:184
+#. Used in: Components > Errors > Json Error ⬤ Components > Work Bench > Result Message Resolvers
 msgid "badTreeStructureInvalidRanks"
 msgstr ""
 "Неправильная структура дерева: обнаружено {badRanks:number|formatted} "
 "случаев, когда ранг узла не превышает ранг его родителя."
 
-#. Used in: Components > Errors > Json Error ⬤ Components > Work Bench > Result Message Resolvers
 #: components/Errors/JsonError.tsx:175
 #: components/WorkBench/resultMessageResolvers.ts:208
+#. Used in: Components > Errors > Json Error ⬤ Components > Work Bench > Result Message Resolvers
 msgid "invalidNodeType"
 msgstr ""
 "Неожиданный тип узла \"{node:string}\" во время {operation:string}. "
 "Ожидался \"{nodeModel:string}\"."
 
-#. Used in: Components > Errors > Json Error ⬤ Components > Work Bench > Result Message Resolvers
 #: components/Errors/JsonError.tsx:181
 #: components/WorkBench/resultMessageResolvers.ts:214
+#. Used in: Components > Errors > Json Error ⬤ Components > Work Bench > Result Message Resolvers
 msgid "operationAcrossTrees"
 msgstr "{operation:string} через деревья"
 
-#. Used in: Components > Errors > Json Error ⬤ Components > Work Bench > Result Message Resolvers
 #: components/Errors/JsonError.tsx:185
 #: components/WorkBench/resultMessageResolvers.ts:218
+#. Used in: Components > Errors > Json Error ⬤ Components > Work Bench > Result Message Resolvers
 msgid "limitReachedDeterminingAccepted"
 msgstr ""
 "Не удалось найти принятый таксон для синонимизированного таксона с "
 "идентификатором {taxonId:number}"
 
-#. Used in: Components > Errors > Json Error ⬤ Components > Work Bench > Result Message Resolvers ⬤ Work Bench > __tests__ > Results Parser
 #: components/Errors/JsonError.tsx:200
 #: components/WorkBench/resultMessageResolvers.ts:222
 #: components/WorkBench/__tests__/resultsParser.test.ts:74
+#. Used in: Components > Errors > Json Error ⬤ Components > Work Bench > Result Message Resolvers ⬤ Work Bench > __tests__ > Results Parser
 msgid "resourceInPermissionRegistry"
 msgstr "Ресурс {resource:string} уже зарегистрирован в реестре разрешений."
 
-#. 🟥Agent "Abc" is not a Specify User. Used in: Components > Errors > Json Error ⬤ Components > Work Bench > Result Message Resolvers
 #: components/Errors/JsonError.tsx:204
 #: components/WorkBench/resultMessageResolvers.ts:226
+#. 🟥Agent "Abc" is not a Specify User. Used in: Components > Errors > Json Error ⬤ Components > Work Bench > Result Message Resolvers
 msgid "actorIsNotSpecifyUser"
 msgstr "{agentTable:string} {actor:string} не является {specifyUserTable:string}"
 
-#. Used in: Components > Errors > Json Error ⬤ Components > Work Bench > Result Message Resolvers
 #: components/Errors/JsonError.tsx:210
 #: components/WorkBench/resultMessageResolvers.ts:232
+#. Used in: Components > Errors > Json Error ⬤ Components > Work Bench > Result Message Resolvers
 msgid "unexpectedCollectionType"
 msgstr ""
 "Неожиданный тип коллекции \"{unexpectedTypeName:string}\". Ожидаемый тип "
 "\"{collectionName:string}\"."
 
-#. Used in: Components > Errors > Json Error ⬤ Components > Work Bench > Result Message Resolvers
 #: components/Errors/JsonError.tsx:215
 #: components/WorkBench/resultMessageResolvers.ts:237
+#. Used in: Components > Errors > Json Error ⬤ Components > Work Bench > Result Message Resolvers
 msgid "invalidReportMimetype"
 msgstr ""
 "Невозможно создать отчет: {mimeTypeField:string} не является ни одним из "
 "\"jrxml/label\" или \"jrxml/report\""
 
-#. Used in: Components > Errors > Json Error ⬤ Components > Work Bench > Result Message Resolvers
 #: components/Errors/JsonError.tsx:219
 #: components/WorkBench/resultMessageResolvers.ts:241
+#. Used in: Components > Errors > Json Error ⬤ Components > Work Bench > Result Message Resolvers
 msgid "fieldNotRelationship"
 msgstr "Поле {field:string} не является отношением"
 
-#. Used in: Components > Errors > Json Error ⬤ Components > Work Bench > Result Message Resolvers
 #: components/Errors/JsonError.tsx:221
 #: components/WorkBench/resultMessageResolvers.ts:245
+#. Used in: Components > Errors > Json Error ⬤ Components > Work Bench > Result Message Resolvers
 msgid "unexpectedTableId"
 msgstr ""
 "В запросе обнаружен неожиданный идентификатор таблицы \"{tableId:string}\". "
 "Ожидался идентификатор \"{expectedTableId:string}\"."
 
-#. Used in: Components > Errors > Json Error ⬤ Components > Work Bench > Result Message Resolvers
 #: components/Errors/JsonError.tsx:226
 #: components/WorkBench/resultMessageResolvers.ts:250
+#. Used in: Components > Errors > Json Error ⬤ Components > Work Bench > Result Message Resolvers
 msgid "noCollectionInQuery"
 msgstr "В запросе к таблице {table:string} коллекция не найдена."
 
-#. Used in: Components > Errors > Json Error ⬤ Components > Work Bench > Result Message Resolvers
 #: components/Errors/JsonError.tsx:228
 #: components/WorkBench/resultMessageResolvers.ts:254
+#. Used in: Components > Errors > Json Error ⬤ Components > Work Bench > Result Message Resolvers
 msgid "invalidDatePart"
 msgstr ""
 "Недопустимая часть даты \"{datePart:string}\". Ожидалось одно из значений "
 "{validDateParts:string}."
 
-#. Used in: Components > Errors > Json Error ⬤ Components > Work Bench > Result Message Resolvers
 #: components/Errors/JsonError.tsx:233
 #: components/WorkBench/resultMessageResolvers.ts:259
+#. Used in: Components > Errors > Json Error ⬤ Components > Work Bench > Result Message Resolvers
 msgid "invalidUploadStatus"
 msgstr ""
 "Недопустимый статус \"{uploadStatus:string}\" для {operation:string}. "
 "Ожидался {expectedUploadStatus:string}"
 
-#. Used in: Components > Errors > Json Error ⬤ Components > Work Bench > Result Message Resolvers ⬤ Work Bench > __tests__ > Results Parser
 #: components/Errors/JsonError.tsx:239
 #: components/WorkBench/resultMessageResolvers.ts:265
 #: components/WorkBench/__tests__/resultsParser.test.ts:64
+#. Used in: Components > Errors > Json Error ⬤ Components > Work Bench > Result Message Resolvers ⬤ Work Bench > __tests__ > Results Parser
 msgid "datasetAlreadyUploaded"
 msgstr "Набор данных уже загружен."
 
-#. Used in: Components > Work Bench > Result Message Resolvers
 #: components/WorkBench/resultMessageResolvers.ts:298
+#. Used in: Components > Work Bench > Result Message Resolvers
 msgid "scopeChangeDetected"
 msgstr ""
 "В этой строке обнаружено изменение области видимости. Рекомендуется удалить "
 "эту строку из набора данных."
 
-#. Used in: Components > Work Bench > Result Message Resolvers
 #: components/WorkBench/resultMessageResolvers.ts:300
+#. Used in: Components > Work Bench > Result Message Resolvers
 msgid "multipleTreeDefsInRow"
 msgstr "Несколько определений деревьев подряд"
 
-#. Used in: Components > Work Bench > Result Message Resolvers
 #: components/WorkBench/resultMessageResolvers.ts:301
+#. Used in: Components > Work Bench > Result Message Resolvers
 msgid "invalidCotype"
 msgstr "Недопустимый тип для выбранного(ых) ранга(ов) дерева."
 
-#. Used in: Components > Work Bench > Result Message Resolvers
 #: components/WorkBench/resultMessageResolvers.ts:303
+#. Used in: Components > Work Bench > Result Message Resolvers
 msgid "invalidComponentType"
 msgstr "Недопустимый {componentType: string} для выбранного(ых) ранга(ов) дерева."
 
-#. Used in: Components > Work Bench > Result Message Resolvers
 #: components/WorkBench/resultMessageResolvers.ts:324
 #: components/WorkBench/resultMessageResolvers.ts:336
+#. Used in: Components > Work Bench > Result Message Resolvers
 msgid "attachmentNotFound"
 msgstr "Одно или несколько вложений отсутствуют. Возможно, они были удалены."
 
-#. Used in: Components > Work Bench > Result Message Resolvers
 #: components/WorkBench/resultMessageResolvers.ts:326
+#. Used in: Components > Work Bench > Result Message Resolvers
 msgid "tableDoesNotSupportAttachments"
 msgstr "Таблица назначения вложений не поддерживает вложения."
 
-#. Used in: Components > Work Bench > Result Message Resolvers
 #: components/WorkBench/resultMessageResolvers.ts:328
+#. Used in: Components > Work Bench > Result Message Resolvers
 msgid "attachmentAlreadyLinked"
 msgstr "К загруженной записи уже привязано одно или несколько вложений."

@@ -113,7 +113,8 @@ msgstr "End Value"
 
 #: components/QueryBuilder/Components.tsx:114
 #: components/QueryBuilder/Save.tsx:73
-#. Used in: Components > Query Builder > Components ⬤ Components > Query Builder > Save
+#: components/QueryBuilder/__tests__/fromTree.test.ts:138
+#. Used in: Components > Query Builder > Components ⬤ Components > Query Builder > Save ⬤ Query Builder > __tests__ > From Tree
 msgid "saveQuery"
 msgstr "Save Query"
 
@@ -198,7 +199,8 @@ msgstr ""
 "\"{recordSetName:string}\""
 
 #: components/QueryBuilder/fromTree.ts:218
-#. 🟥Used in query builder header when querying on tree node usages. Used in: Components > Query Builder > From Tree
+#: components/QueryBuilder/__tests__/fromTree.test.ts:70
+#. 🟥Used in query builder header when querying on tree node usages. Used in: Components > Query Builder > From Tree ⬤ Query Builder > __tests__ > From Tree
 msgid "treeQueryName"
 msgstr "{tableName:string} using \"{nodeFullName:string}\""
 
