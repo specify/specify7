@@ -37,7 +37,7 @@ SIGNATURE_INDEX = "localityNameIDX"
 # database by later migrations. businessrules.0003_catnum_constraint replaces the
 # catalog number constraint with a configurable uniqueness rule.
 DROPPED_UNIQUE_CONSTRAINTS = {
-    ("collectionobject", ("collectionid", "catalognumber")),
+    ("collectionobject", frozenset(("collectionid", "catalognumber"))),
 }
 
 # MySQL/MariaDB errors raised when existing data prevents a constraint from being
@@ -130,7 +130,8 @@ def _plan(apps, schema_editor):
 
         for field_names in meta.unique_together:
             fields = [meta.get_field(name) for name in field_names]
-            if (table, tuple(_lower(f.column for f in fields))) in DROPPED_UNIQUE_CONSTRAINTS:
+            # Compare as a set, as _has_unique does, so column order does not matter.
+            if (table, frozenset(_lower(f.column for f in fields))) in DROPPED_UNIQUE_CONSTRAINTS:
                 continue
             if not _has_unique(existing, [f.column for f in fields]):
                 uniques.append((UNIQUE, f"unique {table}{tuple(f.column for f in fields)}",

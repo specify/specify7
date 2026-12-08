@@ -197,3 +197,13 @@ class RestoreSchemaConstraintsTests(TransactionTestCase):
         """businessrules.0003_catnum_constraint deliberately removes this constraint."""
         report = self.run_repair(dry_run=True, force=True)
         self.assertFalse(any("CatalogNumber" in description for description, _ in report["planned"]))
+
+    def test_dropped_constraint_skip_ignores_column_order(self):
+        """The skip must still match if the columns are listed in a different order."""
+        reordered = {("collectionobject", frozenset(("catalognumber", "collectionid")))}
+        with patch(
+            "specifyweb.specify.migration_utils.restore_schema_constraints.DROPPED_UNIQUE_CONSTRAINTS",
+            reordered,
+        ):
+            report = self.run_repair(dry_run=True, force=True)
+        self.assertFalse(any("CatalogNumber" in description for description, _ in report["planned"]))
