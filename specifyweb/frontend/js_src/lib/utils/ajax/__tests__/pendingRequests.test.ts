@@ -82,3 +82,64 @@ test('a fresh GET proceeds when the in-flight GET fails', async () => {
     consoleError.mockRestore();
   }
 });
+
+test('GET requests never reuse or get cleared by an overlapping POST', async () => {
+  const originalEnvironment = process.env.NODE_ENV;
+  const originalFetch = globalThis.fetch;
+  let resolveFirst!: (response: Response) => void;
+  let resolvePost!: (response: Response) => void;
+  const fetchMock = jest
+    .fn<ReturnType<typeof fetch>, Parameters<typeof fetch>>()
+    .mockReturnValueOnce(new Promise((resolve) => (resolveFirst = resolve)))
+    .mockReturnValueOnce(new Promise((resolve) => (resolvePost = resolve)))
+    .mockResolvedValueOnce(response('fresh'));
+  try {
+    process.env.NODE_ENV = 'production';
+    globalThis.fetch = fetchMock;
+    const url = '/stored_query/folders/';
+    const first = ajax(url, { headers: {} });
+    const post = ajax(url, { method: 'POST', headers: {}, body: {} });
+    const normal = ajax(url, { headers: {} });
+    const refresh = ajax(url, { headers: {}, waitForPendingGet: true });
+    resolvePost(response('created folder'));
+    expect((await post).data).toBe('created folder');
+    const afterPost = ajax(url, { headers: {} });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    resolveFirst(response('old folders'));
+    expect((await first).data).toBe('old folders');
+    expect((await normal).data).toBe('old folders');
+    expect((await afterPost).data).toBe('old folders');
+    expect((await refresh).data).toBe('fresh');
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  } finally {
+    process.env.NODE_ENV = originalEnvironment;
+    if (originalFetch === undefined)
+      Reflect.deleteProperty(globalThis, 'fetch');
+    else globalThis.fetch = originalFetch;
+  }
+});
+
+test('a GET started during a POST makes its own request', async () => {
+  const originalEnvironment = process.env.NODE_ENV;
+  const originalFetch = globalThis.fetch;
+  let resolvePost!: (response: Response) => void;
+  const fetchMock = jest
+    .fn<ReturnType<typeof fetch>, Parameters<typeof fetch>>()
+    .mockReturnValueOnce(new Promise((resolve) => (resolvePost = resolve)))
+    .mockResolvedValueOnce(response('folders'));
+  try {
+    process.env.NODE_ENV = 'production';
+    globalThis.fetch = fetchMock;
+    const post = ajax('/folder-post-first', { method: 'POST', headers: {} });
+    const get = ajax('/folder-post-first', { headers: {} });
+    expect((await get).data).toBe('folders');
+    resolvePost(response('created folder'));
+    expect((await post).data).toBe('created folder');
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  } finally {
+    process.env.NODE_ENV = originalEnvironment;
+    if (originalFetch === undefined)
+      Reflect.deleteProperty(globalThis, 'fetch');
+    else globalThis.fetch = originalFetch;
+  }
+});

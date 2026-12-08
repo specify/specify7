@@ -21,6 +21,7 @@ const fieldMetadata = new Set<string>([
   ...resourceMetadata,
   'query',
   'mappings',
+  'position',
 ]);
 
 /** Keep server field properties that the builder does not expose as controls. */
@@ -140,43 +141,168 @@ export function reconcileQuery(
   const [baseFields, localFields, serverFields] = [base, ours, theirs].map(
     byPath
   );
-  const fields = [
-    ...new Set([
-      ...baseFields.keys(),
-      ...localFields.keys(),
-      ...serverFields.keys(),
-    ]),
-  ]
-    .flatMap((key) => {
-      const before = baseFields.get(key);
-      const local = localFields.get(key);
-      const remote = serverFields.get(key);
-      const path = `fields.${key}`;
-      // OR filters share a path and must be resolved together.
-      if (before?.length === 1 && local?.length === 1 && remote?.length === 1) {
-        const merged = mergeProperties(
-          before[0],
-          local[0],
-          remote[0],
-          `${path}.`
-        );
-        const id = identities.get(remote[0]);
-        if (id !== undefined) identities.set(merged, id);
-        return [merged];
+  const mergedGroups = new Map(
+    [
+      ...new Set([
+        ...baseFields.keys(),
+        ...localFields.keys(),
+        ...serverFields.keys(),
+      ]),
+    ]
+      .map((key) => {
+        const before = baseFields.get(key);
+        const local = localFields.get(key);
+        const remote = serverFields.get(key);
+        const path = `fields.${key}`;
+        // OR filters share a path and must be resolved together.
+        if (
+          before?.length === 1 &&
+          local?.length === 1 &&
+          remote?.length === 1
+        ) {
+          const merged = mergeProperties(
+            before[0],
+            local[0],
+            remote[0],
+            `${path}.`
+          );
+          const id = identities.get(remote[0]);
+          if (id !== undefined) identities.set(merged, id);
+          return [key, [merged]] as const;
+        }
+        return [key, choose(before, local, remote, path) ?? []] as const;
+      })
+      .filter(([, fields]) => fields.length > 0)
+  );
+
+  const keys = [...mergedGroups.keys()];
+  const orders = [baseFields, localFields, serverFields].map((groups) =>
+    [...groups.keys()].filter((key) => mergedGroups.has(key))
+  );
+  const [baseOrder, localOrder, serverOrder] = orders;
+  const graphKeys = keys.filter(
+    (key) =>
+      baseFields.has(key) || (localFields.has(key) && serverFields.has(key))
+  );
+  const graphKeySet = new Set(graphKeys);
+  const edges = new Map(graphKeys.map((key) => [key, new Set<string>()]));
+  const incoming = new Map(graphKeys.map((key) => [key, 0]));
+  const positions = orders.map(
+    (order) => new Map(order.map((key, index) => [key, index]))
+  );
+  const relation = (
+    order: ReadonlyMap<string, number>,
+    left: string,
+    right: string
+  ) => {
+    const leftIndex = order.get(left);
+    const rightIndex = order.get(right);
+    return leftIndex === undefined || rightIndex === undefined
+      ? undefined
+      : leftIndex < rightIndex;
+  };
+  // Merge relative group order; shifts caused by insertions are not moves.
+  graphKeys.forEach((left, index) => {
+    graphKeys.slice(index + 1).forEach((right) => {
+      const [before, local, remote] = positions.map((order) =>
+        relation(order, left, right)
+      );
+      const addEdge = (leftFirst: boolean): void => {
+        const from = leftFirst ? left : right;
+        const to = leftFirst ? right : left;
+        if (!edges.get(from)!.has(to)) {
+          edges.get(from)!.add(to);
+          incoming.set(to, incoming.get(to)! + 1);
+        }
+      };
+      if (
+        before === undefined &&
+        local !== undefined &&
+        remote !== undefined &&
+        local !== remote
+      ) {
+        addEdge(local);
+        addEdge(remote);
+      } else {
+        const merged =
+          local === undefined
+            ? (remote ?? before)
+            : remote === undefined
+              ? local
+              : local === before
+                ? remote
+                : local;
+        if (merged !== undefined) addEdge(merged);
       }
-      return choose(before, local, remote, path) ?? [];
-    })
-    .sort((left, right) => left.position - right.position);
+    });
+  });
+  const priority = [
+    ...new Set([...serverOrder, ...localOrder, ...baseOrder, ...keys]),
+  ];
+  const remainingKeys = new Set(graphKeys);
+  const orderedKeys: string[] = [];
+  while (remainingKeys.size > 0) {
+    const next = priority.find(
+      (key) => remainingKeys.has(key) && incoming.get(key) === 0
+    );
+    if (next === undefined) break;
+    orderedKeys.push(next);
+    remainingKeys.delete(next);
+    edges
+      .get(next)!
+      .forEach((key) => incoming.set(key, incoming.get(key)! - 1));
+  }
+  if (remainingKeys.size > 0) {
+    const choice = resolutions['fields.order'];
+    if (choice === undefined)
+      conflicts.push({
+        path: 'fields.order',
+        local: localOrder,
+        server: serverOrder,
+      });
+    const preferred = choice === 'server' ? serverOrder : localOrder;
+    const fallback = choice === 'server' ? localOrder : serverOrder;
+    orderedKeys.splice(
+      0,
+      orderedKeys.length,
+      ...[
+        ...new Set([...preferred, ...fallback, ...baseOrder, ...graphKeys]),
+      ].filter((key) => graphKeySet.has(key))
+    );
+  }
+  for (const order of [serverOrder, localOrder, keys]) {
+    order.forEach((key, index) => {
+      if (orderedKeys.includes(key)) return;
+      const previous = order
+        .slice(0, index)
+        .reverse()
+        .find((item) => orderedKeys.includes(item));
+      const next = order
+        .slice(index + 1)
+        .find((item) => orderedKeys.includes(item));
+      const insertAt =
+        previous !== undefined
+          ? orderedKeys.indexOf(previous) + 1
+          : next !== undefined
+            ? orderedKeys.indexOf(next)
+            : orderedKeys.length;
+      orderedKeys.splice(insertAt, 0, key);
+    });
+  }
+  if (!_.isEqual(orderedKeys, serverOrder)) retainsLocalChanges = true;
+  const fields = orderedKeys.flatMap((key, position) =>
+    mergedGroups.get(key)!.map((field) => ({ field, position }))
+  );
 
   const remaining = [...normalizedServer.fieldsWithMetadata];
   // Reserve identity matches before falling back to path for new fields.
-  const matched = fields.map((field) => {
+  const matched = fields.map(({ field }) => {
     const id = identities.get(field);
     const index =
       id === undefined ? -1 : remaining.findIndex((saved) => saved.id === id);
     return index < 0 ? undefined : remaining.splice(index, 1)[0];
   });
-  const completedFields = fields.map((field, index) => {
+  const completedFields = fields.map(({ field, position }, index) => {
     const fallbackIndex =
       matched[index] === undefined
         ? remaining.findIndex(
@@ -187,7 +313,7 @@ export function reconcileQuery(
     const saved =
       matched[index] ??
       (fallbackIndex < 0 ? undefined : remaining.splice(fallbackIndex, 1)[0]);
-    return { ...saved, ...field };
+    return { ...saved, ...field, position };
   });
 
   return {

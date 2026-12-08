@@ -570,6 +570,57 @@ test.each([true, false])(
   }
 );
 
+test('refreshes folder sharing on focus for the tree and move dialog', async () => {
+  const query = serializeResource(
+    new tables.SpQuery.Resource<SpQuery>({
+      id: 33,
+      name: 'Query to move',
+      contextTableId: tables.CollectionObject.tableId,
+      specifyUser: userInformation.resource_uri,
+    })
+  );
+  jest.spyOn(collection, 'fetchCollection').mockResolvedValue({
+    records: [query],
+    totalCount: 1,
+  });
+  const ajax = jest.spyOn(ajaxUtils, 'ajax');
+  render(
+    <UnloadProtectsContext.Provider value={[]}>
+      <QueryListDialog newQueryUrl="/specify/query/new/" onClose={jest.fn()}>
+        {({ children }) => children}
+      </QueryListDialog>
+    </UnloadProtectsContext.Provider>
+  );
+  await screen.findByText('Parent');
+  sharedParent = true;
+  await act(async () => fireEvent(window, new Event('focus')));
+  const parent = screen.getByText('Parent').closest('li');
+  if (parent === null) throw new Error('Parent folder missing');
+  expect(
+    within(parent).getByRole('button', {
+      name: queryText.manageFolderSharing(),
+    })
+  ).toBeVisible();
+  expect(ajax).toHaveBeenCalledWith(
+    '/stored_query/folders/',
+    expect.objectContaining({ waitForPendingGet: true })
+  );
+  const move = screen.getByRole('button', {
+    name: queryText.moveQueryToFolder({ queryName: query.name }),
+  });
+  await waitFor(() => expect(move).toBeEnabled());
+  fireEvent.click(move);
+  fireEvent.change(
+    screen.getByRole('combobox', { name: queryText.folders() }),
+    {
+      target: { value: '9' },
+    }
+  );
+  expect(
+    screen.getByText(/destination audience: shared with everyone/i)
+  ).toBeVisible();
+});
+
 test.each([false, true])(
   'a favorite refresh started before a local change cannot undo it (removing: %s)',
   async (removing) => {
@@ -1584,6 +1635,36 @@ describe('query move audience changes', () => {
   );
 });
 
+test('a submitted move cannot be dismissed until the request finishes', () => {
+  const onClose = jest.fn();
+  const props = {
+    folders: [],
+    queryName: 'Query',
+    isShared: false,
+    isPersonal: true,
+    currentSharingFolder: undefined,
+    onClose,
+    onMove: jest.fn(),
+  };
+  const { rerender } = render(
+    <UnloadProtectsContext.Provider value={[]}>
+      <MoveQueryToFolderDialog {...props} pending submitting />
+    </UnloadProtectsContext.Provider>
+  );
+  expect(
+    screen.getByRole('button', { name: commonText.cancel() })
+  ).toBeDisabled();
+  fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape', keyCode: 27 });
+  expect(onClose).not.toHaveBeenCalled();
+  rerender(
+    <UnloadProtectsContext.Provider value={[]}>
+      <MoveQueryToFolderDialog {...props} pending={false} sharingConflict />
+    </UnloadProtectsContext.Provider>
+  );
+  fireEvent.click(screen.getByRole('button', { name: commonText.cancel() }));
+  expect(onClose).toHaveBeenCalledTimes(1);
+});
+
 test('uses the selected source folder when restricting moves for a non-admin', async () => {
   const descriptor = Object.getOwnPropertyDescriptor(
     userInformation,
@@ -1864,12 +1945,20 @@ test('resizes query navigation with pointer and keyboard', async () => {
   fireEvent(window, new Event('resize'));
   expect(pane).toHaveStyle({ width: '210px' });
   expect(handle).toHaveAttribute('aria-valuemax', '210');
+  bounds.mockReturnValue(new DOMRect(0, 0, 210, 400));
+  pointer('pointerdown', 210);
+  pointer('pointermove', 210);
+  pointer('pointerup', 210);
   Object.defineProperty(splitter, 'clientWidth', {
     configurable: true,
     value: 800,
   });
   fireEvent(window, new Event('resize'));
   expect(pane).toHaveStyle({ width: '560px' });
+  bounds.mockReturnValue(new DOMRect(0, 0, 560, 400));
+  pointer('pointerdown', 560);
+  pointer('pointerup', 500);
+  expect(pane).toHaveStyle({ width: '500px' });
 });
 
 describe('personal folder creation', () => {
@@ -1941,6 +2030,134 @@ describe('personal folder creation', () => {
     expect(child).toBeVisible();
     expect(handleError).not.toHaveBeenCalled();
   });
+
+  test('an older focus refresh cannot remove a newly created folder', async () => {
+    jest
+      .spyOn(collection, 'fetchCollection')
+      .mockResolvedValue({ records: [], totalCount: 0 });
+    const ajax = jest.spyOn(ajaxUtils, 'ajax');
+    render(
+      <LoadingContext.Provider
+        value={(promise): void => {
+          void promise;
+        }}
+      >
+        <UnloadProtectsContext.Provider value={[]}>
+          <QueryListDialog
+            newQueryUrl="/specify/query/new/"
+            onClose={jest.fn()}
+          >
+            {({ children }) => children}
+          </QueryListDialog>
+        </UnloadProtectsContext.Provider>
+      </LoadingContext.Provider>
+    );
+    await screen.findByText('Parent');
+    let resolveFolders!: (
+      response: ajaxUtils.AjaxResponseObject<unknown>
+    ) => void;
+    ajax.mockResolvedValueOnce({
+      data: { queryIds: [] },
+      status: 200,
+      response: {} as Response,
+    });
+    ajax.mockResolvedValueOnce({
+      data: { queryIds: [] },
+      status: 200,
+      response: {} as Response,
+    });
+    ajax.mockReturnValueOnce(
+      new Promise((resolve) => (resolveFolders = resolve))
+    );
+    fireEvent(window, new Event('focus'));
+    await waitFor(() => expect(resolveFolders).toBeDefined());
+    fireEvent.click(
+      screen.getByRole('button', { name: queryText.addFolder() })
+    );
+    fireEvent.change(
+      screen.getByRole('textbox', { name: queryText.folderName() }),
+      {
+        target: { value: 'Child' },
+      }
+    );
+    fireEvent.change(
+      screen.getByRole('combobox', { name: queryText.parentFolder() }),
+      {
+        target: { value: '7' },
+      }
+    );
+    fireEvent.click(screen.getByRole('button', { name: commonText.save() }));
+    expect(await screen.findByText('Child')).toBeVisible();
+    await act(async () => {
+      resolveFolders({
+        data: { folders: [] },
+        status: 200,
+        response: {} as Response,
+      });
+    });
+    expect(screen.getByText('Child')).toBeVisible();
+  });
+});
+
+test('confirms overwriting individual shares before moving a folder under sharing', () => {
+  const descriptor = Object.getOwnPropertyDescriptor(
+    userInformation,
+    'isadmin'
+  );
+  Object.defineProperty(userInformation, 'isadmin', {
+    configurable: true,
+    value: true,
+  });
+  const folder: QueryFolder = {
+    id: 1,
+    name: 'Private',
+    parentId: null,
+    section: 'personal',
+  };
+  const shared: QueryFolder = {
+    id: 2,
+    name: 'Shared',
+    parentId: null,
+    section: 'personal',
+    sharingGroup: 'everyone',
+  };
+  const onSave = jest.fn();
+  try {
+    render(
+      <UnloadProtectsContext.Provider value={[]}>
+        <CreateQueryFolderDialog
+          folder={folder}
+          folders={[folder, shared].map((item) => ({ folder: item, depth: 0 }))}
+          pending={false}
+          onClose={jest.fn()}
+          onSave={onSave}
+        />
+      </UnloadProtectsContext.Provider>
+    );
+    fireEvent.change(
+      screen.getByRole('combobox', { name: queryText.parentFolder() }),
+      {
+        target: { value: '2' },
+      }
+    );
+    fireEvent.click(screen.getByRole('button', { name: commonText.save() }));
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      queryText.folderMoveSharingWarning()
+    );
+    expect(onSave).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: commonText.proceed() }));
+    expect(onSave).toHaveBeenCalledWith(
+      expect.objectContaining({
+        confirmSharing: true,
+        newSharingId: 2,
+        overwrite: true,
+      })
+    );
+  } finally {
+    if (descriptor === undefined)
+      Reflect.deleteProperty(userInformation, 'isadmin');
+    else Object.defineProperty(userInformation, 'isadmin', descriptor);
+  }
 });
 
 test('selects and colors a discipline icon for a new folder', () => {
@@ -1981,6 +2198,46 @@ test('selects and colors a discipline icon for a new folder', () => {
     icon: 'image:discipline:bird.png',
     iconColor: '#abcdef',
   });
+});
+
+test('disables folder fields while saving and re-enables them after failure', () => {
+  const props = {
+    folders: [],
+    onClose: jest.fn(),
+    onSave: jest.fn(),
+  };
+  const { rerender } = render(
+    <UnloadProtectsContext.Provider value={[]}>
+      <CreateQueryFolderDialog {...props} pending={false} />
+    </UnloadProtectsContext.Provider>
+  );
+  fireEvent.click(
+    screen.getByRole('checkbox', { name: queryText.useCustomIconColor() })
+  );
+  const controls = [
+    screen.getByRole('textbox', { name: queryText.folderName() }),
+    screen.getByRole('combobox', { name: queryText.parentFolder() }),
+    screen.getByRole('textbox', { name: queryText.searchFolderIcons() }),
+    screen.getByRole('button', {
+      name: queryText.selectFolderIcon({
+        iconName: queryText.defaultFolderIcon(),
+      }),
+    }),
+    screen.getByRole('checkbox', { name: queryText.useCustomIconColor() }),
+    screen.getByLabelText(queryText.folderIconColor()),
+  ];
+  rerender(
+    <UnloadProtectsContext.Provider value={[]}>
+      <CreateQueryFolderDialog {...props} pending />
+    </UnloadProtectsContext.Provider>
+  );
+  controls.forEach((control) => expect(control).toBeDisabled());
+  rerender(
+    <UnloadProtectsContext.Provider value={[]}>
+      <CreateQueryFolderDialog {...props} pending={false} />
+    </UnloadProtectsContext.Provider>
+  );
+  controls.forEach((control) => expect(control).toBeEnabled());
 });
 
 describe.each([
@@ -2210,7 +2467,7 @@ test('collapses folders independently and preserves nested collapse state', asyn
   if (parent === null || nested === null)
     throw new Error('Folder list item missing.');
   const nestedToggle = within(nested).getByRole('button', {
-    name: commonText.collapse(),
+    name: queryText.collapseFolder({ folderName: 'Nested' }),
   });
   fireEvent.click(nestedToggle);
   expect(nestedToggle).toHaveAttribute('aria-expanded', 'false');
@@ -2220,8 +2477,14 @@ test('collapses folders independently and preserves nested collapse state', asyn
   expect(screen.getByText('Grandchild')).not.toBeVisible();
 
   const parentToggle = within(parent).getByRole('button', {
-    name: commonText.collapse(),
+    name: queryText.collapseFolder({ folderName: 'Parent' }),
   });
+  expect(parentToggle).toHaveAttribute('aria-controls');
+  expect(
+    screen.getByRole('button', {
+      name: queryText.collapseFolder({ folderName: 'Other parent' }),
+    })
+  ).toBeVisible();
   fireEvent.click(parentToggle);
   expect(screen.getByText('Nested')).not.toBeVisible();
   expect(screen.getByText('Other child')).toBeVisible();

@@ -383,11 +383,15 @@ class SharedQueryApiTests(SharedQueryFixture, ApiTests):
     def test_unknown_recipient_is_rejected_without_changing_grants(self):
         response = self.client.put(
             self.url,
-            data=json.dumps({"recipientIds": [self.recipient.id, 999999999]}),
+            data=json.dumps({
+                "recipientIds": [self.recipient.id, 999999999],
+                "version": self.query.version,
+            }),
             content_type="application/json",
         )
 
         self.assertEqual(response.status_code, 400)
+        self.assertIn(b"recipientIds contains a user that does not exist.", response.content)
         self.assertFalse(SpqueryShare.objects.filter(query=self.query).exists())
 
     def test_stale_share_save_preserves_current_grants_and_can_retry_after_reload(self):

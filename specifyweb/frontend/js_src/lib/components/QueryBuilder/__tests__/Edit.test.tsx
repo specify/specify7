@@ -292,6 +292,76 @@ test('invalidates pending conflicts and in-flight refreshes when the resource ch
   expect(refreshed).not.toHaveBeenCalled();
 });
 
+test.each(['unmount', 'rebind'] as const)(
+  'ignores an in-flight refresh after %s',
+  async (change) => {
+    const original = new tables.SpQuery.Resource<SpQuery>(
+      addMissingFields('SpQuery', {
+        id: 100,
+        version: 1,
+        name: 'Original',
+        contextTableId: tables.CollectionObject.tableId,
+        fields: [],
+      })
+    );
+    const replacement = new tables.SpQuery.Resource<SpQuery>({
+      ...serializeResource(original),
+      id: 101,
+    });
+    const server = new tables.SpQuery.Resource<SpQuery>({
+      ...serializeResource(original),
+      version: 2,
+      name: 'Stale response',
+    });
+    let resolve!: (query: SpecifyResource<SpQuery>) => void;
+    jest
+      .spyOn(tables.SpQuery.Resource.prototype, 'fetch')
+      .mockReturnValueOnce(new Promise((done) => (resolve = done)))
+      .mockResolvedValueOnce(server);
+    const pending: Promise<unknown>[] = [];
+    const refreshed = jest.fn();
+    const event = jest.fn();
+    original.on('query:refreshed', event);
+    const { result, rerender, unmount } = renderHook(
+      ({ resource }) => useQueryRefresh(resource, undefined, refreshed),
+      {
+        initialProps: { resource: original },
+        wrapper: ({ children }) => (
+          <LoadingContext.Provider
+            value={(promise): void => {
+              pending.push(promise);
+            }}
+          >
+            {children}
+          </LoadingContext.Provider>
+        ),
+      }
+    );
+    act(() => result.current.refreshQuery());
+    if (change === 'unmount') unmount();
+    else {
+      rerender({ resource: replacement });
+      rerender({ resource: original });
+    }
+    await act(async () => {
+      resolve(server);
+      await pending[0];
+    });
+    expect(original.get('name')).toBe('Original');
+    expect(refreshed).not.toHaveBeenCalled();
+    expect(event).not.toHaveBeenCalled();
+    if (change === 'rebind') {
+      await act(async () => {
+        result.current.refreshQuery();
+        await pending[1];
+      });
+      expect(original.get('name')).toBe('Stale response');
+      expect(refreshed).toHaveBeenCalledTimes(1);
+      expect(event).toHaveBeenCalledTimes(1);
+    }
+  }
+);
+
 test.each(['baseline', 'resource'] as const)(
   'does not apply a pending snapshot older than the current %s',
   async (advance) => {

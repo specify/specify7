@@ -246,7 +246,12 @@ def edit_query_folder(request: HttpRequest, id: int) -> HttpResponse:
                     )
                 query_ids = list(memberships.values_list('query_id', flat=True))
                 if new_sharing is not None:
-                    SpqueryShare.objects.filter(query_id__in=query_ids).delete()
+                    grants = SpqueryShare.objects.filter(query_id__in=query_ids)
+                    if grants.exists() and data.get('overwrite') is not True:
+                        return HttpResponseConflict(
+                            'Existing query sharing must be confirmed before it is overwritten.'
+                        )
+                    grants.delete()
                 memberships.update(sharing_folder=new_sharing)
                 Spquery.objects.filter(pk__in=query_ids).update(version=F('version') + 1)
 

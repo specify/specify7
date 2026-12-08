@@ -144,7 +144,7 @@ export async function ajax<RESPONSE_TYPE = string>(
       return pendingRequests[url] as Promise<AjaxResponseObject<RESPONSE_TYPE>>;
   }
   const acceptBlobResponse = accept === 'application/octet-stream';
-  pendingRequests[url] = fetch(url, {
+  const request = fetch(url, {
     ...options,
     method,
     body:
@@ -190,7 +190,7 @@ export async function ajax<RESPONSE_TYPE = string>(
           status: Http.MISDIRECTED,
         });
         Object.defineProperty(response, 'url', { value: url });
-        return handleAjaxResponse({
+        return handleAjaxResponse<RESPONSE_TYPE>({
           expectedErrors,
           accept,
           errorMode,
@@ -200,10 +200,11 @@ export async function ajax<RESPONSE_TYPE = string>(
       }
     )
     .finally(() => {
-      pendingRequests[url] = undefined;
+      if (pendingRequests[url] === request) pendingRequests[url] = undefined;
     });
 
-  return pendingRequests[url] as Promise<AjaxResponseObject<RESPONSE_TYPE>>;
+  if (method === 'GET') pendingRequests[url] = request;
+  return request;
 }
 
 setDevelopmentGlobal('_ajax', ajax);

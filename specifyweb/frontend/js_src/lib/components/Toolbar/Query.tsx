@@ -168,10 +168,13 @@ export function QueryListDialog({
   const [refreshToken, setRefreshToken] = React.useState(0);
   const [sharingRefreshToken, setSharingRefreshToken] = React.useState(0);
   const [moveConflictRevision, setMoveConflictRevision] = React.useState(0);
+  const [folderRefreshToken, setFolderRefreshToken] = React.useState(0);
   const [cloneStates, setCloneStates] = React.useState<
     Readonly<Record<number, CloneState>>
   >({});
   const [folders, setFolders] = React.useState<RA<QueryFolder> | undefined>();
+  const [foldersLoading, setFoldersLoading] = React.useState(true);
+  const folderRevision = React.useRef(0);
   const [isCreatingFolder, setIsCreatingFolder] = React.useState(false);
   const [editingFolder, setEditingFolder] = React.useState<QueryFolder>();
   const [folderSavePending, setFolderSavePending] = React.useState(false);
@@ -266,7 +269,10 @@ export function QueryListDialog({
   );
 
   React.useEffect(() => {
-    const handleFocus = (): void => setRefreshToken((token) => token + 1);
+    const handleFocus = (): void => {
+      setRefreshToken((token) => token + 1);
+      setFolderRefreshToken((token) => token + 1);
+    };
     window.addEventListener('focus', handleFocus);
     const interval =
       showFavorites || section === 'shared'
@@ -316,18 +322,23 @@ export function QueryListDialog({
 
   React.useEffect(() => {
     let isCurrent = true;
+    const revision = folderRevision.current;
+    setFoldersLoading(true);
     void ajax<{ readonly folders: RA<QueryFolder> }>('/stored_query/folders/', {
       headers: { Accept: 'application/json' },
-      waitForPendingGet: moveConflictRevision > 0,
+      waitForPendingGet: moveConflictRevision > 0 || folderRefreshToken > 0,
     })
       .then(({ data: { folders: fetchedFolders } }) => {
-        if (isCurrent) setFolders(fetchedFolders);
+        if (isCurrent) {
+          if (revision === folderRevision.current) setFolders(fetchedFolders);
+          setFoldersLoading(false);
+        }
       })
       .catch(raise);
     return (): void => {
       isCurrent = false;
     };
-  }, [moveConflictRevision]);
+  }, [moveConflictRevision, folderRefreshToken]);
 
   React.useEffect(() => {
     if (data === undefined) return;
@@ -377,6 +388,7 @@ export function QueryListDialog({
         }
       )
         .then(({ data }) => {
+          folderRevision.current += 1;
           setFolders((current) =>
             editingFolder === undefined
               ? [...(current ?? []), data]
@@ -444,6 +456,7 @@ export function QueryListDialog({
         headers: { Accept: 'application/json' },
       })
         .then(() => {
+          folderRevision.current += 1;
           setFolders((current) =>
             current?.map((item) =>
               item.id === folder.id
@@ -480,6 +493,7 @@ export function QueryListDialog({
         },
       })
         .then(() => {
+          folderRevision.current += 1;
           setFolders((current) =>
             current?.map((item) =>
               item.id === folder.id
@@ -794,6 +808,7 @@ export function QueryListDialog({
                       isReadOnly ||
                       (section === 'personal' &&
                         sharedOwnedIds === undefined) ||
+                      foldersLoading ||
                       folders === undefined
                         ? undefined
                         : (): void => {
@@ -921,8 +936,12 @@ export function QueryListDialog({
           folders={folderOptions}
           queryName={movingQuery.name}
           pending={
-            movePending || sharedOwnedIds === undefined || folders === undefined
+            movePending ||
+            sharedOwnedIds === undefined ||
+            folders === undefined ||
+            foldersLoading
           }
+          submitting={movePending}
           sharingConflict={moveSharingConflict}
           isShared={sharedOwnedIds?.includes(movingQuery.id) === true}
           isPersonal={section === 'personal'}

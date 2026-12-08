@@ -219,6 +219,7 @@ export function MoveQueryToFolderDialog({
   folders,
   queryName,
   pending,
+  submitting = false,
   sharingConflict = false,
   isShared,
   isPersonal,
@@ -229,6 +230,7 @@ export function MoveQueryToFolderDialog({
   readonly folders: RA<QueryFolderOption>;
   readonly queryName: string;
   readonly pending: boolean;
+  readonly submitting?: boolean;
   readonly sharingConflict?: boolean;
   readonly isShared: boolean;
   readonly isPersonal: boolean;
@@ -277,10 +279,14 @@ export function MoveQueryToFolderDialog({
     <Dialog
       header={queryText.moveQueryToFolder({ queryName })}
       icon={icons.folder}
-      onClose={onClose}
+      onClose={(): void => {
+        if (!submitting) onClose();
+      }}
       buttons={
         <>
-          <Button.DialogClose>{commonText.cancel()}</Button.DialogClose>
+          <Button.DialogClose disabled={submitting}>
+            {commonText.cancel()}
+          </Button.DialogClose>
           {confirmSharing ? (
             <Button.Warning
               disabled={pending || cannotMove}
@@ -435,6 +441,7 @@ export function CreateQueryFolderDialog({
                             previousFolder?.sharingScopeId ?? null,
                           newSharingGroup: newFolder?.sharingGroup ?? null,
                           newSharingScopeId: newFolder?.sharingScopeId ?? null,
+                          ...(newSharingId === null ? {} : { overwrite: true }),
                         }
                       : {}),
                   })
@@ -463,7 +470,7 @@ export function CreateQueryFolderDialog({
           </p>
         </div>
       ) : (
-        <div className="flex flex-col gap-4">
+        <fieldset className="flex flex-col gap-4" disabled={pending}>
           <Label.Block>
             {queryText.folderName()}
             <Input.Text
@@ -556,7 +563,7 @@ export function CreateQueryFolderDialog({
               onChange={(event): void => setColor(event.target.value)}
             />
           </Label.Block>
-        </div>
+        </fieldset>
       )}
     </Dialog>
   );
@@ -574,4 +581,5 @@ export type QueryFolderValues = {
   readonly previousSharingScopeId?: number | null;
   readonly newSharingGroup?: QuerySharingGroup | null;
   readonly newSharingScopeId?: number | null;
+  readonly overwrite?: boolean;
 };

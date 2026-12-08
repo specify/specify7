@@ -26,6 +26,8 @@ export const queryText = createDictionary({
   folders: {
     'en-us': 'Folders',
   },
+  expandFolder: { 'en-us': 'Expand "{folderName:string}"' },
+  collapseFolder: { 'en-us': 'Collapse "{folderName:string}"' },
   resizeQueryNavigation: { 'en-us': 'Resize query navigation' },
   shareFolder: { 'en-us': 'Share folder' },
   manageFolderSharing: { 'en-us': 'Manage folder sharing' },

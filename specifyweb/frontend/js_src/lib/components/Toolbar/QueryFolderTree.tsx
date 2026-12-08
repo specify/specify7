@@ -146,8 +146,8 @@ export function QueryFolderTree({
                   aria-expanded={!collapsedFolders.includes(folder.id)}
                   aria-label={
                     collapsedFolders.includes(folder.id)
-                      ? commonText.expand()
-                      : commonText.collapse()
+                      ? queryText.expandFolder({ folderName: folder.name })
+                      : queryText.collapseFolder({ folderName: folder.name })
                   }
                   className="flex h-7 w-7 shrink-0 items-center justify-center rounded p-0.5"
                   icon={

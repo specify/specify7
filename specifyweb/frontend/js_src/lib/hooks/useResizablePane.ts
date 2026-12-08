@@ -18,6 +18,7 @@ export function useResizablePane({
     readonly pointerId: number;
     readonly startX: number;
     readonly startWidth: number;
+    moved: boolean;
   }>();
   const { elementRef, elementWidth } = useElementSize();
   const maxWidth =
@@ -61,16 +62,20 @@ export function useResizablePane({
         startX: event.clientX,
         startWidth:
           paneRef.current?.getBoundingClientRect().width ?? displayedWidth,
+        moved: false,
       };
       event.currentTarget.setPointerCapture(event.pointerId);
     },
     onPointerMove: (event: React.PointerEvent<HTMLDivElement>): void => {
       if (drag.current?.pointerId !== event.pointerId) return;
-      resize(drag.current.startWidth + event.clientX - drag.current.startX);
+      if (event.clientX !== drag.current.startX) drag.current.moved = true;
+      if (drag.current.moved)
+        resize(drag.current.startWidth + event.clientX - drag.current.startX);
     },
     onPointerUp: (event: React.PointerEvent<HTMLDivElement>): void => {
       if (drag.current?.pointerId !== event.pointerId) return;
-      resize(drag.current.startWidth + event.clientX - drag.current.startX);
+      if (drag.current.moved || event.clientX !== drag.current.startX)
+        resize(drag.current.startWidth + event.clientX - drag.current.startX);
       drag.current = undefined;
     },
     onPointerCancel: (event: React.PointerEvent<HTMLDivElement>): void => {

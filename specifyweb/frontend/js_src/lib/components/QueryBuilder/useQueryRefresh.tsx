@@ -45,6 +45,7 @@ export function useQueryRefresh(
 } {
   const savedQuery = React.useRef(serializeResource(resource));
   const activeResource = React.useRef(resource);
+  const binding = React.useRef<object>();
   // Read edits made while the reload request was in flight.
   const latest = React.useRef({ getLocal, onRefreshed });
   latest.current = { getLocal, onRefreshed };
@@ -60,12 +61,17 @@ export function useQueryRefresh(
   }
 
   React.useLayoutEffect(() => {
+    const token = {};
+    binding.current = token;
     activeResource.current = resource;
     savedQuery.current = serializeResource(resource);
     pendingRef.current = undefined;
     setPending(undefined);
     setResolutions({});
     setOutdated(false);
+    return (): void => {
+      if (binding.current === token) binding.current = undefined;
+    };
   }, [resource]);
 
   function isStale(server: SerializedResource<SpQuery>): boolean {
@@ -79,9 +85,16 @@ export function useQueryRefresh(
 
   function reconcile(
     server: SerializedResource<SpQuery>,
-    choices: QueryResolutions = {}
+    choices: QueryResolutions = {},
+    token = binding.current
   ): void {
-    if (activeResource.current !== resource || isStale(server)) return;
+    if (
+      token === undefined ||
+      binding.current !== token ||
+      activeResource.current !== resource ||
+      isStale(server)
+    )
+      return;
     const result = reconcileQuery(
       savedQuery.current,
       latest.current.getLocal(),
@@ -96,6 +109,7 @@ export function useQueryRefresh(
       const baseline = savedQuery.current;
       savedQuery.current = server;
       resource.bulkSet(result.definition);
+      if (binding.current !== token) return;
       /*
        * A sharing change can advance the server version without changing the
        * definition. Applying such server-only changes is not a local edit,
@@ -109,6 +123,7 @@ export function useQueryRefresh(
         resolutions: choices,
       };
       resource.trigger('query:refreshed', event);
+      if (binding.current !== token) return;
       latest.current.onRefreshed?.(result.definition);
       updatePending(undefined);
       setOutdated(false);
@@ -124,16 +139,20 @@ export function useQueryRefresh(
 
   return {
     savedQuery,
-    refreshQuery: (): void =>
+    refreshQuery: (): void => {
+      const token = binding.current;
+      if (token === undefined) return;
       loading(
         // A new resource bypasses fetch()'s populated-instance cache.
         new tables.SpQuery.Resource({ id: resource.id })
           .fetch()
           .then((server): void => {
+            if (binding.current !== token) return;
             const snapshot = serializeResource(server);
-            reconcile(snapshot);
+            reconcile(snapshot, {}, token);
           })
-      ),
+      );
+    },
     conflictDialog:
       pendingSnapshot === undefined ? null : (
         <Dialog

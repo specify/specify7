@@ -823,6 +823,16 @@ class QueryFolderSharingTests(SharedQueryFixture, ApiTests):
         self.assertTrue(self.query.share_grants.exists())
         data["newSharingGroup"] = "everyone"
         response = self.client.put(url, data=json.dumps(data), content_type="application/json")
+        self.assertEqual(response.status_code, 409)
+        self.assertTrue(self.query.share_grants.exists())
+        self.parent.refresh_from_db()
+        self.membership.refresh_from_db()
+        self.query.refresh_from_db()
+        self.assertIsNone(self.parent.parent_id)
+        self.assertIsNone(self.membership.sharing_folder_id)
+        self.assertEqual(self.query.version, version)
+        data["overwrite"] = True
+        response = self.client.put(url, data=json.dumps(data), content_type="application/json")
         self.assertEqual(response.status_code, 200, response.content)
         self.assertFalse(self.query.share_grants.exists())
         self.membership.refresh_from_db()
@@ -845,6 +855,24 @@ class QueryFolderSharingTests(SharedQueryFixture, ApiTests):
         self.assertFalse(filter_queries_for_user(
             models.Spquery.objects.filter(pk=self.query.id), self.recipient.id
         ).exists())
+
+    def test_move_folder_without_individual_grants_needs_only_scope_confirmation(self):
+        self.assertEqual(
+            self._share("everyone", url=f"/stored_query/folders/{self.other.id}/sharing/").status_code,
+            200,
+        )
+        response = self.client.put(
+            f"/stored_query/folders/{self.parent.id}/",
+            data=json.dumps({
+                "name": "Parent", "parentId": self.other.id,
+                "confirmSharing": True, "previousSharingId": None,
+                "newSharingId": self.other.id, "newSharingGroup": "everyone",
+            }),
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        self.membership.refresh_from_db()
+        self.assertEqual(self.membership.sharing_folder_id, self.other.id)
 
     def test_folder_move_rejects_overlapping_or_stale_sharing(self):
         self.assertEqual(self._share("everyone").status_code, 200)

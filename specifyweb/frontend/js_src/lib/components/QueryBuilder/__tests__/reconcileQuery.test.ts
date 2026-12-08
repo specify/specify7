@@ -172,6 +172,164 @@ test('merges independent changes to the same field', () => {
   });
 });
 
+test('merges a local deletion with a server insertion without confusing position shifts for edits', () => {
+  const base = definition();
+  const extra = addMissingFields('SpQueryField', {
+    ...base.fields[0],
+    id: 3,
+    fieldName: 'fieldNumber',
+    stringId: '1.collectionobject.fieldNumber',
+    position: 1,
+  });
+  const local = {
+    ...base,
+    fields: [{ ...base.fields[1], position: 0 }],
+  };
+  const server = {
+    ...base,
+    fields: [base.fields[0], extra, { ...base.fields[1], position: 2 }],
+  };
+  const result = reconcileQuery(base, local, server);
+  expect(result.conflicts).toEqual([]);
+  expect(result.retainsLocalChanges).toBe(true);
+  expect(
+    result.definition.fields.map(({ fieldName, position }) => [
+      fieldName.toLowerCase(),
+      position,
+    ])
+  ).toEqual([
+    ['fieldnumber', 0],
+    ['remarks', 1],
+  ]);
+});
+
+test('merges a local move with a server insertion without a false order conflict', () => {
+  const base = definition();
+  const extra = addMissingFields('SpQueryField', {
+    ...base.fields[0],
+    id: 3,
+    fieldName: 'fieldNumber',
+    stringId: '1.collectionobject.fieldNumber',
+    position: 1,
+  });
+  const local = {
+    ...base,
+    fields: [
+      { ...base.fields[1], position: 0 },
+      { ...base.fields[0], position: 1 },
+    ],
+  };
+  const server = {
+    ...base,
+    fields: [base.fields[0], extra, { ...base.fields[1], position: 2 }],
+  };
+  const result = reconcileQuery(base, local, server);
+  expect(result.conflicts).toEqual([]);
+  expect(result.definition.fields.map(({ id }) => id)).toEqual([2, 1, 3]);
+  expect(result.definition.fields.map(({ position }) => position)).toEqual([
+    0, 1, 2,
+  ]);
+});
+
+test('merges independent moves while keeping OR filters in one position group', () => {
+  const original = definition();
+  const base = {
+    ...original,
+    fields: [
+      original.fields[0],
+      { ...original.fields[0], id: 10, startValue: 'Second filter' },
+      original.fields[1],
+      ...['fieldNumber', 'age'].map((name, index) =>
+        addMissingFields('SpQueryField', {
+          ...original.fields[0],
+          id: index + 3,
+          fieldName: name,
+          stringId: `1.collectionobject.${name}`,
+          position: index + 2,
+        })
+      ),
+    ],
+  };
+  const local = {
+    ...base,
+    fields: [
+      { ...base.fields[2], position: 0 },
+      { ...base.fields[0], position: 1 },
+      { ...base.fields[1], position: 1 },
+      ...base.fields.slice(3),
+    ],
+  };
+  const server = {
+    ...base,
+    fields: [
+      ...base.fields.slice(0, 3),
+      { ...base.fields[4], position: 2 },
+      { ...base.fields[3], position: 3 },
+    ],
+  };
+  const result = reconcileQuery(base, local, server);
+  expect(result.conflicts).toEqual([]);
+  expect(
+    result.definition.fields.map(({ id, position }) => [id, position])
+  ).toEqual([
+    [2, 0],
+    [1, 1],
+    [10, 1],
+    [4, 2],
+    [3, 3],
+  ]);
+});
+
+test.each(['local', 'server'] as const)(
+  'reports incompatible field moves and applies the %s order',
+  (choice) => {
+    const original = definition();
+    const base = {
+      ...original,
+      fields: [
+        ...original.fields,
+        ...['fieldNumber', 'age'].map((name, index) =>
+          addMissingFields('SpQueryField', {
+            ...original.fields[0],
+            id: index + 3,
+            fieldName: name,
+            stringId: `1.collectionobject.${name}`,
+            position: index + 2,
+          })
+        ),
+      ],
+    };
+    const order = (indices: number[]) =>
+      indices.map((index, position) => ({ ...base.fields[index], position }));
+    const local = { ...base, fields: order([1, 0, 2, 3]) };
+    const extra = addMissingFields('SpQueryField', {
+      ...base.fields[0],
+      id: 5,
+      fieldName: 'accessionNumber',
+      stringId: '1.collectionobject.accessionNumber',
+    });
+    const server = {
+      ...base,
+      fields: [base.fields[0], extra, ...order([2, 3, 1])].map(
+        (field, position) => ({ ...field, position })
+      ),
+    };
+    expect(reconcileQuery(base, local, server).conflicts).toEqual([
+      expect.objectContaining({ path: 'fields.order' }),
+    ]);
+    const result = reconcileQuery(base, local, server, {
+      'fields.order': choice,
+    });
+    expect(result.conflicts).toEqual([]);
+    expect(result.definition.fields.map(({ id }) => id)).toEqual(
+      choice === 'local' ? [2, 1, 5, 3, 4] : [1, 5, 3, 4, 2]
+    );
+    expect(result.definition.fields.map(({ position }) => position)).toEqual([
+      0, 1, 2, 3, 4,
+    ]);
+  }
+);
+
 test('preserves each OR filter identity when the first saved filter is Any', () => {
   const base = definition();
   const anyFilter = {
