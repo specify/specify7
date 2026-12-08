@@ -911,6 +911,63 @@ class SharedQueryMergeApiTests(SharedQueryFixture, ApiTests):
                 )
                 query.delete()
 
+    def test_user_merge_rejects_source_with_query_shared_by_parent_folder(self):
+        section = query_models.QueryFolder.Section.PERSONAL
+        shared_folder = query_models.QueryFolder.objects.create(
+            name="Shared parent", owner=self.specifyuser, section=section,
+            sharing_group="everyone",
+        )
+        child = query_models.QueryFolder.objects.create(
+            name="Child folder", owner=self.specifyuser, section=section,
+            parent=shared_folder,
+        )
+        membership = query_models.QueryFolderMembership.objects.create(
+            owner=self.specifyuser, query=self.query, section=section,
+            folder=child, sharing_folder=shared_folder,
+        )
+        survivor = models.Specifyuser.objects.create(
+            name="surviving_owner", password="unusable"
+        )
+        recipient_client = self._recipient_client()
+
+        response = self.client.post(
+            f"/merge/specifyuser/replace/{survivor.id}/",
+            data={"old_record_ids": [self.specifyuser.id], "background": False},
+            content_type="application/json",
+        )
+
+        self.assertEqual(response.status_code, 403, response.content)
+        self.assertIn("Remove folder sharing first", response.json()["QueryWriteDenied"])
+        self.assertTrue(models.Specifyuser.objects.filter(pk=self.specifyuser.id).exists())
+        self.query.refresh_from_db()
+        self.assertEqual(self.query.specifyuser_id, self.specifyuser.id)
+        membership.refresh_from_db()
+        self.assertEqual(membership.sharing_folder_id, shared_folder.id)
+        self.assertEqual(
+            recipient_client.get(f"/api/specify/spquery/{self.query.id}/").status_code,
+            200,
+        )
+
+    def test_user_merge_transfers_private_query_in_a_folder(self):
+        section = query_models.QueryFolder.Section.PERSONAL
+        folder = query_models.QueryFolder.objects.create(
+            name="Private folder", owner=self.specifyuser, section=section,
+        )
+        query_models.QueryFolderMembership.objects.create(
+            owner=self.specifyuser, query=self.query, section=section, folder=folder,
+        )
+
+        response = self.client.post(
+            f"/merge/specifyuser/replace/{self.recipient.id}/",
+            data={"old_record_ids": [self.specifyuser.id], "background": False},
+            content_type="application/json",
+        )
+
+        self.assertEqual(response.status_code, 204, response.content)
+        self.assertFalse(models.Specifyuser.objects.filter(pk=self.specifyuser.id).exists())
+        self.query.refresh_from_db()
+        self.assertEqual(self.query.specifyuser_id, self.recipient.id)
+
     def test_user_merge_checks_queries_of_every_source_user(self):
         other_owner = models.Specifyuser.objects.create(
             name="other_query_owner", password="unusable"

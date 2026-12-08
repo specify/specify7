@@ -16,7 +16,9 @@ from specifyweb.backend.permissions.models import SpqueryShare
 from django.db.models import Q
 
 from specifyweb.backend.businessrules.exceptions import BusinessRuleException
-from specifyweb.backend.stored_queries.access import QueryWriteDenied, ensure_query_write_access, query_is_shared
+from specifyweb.backend.stored_queries.access import (
+    QueryWriteDenied, ensure_query_write_access, query_is_shared, shared_query_ids,
+)
 from specifyweb.celery_tasks import LogErrorsTask, app
 from specifyweb.specify import models as spmodels
 from specifyweb.specify.models_utils.build_models import orderings
@@ -238,6 +240,13 @@ def _record_merge(model_name: str, old_model_ids: list[int], new_model_id: int,
             specifyuser_id__in=old_model_ids
         ).select_for_update():
             ensure_query_write_access(query, specify_user.id)
+
+        # Source-user deletion cascades the folder memberships that grant access.
+        _, folder_shared_queries = shared_query_ids()
+        if folder_shared_queries.filter(owner_id__in=old_model_ids).exists():
+            raise QueryWriteDenied(
+                "Users with folder-shared queries cannot be merged. Remove folder sharing first."
+            )
 
         # manage_query_shares locks the Spquery row before touching its grant
         # rows. Acquire locks in the same order here (queries first, then
