@@ -2,6 +2,7 @@ import { act, screen, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 
+import { commonText } from '../../../localization/common';
 import { queryText } from '../../../localization/query';
 import { mergingText } from '../../../localization/merging';
 import { requireContext } from '../../../tests/helpers';
@@ -176,6 +177,72 @@ test('Browse in Forms cannot open empty results', async () => {
   expect(button).toBeDisabled();
   await user.click(button);
   expect(screen.queryByTestId('form-browser')).not.toBeInTheDocument();
+});
+
+test('distinct rows can be selected and merged by their aggregated record IDs', async () => {
+  const fields = parseQueryFields(defaultDataViewQuery('Agent').fields);
+  const fieldSpecs = queryFieldsToFieldSpecs('Agent', fields).map(
+    ([, spec]) => spec
+  );
+  // In distinct mode, the ID column is a comma-separated list of record IDs
+  const distinctRows = [['17,91'], ['5']];
+  function DistinctResults(): JSX.Element {
+    const [selectedRows, setSelectedRows] = React.useState<ReadonlySet<number>>(
+      new Set()
+    );
+    return (
+      <QueryResults
+        table={tables.Agent}
+        queryResource={undefined}
+        fetchSize={40}
+        fetchResults={async () => distinctRows}
+        fetchCount={undefined}
+        totalCount={2}
+        fieldSpecs={fieldSpecs}
+        displayedFields={fields}
+        allFields={fields}
+        initialData={distinctRows}
+        selectedRows={[selectedRows, setSelectedRows]}
+        onReRun={jest.fn()}
+        createRecordSet={undefined}
+        extraButtons={undefined}
+      />
+    );
+  }
+  const { user } = mount(<DistinctResults />, {
+    wrapper: ({ children }) => (
+      <MemoryRouter>
+        <UnloadProtectsContext.Provider value={[]}>
+          {children}
+        </UnloadProtectsContext.Provider>
+      </MemoryRouter>
+    ),
+  });
+  const name = mergingText.mergeRecords();
+  const getRecords = (): string | null =>
+    new URL(
+      screen.getByRole('link', { name }).getAttribute('href')!,
+      'http://localhost'
+    ).searchParams.get('records');
+
+  await screen.findAllByRole('checkbox', { name: commonText.select() });
+  expect(screen.getByRole('button', { name })).toBeDisabled();
+
+  await user.click(
+    screen.getAllByRole('checkbox', { name: commonText.select() })[0]
+  );
+  expect(getRecords()).toBe('17,91');
+
+  await user.click(
+    screen.getAllByRole('checkbox', { name: commonText.select() })[1]
+  );
+  expect(getRecords()).toBe('17,91,5');
+
+  await user.click(
+    screen.getAllByRole('checkbox', { name: commonText.select() })[0]
+  );
+  expect(screen.queryByRole('link', { name })).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name })).toBeDisabled();
 });
 
 test('merge action targets only selected records and requires at least two', () => {
