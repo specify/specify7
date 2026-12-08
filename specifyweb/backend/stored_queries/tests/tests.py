@@ -150,7 +150,7 @@ class SQLAlchemySetupTest(SQLAlchemySetup):
             co_aliased = orm.aliased(models.CollectionObject)
             sa_collection_objects = (
                 session.query(co_aliased._id)
-                .filter(co_aliased.collectionMemberId == self.collection.id)
+                .where(co_aliased.collectionMemberId == self.collection.id)
                 .distinct()
                 .all()
             )
@@ -160,7 +160,7 @@ class SQLAlchemySetupTest(SQLAlchemySetup):
             self.assertEqual(sa_ids, ids)
             (min_co_id,) = (
                 session.query(sqlalchemy.sql.func.min(co_aliased.collectionObjectId))
-                .filter(co_aliased.collectionMemberId == self.collection.id)
+                .where(co_aliased.collectionMemberId == self.collection.id)
                 .first()
             )
 
@@ -168,7 +168,7 @@ class SQLAlchemySetupTest(SQLAlchemySetup):
 
             (max_co_id,) = (
                 session.query(sqlalchemy.sql.func.max(co_aliased.collectionObjectId))
-                .filter(co_aliased.collectionMemberId == self.collection.id)
+                .where(co_aliased.collectionMemberId == self.collection.id)
                 .first()
             )
 

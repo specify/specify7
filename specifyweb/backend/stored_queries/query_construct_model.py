@@ -356,5 +356,5 @@ def add_proxy_method(name):
     setattr(QueryConstruct, name, proxy)
 
 
-for name in "filter join outerjoin add_columns reset_joinpoint group_by".split():
+for name in "filter where join outerjoin add_columns group_by".split():
     add_proxy_method(name)

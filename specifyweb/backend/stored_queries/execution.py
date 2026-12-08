@@ -19,7 +19,7 @@ from django.utils import timezone
 from specifyweb.backend.inheritance.api import DefaultQueryProcessors
 from specifyweb.backend.stored_queries.utils import log_sqlalchemy_query
 from specifyweb.specify.utils.field_change_info import FieldChangeInfo
-from sqlalchemy import sql, orm, func, text
+from sqlalchemy import sql, orm, func, text, select
 from sqlalchemy.sql.expression import asc, desc, insert, literal
 
 from specifyweb.specify.models_utils.models_by_table_id import get_table_id_by_model_name
@@ -133,16 +133,16 @@ def filter_by_collection(model, query: QueryConstruct, collection):
     if model is models.Taxon:
         logger.info("filtering taxon to discipline: %s", collection.discipline.name)
         treedef_ids = Taxontreedef.objects.filter(get_treedef_scope_filters(collection, 'taxon')).values_list('id', flat=True)
-        return query.filter(model.TaxonTreeDefID.in_(tuple(treedef_ids)))
+        return query.where(model.TaxonTreeDefID.in_(tuple(treedef_ids)))
 
     if model is models.TaxonTreeDefItem:
         logger.info("filtering taxon rank to discipline: %s", collection.discipline.name)
         treedef_ids = Taxontreedef.objects.filter(get_treedef_scope_filters(collection, 'taxon')).values_list('id', flat=True)
-        return query.filter(model.TaxonTreeDefID.in_(tuple(treedef_ids)))
+        return query.where(model.TaxonTreeDefID.in_(tuple(treedef_ids)))
 
     if model is models.Geography:
         logger.info("filtering geography to discipline: %s", collection.discipline.name)
-        return query.filter(
+        return query.where(
             model.GeographyTreeDefID == collection.discipline.geographytreedef_id
         )
 
@@ -150,7 +150,7 @@ def filter_by_collection(model, query: QueryConstruct, collection):
         logger.info(
             "filtering geography rank to discipline: %s", collection.discipline.name
         )
-        return query.filter(
+        return query.where(
             model.GeographyTreeDefID == collection.discipline.geographytreedef_id
         )
 
@@ -158,7 +158,7 @@ def filter_by_collection(model, query: QueryConstruct, collection):
         logger.info(
             "filtering lithostrat to discipline: %s", collection.discipline.name
         )
-        return query.filter(
+        return query.where(
             model.LithoStratTreeDefID == collection.discipline.lithostrattreedef_id
         )
 
@@ -166,7 +166,7 @@ def filter_by_collection(model, query: QueryConstruct, collection):
         logger.info(
             "filtering lithostrat rank to discipline: %s", collection.discipline.name
         )
-        return query.filter(
+        return query.where(
             model.LithoStratTreeDefID == collection.discipline.lithostrattreedef_id
         )
 
@@ -175,7 +175,7 @@ def filter_by_collection(model, query: QueryConstruct, collection):
             "filtering geologic time period to discipline: %s",
             collection.discipline.name,
         )
-        return query.filter(
+        return query.where(
             model.GeologicTimePeriodTreeDefID
             == collection.discipline.geologictimeperiodtreedef_id
         )
@@ -185,25 +185,25 @@ def filter_by_collection(model, query: QueryConstruct, collection):
             "filtering geologic time period rank to discipline: %s",
             collection.discipline.name,
         )
-        return query.filter(
+        return query.where(
             model.GeologicTimePeriodTreeDefID
             == collection.discipline.geologictimeperiodtreedef_id
         )
 
     if model is models.TectonicUnit:
         logger.info("filtering tectonic unit to discipline: %s", collection.discipline.name)
-        return query.filter(model.TectonicUnitTreeDefID == collection.discipline.tectonicunittreedef_id)
+        return query.where(model.TectonicUnitTreeDefID == collection.discipline.tectonicunittreedef_id)
 
     if model is models.TectonicUnitTreeDefItem:
         logger.info("filtering tectonic unit rank to discipline: %s", collection.discipline.name)
-        return query.filter(model.TectonicUnitTreeDefID == collection.discipline.tectonicunittreedef_id)
+        return query.where(model.TectonicUnitTreeDefID == collection.discipline.tectonicunittreedef_id)
 
     if model is models.Storage:
         logger.info(
             "filtering storage to institution: %s",
             collection.discipline.division.institution.name,
         )
-        return query.filter(
+        return query.where(
             model.StorageTreeDefID
             == collection.discipline.division.institution.storagetreedef_id
         )
@@ -213,7 +213,7 @@ def filter_by_collection(model, query: QueryConstruct, collection):
             "filtering storage rank to institution: %s",
             collection.discipline.division.institution.name,
         )
-        return query.filter(
+        return query.where(
             model.StorageTreeDefID
             == collection.discipline.division.institution.storagetreedef_id
         )
@@ -226,7 +226,7 @@ def filter_by_collection(model, query: QueryConstruct, collection):
         models.ExchangeOut,
         models.ConservDescription,
     ):
-        return query.filter(model.DivisionID == collection.discipline.division_id)
+        return query.where(model.DivisionID == collection.discipline.division_id)
 
     for filter_col, scope, scope_name in (
         ("CollectionID", lambda collection: collection, lambda o: o.collectionname),
@@ -244,7 +244,7 @@ def filter_by_collection(model, query: QueryConstruct, collection):
         if hasattr(model, filter_col):
             o = scope(collection)
             logger.info("filtering query by %s: %s", filter_col, scope_name(o))
-            return query.filter(getattr(model, filter_col) == o.id)
+            return query.where(getattr(model, filter_col) == o.id)
 
     logger.warn("query not filtered by scope")
     return query
@@ -383,7 +383,11 @@ def query_to_web_portal_zip(
         field_specs=field_specs,
         path=path,
         captions=captions,
-        query_rows=apply_special_post_query_processing(query=query, processors=processors),
+        query_rows=apply_special_post_query_processing(
+            session=session,
+            query=query,
+            processors=processors
+        ),
         set_group_concat_max_len_fn=set_group_concat_max_len
     )
 
@@ -448,6 +452,7 @@ def query_to_csv(
     )
     query = query.order_by(*order_by_exprs)
     query_rows = apply_special_post_query_processing(
+        session=session,
         query=query,
         processors=DefaultQueryProcessors(
             tableid=tableid,
@@ -526,9 +531,10 @@ def query_to_kml(
     )
     if selected_rows:
         model = models.models_by_tableid[tableid]
-        query = query.filter(model._id.in_(selected_rows))
+        query = query.where(model._id.in_(selected_rows))
 
     query_rows = apply_special_post_query_processing(
+        session=session,
         query=query,
         processors=DefaultQueryProcessors(
             tableid=tableid,
@@ -800,8 +806,8 @@ def recordset(collection, user, user_agent, recordset_info): # pragma: no cover
                 selection=parse_selection(spquery.get("selection")),
             ),
         )
-        # TODO: replace with with_only_columns
-        query = query.with_entities(model._id, literal(new_rs_id)).distinct()
+
+        query = query.with_only_columns(model._id, literal(new_rs_id)).distinct()
         RSI = models.RecordSetItem
         ins = insert(RSI).from_select((RSI.recordId, RSI.RecordSetID), query)
         session.execute(ins)
@@ -837,8 +843,8 @@ def return_loan_preps(collection, user, agent, data):
             sql.functions.coalesce(model.quantity, 0)
             - sql.functions.coalesce(sql.functions.sum(lrp.quantityResolved), 0)
         ).label("unresolved")
-        # TODO: replace with with_only_columns
-        query = query.with_entities(
+
+        query = query.with_only_columns(
             model._id, unresolved, loan.loanId, loan.loanNumber
         ).group_by(model._id)
         to_return = [
@@ -969,7 +975,9 @@ def execute(
             series_query = series_post_query(query, limit=SERIES_MAX_ROWS, offset=0, sort_type=cat_num_sort_type, is_count=True)
             return {'count': len(series_query)}
         else:
-            return {'count': query.count()}
+            count_query = select(func.count()).select_from(query.subquery())
+            total_count = session.scalar(count_query)
+            return {'count': total_count}
     else:
         cat_num_col_id = None
         cat_num_sort_type = None
@@ -1008,6 +1016,7 @@ def execute(
         log_sqlalchemy_query(query, logger=logger)
         results = list(
             apply_special_post_query_processing(
+                session=session,
                 query=query,
                 processors=DefaultQueryProcessors(
                     tableid=tableid,
@@ -1035,9 +1044,9 @@ def build_query_construct_base(
 
     id_field = model._id
     catalognumber_field = model.catalogNumber if hasattr(model, 'catalogNumber') else None
-    query_construct_query = session.query(id_field)
+    query_construct_query = select(id_field)
     if props.series and catalognumber_field:
-        query_construct_query = session.query(
+        query_construct_query = select(
             func.group_concat(
                 func.concat(
                     id_field,
@@ -1048,8 +1057,12 @@ def build_query_construct_base(
             ).label('co_id_catnum_paired_values')
         )
     elif props.distinct:
-        query_construct_query = session.query(
-            func.group_concat(id_field.distinct(), separator=','))
+        query_construct_query = select(
+            func.group_concat(
+                id_field.distinct(),
+                separator=','
+            )
+        )
 
     query = QueryConstruct(
         collection=collection,
@@ -1106,7 +1119,7 @@ def filter_query_by_recordset(
         )
     return query.join(
         models.RecordSetItem, models.RecordSetItem.recordId == id_field
-    ).filter(models.RecordSetItem.recordSet == recordset)
+    ).where(models.RecordSetItem.recordSet == recordset)
 
 # REFACTOR: Clean up this and the other QueryConstruct functions
 # This could probably be folded into add_fields_to_query?
@@ -1122,12 +1135,12 @@ def apply_where_condition_to_query(
         ]
 
         if implicit_ors:
-            where = reduce(sql.and_, implicit_ors)
-            query = query.filter(where)
+            where_condition = reduce(sql.and_, implicit_ors)
+            query = query.where(where_condition)
     else:
         predicates = [p for ps in predicates_by_fieldspec.values() for p in ps]
         if predicates:
-            query = query.filter(reduce(sql.and_, predicates))
+            query = query.where(reduce(sql.and_, predicates))
     return query
 
 # REFACTOR: Clean up this and the other QueryConstruct functions
@@ -1456,10 +1469,13 @@ def series_post_query(query, limit=40, offset=0, sort_type=0, co_id_cat_num_pair
     offset = offset if offset else 0
     return results[offset:offset + series_limit]
 
-def apply_special_post_query_processing(query,
+def apply_special_post_query_processing(session,
+                                        query,
                                         processors: list[Callable[[list], list]],
                                         batch_size=7000):
-    for raw_row in query.yield_per(batch_size):
+
+    query_with_batch_size = query.execution_options(yield_per=batch_size)
+    for raw_row in session.execute(query_with_batch_size).all():
         row = list(raw_row)
         for processor in processors:
             row = processor(row)

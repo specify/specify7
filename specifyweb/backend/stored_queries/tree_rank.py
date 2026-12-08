@@ -3,7 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
-from sqlalchemy import orm, sql
+from sqlalchemy import orm, sql, select
 
 from . import models
 from specifyweb.specify.datamodel import datamodel, is_tree_table
@@ -124,8 +124,7 @@ class TreeRanks:
             return query.outerjoin(ancestor, ancestor._id == node._id)
         key = table if node in self.mapped_nodes else (table, node)
         if key not in self.mappings:
-            # TODO: replace with with_only_columns
-            seeds = query.query.with_entities(node._id.label("node_id")).distinct().subquery()
+            seeds = query.query.with_only_columns(node._id.label("node_id")).distinct().subquery()
             self.mappings[key] = ancestor_mapping(seeds, table)
         mapping = self.mappings[key]
         definition = table.name + "TreeDefID"
@@ -173,8 +172,8 @@ def prepare_tree_ranks(
         slots = sql.union_all(*[
             sql.select(sql.literal(i).label("slot")) for i in range(len(nodes))
         ]).subquery()
-        # TODO: replace with with_only_columns
-        candidate = query.query.with_entities(*[
+
+        candidate = query.query.with_only_columns(*[
             node._id.label(f"node_{i}") for i, node in enumerate(nodes)
         ]).subquery()
         seeds = sql.select(sql.case([
@@ -208,7 +207,7 @@ def resolve_page(query, order, ranks: TreeRanks, limit: int, offset: int):
     page_columns += [node._id.label(f"node_{i}") for i, node in enumerate(nodes)]
     page_columns.append(sql.func.row_number().over(order_by=order).label("page_order"))
     # TODO: replace with with_only_columns
-    selected = query.with_entities(*page_columns).order_by(*order).offset(offset)
+    selected = query.with_only_columns(*page_columns).order_by(*order).offset(offset)
     if limit:
         selected = selected.limit(limit)
     page = selected.subquery()
@@ -247,9 +246,9 @@ def resolve_page(query, order, ranks: TreeRanks, limit: int, offset: int):
             sql.select(mapping.c.seed_id).where(mapping.c.seed_id == walk.c.seed_id)
         ))
     walk = walk.union(recursive)
-    result = query.session.query(*[
+    result = select(*[
         walk.c[f"value_{i}"] for i in range(len(columns))
-    ]).select_from(walk).filter(walk.c.is_seed, walk.c.slot == 0)
+    ]).select_from(walk).where(walk.c.is_seed, walk.c.slot == 0)
     aliases = {}
     selected_nodes = {}
     replacements = {}
@@ -280,6 +279,6 @@ def resolve_page(query, order, ranks: TreeRanks, limit: int, offset: int):
     # REFACTOR: We can remove the specify_tree_ranks execution option
     # Only tests are using it at the moment
     # TODO: replace with with_only_columns
-    return result.with_entities(*[
+    return result.with_only_columns(*[
         replacements.get(i, walk.c[f"value_{i}"]) for i in range(len(columns))
     ]).order_by(walk.c.page_order).execution_options(specify_tree_ranks=ranks)

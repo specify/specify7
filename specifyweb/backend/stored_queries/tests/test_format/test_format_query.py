@@ -90,7 +90,7 @@ class FormatterAggregatorTests(SQLAlchemySetup):
                              '\n   WHERE accessionagent."AccessionID" = accession."AccessionID"'
                              '\n   LIMIT :param_5)')
             query, expr = object_formatter.objformat(query, models.AccessionAgent, None)
-            query = query.query.add_column(expr)
+            query = query.query.add_columns(expr)
             self.assertCountEqual(list(query), [('User - role1',), ('User, Test MiddleInitial - role2',)])
 
 
@@ -310,7 +310,7 @@ class FormatterAggregatorTests(SQLAlchemySetup):
                 base_table=self.query_table
             )
             query, expr = object_formatter.objformat(query, models.Accession, None)
-            query = query.query.add_column(expr)
+            query = query.query.add_columns(expr)
             self.assertCountEqual(list(query),
                                   [(
                                    "roleASome_number",)]

@@ -17,7 +17,7 @@ from sqlalchemy.sql.functions import concat
 from sqlalchemy.orm.attributes import InstrumentedAttribute
 from sqlalchemy.sql.elements import Extract
 from sqlalchemy.exc import InvalidRequestError
-from sqlalchemy import types
+from sqlalchemy import types, select
 
 import specifyweb.backend.context.app_resource as app_resource
 
@@ -368,21 +368,26 @@ class ObjectFormatter:
         join_info = get_many_to_many_join_info(datamodel, field)
         if join_info is not None:
             secondary_table = models.tables[join_info.table]
-            subquery_query = Query([]) \
-                .select_from(orm_table) \
+            subquery_query = (
+                select()
+                .select_from(orm_table)
                 .join(
                     secondary_table,
                     secondary_table.c[join_info.remote_column] == orm_table._id,
-                ) \
-                .filter(secondary_table.c[join_info.local_column] == rel_table._id) \
-                .correlate(rel_table)
+                ).where(
+                    secondary_table.c[join_info.local_column] == rel_table._id
+                ).correlate(rel_table)
+            )
         else:
             join_column = list(inspect(
                 getattr(orm_table, field.otherSideName)).property.local_columns)[0]
-            subquery_query = Query([]) \
-                .select_from(orm_table) \
-                .filter(join_column == rel_table._id) \
-                .correlate(rel_table)
+            subquery_query = (
+                select()
+                .select_from(orm_table)
+                .where(
+                    join_column == rel_table._id
+                ).correlate(rel_table)
+            )
 
         try:
             from_table_name = query.query.selectable.froms[0].name.lower()
@@ -406,10 +411,12 @@ class ObjectFormatter:
                 join_field = specify_model.get_field(field.otherSideName)
                 join_column_str = join_field.column
                 join_column = getattr(aliased_orm_table, join_column_str)
-                subquery_query = Query([]) \
-                    .select_from(aliased_orm_table) \
-                    .filter(join_column == rel_table._id) \
+                subquery_query = (
+                    select()
+                    .select_from(aliased_orm_table)
+                    .where(join_column == rel_table._id)
                     .correlate(rel_table)
+                )
             else:
                 is_self_join_aggregation = False
 
@@ -439,7 +446,12 @@ class ObjectFormatter:
 
         aggregator_label = f"aggregator_{self.aggregator_count}"
         self.aggregator_count += 1
-        return subquery.query.add_column(aggregated).limit(limit).label(aggregator_label)
+        return (
+            subquery.query
+            .add_columns(aggregated)
+            .limit(limit)
+            .label(aggregator_label)
+        )
 
     def fieldformat(self, query_field: "QueryField",
                     field: blank_nulls) -> blank_nulls:

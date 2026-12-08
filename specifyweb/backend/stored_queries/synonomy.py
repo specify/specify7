@@ -8,8 +8,7 @@ from specifyweb.specify.models_utils.load_datamodel import Table as SpecifyTable
 
 def synonymize_tree_query(
     query: Query,
-    table: "SpecifyTable",
-    expand_from_accepted: bool = True,
+    table: "SpecifyTable"
 ) -> Query:
     """
     Expand a tree query (Taxon, Storage, Geography, TectonicUnit, Chronostratigraphy,
@@ -161,7 +160,7 @@ def _rebuild_query_with_ids(
         new_query = new_query.order_by(*base_sel._order_by_clauses)
 
     # Apply the expansion condition on the appropriate ID column
-    new_query = new_query.filter(
+    new_query = new_query.where(
         taxon_from.c[id_col_name].in_(select(ids_subquery.c.id))
     )
     return new_query

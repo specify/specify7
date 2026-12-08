@@ -438,7 +438,7 @@ class QueryFieldSpec(
         )
         if not no_filter:
             if isinstance(value, QueryFieldSpec):
-                _, other_field, _ = value.add_to_query(query.reset_joinpoint())
+                _, other_field, _ = value.add_to_query(query)
                 uiformatter = None
                 value = other_field
             else:
@@ -462,12 +462,11 @@ class QueryFieldSpec(
                         # Let add_fields_to_query handle display, position and sorting.
                         [computed_column] = added_columns
                         orm_field = computed_column["expr"]
-                        # TODO: replace with with_only_columns
-                        f = f.with_entities(*(
+
+                        f = f.with_only_columns(*(
                             column["expr"] for column in original_columns
                         ))
                     query = query._replace(query=f)
-                    query = query.reset_joinpoint()
                     return query, orm_field, None
             else:
                 op, mod_orm_field, value = apply_special_filter_cases(orm_field, field, table, value, op, op_num, uiformatter, collection, user)
@@ -486,7 +485,6 @@ class QueryFieldSpec(
         else:
             predicate = None
 
-        query = query.reset_joinpoint()
         return query, orm_field, predicate
 
     def add_to_query(

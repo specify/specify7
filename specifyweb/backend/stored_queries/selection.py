@@ -34,6 +34,6 @@ def apply_selection(query, id_field, selection: QuerySelection | None):
         return query
     if selection["mode"] == "include":
         if not selection["ids"]:
-            return query.filter(false())
-        return query.filter(id_field.in_(selection["ids"]))
-    return query.filter(~id_field.in_(selection["ids"])) if selection["ids"] else query
+            return query.where(false())
+        return query.where(id_field.in_(selection["ids"]))
+    return query.where(~id_field.in_(selection["ids"])) if selection["ids"] else query
