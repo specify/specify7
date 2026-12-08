@@ -24,7 +24,7 @@ import type { QueryField } from '../helpers';
 import { queryFieldsToFieldSpecs } from '../helpers';
 import { QueryResults } from '../Results';
 import type { QuerySelection } from '../selection';
-import { emptySelection } from '../selection';
+import { allSelection, emptySelection } from '../selection';
 import { QueryToMap } from '../ToMap';
 
 requireContext();
@@ -52,6 +52,10 @@ function makeFields(names: readonly string[]): readonly QueryField[] {
 
 // [QueryBuilder] Do not give GeoMap an old exact count after editing a record
 test('invalidates the map count before refreshed rows arrive', async () => {
+  jest.spyOn(infiniteScroll, 'useInfiniteScroll').mockReturnValue({
+    isFetching: false,
+    handleScroll: jest.fn(),
+  });
   const fields = makeFields(['latitude1', 'longitude1', 'localityId']);
   let rejectCount!: (error: Error) => void;
   const pendingCount = new Promise<number>((_, reject) => {
@@ -64,7 +68,7 @@ test('invalidates the map count before refreshed rows arrive', async () => {
     fetchSize: 40,
     totalCount: 1,
     fetchCount: jest.fn().mockReturnValue(pendingCount),
-    fetchResults: jest.fn(),
+    fetchResults: jest.fn().mockResolvedValue([]),
     fieldSpecs: queryFieldsToFieldSpecs('Locality', fields).map(
       ([, spec]) => spec
     ),
@@ -89,6 +93,26 @@ test('invalidates the map count before refreshed rows arrive', async () => {
   expect(mapProps()?.selectedQuery).not.toBe(oldQuery);
   expect(mapProps()?.exactSelectedCount).toBeUndefined();
   await act(async () => rejectCount(new Error('Query refresh failed')));
+  expect(mapProps()?.exactSelectedCount).toBeUndefined();
+
+  const rerunQuery = serializeResource(
+    makeDataViewQuery('Locality', defaultDataViewQuery('Locality'))
+  );
+  const rerunData = [[2, 41, -81, 2]];
+  const nextRefreshCount = new Promise<number>(() => undefined);
+  const rerunProps = {
+    ...props,
+    executedQuery: rerunQuery,
+    fetchCount: jest.fn().mockReturnValue(nextRefreshCount),
+    initialData: rerunData,
+    selection: [allSelection(), jest.fn()] as const,
+    totalCount: 10_001,
+  };
+  rerender(<QueryResults {...rerunProps} refreshToken={1} />);
+  expect(mapProps()?.exactSelectedCount).toBe(10_001);
+  expect(await screen.findByText('41')).toBeInTheDocument();
+
+  rerender(<QueryResults {...rerunProps} refreshToken={2} />);
   expect(mapProps()?.exactSelectedCount).toBeUndefined();
 });
 

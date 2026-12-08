@@ -197,8 +197,15 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
     fetchSize: props.fetchSize,
     totalCount: props.totalCount,
   });
-  const [appliedRefreshToken, setAppliedRefreshToken] =
-    React.useState(refreshToken);
+  const [appliedRefresh, setAppliedRefresh] = React.useState(() => ({
+    executedQuery: props.executedQuery,
+    initialData,
+    token: refreshToken,
+  }));
+  const isRefreshPending =
+    appliedRefresh.executedQuery === props.executedQuery &&
+    appliedRefresh.initialData === initialData &&
+    appliedRefresh.token !== refreshToken;
   const { count: selectedCount, exactCount: exactSelectedCount } =
     useSelectedQueryCount(selectedQuery, totalCount, results);
   const currentResultsRef = React.useRef(results);
@@ -207,6 +214,21 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
   executedQueryRef.current = props.executedQuery;
   const previousRefreshToken = React.useRef(refreshToken);
   const refreshGenerationRef = React.useRef(0);
+
+  React.useLayoutEffect(() => {
+    refreshGenerationRef.current += 1;
+    setAppliedRefresh((previous) =>
+      previous.executedQuery === props.executedQuery &&
+      previous.initialData === initialData &&
+      previous.token === previousRefreshToken.current
+        ? previous
+        : {
+            executedQuery: props.executedQuery,
+            initialData,
+            token: previousRefreshToken.current,
+          }
+    );
+  }, [props.executedQuery, initialData]);
 
   React.useEffect(() => {
     if (
@@ -265,12 +287,18 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
         );
         setTotalCount(refreshedResultCount);
         setResults(refreshedResults);
-        setAppliedRefreshToken(refreshToken);
+        setAppliedRefresh({
+          executedQuery: props.executedQuery,
+          initialData,
+          token: refreshToken,
+        });
       })
       .catch(() => undefined);
   }, [
     fetchCount,
     fetchResults,
+    initialData,
+    props.executedQuery,
     props.fetchSize,
     refreshToken,
     setResults,
@@ -693,9 +721,7 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
               totalCount={totalCount}
               selectedQuery={selectedQuery}
               exactSelectedCount={
-                refreshToken === appliedRefreshToken
-                  ? exactSelectedCount
-                  : undefined
+                isRefreshPending ? undefined : exactSelectedCount
               }
               onFetchMore={
                 canFetchMore && !isFetching
