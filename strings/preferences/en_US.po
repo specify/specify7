@@ -246,8 +246,8 @@ msgstr "Required field background (dark theme)"
 msgid "dialogs"
 msgstr "Dialogs"
 
-#: components/Preferences/CollectionDefinitions.tsx:150
-#: components/Preferences/CollectionDefinitions.tsx:320
+#: components/Preferences/CollectionDefinitions.tsx:163
+#: components/Preferences/CollectionDefinitions.tsx:333
 #: components/Preferences/UserDefinitions.tsx:348
 #: components/Preferences/UserDefinitions.tsx:665
 #: components/Preferences/UserDefinitions.tsx:1139
@@ -537,8 +537,8 @@ msgstr "A URL to a page that would be embedded on the home page:"
 msgid "behavior"
 msgstr "Behavior"
 
-#: components/Preferences/CollectionDefinitions.tsx:218
-#: components/Preferences/CollectionDefinitions.tsx:258
+#: components/Preferences/CollectionDefinitions.tsx:231
+#: components/Preferences/CollectionDefinitions.tsx:271
 #. Used in: Components > Preferences > Collection Definitions
 msgid "inheritance"
 msgstr "Inheritance"
@@ -989,7 +989,7 @@ msgstr ""
 msgid "detectAutomaticallyDescription"
 msgstr "Detect automatically based on catalog number format."
 
-#: components/Preferences/CollectionDefinitions.tsx:295
+#: components/Preferences/CollectionDefinitions.tsx:308
 #. Used in: Components > Preferences > Collection Definitions
 msgid "uniqueness"
 msgstr "Uniqueness"
@@ -1257,7 +1257,7 @@ msgstr "Success button color"
 msgid "openAsReadOnly"
 msgstr "Open all records in read-only mode"
 
-#: components/Preferences/CollectionDefinitions.tsx:323
+#: components/Preferences/CollectionDefinitions.tsx:336
 #: components/Preferences/UserDefinitions.tsx:2000
 #. Used in: Components > Preferences > Collection Definitions ⬤ Components > Preferences > User Definitions
 msgid "displayBasicView"
@@ -1307,7 +1307,7 @@ msgstr "Thumbnail"
 msgid "addSearchBarHomePage"
 msgstr "Add Search Bar on home page"
 
-#: components/Preferences/CollectionDefinitions.tsx:232
+#: components/Preferences/CollectionDefinitions.tsx:245
 #. Used in: Components > Preferences > Collection Definitions
 msgid "inheritanceCatNumberPrefDescription"
 msgstr ""
@@ -1316,21 +1316,21 @@ msgstr ""
 "{collectionObjectTableName: string} in a {collectionObjectGroupTableName: "
 "string}."
 
-#: components/Preferences/CollectionDefinitions.tsx:222
+#: components/Preferences/CollectionDefinitions.tsx:235
 #. Used in: Components > Preferences > Collection Definitions
 msgid "inheritanceCatNumberPref"
 msgstr ""
 "Enable {catalogNumberFieldName: string} inheritance for "
 "{collectionObjectGroupTableName: string} siblings"
 
-#: components/Preferences/CollectionDefinitions.tsx:262
+#: components/Preferences/CollectionDefinitions.tsx:275
 #. Used in: Components > Preferences > Collection Definitions
 msgid "inheritanceCatNumberParentCOPref"
 msgstr ""
 "Enable {catalogNumberFieldName: string} inheritance for "
 "{componentTableName: string} records"
 
-#: components/Preferences/CollectionDefinitions.tsx:299
+#: components/Preferences/CollectionDefinitions.tsx:312
 #. Used in: Components > Preferences > Collection Definitions
 msgid "uniqueCatNumberAcrossCompAndCo"
 msgstr ""
@@ -1349,7 +1349,7 @@ msgstr ""
 "If enabled, picklists of type \"Entire Table\" will only show items that "
 "are in use within the current collection."
 
-#: components/Preferences/CollectionDefinitions.tsx:270
+#: components/Preferences/CollectionDefinitions.tsx:283
 #. Used in: Components > Preferences > Collection Definitions
 msgid "inheritanceCatNumberParentCOPrefDescription"
 msgstr ""

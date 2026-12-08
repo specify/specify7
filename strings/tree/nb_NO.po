@@ -551,6 +551,21 @@ msgstr "Opprett et tomt tre"
 msgid "treeManagement"
 msgstr "Treadministrasjon"
 
+#: components/Preferences/CollectionDefinitions.tsx:94
+#. Used in: Components > Preferences > Collection Definitions
+msgid "matchTaxonAuthorsOnMerge"
+msgstr ""
+
+#: components/Preferences/CollectionDefinitions.tsx:95
+#. Used in: Components > Preferences > Collection Definitions
+msgid "matchTaxonAuthorsOnMergeDescription"
+msgstr ""
+
+#: components/TreeView/Actions.tsx:620
+#. Used in: Components > Tree View > Actions
+msgid "taxonMergeAuthorMessage"
+msgstr ""
+
 #: components/Preferences/CollectionDefinitions.tsx:91
 #. Used in: Components > Preferences > Collection Definitions
 msgid "synonymizedNodes"

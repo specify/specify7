@@ -221,7 +221,7 @@ msgid "shared"
 msgstr "Shared"
 
 #: components/Header/menuItemDefinitions.ts:111
-#: components/Preferences/CollectionDefinitions.tsx:147
+#: components/Preferences/CollectionDefinitions.tsx:160
 #: components/Preferences/UserDefinitions.tsx:2391
 #: components/Router/Routes.tsx:500
 #: components/Statistics/hooks.tsx:120
@@ -325,17 +325,17 @@ msgstr "Are you sure you want to delete the category?"
 msgid "categoryToDelete"
 msgstr "This will permanently delete the following category"
 
-#: components/Preferences/CollectionDefinitions.tsx:153
+#: components/Preferences/CollectionDefinitions.tsx:166
 #. Used in: Components > Preferences > Collection Definitions
 msgid "layoutPreference"
 msgstr "Defines the layout of the statistics page"
 
-#: components/Preferences/CollectionDefinitions.tsx:162
+#: components/Preferences/CollectionDefinitions.tsx:175
 #. Used in: Components > Preferences > Collection Definitions
 msgid "showPreparationsTotal"
 msgstr "Show {preparationTableName:string} Totals"
 
-#: components/Preferences/CollectionDefinitions.tsx:166
+#: components/Preferences/CollectionDefinitions.tsx:179
 #. Used in: Components > Preferences > Collection Definitions
 msgid "showPreparationsTotalDescription"
 msgstr ""
@@ -344,12 +344,12 @@ msgstr ""
 "particular {prepTypeTableName:string} alongside the overall total. This is "
 "useful for lot-based collections."
 
-#: components/Preferences/CollectionDefinitions.tsx:178
+#: components/Preferences/CollectionDefinitions.tsx:191
 #. Used in: Components > Preferences > Collection Definitions
 msgid "autoRefreshRate"
 msgstr "Auto-Refresh Rate (Hours)"
 
-#: components/Preferences/CollectionDefinitions.tsx:179
+#: components/Preferences/CollectionDefinitions.tsx:192
 #. Used in: Components > Preferences > Collection Definitions
 msgid "autoRefreshRateDescription"
 msgstr ""

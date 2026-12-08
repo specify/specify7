@@ -52,7 +52,7 @@ msgstr "Query"
 msgid "queries"
 msgstr "Queries"
 
-#: components/Preferences/CollectionDefinitions.tsx:317
+#: components/Preferences/CollectionDefinitions.tsx:330
 #: components/Preferences/UserDefinitions.tsx:1888
 #: components/Preferences/index.tsx:279
 #: components/SearchDialog/index.tsx:243
@@ -665,17 +665,17 @@ msgstr "Strict"
 msgid "nonStrict"
 msgstr "Non strict"
 
-#: components/Preferences/CollectionDefinitions.tsx:213
+#: components/Preferences/CollectionDefinitions.tsx:226
 #. Used in: Components > Preferences > Collection Definitions
 msgid "primaryCatalogNumberInheritance"
 msgstr "{collectionObjectTableName: string}"
 
-#: components/Preferences/CollectionDefinitions.tsx:253
+#: components/Preferences/CollectionDefinitions.tsx:266
 #. Used in: Components > Preferences > Collection Definitions
 msgid "parentCatalogNumberInheritance"
 msgstr "{componentTableName: string}"
 
-#: components/Preferences/CollectionDefinitions.tsx:289
+#: components/Preferences/CollectionDefinitions.tsx:302
 #. Used in: Components > Preferences > Collection Definitions
 msgid "uniqueCatalogNumberAcrossComponentAndCoTitle"
 msgstr "{componentTableName: string} & {collectionObjectTableName: string}"

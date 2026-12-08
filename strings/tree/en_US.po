@@ -25,12 +25,13 @@ msgstr "Move"
 #: components/Merging/index.tsx:365
 #: components/Merging/index.tsx:370
 #: components/Merging/index.tsx:373
+#: components/Preferences/CollectionDefinitions.tsx:91
 #: components/SearchDialog/SelectRecordSet.tsx:132
 #: components/SearchDialog/SelectRecordSet.tsx:136
 #: components/Toolbar/MergeRecordSets.tsx:79
 #: components/TreeView/Actions.tsx:318
 #: components/TreeView/__tests__/TreeViewActions.test.tsx:1079
-#. Used in: Components > Merging > Compare Field ⬤ Components > Merging > Index ⬤ Components > Search Dialog > Select Record Set ⬤ Components > Toolbar > Merge Record Sets ⬤ Components > Tree View > Actions ⬤ Tree View > __tests__ > Tree View Actions
+#. Used in: Components > Merging > Compare Field ⬤ Components > Merging > Index ⬤ Components > Preferences > Collection Definitions ⬤ Components > Search Dialog > Select Record Set ⬤ Components > Toolbar > Merge Record Sets ⬤ Components > Tree View > Actions ⬤ Tree View > __tests__ > Tree View Actions
 msgid "merge"
 msgstr "Merge"
 
@@ -45,19 +46,19 @@ msgstr "Undo Synonymy"
 msgid "synonymize"
 msgstr "Synonymize"
 
-#: components/TreeView/Actions.tsx:548
+#: components/TreeView/Actions.tsx:555
 #. Used in: Components > Tree View > Actions
 msgid "actionFailed"
 msgstr "Operation failed"
 
-#: components/TreeView/Actions.tsx:551
+#: components/TreeView/Actions.tsx:558
 #. Used in: Components > Tree View > Actions
 msgid "actionFailedDescription"
 msgstr "The operation could not be completed due to the following errors:"
 
 #: components/Preferences/UserDefinitions.tsx:1646
-#: components/TreeView/Actions.tsx:570
-#: components/TreeView/Actions.tsx:583
+#: components/TreeView/Actions.tsx:577
+#: components/TreeView/Actions.tsx:590
 #: components/TreeView/__tests__/TreeViewActions.test.tsx:1018
 #: components/TreeView/__tests__/TreeViewActions.test.tsx:1021
 #. Used in: Components > Preferences > User Definitions ⬤ Components > Tree View > Actions ⬤ Tree View > __tests__ > Tree View Actions
@@ -72,88 +73,88 @@ msgstr "Move node"
 msgid "addChild"
 msgstr "Add Child"
 
-#: components/TreeView/Actions.tsx:528
+#: components/TreeView/Actions.tsx:535
 #: components/TreeView/__tests__/TreeViewActions.test.tsx:1013
 #. Used in: Components > Tree View > Actions ⬤ Tree View > __tests__ > Tree View Actions
 msgid "moveNodeHere"
 msgstr "Move \"{nodeName:string}\" here"
 
-#: components/TreeView/Actions.tsx:530
+#: components/TreeView/Actions.tsx:537
 #: components/TreeView/__tests__/TreeViewActions.test.tsx:679
 #. Used in: Components > Tree View > Actions ⬤ Tree View > __tests__ > Tree View Actions
 msgid "moveNodePreparationsHere"
 msgstr "Move all \"{nodeName:string}\" preparations here"
 
-#: components/TreeView/Actions.tsx:595
+#: components/TreeView/Actions.tsx:602
 #. Used in: Components > Tree View > Actions
 msgid "nodeMoveMessage"
 msgstr ""
 "The {treeName:string} node \"{nodeName:string}\" will be placed, along with "
 "all of its descendants, under the new parent \"{parentName:string}\"."
 
-#: components/TreeView/Actions.tsx:601
+#: components/TreeView/Actions.tsx:608
 #. Used in: Components > Tree View > Actions
 msgid "nodeBulkMoveMessage"
 msgstr ""
 "The {treeName:string} node \"{nodeName:string}\" preparations will be "
 "placed under the new location \"{parentName:string}\"."
 
-#: components/TreeView/Actions.tsx:492
+#: components/TreeView/Actions.tsx:499
 #. Used in: Components > Tree View > Actions
 msgid "cantMoveHere"
 msgstr "Can't move this tree node here"
 
-#: components/TreeView/Actions.tsx:499
+#: components/TreeView/Actions.tsx:506
 #. Used in: Components > Tree View > Actions
 msgid "cantMergeHere"
 msgstr "Can't merge this tree node here"
 
-#: components/TreeView/Actions.tsx:493
+#: components/TreeView/Actions.tsx:500
 #. Used in: Components > Tree View > Actions
 msgid "cantMoveToSynonym"
 msgstr "Can't move to a synonym"
 
-#: components/TreeView/Actions.tsx:500
+#: components/TreeView/Actions.tsx:507
 #. Used in: Components > Tree View > Actions
 msgid "cantMergeIntoSynonym"
 msgstr "Can't merge into synonyms"
 
-#: components/TreeView/Actions.tsx:503
+#: components/TreeView/Actions.tsx:510
 #. Used in: Components > Tree View > Actions
 msgid "cantSynonymizeSynonym"
 msgstr "Can't synonymize with a synonym"
 
-#: components/TreeView/Actions.tsx:472
+#: components/TreeView/Actions.tsx:479
 #. Used in: Components > Tree View > Actions
 msgid "nodeMoveHintMessage"
 msgstr "Select a new parent for \"{nodeName:string}\""
 
 #: components/Preferences/UserDefinitions.tsx:1648
-#: components/TreeView/Actions.tsx:574
-#: components/TreeView/Actions.tsx:587
+#: components/TreeView/Actions.tsx:581
+#: components/TreeView/Actions.tsx:594
 #: components/TreeView/__tests__/TreeViewActions.test.tsx:1090
 #: components/TreeView/__tests__/TreeViewActions.test.tsx:1093
 #. Used in: Components > Preferences > User Definitions ⬤ Components > Tree View > Actions ⬤ Tree View > __tests__ > Tree View Actions
 msgid "mergeNode"
 msgstr "Merge node"
 
-#: components/TreeView/Actions.tsx:534
+#: components/TreeView/Actions.tsx:541
 #: components/TreeView/__tests__/TreeViewActions.test.tsx:1085
 #. Used in: Components > Tree View > Actions ⬤ Tree View > __tests__ > Tree View Actions
 msgid "mergeNodeHere"
 msgstr "Merge \"{nodeName:string}\" here"
 
-#: components/TreeView/Actions.tsx:474
+#: components/TreeView/Actions.tsx:481
 #. Used in: Components > Tree View > Actions
 msgid "mergeNodeHintMessage"
 msgstr "Select a new target for \"{nodeName:string}\" to be merged into"
 
-#: components/TreeView/Actions.tsx:476
+#: components/TreeView/Actions.tsx:483
 #. Used in: Components > Tree View > Actions
 msgid "bulkMoveNodeHintMessage"
 msgstr "Select a new target for \"{nodeName:string}\" preparations to be moved into"
 
-#: components/TreeView/Actions.tsx:607
+#: components/TreeView/Actions.tsx:615
 #. Used in: Components > Tree View > Actions
 msgid "mergeNodeMessage"
 msgstr ""
@@ -163,41 +164,41 @@ msgstr ""
 "descendants matching in name and rank being themselves merged recursively."
 
 #: components/Preferences/UserDefinitions.tsx:1649
-#: components/TreeView/Actions.tsx:576
-#: components/TreeView/Actions.tsx:589
+#: components/TreeView/Actions.tsx:583
+#: components/TreeView/Actions.tsx:596
 #: components/TreeView/__tests__/TreeViewActions.test.tsx:1169
 #: components/TreeView/__tests__/TreeViewActions.test.tsx:1172
 #. Used in: Components > Preferences > User Definitions ⬤ Components > Tree View > Actions ⬤ Tree View > __tests__ > Tree View Actions
 msgid "synonymizeNode"
 msgstr "Synonymize node"
 
-#: components/TreeView/Actions.tsx:536
+#: components/TreeView/Actions.tsx:543
 #: components/TreeView/__tests__/TreeViewActions.test.tsx:1161
 #. Used in: Components > Tree View > Actions ⬤ Tree View > __tests__ > Tree View Actions
 msgid "makeSynonym"
 msgstr "Make {nodeName:string} a synonym of {synonymName:string}"
 
-#: components/TreeView/Actions.tsx:478
+#: components/TreeView/Actions.tsx:485
 #. Used in: Components > Tree View > Actions
 msgid "synonymizeNodeHintMessage"
 msgstr "Select a target for \"{nodeName:string}\" to be synonymized to"
 
-#: components/TreeView/Actions.tsx:613
+#: components/TreeView/Actions.tsx:623
 #. Used in: Components > Tree View > Actions
 msgid "synonymizeMessage"
 msgstr ""
 "The {treeName:string} node \"{nodeName:string}\" will be made a synonym of "
 "\"{synonymName:string}\"."
 
-#: components/TreeView/Actions.tsx:540
-#: components/TreeView/Actions.tsx:577
-#: components/TreeView/Actions.tsx:590
+#: components/TreeView/Actions.tsx:547
+#: components/TreeView/Actions.tsx:584
+#: components/TreeView/Actions.tsx:597
 #. Used in: Components > Tree View > Actions
 msgid "desynonymizeNode"
 msgstr "Desynonymize node"
 
-#: components/TreeView/Actions.tsx:481
-#: components/TreeView/Actions.tsx:618
+#: components/TreeView/Actions.tsx:488
+#: components/TreeView/Actions.tsx:629
 #. Used in: Components > Tree View > Actions
 msgid "desynonymizeNodeMessage"
 msgstr ""
@@ -385,8 +386,8 @@ msgstr "Choose Parent Rank"
 
 #: components/Preferences/UserDefinitions.tsx:1647
 #: components/TreeView/Actions.tsx:298
-#: components/TreeView/Actions.tsx:572
-#: components/TreeView/Actions.tsx:585
+#: components/TreeView/Actions.tsx:579
+#: components/TreeView/Actions.tsx:592
 #: components/TreeView/__tests__/TreeViewActions.test.tsx:673
 #: components/TreeView/__tests__/TreeViewActions.test.tsx:686
 #: components/TreeView/__tests__/TreeViewActions.test.tsx:689
@@ -577,12 +578,31 @@ msgstr "Initialize an empty tree"
 msgid "treeManagement"
 msgstr "Tree Management"
 
-#: components/Preferences/CollectionDefinitions.tsx:91
+#: components/Preferences/CollectionDefinitions.tsx:94
+#. Used in: Components > Preferences > Collection Definitions
+msgid "matchTaxonAuthorsOnMerge"
+msgstr "Match Taxon Authors When Merging"
+
+#: components/Preferences/CollectionDefinitions.tsx:95
+#. Used in: Components > Preferences > Collection Definitions
+msgid "matchTaxonAuthorsOnMergeDescription"
+msgstr ""
+"When merging Taxon nodes, descendants with the same name and rank are "
+"merged only if their authors also match."
+
+#: components/TreeView/Actions.tsx:620
+#. Used in: Components > Tree View > Actions
+msgid "taxonMergeAuthorMessage"
+msgstr ""
+"Descendants with different authors will remain separate under the merged "
+"parent."
+
+#: components/Preferences/CollectionDefinitions.tsx:104
 #. Used in: Components > Preferences > Collection Definitions
 msgid "synonymizedNodes"
 msgstr "Expand Synonym Behavior"
 
-#: components/Preferences/CollectionDefinitions.tsx:92
+#: components/Preferences/CollectionDefinitions.tsx:105
 #. Used in: Components > Preferences > Collection Definitions
 msgid "synonymizedNodesDescription"
 msgstr ""

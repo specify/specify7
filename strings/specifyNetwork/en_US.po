@@ -1,7 +1,7 @@
 msgid ""
 msgstr "Content-Type: text/plain; charset=utf-8\n"
 
-#: components/Preferences/CollectionDefinitions.tsx:188
+#: components/Preferences/CollectionDefinitions.tsx:201
 #: components/Router/Routes.tsx:22
 #: components/SpecifyNetwork/index.tsx:81
 #: components/SpecifyNetwork/index.tsx:89
@@ -112,24 +112,24 @@ msgstr "Start Year"
 msgid "endYear"
 msgstr "End Year"
 
-#: components/Preferences/CollectionDefinitions.tsx:191
+#: components/Preferences/CollectionDefinitions.tsx:204
 #. Used in: Components > Preferences > Collection Definitions
 msgid "publishingOrganizationKey"
 msgstr "GBIF Publishing Organization Key"
 
-#: components/Preferences/CollectionDefinitions.tsx:193
+#: components/Preferences/CollectionDefinitions.tsx:206
 #. Used in: Components > Preferences > Collection Definitions
 msgid "publishingOrganizationKeyDescription"
 msgstr ""
 "The GBIF \"publishingOrgKey\" (a UUID) for this collection, used for "
 "Specify Network integration."
 
-#: components/Preferences/CollectionDefinitions.tsx:200
+#: components/Preferences/CollectionDefinitions.tsx:213
 #. Used in: Components > Preferences > Collection Definitions
 msgid "collectionKey"
 msgstr "GBIF Data Set Key"
 
-#: components/Preferences/CollectionDefinitions.tsx:201
+#: components/Preferences/CollectionDefinitions.tsx:214
 #. Used in: Components > Preferences > Collection Definitions
 msgid "collectionKeyDescription"
 msgstr ""
