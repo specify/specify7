@@ -24,6 +24,7 @@ from specifyweb.backend.permissions.permissions import (
 )
 from . import models, tasks
 from .upload import upload as uploader, upload_plan_schema
+from .upload.upload_attachments import ATTACHMENTS_COLUMN
 
 logger = logging.getLogger(__name__)
 
@@ -452,6 +453,12 @@ def datasets(request) -> http.HttpResponse:
                                 "uploadplan": {
                                     "$ref": "#/components/schemas/wb_uploadplan"
                                 },
+                                "columnOrder": {
+                                    "type": "array",
+                                    "items": {"type": "string"},
+                                    "uniqueItems": True,
+                                    "description": "Headers to append in order when applying an upload plan",
+                                },
                             },
                             "additionalProperties": False,
                         }
@@ -516,6 +523,16 @@ def dataset(request, ds: models.Spdataset) -> http.HttpResponse:
                         status=400,
                     )
 
+                # Import metadata supplies append order for new columns.
+                column_order = attrs.get("columnOrder", [])
+                if (
+                    not isinstance(column_order, list)
+                    or any(not isinstance(col, str) for col in column_order)
+                    or len(set(column_order)) != len(column_order)
+                    or ATTACHMENTS_COLUMN in column_order
+                ):
+                    return http.HttpResponseBadRequest("Invalid column order")
+
                 if plan is not None:
                     try:
                         validate(plan, upload_plan_schema.schema)
@@ -524,12 +541,20 @@ def dataset(request, ds: models.Spdataset) -> http.HttpResponse:
                             f"upload plan is invalid: {e}", status=400
                         )
 
-                    new_cols = upload_plan_schema.parse_plan(plan).get_cols() - set(
-                        ds.columns
-                    )
+                    mapped_cols = upload_plan_schema.parse_plan(plan).get_cols()
+                    existing_cols = set(ds.columns)
+                    new_cols = [
+                        col
+                        for col in column_order + sorted(mapped_cols - set(column_order))
+                        if col not in existing_cols
+                    ]
                     if new_cols:
                         ncols = len(ds.columns)
-                        ds.columns += list(new_cols)
+                        ds.columns += new_cols
+                        if ds.visualorder is not None:
+                            ds.visualorder = list(
+                                dict.fromkeys([*ds.visualorder, *range(len(ds.columns))])
+                            )
                         for i, row in enumerate(ds.data):
                             ds.data[i] = (
                                 row[:ncols] + [""] * len(new_cols) + row[ncols:]

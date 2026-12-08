@@ -331,7 +331,15 @@ def merge(request, tree: TREE_TABLE, id: int):
     )
     node = get_object_or_404(tree, id=id)
     target = get_object_or_404(tree, id=request.POST["target"])
-    extras.merge(node, target, request.specify_user_agent)
+    extras.merge(
+        node,
+        target,
+        request.specify_user_agent,
+        match_taxon_authors=(
+            isinstance(node, spmodels.Taxon)
+            and extras.match_taxon_authors_on_merge(request.specify_collection)
+        ),
+    )
 
 
 @tree_mutation
