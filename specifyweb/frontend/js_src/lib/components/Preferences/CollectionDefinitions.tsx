@@ -87,6 +87,19 @@ export const collectionPreferenceDefinitions = {
   treeManagement: {
     title: treeText.treeManagement(),
     subCategories: {
+      merge: {
+        title: treeText.merge(),
+        items: {
+          'sp7.match_taxon_authors_on_merge': definePref<boolean>({
+            title: treeText.matchTaxonAuthorsOnMerge(),
+            description: treeText.matchTaxonAuthorsOnMergeDescription(),
+            requiresReload: false,
+            visible: true,
+            defaultValue: true,
+            type: 'java.lang.Boolean',
+          }),
+        },
+      },
       synonymized: {
         title: treeText.synonymizedNodes(),
         description: treeText.synonymizedNodesDescription(),
