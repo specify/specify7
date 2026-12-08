@@ -57,31 +57,21 @@ def synonymize_tree_query(
         cte_name="target_taxon",
     )
 
-    if expand_from_accepted:
-        # Resolve each matched row to its accepted root so both directions work
-        accepted_roots = select(
-            func.coalesce(
-                target_taxon_cte.c.AcceptedID,
-                target_taxon_cte.c.TaxonID,
-            ).label("id")
-        ).subquery("accepted_roots")
+    # Resolve each matched row to its accepted root so both directions work
+    accepted_roots = select(
+        func.coalesce(
+            target_taxon_cte.c.AcceptedID,
+            target_taxon_cte.c.TaxonID,
+        ).label("id")
+    ).subquery("accepted_roots")
 
-        # Any row whose AcceptedID points at one of those accepted roots
-        # Use the base tree table, not the query alias, so we don't carry original WHERE
-        syn_ids = select(taxon_table.c[id_col_name].label("id")).where(
-            taxon_table.c.AcceptedID.in_(select(accepted_roots.c.id))
-        )
+    # Any row whose AcceptedID points at one of those accepted roots
+    # Use the base tree table, not the query alias, so we don't carry original WHERE
+    syn_ids = select(taxon_table.c[id_col_name].label("id")).where(
+        taxon_table.c.AcceptedID.in_(select(accepted_roots.c.id))
+    )
 
-        ids = union(select(accepted_roots.c.id), syn_ids).subquery("ids")
-
-    else:
-        # Subquery to get the relevant ids for synonymy: id_col and AcceptedID
-        ids = union(
-            select(target_taxon_cte.c.TaxonID.label("id")),
-            select(target_taxon_cte.c.AcceptedID.label("id")).where(
-                target_taxon_cte.c.AcceptedID.isnot(None)
-            ),
-        ).subquery("ids")
+    ids = union(select(accepted_roots.c.id), syn_ids).subquery("ids")
 
     # Rebuild a fresh chainable ORM Query using these ids
     return _rebuild_query_with_ids(
