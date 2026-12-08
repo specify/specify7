@@ -122,7 +122,7 @@ msgstr "No"
 #: components/WbPlanView/MapperComponents.tsx:408
 #: components/WbPlanView/MapperComponents.tsx:434
 #: components/WbPlanView/MapperComponents.tsx:461
-#: components/WbPlanView/State.tsx:94
+#: components/WbPlanView/State.tsx:97
 #: components/WbToolkit/ChangeOwner.tsx:87
 #: components/WbToolkit/CoordinateConverter.tsx:228
 #: components/WorkBench/DataSetMeta.tsx:163
@@ -345,10 +345,10 @@ msgstr "Create"
 #: components/WbPlanView/MapperComponents.tsx:249
 #: components/WbPlanView/MapperComponents.tsx:530
 #: components/WbPlanView/MapperComponents.tsx:658
-#: components/WbPlanView/State.tsx:34
+#: components/WbPlanView/State.tsx:36
 #: components/WbToolkit/ChangeOwner.tsx:77
-#: components/WbToolkit/DevShowPlan.tsx:138
-#: components/WbToolkit/DevShowPlan.tsx:168
+#: components/WbToolkit/DevShowPlan.tsx:145
+#: components/WbToolkit/DevShowPlan.tsx:175
 #: components/WbToolkit/GeoLocate.tsx:142
 #: components/WorkBench/AdvancedSearch.tsx:107
 #: components/WorkBench/DataSetMeta.tsx:130
@@ -496,7 +496,7 @@ msgstr "Delete unmapped columns"
 #: components/TreeView/__tests__/TreeViewActions.test.tsx:1384
 #: components/WbActions/WbSave.tsx:81
 #: components/WbPlanView/Mapper.tsx:482
-#: components/WbToolkit/DevShowPlan.tsx:201
+#: components/WbToolkit/DevShowPlan.tsx:220
 #: components/WorkBench/DataSetMeta.tsx:191
 #: components/WorkBench/__tests__/DataSetMetaPermissions.test.tsx:90
 #: components/WorkBench/__tests__/DataSetMetaPermissions.test.tsx:140
@@ -1114,7 +1114,7 @@ msgstr "Ordinal"
 #: components/QueryBuilder/Edit.tsx:79
 #: components/SchemaConfig/Components.tsx:48
 #: components/Security/ImportExport.tsx:252
-#: components/WbToolkit/DevShowPlan.tsx:165
+#: components/WbToolkit/DevShowPlan.tsx:172
 #: components/WbToolkit/index.tsx:116
 #: components/WbToolkit/__tests__/Export.test.tsx:86
 #. Used in: Components > Header > User Tool Definitions ⬤ Components > Query Builder > Edit ⬤ Components > Schema Config > Components ⬤ Components > Security > Import Export ⬤ Components > Wb Toolkit > Dev Show Plan ⬤ Components > Wb Toolkit > Index ⬤ Wb Toolkit > __tests__ > Export
@@ -1135,7 +1135,7 @@ msgstr "Export"
 #: components/Toolbar/QueryTablesWrapper.tsx:175
 #: components/TreeView/CreateTree.tsx:317
 #: components/TreeView/CreateTree.tsx:345
-#: components/WbToolkit/DevShowPlan.tsx:158
+#: components/WbToolkit/DevShowPlan.tsx:165
 #. Used in: Components > Attachments > Index ⬤ Attachments > __tests__ > Attachments View ⬤ Components > Locality Update > Status ⬤ Components > Locality Update > Index ⬤ Components > Query Builder > Import ⬤ Components > Schema Config > Components ⬤ Components > Security > Import Export ⬤ Components > Toolbar > Query Tables Wrapper ⬤ Components > Tree View > Create Tree ⬤ Components > Wb Toolkit > Dev Show Plan
 msgid "import"
 msgstr "Import"

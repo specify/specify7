@@ -7,13 +7,13 @@ msgstr "Content-Type: text/plain; charset=utf-8\n"
 msgid "dataMapper"
 msgstr "Data Mapper"
 
-#: components/WbToolkit/DevShowPlan.tsx:54
-#: components/WbToolkit/DevShowPlan.tsx:205
+#: components/WbToolkit/DevShowPlan.tsx:55
+#: components/WbToolkit/DevShowPlan.tsx:224
 #. Used in: Components > Wb Toolkit > Dev Show Plan
 msgid "importExportMapping"
 msgstr "Import/Export Mapping"
 
-#: components/WbToolkit/DevShowPlan.tsx:209
+#: components/WbToolkit/DevShowPlan.tsx:228
 #. Used in: Components > Wb Toolkit > Dev Show Plan
 msgid "importExportMappingDescription"
 msgstr ""
@@ -21,7 +21,7 @@ msgstr ""
 "existing data set mapping."
 
 #: components/WbActions/WbNoUploadPlan.tsx:58
-#: components/WbPlanView/State.tsx:35
+#: components/WbPlanView/State.tsx:37
 #. Used in: Components > Wb Actions > Wb No Upload Plan ⬤ Components > Wb Plan View > State
 msgid "noUploadPlan"
 msgstr "No Data Set Mapping is Defined"
@@ -212,13 +212,13 @@ msgstr "Map selected field to selected header"
 msgid "relationshipWithTable"
 msgstr "Relationship to the {tableName:string} table"
 
-#: components/WbPlanView/State.tsx:106
+#: components/WbPlanView/State.tsx:109
 #. Used in: Components > Wb Plan View > State
 msgid "selectBaseTable"
 msgstr "Select a Base Table"
 
 #: components/WbActions/WbNoUploadPlan.tsx:51
-#: components/WbPlanView/State.tsx:96
+#: components/WbPlanView/State.tsx:99
 #. Used in: Components > Wb Actions > Wb No Upload Plan ⬤ Components > Wb Plan View > State
 msgid "chooseExistingPlan"
 msgstr "Choose Existing Mapping"
@@ -228,7 +228,7 @@ msgstr "Choose Existing Mapping"
 msgid "showAllTables"
 msgstr "Show All Tables"
 
-#: components/WbPlanView/State.tsx:113
+#: components/WbPlanView/State.tsx:116
 #. Used in: Components > Wb Plan View > State
 msgid "baseTableDescription"
 msgstr ""
@@ -237,7 +237,7 @@ msgstr ""
 "will result in a new record in Specify in the base table you select. Click "
 "on a base table in the list to get started."
 
-#: components/WbPlanView/State.tsx:112
+#: components/WbPlanView/State.tsx:115
 #. Used in: Components > Wb Plan View > State
 msgid "baseTableWithAttachmentsDescription"
 msgstr ""
@@ -246,7 +246,7 @@ msgstr ""
 "added as a new row in the base table you select. Click on a base table in "
 "the list to get started."
 
-#: components/WbPlanView/State.tsx:105
+#: components/WbPlanView/State.tsx:108
 #. Used in: Components > Wb Plan View > State
 msgid "selectBaseTableWithAttachments"
 msgstr "Select a Base Table with Attachments"
@@ -410,17 +410,17 @@ msgstr "Copy plan from existing Data Set"
 msgid "noPlansToCopyFrom"
 msgstr "There are no plans available, please continue to create an upload plan."
 
-#: components/WbPlanView/State.tsx:38
+#: components/WbPlanView/State.tsx:40
 #. Used in: Components > Wb Plan View > State
 msgid "invalidTemplatePlan"
 msgstr "Selected data set has no mapping. Please select a different one."
 
-#: components/WbToolkit/DevShowPlan.tsx:139
+#: components/WbToolkit/DevShowPlan.tsx:146
 #. Used in: Components > Wb Toolkit > Dev Show Plan
 msgid "invalidJsonFile"
 msgstr "The selected file is not valid JSON."
 
-#: components/WbToolkit/DevShowPlan.tsx:142
+#: components/WbToolkit/DevShowPlan.tsx:149
 #. Used in: Components > Wb Toolkit > Dev Show Plan
 msgid "invalidJsonFileDescription"
 msgstr "Please select a valid JSON data set mapping file."
