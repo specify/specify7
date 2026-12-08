@@ -419,8 +419,8 @@ def query_to_csv(
     distinct=False,
     delimiter=",",
     bom=False,
-    selection=None,
     search_synonymy=False,
+    selection=None,
 ):
     """Build a sqlalchemy query using the QueryField objects given by
     field_specs and send the results to a CSV file at the given

@@ -5,7 +5,12 @@ import { group } from '../../utils/utils';
 import type { SerializedResource } from '../DataModel/helperTypes';
 import { getTableById } from '../DataModel/tables';
 import type { SpQuery, SpQueryField } from '../DataModel/types';
-import { parseQueryFields, unParseQueryFields } from './helpers';
+import { QueryFieldSpec } from './fieldSpec';
+import {
+  parseQueryFields,
+  queryFieldFormatType,
+  unParseQueryFields,
+} from './helpers';
 
 type Definition = SerializedResource<SpQuery>;
 const resourceMetadata = [
@@ -24,19 +29,50 @@ const fieldMetadata = new Set<string>([
   'position',
 ]);
 
+function fieldGroupFormat(
+  field: SerializedResource<SpQueryField>
+): string | undefined {
+  const spec = QueryFieldSpec.fromStringId(
+    field.stringId,
+    field.isRelFld ?? false
+  );
+  return queryFieldFormatType(spec.toMappingPath(), spec.baseTable.name) ===
+    undefined
+    ? undefined
+    : (field.formatName ?? '');
+}
+
+function fieldGroupKey(field: SerializedResource<SpQueryField>): string {
+  const format = fieldGroupFormat(field);
+  return `${field.stringId}${format === undefined ? '' : `:${format}`}`;
+}
+
+function sameFieldGroup(
+  left: SerializedResource<SpQueryField>,
+  right: SerializedResource<SpQueryField>
+): boolean {
+  return (
+    left.stringId.toLowerCase() === right.stringId.toLowerCase() &&
+    fieldGroupFormat(left) === fieldGroupFormat(right)
+  );
+}
+
 /** Keep server field properties that the builder does not expose as controls. */
 export function completeQueryFields(
   query: Definition,
   fields: RA<SerializedResource<SpQueryField>>
 ): RA<SerializedResource<SpQueryField>> {
   const remaining = [...query.fields];
+  const reservedIds = new Set(
+    fields.map(({ id }) => id).filter((id) => id > 0)
+  );
   return fields.map((field) => {
     const index =
       field.id > 0
         ? remaining.findIndex((saved) => saved.id === field.id)
         : remaining.findIndex(
             (saved) =>
-              saved.stringId.toLowerCase() === field.stringId.toLowerCase()
+              !reservedIds.has(saved.id) && sameFieldGroup(saved, field)
           );
     const saved = index < 0 ? undefined : remaining.splice(index, 1)[0];
     return { ...saved, ...field };
@@ -136,8 +172,22 @@ export function reconcileQuery(
   const ours = normalize(local, identities).definition;
   const normalizedServer = normalize(server, identities);
   const theirs = normalizedServer.definition;
+  const baselineGroupsById = new Map(
+    base.fields.flatMap((field) => {
+      const id = identities.get(field);
+      return id === undefined ? [] : [[id, fieldGroupKey(field)] as const];
+    })
+  );
   const byPath = (query: Definition) =>
-    new Map(group(query.fields.map((field) => [field.stringId, field])));
+    new Map(
+      group(
+        query.fields.map((field) => [
+          baselineGroupsById.get(identities.get(field) ?? -1) ??
+            fieldGroupKey(field),
+          field,
+        ])
+      )
+    );
   const [baseFields, localFields, serverFields] = [base, ours, theirs].map(
     byPath
   );
@@ -310,10 +360,7 @@ export function reconcileQuery(
   const completedFields = fields.map(({ field, position }, index) => {
     const fallbackIndex =
       matched[index] === undefined
-        ? remaining.findIndex(
-            (saved) =>
-              saved.stringId.toLowerCase() === field.stringId.toLowerCase()
-          )
+        ? remaining.findIndex((saved) => sameFieldGroup(saved, field))
         : -1;
     const saved =
       matched[index] ??

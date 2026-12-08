@@ -1,6 +1,7 @@
 import { requireContext } from '../../../tests/helpers';
 import { addMissingFields } from '../../DataModel/addMissingFields';
 import { tables } from '../../DataModel/tables';
+import { formattedEntry } from '../../WbPlanView/mappingHelpers';
 import { parseQueryFields, unParseQueryFields } from '../helpers';
 import {
   completeQueryFields,
@@ -170,6 +171,77 @@ test('merges independent changes to the same field', () => {
     startValue: 'Local filter',
     columnAlias: 'Server alias',
   });
+});
+
+test('preserves independent formatted columns during refresh', () => {
+  const original = definition();
+  const fields = unParseQueryFields(
+    'CollectionObject',
+    ['Default', 'Alternate'].map((fieldFormat, id) => ({
+      id,
+      mappingPath: [formattedEntry],
+      sortType: undefined,
+      isDisplay: true,
+      filters: [
+        {
+          type: 'any',
+          startValue: '',
+          isNot: false,
+          isStrict: false,
+          fieldFormat,
+        },
+      ],
+    }))
+  ).map((field, index) => ({ ...field, id: index + 10 }));
+  const base = { ...original, fields };
+  const result = reconcileQuery(base, base, base);
+  expect(result.conflicts).toEqual([]);
+  expect(result.retainsLocalChanges).toBe(false);
+  expect(
+    result.definition.fields.map(({ id, formatName, position }) => [
+      id,
+      formatName,
+      position,
+    ])
+  ).toEqual([
+    [10, 'Default', 0],
+    [11, 'Alternate', 1],
+  ]);
+
+  const local = {
+    ...base,
+    fields: [{ ...fields[0], formatName: 'Third' }, fields[1]],
+  };
+  const server = {
+    ...base,
+    fields: [fields[0], { ...fields[1], isDisplay: false }],
+  };
+  const merged = reconcileQuery(base, local, server);
+  expect(merged.conflicts).toEqual([]);
+  expect(merged.definition.fields).toMatchObject([
+    { id: 10, formatName: 'Third', position: 0 },
+    { id: 11, formatName: 'Alternate', isDisplay: false, position: 1 },
+  ]);
+
+  const newField = unParseQueryFields('CollectionObject', [
+    {
+      id: 0,
+      mappingPath: [formattedEntry],
+      sortType: undefined,
+      isDisplay: true,
+      filters: [
+        {
+          type: 'any',
+          startValue: '',
+          isNot: false,
+          isStrict: false,
+          fieldFormat: 'Third',
+        },
+      ],
+    },
+  ])[0];
+  const completed = completeQueryFields(base, [newField, ...fields]);
+  expect(completed.map(({ id }) => id)).toEqual([undefined, 10, 11]);
 });
 
 test('merges a local deletion with a server insertion without confusing position shifts for edits', () => {

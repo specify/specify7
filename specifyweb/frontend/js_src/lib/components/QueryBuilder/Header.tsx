@@ -46,6 +46,7 @@ export function QueryHeader({
   unsetUnloadProtect,
   onTriedToSave: handleTriedToSave,
   onSaved: handleSaved,
+  defaultBasicView = false,
   isSplit,
   canUseHorizontalSplit,
   isHorizontal,
@@ -65,6 +66,7 @@ export function QueryHeader({
   readonly form: HTMLFormElement | null;
   readonly state: MainState;
   readonly isEmbedded: boolean;
+  readonly defaultBasicView?: boolean;
   readonly getQueryFieldRecords:
     | (() => RA<SerializedResource<SpQueryField>>)
     | undefined;
@@ -92,7 +94,7 @@ export function QueryHeader({
     [query]
   );
 
-  const [isBasic, setIsBasic] = useQueryViewPref(query.id);
+  const [isBasic, setIsBasic] = useQueryViewPref(query.id, defaultBasicView);
 
   return (
     <header
