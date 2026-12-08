@@ -95,13 +95,21 @@ export function reconcileQuery(
 ): {
   readonly definition: Definition;
   readonly conflicts: RA<QueryConflict>;
+  /** Whether the merged definition differs from the server definition */
+  readonly retainsLocalChanges: boolean;
 } {
   const conflicts: QueryConflict[] = [];
+  let retainsLocalChanges = false;
   function choose<T>(base: T, ours: T, theirs: T, path: string): T {
-    if (_.isEqual(ours, base)) return theirs;
-    if (_.isEqual(theirs, base) || _.isEqual(ours, theirs)) return ours;
+    if (_.isEqual(ours, base) || _.isEqual(ours, theirs)) return theirs;
+    if (_.isEqual(theirs, base)) {
+      retainsLocalChanges = true;
+      return ours;
+    }
     const resolution = resolutions[path];
-    if (resolution !== undefined) return resolution === 'local' ? ours : theirs;
+    if (resolution === 'server') return theirs;
+    retainsLocalChanges = true;
+    if (resolution === 'local') return ours;
     conflicts.push({ path, local: ours, server: theirs });
     return ours;
   }
@@ -192,5 +200,6 @@ export function reconcileQuery(
       fields: completedFields,
     },
     conflicts,
+    retainsLocalChanges,
   };
 }

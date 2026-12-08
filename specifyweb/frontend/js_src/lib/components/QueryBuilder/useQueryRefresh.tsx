@@ -3,6 +3,7 @@ import React from 'react';
 import { commonText } from '../../localization/common';
 import { formsText } from '../../localization/forms';
 import { queryText } from '../../localization/query';
+import { overwriteReadOnly } from '../../utils/types';
 import { Button } from '../Atoms/Button';
 import { Label, Select } from '../Atoms/Form';
 import { LoadingContext } from '../Core/Contexts';
@@ -95,6 +96,13 @@ export function useQueryRefresh(
       const baseline = savedQuery.current;
       savedQuery.current = server;
       resource.bulkSet(result.definition);
+      /*
+       * A sharing change can advance the server version without changing the
+       * definition. Applying such server-only changes is not a local edit,
+       * so it must not leave the resource marked as needing a save.
+       */
+      if (!result.retainsLocalChanges)
+        overwriteReadOnly(resource, 'needsSaved', false);
       const event: QueryRefreshEvent = {
         baseline,
         server,

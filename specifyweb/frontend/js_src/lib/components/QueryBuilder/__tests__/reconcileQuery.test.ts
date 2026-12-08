@@ -129,6 +129,23 @@ test('an unchanged editor adopts the complete server definition', () => {
   expect(result.definition.name).toBe('Server name');
 });
 
+test('reports whether the merged definition retains local changes', () => {
+  const base = definition();
+  const server = { ...base, remarks: 'Server remarks', version: 8 };
+  expect(reconcileQuery(base, base, server).retainsLocalChanges).toBe(false);
+  const local = { ...base, name: 'Local name' };
+  expect(reconcileQuery(base, local, server).retainsLocalChanges).toBe(true);
+  const conflicting = { ...server, name: 'Server name' };
+  expect(
+    reconcileQuery(base, local, conflicting, { name: 'server' })
+      .retainsLocalChanges
+  ).toBe(false);
+  expect(
+    reconcileQuery(base, local, conflicting, { name: 'local' })
+      .retainsLocalChanges
+  ).toBe(true);
+});
+
 test('merges independent changes to the same field', () => {
   const base = definition();
   const result = reconcileQuery(

@@ -162,6 +162,46 @@ test('accepts a refresh with the same version', async () => {
   expect(refreshed).toHaveBeenCalledTimes(1);
 });
 
+test.each([false, true])(
+  'a refresh marks the query unsaved only when local edits are retained (%s)',
+  async (hasLocalEdits) => {
+    const original = new tables.SpQuery.Resource<SpQuery>(
+      addMissingFields('SpQuery', {
+        id: 100,
+        version: 1,
+        name: 'Original',
+        contextTableId: tables.CollectionObject.tableId,
+        fields: [],
+      })
+    );
+    // A sharing change advances the version without editing the definition
+    const server = new tables.SpQuery.Resource<SpQuery>({
+      ...serializeResource(original),
+      version: 2,
+    });
+    jest
+      .spyOn(tables.SpQuery.Resource.prototype, 'fetch')
+      .mockResolvedValue(server);
+    const { result } = renderHook(() => useQueryRefresh(original), {
+      wrapper: ({ children }) => (
+        <LoadingContext.Provider
+          value={(promise): void => {
+            void promise;
+          }}
+        >
+          {children}
+        </LoadingContext.Provider>
+      ),
+    });
+    if (hasLocalEdits) original.set('remarks', 'Local remarks');
+    await act(async () => result.current.refreshQuery());
+
+    expect(original.get('version')).toBe(2);
+    expect(result.current.conflictDialog).toBeNull();
+    expect(original.needsSaved).toBe(hasLocalEdits);
+  }
+);
+
 test('invalidates pending conflicts and in-flight refreshes when the resource changes', async () => {
   const original = new tables.SpQuery.Resource<SpQuery>(
     addMissingFields('SpQuery', {
