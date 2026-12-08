@@ -13,7 +13,6 @@ import { ping } from '../../utils/ajax/ping';
 import { parseRebuildResponse } from '../../utils/treeRebuild';
 import { type RA } from '../../utils/types';
 import { Button } from '../Atoms/Button';
-import { Portal } from '../Molecules/Portal';
 import { hasPermission } from '../Permissions/helpers';
 
 const TREE_RESOURCES = {
@@ -193,8 +192,10 @@ export function TreeActionsDropdown({
   const anchorRef = React.useRef<HTMLButtonElement | null>(null);
   const menuRef = React.useRef<HTMLDivElement | null>(null);
   const [position, setPosition] = React.useState<{
-    readonly top: number;
+    readonly top?: number;
+    readonly bottom?: number;
     readonly left: number;
+    readonly maxHeight: number;
   } | null>(null);
 
   const hasAnyPermission = React.useMemo(() => {
@@ -207,19 +208,69 @@ export function TreeActionsDropdown({
     );
   }, [treeName]);
 
-  const updatePosition = React.useCallback(() => {
-    const element = anchorRef.current;
-    if (!element) return;
-    const rect = element.getBoundingClientRect();
-    setPosition({
-      top: rect.bottom + window.scrollY + 4,
-      left: rect.right + window.scrollX,
-    });
-  }, []);
+  const closeMenu = (): void => {
+    setOpen(false);
+    anchorRef.current?.focus({ preventScroll: true });
+  };
+
+  React.useLayoutEffect(() => {
+    const anchor = anchorRef.current;
+    const menu = menuRef.current;
+    if (!open || !anchor || !menu) return undefined;
+
+    // Keep the popup in the dialog's focus scope while escaping its clipping
+    // and the transformed containing block created by the draggable dialog.
+    const popover = menu as HTMLDivElement & {
+      readonly showPopover?: () => void;
+    };
+    if (typeof popover.showPopover === 'function') {
+      popover.setAttribute('popover', 'manual');
+      popover.showPopover();
+    } else {
+      menu.style.position = 'static';
+    }
+
+    const updatePosition = (): void => {
+      const rect = anchor.getBoundingClientRect();
+      const gap = 4;
+      const below = Math.max(0, window.innerHeight - rect.bottom - gap);
+      const above = Math.max(0, rect.top - gap);
+      const height = menu.scrollHeight + menu.offsetHeight - menu.clientHeight;
+      const placeAbove = height > below && above > below;
+      setPosition({
+        top: placeAbove ? undefined : rect.bottom + gap,
+        bottom: placeAbove ? window.innerHeight - rect.top + gap : undefined,
+        left: Math.max(
+          0,
+          Math.min(
+            rect.right - menu.offsetWidth,
+            window.innerWidth - menu.offsetWidth
+          )
+        ),
+        maxHeight: placeAbove ? above : below,
+      });
+    };
+    updatePosition();
+    menu.querySelector('button')?.focus({ preventScroll: true });
+
+    const content = menu.firstElementChild;
+    const observer =
+      typeof ResizeObserver === 'undefined'
+        ? undefined
+        : new ResizeObserver(updatePosition);
+    if (content) observer?.observe(content);
+
+    window.addEventListener('scroll', updatePosition, true);
+    window.addEventListener('resize', updatePosition);
+    return (): void => {
+      observer?.disconnect();
+      window.removeEventListener('scroll', updatePosition, true);
+      window.removeEventListener('resize', updatePosition);
+    };
+  }, [open]);
 
   React.useEffect(() => {
-    if (!open) return;
-    updatePosition();
+    if (!open) return undefined;
 
     const onClick = (event: MouseEvent): void => {
       if (
@@ -228,21 +279,15 @@ export function TreeActionsDropdown({
       ) {
         return;
       }
-      setOpen(false);
+      closeMenu();
     };
 
-    const onScrollOrResize = (): void => updatePosition();
-
     window.addEventListener('mousedown', onClick, { capture: true });
-    window.addEventListener('scroll', onScrollOrResize, true);
-    window.addEventListener('resize', onScrollOrResize);
 
     return () => {
       window.removeEventListener('mousedown', onClick, { capture: true });
-      window.removeEventListener('scroll', onScrollOrResize, true);
-      window.removeEventListener('resize', onScrollOrResize);
     };
-  }, [open, updatePosition]);
+  }, [open]);
 
   if (!hasAnyPermission) return null;
 
@@ -250,32 +295,41 @@ export function TreeActionsDropdown({
     <>
       <Button.Icon
         aria-expanded={open}
-        aria-haspopup="menu"
         aria-label={headerText.treeOptions()}
         icon="cog"
         title={headerText.treeOptions()}
         onClick={(event): void => {
           event.preventDefault();
           if (open) {
-            setOpen(false);
+            closeMenu();
             return;
           }
           anchorRef.current = event.currentTarget as HTMLButtonElement;
-          setOpen((current) => !current);
-          setTimeout(updatePosition, 0);
+          setOpen(true);
         }}
       />
-      {open && position && (
-        <Portal>
-          <div
-            className="z-[10000] fixed w-64 -translate-x-full rounded border border-gray-300 dark:border-gray-600 shadow-lg"
-            ref={menuRef}
-            role="menu"
-            style={{ top: position.top, left: position.left }}
-          >
-            <ActionsMenu treeDefinition={treeDefinition} treeName={treeName} />
-          </div>
-        </Portal>
+      {open && (
+        <div
+          aria-label={headerText.treeOptions()}
+          className="fixed m-0 w-64 max-w-full overflow-y-auto rounded border border-gray-300 p-0 shadow-lg dark:border-gray-600"
+          ref={menuRef}
+          role="group"
+          style={{
+            top: position?.top ?? 'auto',
+            right: 'auto',
+            bottom: position?.bottom ?? 'auto',
+            left: position?.left ?? 'auto',
+            maxHeight: position?.maxHeight,
+          }}
+          onKeyDown={(event): void => {
+            if (event.key !== 'Escape') return;
+            event.preventDefault();
+            event.stopPropagation();
+            closeMenu();
+          }}
+        >
+          <ActionsMenu treeDefinition={treeDefinition} treeName={treeName} />
+        </div>
       )}
     </>
   );
