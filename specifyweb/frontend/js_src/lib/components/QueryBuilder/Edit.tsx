@@ -19,6 +19,7 @@ import { getField } from '../DataModel/helpers';
 import type { SerializedResource } from '../DataModel/helperTypes';
 import type { SpecifyResource } from '../DataModel/legacyTypes';
 import { idFromUrl } from '../DataModel/resource';
+import { deserializeResource } from '../DataModel/serializers';
 import { tables } from '../DataModel/tables';
 import type { SpQuery, SpReport } from '../DataModel/types';
 import { error } from '../Errors/assert';
@@ -29,15 +30,17 @@ import { Dialog, dialogClassNames } from '../Molecules/Dialog';
 import { downloadFile } from '../Molecules/FilePicker';
 import { hasPermission } from '../Permissions/helpers';
 import { QuerySharingActions } from './Share';
-import type { QueryRefreshEvent } from './useQueryRefresh';
+import { useQueryRefresh, type QueryRefreshEvent } from './useQueryRefresh';
 
 export function QueryEditButton({
   queryResource,
   onRefresh,
   onOpenChange,
+  savedDefinition,
 }: {
   readonly queryResource: SpecifyResource<SpQuery>;
   readonly onRefresh: () => void;
+  readonly savedDefinition?: SerializedResource<SpQuery>;
   readonly onOpenChange?: (isOpen: boolean) => void;
 }): JSX.Element {
   const [isOpen, handleOpen, handleClose] = useBooleanState();
@@ -47,6 +50,15 @@ export function QueryEditButton({
     onOpenChange?.(true);
     handleOpen();
   };
+  const dialogProps = {
+    queryResource,
+    isOwner,
+    onClose: (): void => {
+      handleClose();
+      onOpenChange?.(false);
+    },
+    onVersionChange: onRefresh,
+  };
   return (
     <>
       {isOwner ? (
@@ -54,17 +66,51 @@ export function QueryEditButton({
       ) : (
         <Button.LikeLink onClick={open}>{commonText.export()}</Button.LikeLink>
       )}
-      {isOpen && (
-        <EditQueryDialog
-          isOwner={isOwner}
-          queryResource={queryResource}
-          onClose={(): void => {
-            handleClose();
-            onOpenChange?.(false);
-          }}
-          onVersionChange={onRefresh}
-        />
-      )}
+      {isOpen &&
+        (savedDefinition === undefined || !isOwner ? (
+          <EditQueryDialog {...dialogProps} />
+        ) : (
+          <BuilderMetadataDialog
+            key={queryResource.cid}
+            {...dialogProps}
+            savedDefinition={savedDefinition}
+          />
+        ))}
+    </>
+  );
+}
+
+type QueryDialogProps = {
+  readonly isOwner: boolean;
+  readonly queryResource: SpecifyResource<SpQuery>;
+  readonly onClose: () => void;
+  readonly onVersionChange: () => void;
+};
+
+function BuilderMetadataDialog({
+  savedDefinition,
+  ...props
+}: QueryDialogProps & {
+  readonly savedDefinition: SerializedResource<SpQuery>;
+}): JSX.Element {
+  const [draft] = React.useState(() => deserializeResource(savedDefinition));
+  const { conflictDialog } = useQueryRefresh(
+    draft,
+    undefined,
+    undefined,
+    props.queryResource
+  );
+  return (
+    <>
+      <EditQueryDialog
+        {...props}
+        formResource={draft}
+        onSaved={(): void => {
+          props.onClose();
+          props.onVersionChange();
+        }}
+      />
+      {conflictDialog}
     </>
   );
 }
@@ -72,20 +118,20 @@ export function QueryEditButton({
 function EditQueryDialog({
   isOwner,
   queryResource,
+  formResource = queryResource,
   onClose: handleClose,
   onVersionChange,
-}: {
-  readonly isOwner: boolean;
-  readonly queryResource: SpecifyResource<SpQuery>;
-  readonly onClose: () => void;
-  readonly onVersionChange: () => void;
+  onSaved = () => globalThis.location.reload(),
+}: QueryDialogProps & {
+  readonly formResource?: SpecifyResource<SpQuery>;
+  readonly onSaved?: () => void;
 }): JSX.Element {
   const [state, setState] = React.useState<
     'default' | 'dwcaExport' | 'labelExport' | 'report' | 'reportExport'
   >('default');
-  const originalName = React.useRef(queryResource.get('name'));
-  const originalSpecifyUser = React.useRef(queryResource.get('specifyUser'));
-  const originalRemarks = React.useRef(queryResource.get('remarks'));
+  const originalName = React.useRef(formResource.get('name'));
+  const originalSpecifyUser = React.useRef(formResource.get('specifyUser'));
+  const originalRemarks = React.useRef(formResource.get('remarks'));
   React.useEffect(() => {
     const handleRefresh = ({
       baseline,
@@ -109,18 +155,18 @@ function EditQueryDialog({
       )
         originalSpecifyUser.current = server.specifyUser;
     };
-    queryResource.on('query:refreshed', handleRefresh);
+    formResource.on('query:refreshed', handleRefresh);
     return (): void => {
-      queryResource.off('query:refreshed', handleRefresh);
+      formResource.off('query:refreshed', handleRefresh);
     };
-  }, [queryResource]);
+  }, [formResource]);
   const handleDialogClose = React.useCallback((): void => {
-    queryResource.set('name', originalName.current, { silent: true });
-    queryResource.set('remarks', originalRemarks.current, { silent: true });
-    if (queryResource.get('specifyUser') !== originalSpecifyUser.current)
-      queryResource.set('specifyUser', originalSpecifyUser.current);
+    formResource.set('name', originalName.current, { silent: true });
+    formResource.set('remarks', originalRemarks.current, { silent: true });
+    if (formResource.get('specifyUser') !== originalSpecifyUser.current)
+      formResource.set('specifyUser', originalSpecifyUser.current);
     handleClose();
-  }, [handleClose, queryResource]);
+  }, [handleClose, formResource]);
 
   const loading = React.useContext(LoadingContext);
   const exportButton = (
@@ -141,7 +187,7 @@ function EditQueryDialog({
     <div className="flex flex-col">
       <p>{commonText.actions()}</p>
       {isOwner &&
-        idFromUrl(queryResource.get('specifyUser')) === userInformation.id &&
+        idFromUrl(formResource.get('specifyUser')) === userInformation.id &&
         queryResource.id !== undefined && (
           <QuerySharingActions
             canShare={userInformation.isadmin}
@@ -176,11 +222,11 @@ function EditQueryDialog({
         }
         isDependent={false}
         isSubForm={false}
-        resource={queryResource}
+        resource={formResource}
         onAdd={undefined}
         onClose={handleDialogClose}
         onDeleted={handleDialogClose}
-        onSaved={(): void => globalThis.location.reload()}
+        onSaved={onSaved}
       >
         {actions}
       </ResourceView>

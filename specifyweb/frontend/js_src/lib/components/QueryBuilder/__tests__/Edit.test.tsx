@@ -584,6 +584,72 @@ test('restores name, remarks and owner on close and notifies ownership controls'
   expect(screen.getByRole('button', { name: 'Update sharing' })).toBeVisible();
 });
 
+test('saves builder metadata against the refreshed server filters', () => {
+  const saved = addMissingFields('SpQuery', {
+    id: 100,
+    version: 1,
+    name: 'Saved',
+    contextTableId: tables.CollectionObject.tableId,
+    specifyUser: userInformation.resource_uri,
+    fields: [
+      addMissingFields('SpQueryField', {
+        id: 101,
+        stringId: '1.collectionobject.catalognumber',
+        tableList: '1',
+        fieldName: 'CatalogNumber',
+        position: 0,
+        operStart: 1,
+        startValue: 'Saved filter',
+      }),
+    ],
+  });
+  const builder = new tables.SpQuery.Resource<SpQuery>({
+    ...saved,
+    fields: [{ ...saved.fields[0], startValue: 'Builder filter' }],
+  });
+  const refresh = jest.fn();
+  render(
+    <UnloadProtectsContext.Provider value={[]}>
+      <QueryEditButton
+        savedDefinition={saved}
+        queryResource={builder}
+        onRefresh={refresh}
+      />
+    </UnloadProtectsContext.Provider>
+  );
+  fireEvent.click(screen.getByRole('button', { name: commonText.edit() }));
+  const form = jest.mocked(ResourceView).mock.calls.at(-1)![0];
+  const draft = form.resource as SpecifyResource<SpQuery>;
+  expect(draft).not.toBe(builder);
+  expect(serializeResource(draft).fields[0].startValue).toBe('Saved filter');
+  draft.set('name', 'Metadata edit');
+  const server = {
+    ...saved,
+    version: 2,
+    remarks: 'Server remarks',
+    fields: [{ ...saved.fields[0], startValue: 'Server filter' }],
+  };
+  act(() => {
+    builder.trigger('query:refreshed', {
+      baseline: saved,
+      server,
+      resolutions: {},
+    });
+  });
+  expect(serializeResource(draft)).toMatchObject({
+    name: 'Metadata edit',
+    remarks: 'Server remarks',
+    version: 2,
+    fields: [{ startValue: 'Server filter' }],
+  });
+  act(() => form.onSaved!());
+  expect(refresh).toHaveBeenCalledTimes(1);
+  expect(serializeResource(builder).fields[0].startValue).toBe(
+    'Builder filter'
+  );
+  expect(screen.queryByRole('button', { name: 'Close editor' })).toBeNull();
+});
+
 test('preserves an open query list editor across list refreshes', () => {
   const query = addMissingFields('SpQuery', {
     id: 100,

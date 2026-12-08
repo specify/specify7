@@ -37,6 +37,7 @@ export function QueryHeader({
   recordSet,
   query,
   queryResource,
+  savedDefinition,
   isScrolledTop,
   form,
   state,
@@ -61,6 +62,7 @@ export function QueryHeader({
   readonly onRefresh: () => void;
   readonly recordSet?: SpecifyResource<RecordSet>;
   readonly query: SerializedResource<SpQuery>;
+  readonly savedDefinition?: SerializedResource<SpQuery>;
   readonly queryResource: SpecifyResource<SpQuery>;
   readonly isScrolledTop: boolean;
   readonly form: HTMLFormElement | null;
@@ -119,6 +121,7 @@ export function QueryHeader({
         </H2>
         {!queryResource.isNew() && (
           <QueryEditButton
+            savedDefinition={savedDefinition}
             queryResource={queryResource}
             onRefresh={onRefresh}
           />

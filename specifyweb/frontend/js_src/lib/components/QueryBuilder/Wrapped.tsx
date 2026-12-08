@@ -540,6 +540,7 @@ function Wrapped({
            *   See https://github.com/specify/specify7/issues/3000
            */}
           <QueryHeader
+            savedDefinition={savedQuery.current}
             isShared={isShared}
             canCloneShared={
               isShared &&

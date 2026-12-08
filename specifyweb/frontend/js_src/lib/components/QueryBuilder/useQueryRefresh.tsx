@@ -37,7 +37,8 @@ const isOlderVersion = (
 export function useQueryRefresh(
   resource: SpecifyResource<SpQuery>,
   getLocal = (): SerializedResource<SpQuery> => serializeResource(resource),
-  onRefreshed?: (definition: SerializedResource<SpQuery>) => void
+  onRefreshed?: (definition: SerializedResource<SpQuery>) => void,
+  metadataRefreshSource?: SpecifyResource<SpQuery>
 ): {
   readonly savedQuery: React.MutableRefObject<SerializedResource<SpQuery>>;
   readonly refreshQuery: () => void;
@@ -108,7 +109,12 @@ export function useQueryRefresh(
     } else {
       const baseline = savedQuery.current;
       savedQuery.current = server;
-      resource.bulkSet(result.definition);
+      // Metadata saves send the complete query. Keep the exact server field records.
+      const definition =
+        metadataRefreshSource === undefined
+          ? result.definition
+          : { ...result.definition, fields: server.fields };
+      resource.bulkSet(definition);
       if (binding.current !== token) return;
       /*
        * A sharing change can advance the server version without changing the
@@ -124,11 +130,20 @@ export function useQueryRefresh(
       };
       resource.trigger('query:refreshed', event);
       if (binding.current !== token) return;
-      latest.current.onRefreshed?.(result.definition);
+      latest.current.onRefreshed?.(definition);
       updatePending(undefined);
       setOutdated(false);
     }
   }
+  React.useLayoutEffect(() => {
+    if (metadataRefreshSource === undefined) return undefined;
+    const handleRefresh = ({ server }: QueryRefreshEvent): void =>
+      reconcile(server);
+    metadataRefreshSource.on('query:refreshed', handleRefresh);
+    return (): void => {
+      metadataRefreshSource.off('query:refreshed', handleRefresh);
+    };
+  }, [metadataRefreshSource, resource]);
   const pendingSnapshot =
     pending?.resource === resource ? pending.snapshot : undefined;
   const conflicts =
