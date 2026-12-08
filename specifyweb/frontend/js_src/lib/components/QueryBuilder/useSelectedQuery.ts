@@ -28,19 +28,6 @@ function getLoadedRowCounts(
   return { counts, loadedRows };
 }
 
-function forEachChangedId(
-  previous: ReadonlySet<number>,
-  current: ReadonlySet<number>,
-  callback: (id: number, direction: -1 | 1) => void
-): void {
-  current.forEach((id) => {
-    if (!previous.has(id)) callback(id, 1);
-  });
-  previous.forEach((id) => {
-    if (!current.has(id)) callback(id, -1);
-  });
-}
-
 export async function fetchSelectedQuery(
   { query, selection }: SelectedQuery,
   offset = 0,
@@ -87,93 +74,13 @@ export async function fetchSelectedQueryCount({
 export function useSelectedQueryCount(
   selectedQuery: SelectedQuery | undefined,
   totalCount: number | undefined,
-  results: RA<QueryResultRow | undefined> | undefined,
-  refreshToken?: number
+  results: RA<QueryResultRow | undefined> | undefined
 ) {
-  const [serverCount, setServerCount] = React.useState<{
-    readonly query: SelectedQuery;
-    readonly count: number;
-    readonly refreshToken: number;
-    readonly changedCounts: ReadonlyMap<number, number>;
-  }>();
-  const countChangesRef = React.useRef<{
-    readonly ids: ReadonlySet<number>;
-    readonly changedCounts: Map<number, number>;
-  }>();
-  const previousCountsRef = React.useRef<ReadonlyMap<number, number>>();
-  const previousRefreshToken = React.useRef(refreshToken);
-  const selectedQueryRef = React.useRef(selectedQuery);
-  selectedQueryRef.current = selectedQuery;
-  const selectionIds = selectedQuery?.selection.ids;
-  const hasSelectionIds = (selectionIds?.size ?? 0) > 0;
+  const hasSelectionIds = (selectedQuery?.selection.ids.size ?? 0) > 0;
   const { counts, loadedRows } = React.useMemo(
     () => getLoadedRowCounts(hasSelectionIds ? results : undefined),
     [hasSelectionIds, results]
   );
-
-  React.useEffect(() => {
-    setServerCount(undefined);
-    countChangesRef.current = undefined;
-    if (
-      refreshToken === undefined ||
-      refreshToken === previousRefreshToken.current
-    )
-      return;
-    previousRefreshToken.current = refreshToken;
-    const currentSelectedQuery = selectedQueryRef.current;
-    if (!hasSelectionIds || currentSelectedQuery === undefined) return;
-    const changedCounts = new Map<number, number>();
-    countChangesRef.current = {
-      ids: currentSelectedQuery.selection.ids,
-      changedCounts,
-    };
-    let current = true;
-    fetchSelectedQueryCount(currentSelectedQuery)
-      .then((count) => {
-        const latest = selectedQueryRef.current;
-        if (
-          current &&
-          latest !== undefined &&
-          latest.query === currentSelectedQuery.query &&
-          latest.selection.mode === currentSelectedQuery.selection.mode &&
-          latest.selection.ids.size > 0
-        )
-          setServerCount({
-            query: currentSelectedQuery,
-            count,
-            refreshToken,
-            changedCounts,
-          });
-      })
-      .catch((error) => {
-        if (current) raise(error);
-      });
-    return (): void => {
-      current = false;
-    };
-  }, [
-    refreshToken,
-    selectedQuery?.query,
-    selectedQuery?.selection.mode,
-    hasSelectionIds,
-  ]);
-
-  React.useEffect(() => {
-    const changes = countChangesRef.current;
-    if (changes !== undefined && selectionIds !== undefined) {
-      const { ids, changedCounts } = changes;
-      changedCounts.forEach((_, id) => {
-        if (ids.has(id) === selectionIds.has(id)) changedCounts.delete(id);
-      });
-      // A later page replacement can hide rows already counted for a toggle.
-      forEachChangedId(ids, selectionIds, (id) => {
-        const count = counts.get(id) ?? previousCountsRef.current?.get(id);
-        if (count !== undefined && count > (changedCounts.get(id) ?? 0))
-          changedCounts.set(id, count);
-      });
-    }
-    previousCountsRef.current = counts;
-  }, [counts, refreshToken, selectionIds]);
 
   if (selectedQuery === undefined)
     return { count: undefined, exactCount: undefined };
@@ -195,30 +102,7 @@ export function useSelectedQueryCount(
         ? selectedRows
         : totalCount - selectedRows
       : undefined;
-  if (
-    serverCount !== undefined &&
-    serverCount.refreshToken === refreshToken &&
-    serverCount.query.query === selectedQuery.query &&
-    serverCount.query.selection.mode === mode
-  ) {
-    let change = 0;
-    let sameIds = true;
-    forEachChangedId(serverCount.query.selection.ids, ids, (id, direction) => {
-      sameIds = false;
-      const count = Math.max(
-        serverCount.changedCounts.get(id) ?? 0,
-        counts.get(id) ?? previousCountsRef.current?.get(id) ?? 0
-      );
-      change += direction * count;
-    });
-    return {
-      count: Math.max(
-        0,
-        serverCount.count + (mode === 'include' ? change : -change)
-      ),
-      exactCount: exactCount ?? (sameIds ? serverCount.count : undefined),
-    };
-  }
+
   if (mode === 'include')
     return {
       count:

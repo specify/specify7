@@ -3,7 +3,6 @@ import React from 'react';
 
 import { requireContext } from '../../../tests/helpers';
 import * as ajaxModule from '../../../utils/ajax';
-import { Http } from '../../../utils/ajax/definitions';
 import { interactionsText } from '../../../localization/interactions';
 import { tables } from '../../DataModel/tables';
 import { serializeResource } from '../../DataModel/serializers';
@@ -61,12 +60,14 @@ function Results({
   grouped = false,
   loading = false,
   rows = initialRows,
+  fetchResults = async () => initialRows,
   fetchCount,
   refreshToken,
 }: {
   readonly grouped?: boolean;
   readonly loading?: boolean;
   readonly rows?: readonly (readonly number[])[];
+  readonly fetchResults?: () => Promise<readonly (readonly number[])[]>;
   readonly fetchCount?: () => Promise<number>;
   readonly refreshToken?: number;
 }) {
@@ -93,7 +94,7 @@ function Results({
       table={tables.Agent}
       queryResource={undefined}
       fetchSize={40}
-      fetchResults={async () => initialRows}
+      fetchResults={fetchResults}
       fetchCount={fetchCount}
       totalCount={1_000_000}
       fieldSpecs={fieldSpecs}
@@ -177,52 +178,38 @@ test('refreshes the count after deleting a selected record outside the loaded ta
   expect(fetchCount).toHaveBeenCalledTimes(1);
 });
 
-// [QueryBuilder] Update the saved count after deleting one selected record
-test('updates the refreshed selected count after deletion', async () => {
-  const response = (count: number) => ({
-    data: { count },
-    status: Http.OK,
-    response: new Response('', { status: Http.OK }),
-  });
-  const ajax = jest
-    .spyOn(ajaxModule, 'ajax')
-    .mockResolvedValueOnce(response(4))
-    .mockResolvedValueOnce(response(2));
+// [QueryBuilder] Update selected rows after a save refresh and deletion
+test('updates selected rows from a save refresh and deletion without a selected count request', async () => {
+  const ajax = jest.spyOn(ajaxModule, 'ajax');
   const rows = [[1], [99]];
-  const fetchCount = jest.fn().mockResolvedValue(999_998);
-  const { rerender } = render(<Results rows={rows} refreshToken={0} />);
+  const fetchResults = jest.fn().mockResolvedValue([[1], [1], [99]]);
+  const fetchCount = jest
+    .fn()
+    .mockResolvedValueOnce(3)
+    .mockResolvedValueOnce(2);
+  const props = { rows, fetchResults, fetchCount };
+  const { rerender } = render(<Results {...props} refreshToken={0} />);
   fireEvent.click(await screen.findByRole('checkbox', { name: 'Record 1' }));
   fireEvent.click(screen.getByRole('checkbox', { name: 'Record 99' }));
-  expect(ajax).not.toHaveBeenCalled();
 
-  rerender(<Results rows={rows} refreshToken={1} />);
-  await screen.findByRole('heading', { name: 'Results: (4/1000000)' });
-  expect(ajax).toHaveBeenCalledTimes(1);
-
-  rerender(<Results fetchCount={fetchCount} rows={rows} refreshToken={1} />);
+  rerender(<Results {...props} refreshToken={1} />);
+  expect(
+    await screen.findByRole('heading', { name: 'Results: (3/3)' })
+  ).toBeVisible();
+  expect(screen.getAllByRole('checkbox', { name: 'Record 1' })).toHaveLength(2);
+  expect(fetchResults).toHaveBeenCalledWith(0);
   fireEvent.click(screen.getByRole('button', { name: 'Delete record 99' }));
   expect(
     screen.queryByRole('checkbox', { name: 'Record 99' })
   ).not.toBeInTheDocument();
   expect(
-    await screen.findByRole('heading', { name: 'Results: (2/999998)' })
-  ).toBeInTheDocument();
-  expect(fetchCount).toHaveBeenCalledTimes(1);
-  expect(ajax).toHaveBeenCalledTimes(2);
-  expect(ajax.mock.calls[1][1]?.body).toEqual(
-    expect.objectContaining({
-      countonly: true,
-      selection: { mode: 'include', ids: [1] },
-    })
-  );
+    await screen.findByRole('heading', { name: 'Results: (2/2)' })
+  ).toBeVisible();
+  expect(fetchCount).toHaveBeenCalledTimes(2);
+  expect(ajax).not.toHaveBeenCalled();
 });
 
 test('shows the selected and total counts in compact form', async () => {
-  jest.spyOn(ajaxModule, 'ajax').mockResolvedValue({
-    data: { count: 1 },
-    status: Http.OK,
-    response: new Response('', { status: Http.OK }),
-  });
   render(<Results />);
   fireEvent.click(await screen.findByRole('checkbox', { name: 'Record 1' }));
   await waitFor(() =>

@@ -197,16 +197,10 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
     fetchSize: props.fetchSize,
     totalCount: props.totalCount,
   });
-  const [selectedCountVersion, setSelectedCountVersion] = React.useState(0);
   const [appliedRefreshToken, setAppliedRefreshToken] =
     React.useState(refreshToken);
   const { count: selectedCount, exactCount: exactSelectedCount } =
-    useSelectedQueryCount(
-      selectedQuery,
-      totalCount,
-      results,
-      selectedCountVersion
-    );
+    useSelectedQueryCount(selectedQuery, totalCount, results);
   const currentResultsRef = React.useRef(results);
   currentResultsRef.current = results;
   const executedQueryRef = React.useRef(props.executedQuery);
@@ -226,10 +220,8 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
       !Array.isArray(currentResults) ||
       fetchCount === undefined ||
       fetchResults === undefined
-    ) {
-      setSelectedCountVersion((version) => version + 1);
+    )
       return;
-    }
 
     const generation = ++refreshGenerationRef.current;
     fetchCount()
@@ -274,8 +266,6 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
         setTotalCount(refreshedResultCount);
         setResults(refreshedResults);
         setAppliedRefreshToken(refreshToken);
-        // Take the selected count from the same data as the refreshed rows.
-        setSelectedCountVersion((version) => version + 1);
       })
       .catch(() => undefined);
   }, [
@@ -423,7 +413,6 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
             Array.from(explicitSelection.ids).filter((id) => id !== recordId)
           ),
         });
-        setSelectedCountVersion((version) => version + 1);
       }
       if (explicitSelection !== undefined && fetchCount !== undefined) {
         const executedQuery = props.executedQuery;
@@ -708,7 +697,6 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
                   ? exactSelectedCount
                   : undefined
               }
-              countVersion={`${refreshToken ?? ''}:${selectedCountVersion}`}
               onFetchMore={
                 canFetchMore && !isFetching
                   ? async (): Promise<void> => {

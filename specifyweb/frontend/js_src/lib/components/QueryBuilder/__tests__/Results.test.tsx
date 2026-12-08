@@ -83,10 +83,10 @@ test('invalidates the map count before refreshed rows arrive', async () => {
   const mapProps = () => jest.mocked(QueryToMap).mock.lastCall?.[0];
   const { rerender } = render(<QueryResults {...props} refreshToken={0} />);
   expect(mapProps()?.exactSelectedCount).toBe(1);
-  const oldVersion = mapProps()?.countVersion;
+  const oldQuery = mapProps()?.selectedQuery;
 
   rerender(<QueryResults {...props} refreshToken={1} />);
-  expect(mapProps()?.countVersion).not.toBe(oldVersion);
+  expect(mapProps()?.selectedQuery).not.toBe(oldQuery);
   expect(mapProps()?.exactSelectedCount).toBeUndefined();
   await act(async () => rejectCount(new Error('Query refresh failed')));
   expect(mapProps()?.exactSelectedCount).toBeUndefined();
@@ -204,31 +204,20 @@ test('clicking a results heading cycles the sort order', async () => {
 
 // [QueryBuilder] Browse in Forms stays enabled when a selected row moves or stops matching
 test.each([
-  {
-    beforePage: false,
-    total: 4,
-    serverCount: 3,
-    selectedCount: 2,
-    ids: [1, 2],
-  },
-  { beforePage: true, total: 3, serverCount: 1, selectedCount: 1, ids: [1] },
+  { beforePage: false, total: 4 },
+  { beforePage: true, total: 3 },
 ])(
   'keeps Browse in Forms enabled during refresh (toggle before page: $beforePage)',
-  async ({ beforePage, total, serverCount, selectedCount, ids }) => {
+  async ({ beforePage, total }) => {
     jest.spyOn(infiniteScroll, 'useInfiniteScroll').mockReturnValue({
       isFetching: false,
       handleScroll: jest.fn(),
     });
-    type CountResponse = ajaxModule.AjaxResponseObject<{
-      readonly count: number;
-    }>;
-    let resolveCount!: (response: CountResponse) => void;
-    const pendingCount = new Promise<CountResponse>((resolve) => {
-      resolveCount = resolve;
+    const ajax = jest.spyOn(ajaxModule, 'ajax').mockResolvedValue({
+      data: { results: [] },
+      status: Http.OK,
+      response: new Response('', { status: Http.OK }),
     });
-    const ajax = jest
-      .spyOn(ajaxModule, 'ajax')
-      .mockReturnValueOnce(pendingCount);
     const newRows = [
       [1, 'First'],
       [3, 'Third'],
@@ -301,30 +290,7 @@ test.each([
       screen.getByRole('heading', { name: `Results: (1/${total})` })
     ).toBeVisible();
 
-    await act(async () => {
-      resolveCount({
-        data: { count: serverCount },
-        status: Http.OK,
-        response: new Response('', { status: Http.OK }),
-      });
-      await pendingCount;
-    });
-    expect(
-      screen.getByRole('heading', {
-        name: `Results: (${selectedCount}/${total})`,
-      })
-    ).toBeVisible();
-    expect(browse).toBeEnabled();
-    const requests = ajax.mock.calls.filter(
-      ([url]) => url === '/stored_query/ephemeral/'
-    );
-    expect(requests).toHaveLength(1);
-    expect(requests[0][1]?.body).toEqual(
-      expect.objectContaining({
-        countonly: true,
-        selection: { mode: 'include', ids },
-      })
-    );
+    expect(ajax).not.toHaveBeenCalled();
   }
 );
 

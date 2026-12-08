@@ -37,10 +37,13 @@ import {
 import type { QueryFieldSpec } from './fieldSpec';
 import type { QueryField } from './helpers';
 import type { QueryResultRow } from './Results';
-import { queryIdField } from './Results';
 import { queryText } from '../../localization/query';
 import type { SelectedQuery } from './selection';
-import { isSelectionEmpty, maxMapSelectionRows } from './selection';
+import {
+  isSelectionEmpty,
+  maxMapSelectionRows,
+  queryIdField,
+} from './selection';
 import {
   fetchSelectedQueryCount,
   useSelectedQueryResults,
@@ -52,7 +55,6 @@ export function QueryToMap({
   selectedRows,
   selectedQuery,
   exactSelectedCount,
-  countVersion,
   table,
   fieldSpecs,
   fields,
@@ -63,7 +65,6 @@ export function QueryToMap({
   readonly selectedRows: ReadonlySet<number>;
   readonly selectedQuery?: SelectedQuery;
   readonly exactSelectedCount?: number;
-  readonly countVersion?: string;
   readonly table: SpecifyTable;
   readonly fieldSpecs: RA<QueryFieldSpec>;
   readonly fields: RA<QueryField>;
@@ -71,34 +72,30 @@ export function QueryToMap({
 }): JSX.Element | null {
   const [isOpen, handleOpen, handleClose] = useBooleanState();
   const ids = useSelectedResults(results, selectedRows);
+  const mapQuery = React.useMemo(
+    () =>
+      isOpen && selectedQuery !== undefined ? { ...selectedQuery } : undefined,
+    [isOpen, selectedQuery]
+  );
   const [counted, setCounted] = React.useState<{
     readonly query: SelectedQuery;
     readonly count: number;
-    readonly version: string | undefined;
   }>();
-  const selection = selectedQuery?.selection;
-  const cachedCount =
-    counted !== undefined &&
-    counted.version === countVersion &&
-    counted.query.query === selectedQuery?.query &&
-    selection !== undefined &&
-    counted.query.selection.mode === selection.mode &&
-    counted.query.selection.ids.size === selection.ids.size &&
-    Array.from(selection.ids).every((id) => counted.query.selection.ids.has(id))
-      ? counted.count
-      : undefined;
-  const selectedCount =
-    selection !== undefined && isSelectionEmpty(selection)
+  const knownCount =
+    selectedQuery !== undefined && isSelectionEmpty(selectedQuery.selection)
       ? 0
-      : (exactSelectedCount ?? cachedCount);
+      : exactSelectedCount;
+  const selectedCount =
+    knownCount ??
+    (counted !== undefined && counted.query === mapQuery
+      ? counted.count
+      : undefined);
   React.useEffect(() => {
-    if (!isOpen || selectedQuery === undefined || selectedCount !== undefined)
-      return;
+    if (mapQuery === undefined || knownCount !== undefined) return;
     let current = true;
-    fetchSelectedQueryCount(selectedQuery)
+    fetchSelectedQueryCount(mapQuery)
       .then((count) => {
-        if (current)
-          setCounted({ query: selectedQuery, count, version: countVersion });
+        if (current) setCounted({ query: mapQuery, count });
       })
       .catch((error) => {
         if (!current) return;
@@ -108,22 +105,17 @@ export function QueryToMap({
     return (): void => {
       current = false;
     };
-  }, [isOpen, selectedQuery, selectedCount, countVersion, handleClose]);
+  }, [mapQuery, knownCount, handleClose]);
 
   const selectionTooLarge =
     selectedQuery !== undefined && (selectedCount ?? 0) > maxMapSelectionRows;
   const selectionEmpty = selectedCount === 0;
-  const mapQuery = React.useMemo(
-    () =>
-      !isOpen || selectedQuery === undefined ? undefined : { ...selectedQuery },
-    [isOpen, selectedQuery, countVersion]
-  );
   const loadSelectedRows =
     isOpen &&
     selectedCount !== undefined &&
     !selectionTooLarge &&
     !selectionEmpty;
-  // The selected count can change before the map fetches its rows.
+  // Rows can change between the count and the first page.
   const selectedResults = useSelectedQueryResults(
     mapQuery,
     loadSelectedRows,

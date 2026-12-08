@@ -100,7 +100,7 @@ function mapFixture(
         readonly offset: number;
         readonly limit: number;
       };
-      // Keep a regression from issuing unbounded requests in this test.
+      // Stop a broken pager from fetching forever.
       if (availableRows !== selectedTotal && ajax.mock.calls.length > 4)
         return new Promise(() => undefined);
       return {
@@ -121,25 +121,8 @@ function mapFixture(
     bodies().filter(
       (body) => (body as { readonly countonly?: boolean })?.countonly
     );
-  function Map({
-    version = 0,
-    refresh,
-    selection = selectedQuery.selection,
-  }: {
-    readonly version?: number;
-    readonly refresh?: number;
-    readonly selection?: QuerySelection;
-  }) {
-    const currentQuery = React.useMemo(
-      () => ({ ...selectedQuery, selection }),
-      [selection]
-    );
-    const { exactCount } = useSelectedQueryCount(
-      currentQuery,
-      total,
-      rows,
-      refresh
-    );
+  function Map() {
+    const { exactCount } = useSelectedQueryCount(selectedQuery, total, rows);
     return (
       <UnloadProtectsContext.Provider value={[]}>
         <LoadingContext.Provider value={jest.fn()}>
@@ -150,9 +133,8 @@ function mapFixture(
             table={tables.Locality}
             fields={[]}
             fieldSpecs={fieldSpecs}
-            selectedQuery={currentQuery}
+            selectedQuery={selectedQuery}
             exactSelectedCount={exactCount}
-            countVersion={version.toString()}
             onFetchMore={undefined}
           />
         </LoadingContext.Provider>
@@ -221,40 +203,17 @@ test.each([
   expect(countCalls()).toEqual([]);
 });
 
-// [QueryBuilder] Reuse the last map count until the selected IDs or data change
-test('reuses the map count only for the same selection and results', async () => {
+// [QueryBuilder] Count again when reopening a partially loaded selection
+test('counts on each map open, not on close', async () => {
   const { Map, countCalls } = mapFixture(80, 40);
-  const { rerender } = render(<Map />);
-  const showAll = async () => {
-    openMap();
-    await screen.findByText(localityText.queryMapAll({ plotted: 80 }));
-    closeMap();
-  };
-  await showAll();
-  rerender(<Map selection={{ mode: 'include', ids: new Set([1]) }} />);
-  await showAll();
-  expect(countCalls()).toHaveLength(1);
-  const selection = { mode: 'include' as const, ids: new Set([2]) };
-  rerender(<Map selection={selection} />);
-  expect(countCalls()).toHaveLength(1);
-  await showAll();
-  expect(countCalls()).toHaveLength(2);
-  rerender(<Map selection={selection} version={1} />);
-  await showAll();
-  expect(countCalls()).toHaveLength(3);
-});
-
-// [QueryBuilder] Use a server count from a refresh without counting again
-test('reuses the exact count from a refresh', async () => {
-  const { Map, countCalls } = mapFixture(80, 40);
-  const { rerender } = render(<Map refresh={0} />);
-  await act(async () => rerender(<Map refresh={1} />));
+  render(<Map />);
+  openMap();
+  await screen.findByText(localityText.queryMapAll({ plotted: 80 }));
+  closeMap();
   expect(countCalls()).toHaveLength(1);
   openMap();
-  expect(
-    await screen.findByText(localityText.queryMapAll({ plotted: 80 }))
-  ).toBeInTheDocument();
-  expect(countCalls()).toHaveLength(1);
+  await screen.findByText(localityText.queryMapAll({ plotted: 80 }));
+  expect(countCalls()).toHaveLength(2);
 });
 
 // [QueryBuilder] Check the real map limit before fetching any selected rows
