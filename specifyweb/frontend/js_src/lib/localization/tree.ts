@@ -1164,6 +1164,17 @@ export const treeText = createDictionary({
     'hr-hr': 'Upravljanje drvećem',
     nb: 'Treadministrasjon',
   },
+  matchTaxonAuthorsOnMerge: {
+    'en-us': 'Match Taxon Authors When Merging',
+  },
+  matchTaxonAuthorsOnMergeDescription: {
+    'en-us':
+      'When merging Taxon nodes, descendants with the same name and rank are merged only if their authors also match.',
+  },
+  taxonMergeAuthorMessage: {
+    'en-us':
+      'Descendants with different authors will remain separate under the merged parent.',
+  },
   synonymizedNodes: {
     'en-us': 'Expand Synonym Behavior',
     'de-ch': 'Synonymverhalten erweitern',
