@@ -271,6 +271,7 @@ export function reconcileQuery(
     );
   }
   for (const order of [serverOrder, localOrder, keys]) {
+    let lastInserted: string | undefined;
     order.forEach((key, index) => {
       if (orderedKeys.includes(key)) return;
       const previous = order
@@ -286,7 +287,11 @@ export function reconcileQuery(
           : next !== undefined
             ? orderedKeys.indexOf(next)
             : orderedKeys.length;
-      orderedKeys.splice(insertAt, 0, key);
+      // Reordered anchors must not reverse groups inserted from the same side.
+      const afterLastInserted =
+        lastInserted === undefined ? 0 : orderedKeys.indexOf(lastInserted) + 1;
+      orderedKeys.splice(Math.max(insertAt, afterLastInserted), 0, key);
+      lastInserted = key;
     });
   }
   if (!_.isEqual(orderedKeys, serverOrder)) retainsLocalChanges = true;

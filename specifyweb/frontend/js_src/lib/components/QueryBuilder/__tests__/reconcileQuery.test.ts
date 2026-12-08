@@ -231,6 +231,52 @@ test('merges a local move with a server insertion without a false order conflict
   ]);
 });
 
+test.each(['local', 'server'] as const)(
+  'preserves insertion order when %s fields move',
+  (movingSide) => {
+    const base = definition();
+    const additions = ['fieldNumber', 'age'].map((name, index) =>
+      addMissingFields('SpQueryField', {
+        ...base.fields[0],
+        id: index + 3,
+        fieldName: name,
+        stringId: `1.collectionobject.${name}`,
+      })
+    );
+    const moved = {
+      ...base,
+      fields: [
+        { ...base.fields[1], position: 0 },
+        { ...base.fields[0], position: 1 },
+      ],
+    };
+    const inserted = {
+      ...base,
+      fields: [base.fields[0], additions[0], base.fields[1], additions[1]].map(
+        (field, position) => ({ ...field, position })
+      ),
+    };
+    const result = reconcileQuery(
+      base,
+      movingSide === 'local' ? moved : inserted,
+      movingSide === 'server' ? moved : inserted
+    );
+    expect(result.conflicts).toEqual([]);
+    expect(result.retainsLocalChanges).toBe(true);
+    expect(
+      result.definition.fields.map(({ fieldName, position }) => [
+        fieldName.toLowerCase(),
+        position,
+      ])
+    ).toEqual([
+      ['remarks', 0],
+      ['catalognumber', 1],
+      ['fieldnumber', 2],
+      ['age', 3],
+    ]);
+  }
+);
+
 test('merges independent moves while keeping OR filters in one position group', () => {
   const original = definition();
   const base = {
