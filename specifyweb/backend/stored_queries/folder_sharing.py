@@ -86,12 +86,30 @@ def manage_folder_sharing(request, id):
         )
         if request.method == 'GET':
             return JsonResponse({
+                'sharingGroup': folder.sharing_group,
+                'sharingScopeId': folder.sharing_scope_id,
+                'sharingScopeName': sharing_scope_names([folder]).get(
+                    (folder.sharing_group, folder.sharing_scope_id)
+                ),
                 'hasSharedQueries': SpqueryShare.objects.filter(
                     query_id__in=exclude_archived_memberships(
                         memberships, request.specify_user
                     ).values('query_id')
                 ).exists(),
             })
+
+        # The owner lock serializes validation and writes across sharing requests.
+        try:
+            data = json.loads(request.body)
+        except ValueError:
+            return HttpResponseBadRequest('Request body must contain valid JSON.')
+        if not isinstance(data, dict) or 'expectedSharingGroup' not in data:
+            return HttpResponseBadRequest('expectedSharingGroup is required.')
+        if (data['expectedSharingGroup'], data.get('expectedSharingScopeId')) != (
+            folder.sharing_group, folder.sharing_scope_id
+        ):
+            return HttpResponseConflict('Folder sharing has changed. Reload its settings and try again.')
+
         if request.method == 'DELETE':
             if folder.sharing_group is None:
                 return HttpResponseBadRequest('This folder is not shared.')
@@ -107,11 +125,7 @@ def manage_folder_sharing(request, id):
             )
             return JsonResponse({'sharingGroup': None})
 
-        try:
-            data = json.loads(request.body)
-        except ValueError:
-            return HttpResponseBadRequest('Request body must contain valid JSON.')
-        if not isinstance(data, dict) or data.get('sharingGroup') not in (
+        if data.get('sharingGroup') not in (
             'everyone', 'admins', *SCOPED_SHARING_GROUPS
         ):
             return HttpResponseBadRequest(

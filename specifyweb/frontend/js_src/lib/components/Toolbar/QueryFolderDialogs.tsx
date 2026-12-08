@@ -30,6 +30,7 @@ export function ShareQueryFolderDialog({
   folder,
   pending,
   warning,
+  conflict,
   onClose,
   onRevoke,
   onShare,
@@ -37,6 +38,7 @@ export function ShareQueryFolderDialog({
   readonly folder: QueryFolder;
   readonly pending: boolean;
   readonly warning: boolean;
+  readonly conflict: boolean;
   readonly onClose: () => void;
   readonly onRevoke: () => void;
   readonly onShare: (
@@ -162,6 +164,7 @@ export function ShareQueryFolderDialog({
         </>
       }
     >
+      {conflict && <p role="status">{queryText.folderSharingConflict()}</p>}
       {confirmRevoke ? (
         <p>{queryText.revokeFolderSharingDescription()}</p>
       ) : reviewWarning ? (

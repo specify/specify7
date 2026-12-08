@@ -185,6 +185,7 @@ export function QueryListDialog({
   const [moveSharingConflict, setMoveSharingConflict] = React.useState(false);
   const [sharingFolder, setSharingFolder] = React.useState<{
     readonly folder: QueryFolder;
+    readonly conflictCount: number;
     readonly warning: boolean;
   }>();
   const [folderSharingPending, setFolderSharingPending] = React.useState(false);
@@ -436,76 +437,87 @@ export function QueryListDialog({
         .finally(() => setMovePending(false))
     );
   };
-  const handleFolderSharing = (folder: QueryFolder): void => {
-    const url = `/stored_query/folders/${folder.id}/sharing/`;
-    loading(
-      ajax<{ readonly hasSharedQueries: boolean }>(url, {
-        headers: { Accept: 'application/json' },
-      }).then(({ data }) =>
-        setSharingFolder({ folder, warning: data.hasSharedQueries })
+  const updateFolderSharing = (folder: QueryFolder): void => {
+    folderRevision.current += 1;
+    setFolders((current) =>
+      current?.map((item) =>
+        item.id === folder.id
+          ? {
+              ...item,
+              sharingGroup: folder.sharingGroup,
+              sharingScopeId: folder.sharingScopeId,
+              sharingScopeName: folder.sharingScopeName,
+            }
+          : item
       )
     );
   };
-  const handleRevokeFolderSharing = (): void => {
-    if (sharingFolder === undefined || folderSharingPending) return;
-    const { folder } = sharingFolder;
-    setFolderSharingPending(true);
-    loading(
-      ajax(`/stored_query/folders/${folder.id}/sharing/`, {
-        method: 'DELETE',
-        headers: { Accept: 'application/json' },
-      })
-        .then(() => {
-          folderRevision.current += 1;
-          setFolders((current) =>
-            current?.map((item) =>
-              item.id === folder.id
-                ? {
-                    ...item,
-                    sharingGroup: undefined,
-                    sharingScopeId: undefined,
-                    sharingScopeName: undefined,
-                  }
-                : item
-            )
-          );
-          setSharingFolder(undefined);
-          setRefreshToken((token) => token + 1);
-        })
-        .finally(() => setFolderSharingPending(false))
-    );
+  const loadFolderSharing = async (
+    folder: QueryFolder,
+    conflictCount = 0
+  ): Promise<void> => {
+    const { data } = await ajax<{
+      readonly hasSharedQueries: boolean;
+      readonly sharingGroup: QuerySharingGroup | null;
+      readonly sharingScopeId: number | null;
+      readonly sharingScopeName: string | null;
+    }>(`/stored_query/folders/${folder.id}/sharing/`, {
+      headers: { Accept: 'application/json' },
+      waitForPendingGet: conflictCount > 0,
+    });
+    const currentFolder = {
+      ...folder,
+      sharingGroup: data.sharingGroup ?? undefined,
+      sharingScopeId: data.sharingScopeId ?? undefined,
+      sharingScopeName: data.sharingScopeName ?? undefined,
+    };
+    updateFolderSharing(currentFolder);
+    setSharingFolder({
+      folder: currentFolder,
+      warning: data.hasSharedQueries,
+      conflictCount,
+    });
   };
-  const handleShareFolder = (
-    group: QuerySharingGroup,
+  const handleFolderSharing = (folder: QueryFolder): void => {
+    loading(loadFolderSharing(folder));
+  };
+  const saveFolderSharing = (
+    group?: QuerySharingGroup,
     scope?: SharingScopeOption
   ): void => {
     if (sharingFolder === undefined || folderSharingPending) return;
-    const { folder, warning } = sharingFolder;
+    const { folder, warning, conflictCount } = sharingFolder;
     setFolderSharingPending(true);
     loading(
       ajax(`/stored_query/folders/${folder.id}/sharing/`, {
-        method: 'PUT',
+        method: group === undefined ? 'DELETE' : 'PUT',
         headers: { Accept: 'application/json' },
+        expectedErrors: [Http.CONFLICT],
         body: {
-          sharingGroup: group,
-          ...(scope === undefined ? {} : { sharingScopeId: scope.id }),
-          overwrite: warning,
+          expectedSharingGroup: folder.sharingGroup ?? null,
+          expectedSharingScopeId: folder.sharingScopeId ?? null,
+          ...(group === undefined
+            ? {}
+            : {
+                sharingGroup: group,
+                ...(scope === undefined ? {} : { sharingScopeId: scope.id }),
+                overwrite: warning,
+              }),
         },
       })
-        .then(() => {
-          folderRevision.current += 1;
-          setFolders((current) =>
-            current?.map((item) =>
-              item.id === folder.id
-                ? {
-                    ...item,
-                    sharingGroup: group,
-                    sharingScopeId: scope?.id,
-                    sharingScopeName: scope?.name,
-                  }
-                : item
-            )
-          );
+        .then(async ({ status }) => {
+          if (status === Http.CONFLICT) {
+            await loadFolderSharing(folder, conflictCount + 1);
+            setFolderRefreshToken((token) => token + 1);
+            setRefreshToken((token) => token + 1);
+            return;
+          }
+          updateFolderSharing({
+            ...folder,
+            sharingGroup: group,
+            sharingScopeId: scope?.id,
+            sharingScopeName: scope?.name,
+          });
           setSharingFolder(undefined);
           setRefreshToken((token) => token + 1);
         })
@@ -952,12 +964,14 @@ export function QueryListDialog({
       )}
       {sharingFolder !== undefined && (
         <ShareQueryFolderDialog
+          key={`${sharingFolder.folder.id}-${sharingFolder.conflictCount}`}
           folder={sharingFolder.folder}
           pending={folderSharingPending}
           warning={sharingFolder.warning}
+          conflict={sharingFolder.conflictCount > 0}
           onClose={(): void => setSharingFolder(undefined)}
-          onRevoke={handleRevokeFolderSharing}
-          onShare={handleShareFolder}
+          onRevoke={(): void => saveFolderSharing()}
+          onShare={saveFolderSharing}
         />
       )}
     </>

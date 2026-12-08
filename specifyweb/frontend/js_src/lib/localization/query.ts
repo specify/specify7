@@ -44,6 +44,10 @@ export const queryText = createDictionary({
     'en-us':
       'Some queries are already shared. Their existing sharing will be overwritten by folder sharing.',
   },
+  folderSharingConflict: {
+    'en-us':
+      'Folder sharing could not be saved. Review the current settings before trying again.',
+  },
   folderSharingManaged: {
     'en-us':
       'Sharing is managed by a shared folder. Remove folder sharing before changing individual sharing.',

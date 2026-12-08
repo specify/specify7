@@ -50,10 +50,15 @@ requireContext();
 let savedFavoriteIds: number[] = [];
 let sharedOwnedIds: number[] = [];
 let sharedParent = false;
+let folderSharingSettings: Pick<
+  QueryFolder,
+  'sharingGroup' | 'sharingScopeId' | 'sharingScopeName'
+>;
 beforeEach(() => {
   savedFavoriteIds = [];
   sharedOwnedIds = [];
   sharedParent = false;
+  folderSharingSettings = {};
 });
 overrideAjax('/stored_query/shared-owned/', () => ({
   queryIds: [...sharedOwnedIds],
@@ -85,7 +90,7 @@ overrideAjax('/stored_query/folders/', () => ({
       name: 'Parent',
       parentId: null,
       section: 'personal',
-      ...(sharedParent ? { sharingGroup: 'everyone' } : {}),
+      ...(sharedParent ? { sharingGroup: 'everyone' } : folderSharingSettings),
     },
     { id: 9, name: 'Nested', parentId: 7, section: 'personal' },
     { id: 10, name: 'Grandchild', parentId: 9, section: 'personal' },
@@ -96,7 +101,10 @@ overrideAjax('/stored_query/folders/', () => ({
   ],
 }));
 
-overrideAjax('/stored_query/folders/7/sharing/', { hasSharedQueries: true });
+overrideAjax('/stored_query/folders/7/sharing/', () => ({
+  hasSharedQueries: true,
+  ...folderSharingSettings,
+}));
 overrideAjax('/stored_query/folders/7/sharing/', {}, { method: 'PUT' });
 overrideAjax(
   '/stored_query/folders/7/sharing/',
@@ -109,7 +117,14 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
-test('shares, edits and revokes folder sharing only after confirmation', async () => {
+test.each([false, true])(
+  'confirms folder sharing edits and revocation (concurrent revoke: %s)',
+  checkFolderSharingConfirmation
+);
+
+async function checkFolderSharingConfirmation(
+  concurrentRevoke: boolean
+): Promise<void> {
   const descriptor = Object.getOwnPropertyDescriptor(
     userInformation,
     'isadmin'
@@ -163,6 +178,7 @@ test('shares, edits and revokes folder sharing only after confirmation', async (
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: commonText.save() }));
     });
+    folderSharingSettings = { sharingGroup: 'admins' };
     const manage = await screen.findByRole('button', {
       name: queryText.manageFolderSharing(),
     });
@@ -203,9 +219,83 @@ test('shares, edits and revokes folder sharing only after confirmation', async (
     expect(screen.getByRole('alert')).toHaveTextContent(
       queryText.folderSharingWarning()
     );
-    await act(async () => {
+    if (concurrentRevoke) {
+      ajax.mockResolvedValueOnce({
+        data: 'Folder sharing has changed.',
+        status: 409,
+        response: {} as Response,
+      });
+      let resolveReload!: (
+        response: ajaxUtils.AjaxResponseObject<unknown>
+      ) => void;
+      ajax.mockReturnValueOnce(
+        new Promise((resolve) => {
+          resolveReload = resolve;
+        })
+      );
       fireEvent.click(
         screen.getByRole('button', { name: commonText.proceed() })
+      );
+      expect(
+        screen.getByRole('button', { name: commonText.proceed() })
+      ).toBeDisabled();
+      expect(ajax).toHaveBeenLastCalledWith(
+        '/stored_query/folders/7/sharing/',
+        expect.objectContaining({
+          expectedErrors: [409],
+          method: 'PUT',
+          body: {
+            expectedSharingGroup: 'admins',
+            expectedSharingScopeId: null,
+            sharingGroup: 'collection',
+            sharingScopeId: 44,
+            overwrite: true,
+          },
+        })
+      );
+      await waitFor(() =>
+        expect(ajax).toHaveBeenLastCalledWith(
+          '/stored_query/folders/7/sharing/',
+          expect.objectContaining({ waitForPendingGet: true })
+        )
+      );
+      folderSharingSettings = {};
+      await act(async () => {
+        resolveReload({
+          data: {
+            sharingGroup: null,
+            hasSharedQueries: true,
+          },
+          status: 200,
+          response: {} as Response,
+        });
+      });
+      expect(screen.getByRole('status')).toHaveTextContent(
+        queryText.folderSharingConflict()
+      );
+      expect(
+        screen.queryByRole('button', { name: queryText.revokeQuerySharing() })
+      ).not.toBeInTheDocument();
+      fireEvent.click(
+        screen.getByRole('button', { name: commonText.proceed() })
+      );
+      expect(
+        screen.getByRole('radio', { name: queryText.shareWithEveryone() })
+      ).toBeChecked();
+      expect(
+        ajax.mock.calls.filter(([, options]) => options?.method === 'PUT')
+      ).toHaveLength(2);
+      fireEvent.click(
+        await screen.findByRole('radio', {
+          name: queryText.shareWithScope({ scopeName: 'Plants' }),
+        })
+      );
+    }
+    await act(async () => {
+      fireEvent.click(
+        screen.getByRole('button', {
+          name: concurrentRevoke ? commonText.save() : commonText.proceed(),
+        })
       );
     });
     expect(ajax).toHaveBeenCalledWith(
@@ -213,17 +303,26 @@ test('shares, edits and revokes folder sharing only after confirmation', async (
       expect.objectContaining({
         method: 'PUT',
         body: {
+          expectedSharingGroup: concurrentRevoke ? null : 'admins',
+          expectedSharingScopeId: null,
           sharingGroup: 'collection',
           sharingScopeId: 44,
           overwrite: true,
         },
       })
     );
+    folderSharingSettings = {
+      sharingGroup: 'collection',
+      sharingScopeId: 44,
+      sharingScopeName: 'Plants',
+    };
     expect(screen.getByText('Plants')).toHaveAttribute(
       'title',
       queryText.sharedWithScope({ scopeName: 'Plants' })
     );
-    fireEvent.click(manage);
+    fireEvent.click(
+      screen.getByRole('button', { name: queryText.manageFolderSharing() })
+    );
     expect(
       await screen.findByRole('radio', {
         name: queryText.shareWithScope({ scopeName: 'Plants' }),
@@ -239,7 +338,9 @@ test('shares, edits and revokes folder sharing only after confirmation', async (
       ajax.mock.calls.some(([, options]) => options?.method === 'DELETE')
     ).toBe(false);
     fireEvent.click(screen.getByRole('button', { name: commonText.cancel() }));
-    fireEvent.click(manage);
+    fireEvent.click(
+      screen.getByRole('button', { name: queryText.manageFolderSharing() })
+    );
     await screen.findByRole('radio', {
       name: queryText.shareWithScope({ scopeName: 'Plants' }),
     });
@@ -253,15 +354,27 @@ test('shares, edits and revokes folder sharing only after confirmation', async (
     });
     await waitFor(() =>
       expect(
-        screen.queryByRole('button', { name: queryText.manageFolderSharing() })
+        screen.queryByRole('button', {
+          name: queryText.manageFolderSharing(),
+        })
       ).not.toBeInTheDocument()
+    );
+    expect(ajax).toHaveBeenCalledWith(
+      '/stored_query/folders/7/sharing/',
+      expect.objectContaining({
+        method: 'DELETE',
+        body: {
+          expectedSharingGroup: 'collection',
+          expectedSharingScopeId: 44,
+        },
+      })
     );
   } finally {
     if (descriptor === undefined)
       Reflect.deleteProperty(userInformation, 'isadmin');
     else Object.defineProperty(userInformation, 'isadmin', descriptor);
   }
-});
+}
 
 test.each([false, true])(
   'shows folder, favorite and archive icons in order (read-only: %s)',
