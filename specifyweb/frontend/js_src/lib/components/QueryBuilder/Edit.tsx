@@ -84,6 +84,7 @@ function EditQueryDialog({
     'default' | 'dwcaExport' | 'labelExport' | 'report' | 'reportExport'
   >('default');
   const originalName = React.useRef(queryResource.get('name'));
+  const originalSpecifyUser = React.useRef(queryResource.get('specifyUser'));
   const originalRemarks = React.useRef(queryResource.get('remarks'));
   React.useEffect(() => {
     const handleRefresh = ({
@@ -102,6 +103,11 @@ function EditQueryDialog({
         resolutions.remarks === 'server'
       )
         originalRemarks.current = server.remarks;
+      if (
+        originalSpecifyUser.current === baseline.specifyUser ||
+        resolutions.specifyUser === 'server'
+      )
+        originalSpecifyUser.current = server.specifyUser;
     };
     queryResource.on('query:refreshed', handleRefresh);
     return (): void => {
@@ -111,6 +117,8 @@ function EditQueryDialog({
   const handleDialogClose = React.useCallback((): void => {
     queryResource.set('name', originalName.current, { silent: true });
     queryResource.set('remarks', originalRemarks.current, { silent: true });
+    if (queryResource.get('specifyUser') !== originalSpecifyUser.current)
+      queryResource.set('specifyUser', originalSpecifyUser.current);
     handleClose();
   }, [handleClose, queryResource]);
 

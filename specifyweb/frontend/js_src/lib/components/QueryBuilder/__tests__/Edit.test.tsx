@@ -544,7 +544,7 @@ test('allows applying a conflict when the resource has the same version', async 
   expect(refreshed).toHaveBeenCalledTimes(1);
 });
 
-test('discards name and remarks edits on close without reverting other changes', () => {
+test('restores name, remarks and owner on close and notifies ownership controls', () => {
   const resource = new tables.SpQuery.Resource<SpQuery>(
     addMissingFields('SpQuery', {
       id: 100,
@@ -567,11 +567,21 @@ test('discards name and remarks edits on close without reverting other changes',
   resource.set('name', 'Discarded name');
   resource.set('remarks', 'Discarded remarks');
   resource.set('isFavorite', true);
+  resource.set(
+    'specifyUser',
+    `/api/specify/specifyuser/${userInformation.id + 1}/`
+  );
+  const ownerChanged = jest.fn();
+  resource.on('change:specifyuser', ownerChanged);
   fireEvent.click(screen.getByRole('button', { name: 'Close editor' }));
 
   expect(resource.get('name')).toBe('Original name');
   expect(resource.get('remarks')).toBe('Original remarks');
   expect(resource.get('isFavorite')).toBe(true);
+  expect(resource.get('specifyUser')).toBe(userInformation.resource_uri);
+  expect(ownerChanged).toHaveBeenCalledTimes(1);
+  fireEvent.click(screen.getByRole('button', { name: commonText.edit() }));
+  expect(screen.getByRole('button', { name: 'Update sharing' })).toBeVisible();
 });
 
 test('preserves an open query list editor across list refreshes', () => {
