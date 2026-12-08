@@ -461,9 +461,13 @@ class UnifiedOwnedQueriesTests(SharedQueryFixture, ApiTests):
         self.assertEqual(move(self.personal).status_code, 200)
         self.assertTrue(SpqueryShare.objects.filter(pk=self.grant.id).exists())
         self.assertEqual(self._owned(self.personal), {self.query.id})
-        self.assertEqual(move(self.group).status_code, 409)
+        review = move(self.group, overwrite=True)
+        self.assertEqual(review.status_code, 409)
+        self.query.share_grants.create(recipient=self.specifyuser)
+        refreshed = move(self.group, overwrite=True, overwriteRevision=review["X-Overwrite-Revision"])
+        self.assertEqual(refreshed.status_code, 409)
         self.assertTrue(SpqueryShare.objects.filter(pk=self.grant.id).exists())
-        self.assertEqual(move(self.group, overwrite=True).status_code, 200)
+        self.assertEqual(move(self.group, overwrite=True, overwriteRevision=refreshed["X-Overwrite-Revision"]).status_code, 200)
         self.assertFalse(SpqueryShare.objects.filter(pk=self.grant.id).exists())
         self.assertEqual(self._owned(self.group), {self.query.id, self.group_query.id})
         membership = stored_query_models.QueryFolderMembership.objects.get(
@@ -908,6 +912,12 @@ class QueryFolderSharingTests(SharedQueryFixture, ApiTests):
         self.assertIsNone(self.membership.sharing_folder_id)
         self.assertEqual(self.query.version, version)
         data["overwrite"] = True
+        data["overwriteRevision"] = response["X-Overwrite-Revision"]
+        self.query.share_grants.create(recipient=self.specifyuser)
+        response = self.client.put(url, data=data, content_type="application/json")
+        self.assertEqual(response.status_code, 409)
+        self.assertEqual(self.query.share_grants.count(), 2)
+        data["overwriteRevision"] = response["X-Overwrite-Revision"]
         response = self.client.put(url, data=json.dumps(data), content_type="application/json")
         self.assertEqual(response.status_code, 200, response.content)
         self.assertFalse(self.query.share_grants.exists())

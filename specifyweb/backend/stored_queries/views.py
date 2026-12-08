@@ -1,3 +1,4 @@
+import hashlib
 import json
 import logging
 import re
@@ -168,6 +169,24 @@ def query_folders(request: HttpRequest) -> JsonResponse | HttpResponseBadRequest
     return JsonResponse(folder_json(folder), status=201)
 
 
+def move_overwrite_conflict(grants, data, destination, sharing_folder):
+    """Compare the reviewed audience while the owner and affected queries are locked."""
+    recipients = list(grants.order_by('query_id', 'recipient_id').values_list(
+        'query_id', 'recipient_id'
+    ))
+    expected = data.get('overwriteRevision')
+    if not recipients and expected is None:
+        return None
+    state = (destination.pk, sharing_folder.pk, sharing_folder.sharing_group,
+             sharing_folder.sharing_scope_id, recipients)
+    revision = hashlib.sha256(json.dumps(state).encode()).hexdigest()
+    if data.get('overwrite') is True and expected == revision:
+        return None
+    response = HttpResponseConflict('Review the current query sharing before overwriting it.')
+    response['X-Overwrite-Revision'] = revision
+    return response
+
+
 @require_http_methods(['PUT'])
 @login_maybe_required
 @never_cache
@@ -247,10 +266,9 @@ def edit_query_folder(request: HttpRequest, id: int) -> HttpResponse:
                 query_ids = list(memberships.values_list('query_id', flat=True))
                 if new_sharing is not None:
                     grants = SpqueryShare.objects.filter(query_id__in=query_ids)
-                    if grants.exists() and data.get('overwrite') is not True:
-                        return HttpResponseConflict(
-                            'Existing query sharing must be confirmed before it is overwritten.'
-                        )
+                    conflict = move_overwrite_conflict(grants, data, parent, new_sharing)
+                    if conflict is not None:
+                        return conflict
                     grants.delete()
                 memberships.update(sharing_folder=new_sharing)
                 Spquery.objects.filter(pk__in=query_ids).update(version=F('version') + 1)
@@ -325,10 +343,9 @@ def move_query_to_folder(request: HttpRequest, id: int) -> HttpResponse:
                 ).exists():
                     return HttpResponseBadRequest('Restore this query before sharing it.')
                 grants = locked_query.share_grants.all()
-                if grants.exists() and data.get('overwrite') is not True:
-                    return HttpResponseConflict(
-                        'Existing query sharing must be confirmed before it is overwritten.'
-                    )
+                conflict = move_overwrite_conflict(grants, data, current_folder, shared_folder)
+                if conflict is not None:
+                    return conflict
                 removed_grants = grants.delete()[0] > 0
         elif folder.section == models.QueryFolder.Section.SHARING and not query_is_shared(id):
             return HttpResponseBadRequest('The query does not belong to this query section.')

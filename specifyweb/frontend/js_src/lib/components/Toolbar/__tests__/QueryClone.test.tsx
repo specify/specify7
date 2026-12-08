@@ -1354,7 +1354,9 @@ describe('moving an individually shared query into a shared folder', () => {
       ajax.mockResolvedValueOnce({
         data: 'Sharing conflict',
         status: 409,
-        response: {} as Response,
+        response: new Response(null, {
+          headers: { 'X-Overwrite-Revision': 'reviewed' },
+        }),
       });
       ajax.mockReturnValueOnce(
         new Promise((resolve) => {
@@ -1428,7 +1430,11 @@ describe('moving an individually shared query into a shared folder', () => {
         );
       });
       expect(moveCalls()).toHaveLength(2);
-      expect(moveCalls()[1][1].body).toEqual({ folderId: 9, overwrite: true });
+      expect(moveCalls()[1][1].body).toEqual({
+        folderId: 9,
+        overwrite: true,
+        overwriteRevision: 'reviewed',
+      });
       expect(handleError).not.toHaveBeenCalled();
     }
   );

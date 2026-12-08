@@ -182,6 +182,10 @@ export function QueryListDialog({
     SerializedResource<SpQuery> | undefined
   >();
   const [movePending, setMovePending] = React.useState(false);
+  const [folderOverwriteRevision, setFolderOverwriteRevision] =
+    React.useState<string>();
+  const [queryOverwriteRevision, setQueryOverwriteRevision] =
+    React.useState<string>();
   const [moveSharingConflict, setMoveSharingConflict] = React.useState(false);
   const [sharingFolder, setSharingFolder] = React.useState<{
     readonly folder: QueryFolder;
@@ -382,13 +386,27 @@ export function QueryListDialog({
         {
           method: editingFolder === undefined ? 'POST' : 'PUT',
           headers: { Accept: 'application/json' },
+          expectedErrors: [Http.CONFLICT],
           body: {
             ...values,
+            ...(values.overwrite && folderOverwriteRevision
+              ? { overwriteRevision: folderOverwriteRevision }
+              : {}),
             ...(editingFolder === undefined ? { section } : {}),
           },
         }
       )
-        .then(({ data }) => {
+        .then(({ data, response, status }) => {
+          if (status === Http.CONFLICT) {
+            const revision = response.headers.get('X-Overwrite-Revision');
+            setFolderOverwriteRevision(revision ?? undefined);
+            if (revision === null) {
+              setFolders(undefined);
+              setFolderRefreshToken((token) => token + 1);
+            }
+            return;
+          }
+          setFolderOverwriteRevision(undefined);
           folderRevision.current += 1;
           setFolders((current) =>
             editingFolder === undefined
@@ -419,10 +437,18 @@ export function QueryListDialog({
         method: 'POST',
         headers: { Accept: 'application/json' },
         expectedErrors: [Http.CONFLICT],
-        body: { folderId, ...(overwrite ? { overwrite: true } : {}) },
+        body: {
+          folderId,
+          ...(overwrite
+            ? { overwrite: true, overwriteRevision: queryOverwriteRevision }
+            : {}),
+        },
       })
-        .then(({ status }) => {
+        .then(({ status, response }) => {
           if (status === Http.CONFLICT) {
+            setQueryOverwriteRevision(
+              response.headers.get('X-Overwrite-Revision') ?? undefined
+            );
             setSharedOwnedIds(undefined);
             setFolders(undefined);
             setSharingRefreshToken((token) => token + 1);
@@ -824,6 +850,7 @@ export function QueryListDialog({
                       folders === undefined
                         ? undefined
                         : (): void => {
+                            setQueryOverwriteRevision(undefined);
                             setMoveSharingConflict(false);
                             setMovingQuery(query);
                           }
@@ -933,9 +960,14 @@ export function QueryListDialog({
         folders !== undefined && (
           <CreateQueryFolderDialog
             folders={folderOptions}
-            folder={editingFolder}
+            folder={
+              folders.find(({ id }) => id === editingFolder?.id) ??
+              editingFolder
+            }
+            overwriteConflict={folderOverwriteRevision !== undefined}
             pending={folderSavePending}
             onClose={(): void => {
+              setFolderOverwriteRevision(undefined);
               setIsCreatingFolder(false);
               setEditingFolder(undefined);
             }}
@@ -955,6 +987,7 @@ export function QueryListDialog({
           }
           submitting={movePending}
           sharingConflict={moveSharingConflict}
+          overwriteRequested={queryOverwriteRevision !== undefined}
           isShared={sharedOwnedIds?.includes(movingQuery.id) === true}
           isPersonal={section === 'personal'}
           currentSharingFolder={selectedSharingFolder}

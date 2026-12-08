@@ -224,6 +224,7 @@ export function MoveQueryToFolderDialog({
   pending,
   submitting = false,
   sharingConflict = false,
+  overwriteRequested = false,
   isShared,
   isPersonal,
   currentSharingFolder,
@@ -235,6 +236,7 @@ export function MoveQueryToFolderDialog({
   readonly pending: boolean;
   readonly submitting?: boolean;
   readonly sharingConflict?: boolean;
+  readonly overwriteRequested?: boolean;
   readonly isShared: boolean;
   readonly isPersonal: boolean;
   readonly currentSharingFolder: QueryFolder | undefined;
@@ -261,7 +263,9 @@ export function MoveQueryToFolderDialog({
       : sharingFolderFor(selectedFolder.id);
   const individuallyShared = isShared && currentSharingFolder === undefined;
   const overwrite =
-    isPersonal && individuallyShared && destination !== undefined;
+    isPersonal &&
+    (individuallyShared || overwriteRequested) &&
+    destination !== undefined;
   const sharingChanges =
     isPersonal &&
     (overwrite ||
@@ -352,6 +356,7 @@ export function MoveQueryToFolderDialog({
 }
 
 export function CreateQueryFolderDialog({
+  overwriteConflict = false,
   folders,
   folder,
   pending,
@@ -360,6 +365,7 @@ export function CreateQueryFolderDialog({
 }: {
   readonly folders: RA<QueryFolderOption>;
   readonly folder?: QueryFolder;
+  readonly overwriteConflict?: boolean;
   readonly pending: boolean;
   readonly onClose: () => void;
   readonly onSave: (values: QueryFolderValues) => void;
@@ -465,6 +471,7 @@ export function CreateQueryFolderDialog({
       {confirmSharing ? (
         <div role="alert">
           <p>{queryText.folderMoveSharingWarning()}</p>
+          {overwriteConflict && <p>{queryText.folderSharingWarning()}</p>}
           <p>
             {queryText.folderMoveSharingDetails({
               previous: describeSharing(previousFolder),
