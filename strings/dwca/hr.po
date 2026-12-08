@@ -2,174 +2,175 @@ msgid ""
 msgstr ""
 "Content-Type: text/plain\n"
 "Report-Msgid-Bugs-To: support@specifysoftware.org\n"
-"PO-Revision-Date: 2026-12-07 21:53+0000\n"
+"PO-Revision-Date: 2026-12-08 09:54+0000\n"
 "Last-Translator: Google Translate <noreply-mt-google-translate@weblate.org>\n"
-"Language-Team: Croatian "
-"<https://hosted.weblate.org/projects/specify-7/dwca/hr/>\n"
+"Language-Team: Croatian <https://hosted.weblate.org/projects/specify-7/dwca/"
+"hr/>\n"
 "Language: hr\n"
-"Plural-Forms: nplurals=3; plural=n%10==1 && n%100!=11 ? 0 : n%10>=2 && "
-"n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2;\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && "
+"n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
 "X-Generator: Weblate 2026.12.2.dev0\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: components/DwcaDefinition/DwcaDefinition.tsx:2299
 #. Used in: Components > Dwca Definition > Dwca Definition
+#: components/DwcaDefinition/DwcaDefinition.tsx:2299
 #, fuzzy
 msgid "dwcaQueryFieldsMustMatch"
 msgstr ""
-"Svi upiti u mapiranju moraju izvesti ista polja i pojmove. Ažurirajte "
-"ostale upite u XML editoru prije spremanja."
+"Svi upiti u mapiranju moraju izvesti ista polja i pojmove. Ažurirajte ostale "
+"upite u XML editoru prije spremanja."
 
-#: components/DwcaDefinition/DwcaDefinition.tsx:2107
 #. Used in: Components > Dwca Definition > Dwca Definition
+#: components/DwcaDefinition/DwcaDefinition.tsx:2107
 #, fuzzy
 msgid "dwcaChangeCoreConfirmation"
 msgstr "Promijeniti tip Darwin Core-a i resetirati mapiranja?"
 
-#: components/DwcaDefinition/DwcaDefinition.tsx:2111
 #. Used in: Components > Dwca Definition > Dwca Definition
+#: components/DwcaDefinition/DwcaDefinition.tsx:2111
 #, fuzzy
 msgid "dwcaChangeCoreConfirmationDescription"
 msgstr ""
 "Promjena jezgre mijenja osnovnu tablicu upita i briše trenutna mapiranja "
 "jezgre i proširenja."
 
-#: components/DwcaDefinition/DwcaDefinition.tsx:2126
 #. Used in: Components > Dwca Definition > Dwca Definition
+#: components/DwcaDefinition/DwcaDefinition.tsx:2126
 #, fuzzy
 msgid "dwcaReplaceMappingConfirmation"
 msgstr "Zamijeniti trenutno mapiranje?"
 
-#: components/DwcaDefinition/DwcaDefinition.tsx:2129
 #. Used in: Components > Dwca Definition > Dwca Definition
+#: components/DwcaDefinition/DwcaDefinition.tsx:2129
 #, fuzzy
 msgid "dwcaReplaceMappingConfirmationDescription"
 msgstr ""
 "Odabrani predložak ili upit zamijenit će trenutna mapiranja polja i filtre. "
 "Predložak može zamijeniti i naziv datoteke."
 
-#: components/DwcaDefinition/DwcaDefinition.tsx:2121
 #. Used in: Components > Dwca Definition > Dwca Definition
+#: components/DwcaDefinition/DwcaDefinition.tsx:2121
 #, fuzzy
 msgid "dwcaReplaceMapping"
 msgstr "Zamijeni mapiranje"
 
+#. Used in: Components > App Resources > Types ⬤ Components > Dwca Definition > Dwca Definition
 #: components/AppResources/types.tsx:157
 #: components/DwcaDefinition/DwcaDefinition.tsx:430
-#. Used in: Components > App Resources > Types ⬤ Components > Dwca Definition > Dwca Definition
 #, fuzzy
 msgid "dwcaDefinition"
 msgstr "Definicija Darwinove temeljne teorije"
 
-#: components/DwcaDefinition/DwcaDefinition.tsx:2143
 #. Used in: Components > Dwca Definition > Dwca Definition
+#: components/DwcaDefinition/DwcaDefinition.tsx:2143
 #, fuzzy
 msgid "dwcaInvalidDefinition"
 msgstr ""
 "Ova definicija sadrži nevažeći XML. Ispravite je u XML editoru prije "
 "korištenja vizualnog editora."
 
-#: components/DwcaDefinition/DwcaDefinition.tsx:2148
 #. Used in: Components > Dwca Definition > Dwca Definition
+#: components/DwcaDefinition/DwcaDefinition.tsx:2148
 #, fuzzy
 msgid "dwcaOpenXmlEditor"
 msgstr "Otvori XML uređivač"
 
-#: components/DwcaDefinition/DwcaDefinition.tsx:2453
 #. Used in: Components > Dwca Definition > Dwca Definition
+#: components/DwcaDefinition/DwcaDefinition.tsx:2453
 #, fuzzy
 msgid "dwcaMismatchedExtensionContext"
 msgstr "Upit za proširenje koristi drugačiju kontekstnu tablicu"
 
-#: components/DwcaDefinition/DwcaDefinition.tsx:2457
 #. Used in: Components > Dwca Definition > Dwca Definition
+#: components/DwcaDefinition/DwcaDefinition.tsx:2457
 #, fuzzy
 msgid "dwcaMismatchedExtensionContextDescription"
 msgstr "Uklonite donju ekstenziju ili ispravite njen ID tablice u XML editoru."
 
+#. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:420
 #: components/DwcaDefinition/DwcaDefinition.tsx:1638
 #: components/DwcaDefinition/DwcaDefinition.tsx:2031
-#. Used in: Components > Dwca Definition > Dwca Definition
 #, fuzzy
 msgid "dwcaTerm"
 msgstr "Termin"
 
-#: components/DwcaDefinition/DwcaDefinition.tsx:2028
 #. Used in: Components > Dwca Definition > Dwca Definition
+#: components/DwcaDefinition/DwcaDefinition.tsx:2028
 #, fuzzy
 msgid "dwcaSpecifyField"
 msgstr "Navedite polje"
 
-#: components/DwcaDefinition/DwcaDefinition.tsx:2029
 #. Used in: Components > Dwca Definition > Dwca Definition
+#: components/DwcaDefinition/DwcaDefinition.tsx:2029
 #, fuzzy
 msgid "dwcaFilter"
 msgstr "Filter"
 
-#: components/DwcaDefinition/DwcaDefinition.tsx:2030
 #. Used in: Components > Dwca Definition > Dwca Definition
+#: components/DwcaDefinition/DwcaDefinition.tsx:2030
 #, fuzzy
 msgid "dwcaOptions"
 msgstr "Opcije"
 
+#. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:424
 #: components/DwcaDefinition/DwcaDefinition.tsx:1656
-#. Used in: Components > Dwca Definition > Dwca Definition
 #, fuzzy
 msgid "dwcaVocabulary"
 msgstr "Vokabular"
 
-#: components/DwcaDefinition/DwcaDefinition.tsx:440
 #. Used in: Components > Dwca Definition > Dwca Definition
+#: components/DwcaDefinition/DwcaDefinition.tsx:440
 #, fuzzy
 msgid "dwcaGroup"
 msgstr "Skupina"
 
-#: components/DwcaDefinition/DwcaDefinition.tsx:441
 #. Used in: Components > Dwca Definition > Dwca Definition
+#: components/DwcaDefinition/DwcaDefinition.tsx:441
 #, fuzzy
 msgid "dwcaNoGroupSpecified"
 msgstr "Nije navedena grupa."
 
-#: components/DwcaDefinition/DwcaDefinition.tsx:1630
 #. Used in: Components > Dwca Definition > Dwca Definition
+#: components/DwcaDefinition/DwcaDefinition.tsx:1630
 #, fuzzy
 msgid "dwcaUnspecifiedGroup"
 msgstr "Neodređena grupa"
 
-#: components/DwcaDefinition/DwcaDefinition.tsx:444
 #. Used in: Components > Dwca Definition > Dwca Definition
+#: components/DwcaDefinition/DwcaDefinition.tsx:444
 #, fuzzy
 msgid "dwcaIri"
 msgstr "IRI"
 
-#: components/DwcaDefinition/DwcaDefinition.tsx:452
 #. Used in: Components > Dwca Definition > Dwca Definition
+#: components/DwcaDefinition/DwcaDefinition.tsx:452
 #, fuzzy
 msgid "dwcaRequired"
 msgstr "Potreban"
 
+#. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:456
 #: components/DwcaDefinition/DwcaDefinition.tsx:1695
-#. Used in: Components > Dwca Definition > Dwca Definition
 #, fuzzy
 msgid "dwcaDescription"
 msgstr "Opis"
 
-#: components/DwcaDefinition/DwcaDefinition.tsx:465
 #. Used in: Components > Dwca Definition > Dwca Definition
+#: components/DwcaDefinition/DwcaDefinition.tsx:465
 #, fuzzy
 msgid "dwcaExamples"
 msgstr "Primjeri"
 
+#. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:459
 #: components/DwcaDefinition/DwcaDefinition.tsx:1697
-#. Used in: Components > Dwca Definition > Dwca Definition
 #, fuzzy
 msgid "dwcaNoDescriptionAvailable"
 msgstr "Nema dostupnog opisa."
 
+#. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:428
 #: components/DwcaDefinition/DwcaDefinition.tsx:929
 #: components/DwcaDefinition/DwcaDefinition.tsx:1194
@@ -181,193 +182,192 @@ msgstr "Nema dostupnog opisa."
 #: components/DwcaDefinition/DwcaDefinition.tsx:2511
 #: components/DwcaDefinition/DwcaDefinition.tsx:2518
 #: components/DwcaDefinition/DwcaDefinition.tsx:2520
-#. Used in: Components > Dwca Definition > Dwca Definition
 #, fuzzy
 msgid "dwcaExtension"
 msgstr "Proširenje"
 
+#. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:1874
 #: components/DwcaDefinition/DwcaDefinition.tsx:1880
 #: components/DwcaDefinition/DwcaDefinition.tsx:1929
-#. Used in: Components > Dwca Definition > Dwca Definition
 #, fuzzy
 msgid "dwcaRowType"
 msgstr "Vrsta retka"
 
-#: components/DwcaDefinition/DwcaDefinition.tsx:2340
 #. Used in: Components > Dwca Definition > Dwca Definition
+#: components/DwcaDefinition/DwcaDefinition.tsx:2340
 #, fuzzy
 msgid "dwcaRowTypeRequired"
 msgstr "Vrsta retka je obavezna."
 
-#: components/DwcaDefinition/DwcaDefinition.tsx:1931
 #. Used in: Components > Dwca Definition > Dwca Definition
+#: components/DwcaDefinition/DwcaDefinition.tsx:1931
 #, fuzzy
 msgid "dwcaCustomRowTypePlaceholder"
 msgstr "http://rs.tdwg.org/dwc/terms/custom"
 
-#: components/DwcaDefinition/DwcaDefinition.tsx:2309
 #. Used in: Components > Dwca Definition > Dwca Definition
+#: components/DwcaDefinition/DwcaDefinition.tsx:2309
 #, fuzzy
 msgid "dwcaFileNamesMustBeUnique"
 msgstr "Imena datoteka moraju biti jedinstvena."
 
-#: components/DwcaDefinition/DwcaDefinition.tsx:2311
 #. Used in: Components > Dwca Definition > Dwca Definition
+#: components/DwcaDefinition/DwcaDefinition.tsx:2311
 #, fuzzy
 msgid "dwcaInvalidFileNames"
 msgstr ""
-"Nazivi datoteka upita ne smiju biti prazni, sadržavati putanje ili "
-"koristiti rezervirane nazive meta.xml i eml.xml."
+"Nazivi datoteka upita ne smiju biti prazni, sadržavati putanje ili koristiti "
+"rezervirane nazive meta.xml i eml.xml."
 
+#. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:1264
 #: components/DwcaDefinition/DwcaDefinition.tsx:1278
-#. Used in: Components > Dwca Definition > Dwca Definition
 #, fuzzy
 msgid "dwcaStartFromScratch"
 msgstr "Početi od nule"
 
+#. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:1262
 #: components/DwcaDefinition/DwcaDefinition.tsx:1914
-#. Used in: Components > Dwca Definition > Dwca Definition
 #, fuzzy
 msgid "dwcaChooseExtension"
 msgstr "Odaberite proširenje"
 
-#: components/DwcaDefinition/DwcaDefinition.tsx:1672
 #. Used in: Components > Dwca Definition > Dwca Definition
+#: components/DwcaDefinition/DwcaDefinition.tsx:1672
 #, fuzzy
 msgid "dwcaChooseTerm"
 msgstr "Odaberite pojam"
 
-#: components/DwcaDefinition/DwcaDefinition.tsx:1706
 #. Used in: Components > Dwca Definition > Dwca Definition
+#: components/DwcaDefinition/DwcaDefinition.tsx:1706
 #, fuzzy
 msgid "dwcaUnmappedTerm"
 msgstr "Nemapirani pojam Darwinove temeljne osnove"
 
-#: components/DwcaDefinition/DwcaDefinition.tsx:2243
 #. Used in: Components > Dwca Definition > Dwca Definition
+#: components/DwcaDefinition/DwcaDefinition.tsx:2243
 #, fuzzy
 msgid "dwcaSaveWithUnmappedFields"
 msgstr "Spremi s nemapiranim poljima?"
 
-#: components/DwcaDefinition/DwcaDefinition.tsx:2244
 #. Used in: Components > Dwca Definition > Dwca Definition
+#: components/DwcaDefinition/DwcaDefinition.tsx:2244
 #, fuzzy
 msgid "dwcaSaveWithUnmappedFieldsDescription"
 msgstr ""
 "Sva polja koja nisu mapirana na pojam bit će skrivena u upitu i neće biti "
 "uključena u izvoz."
 
-#: components/DwcaDefinition/DwcaDefinition.tsx:1915
 #. Used in: Components > Dwca Definition > Dwca Definition
+#: components/DwcaDefinition/DwcaDefinition.tsx:1915
 #, fuzzy
 msgid "dwcaChooseRowType"
 msgstr "Odaberite vrstu retka"
 
+#. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:1277
 #: components/DwcaDefinition/DwcaDefinition.tsx:1962
-#. Used in: Components > Dwca Definition > Dwca Definition
 #, fuzzy
 msgid "dwcaChooseQuery"
 msgstr "Odaberite upit"
 
-#: components/DwcaDefinition/DwcaDefinition.tsx:1307
 #. Used in: Components > Dwca Definition > Dwca Definition
+#: components/DwcaDefinition/DwcaDefinition.tsx:1307
 #, fuzzy
 msgid "dwcaNoDefaultOrSaved"
 msgstr ""
 "Za ovaj {extension:string} nije dostupan {default:string} ili spremljeni "
 "{query:string}."
 
+#. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:1275
 #: components/DwcaDefinition/DwcaDefinition.tsx:1940
-#. Used in: Components > Dwca Definition > Dwca Definition
 #, fuzzy
 msgid "dwcaChooseTemplateOrQuery"
 msgstr "Odaberite predložak ili upit"
 
+#. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:1987
 #: components/DwcaDefinition/DwcaDefinition.tsx:1989
 #: components/DwcaDefinition/DwcaDefinition.tsx:2009
-#. Used in: Components > Dwca Definition > Dwca Definition
 #, fuzzy
 msgid "dwcaMappingSettings"
 msgstr "Postavke mapiranja"
 
-#: components/DwcaDefinition/DwcaDefinition.tsx:1996
 #. Used in: Components > Dwca Definition > Dwca Definition
+#: components/DwcaDefinition/DwcaDefinition.tsx:1996
 #, fuzzy
 msgid "dwcaCheckFileNameInSettings"
 msgstr "Provjerite naziv datoteke u postavkama"
 
-#: components/DwcaDefinition/DwcaDefinition.tsx:1012
 #. Used in: Components > Dwca Definition > Dwca Definition
+#: components/DwcaDefinition/DwcaDefinition.tsx:1012
 #, fuzzy
 msgid "dwcaRequiredTermsUnmapped"
 msgstr "{count:number} potrebni pojmovi nemapirani"
 
-#: components/DwcaDefinition/DwcaDefinition.tsx:1011
 #. Used in: Components > Dwca Definition > Dwca Definition
+#: components/DwcaDefinition/DwcaDefinition.tsx:1011
 #, fuzzy
 msgid "dwcaRequiredTermUnmapped"
 msgstr "1 potreban pojam nije mapiran"
 
-#: components/DwcaDefinition/DwcaDefinition.tsx:1280
 #. Used in: Components > Dwca Definition > Dwca Definition
+#: components/DwcaDefinition/DwcaDefinition.tsx:1280
 #, fuzzy
 msgid "dwcaTemplates"
 msgstr "Predlošci"
 
-#: components/DwcaDefinition/DwcaDefinition.tsx:1828
 #. Used in: Components > Dwca Definition > Dwca Definition
+#: components/DwcaDefinition/DwcaDefinition.tsx:1828
 #, fuzzy
 msgid "dwcaGeneric"
 msgstr "Generičko"
 
+#. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:1292
 #: components/DwcaDefinition/DwcaDefinition.tsx:1976
-#. Used in: Components > Dwca Definition > Dwca Definition
 #, fuzzy
 msgid "dwcaSavedQueries"
 msgstr "Spremljeni upiti"
 
-#: components/DwcaDefinition/DwcaDefinition.tsx:2088
 #. Used in: Components > Dwca Definition > Dwca Definition
+#: components/DwcaDefinition/DwcaDefinition.tsx:2088
 #, fuzzy
 msgid "dwcaAddField"
 msgstr "Dodajte polje {query:string} za početak mapiranja."
 
+#. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:950
 #: components/DwcaDefinition/DwcaDefinition.tsx:978
-#. Used in: Components > Dwca Definition > Dwca Definition
 #, fuzzy
 msgid "dwcaRequiredTerm"
 msgstr "{title:string} ({name:string})"
 
-#: components/DwcaDefinition/DwcaDefinition.tsx:362
 #. Used in: Components > Dwca Definition > Dwca Definition
+#: components/DwcaDefinition/DwcaDefinition.tsx:362
 #, fuzzy
 msgid "dwcaTermWithQualifier"
 msgstr "{title:string} ({qualifier:string})"
 
-#: components/DwcaDefinition/DwcaDefinition.tsx:2252
 #. Used in: Components > Dwca Definition > Dwca Definition
+#: components/DwcaDefinition/DwcaDefinition.tsx:2252
 #, fuzzy
 msgid "dwcaMapRequiredTerms"
 msgstr "Mapirajte sve potrebne pojmove prije spremanja: {terms:string}"
 
-#: components/DwcaDefinition/DwcaDefinition.tsx:1017
 #. Used in: Components > Dwca Definition > Dwca Definition
+#: components/DwcaDefinition/DwcaDefinition.tsx:1017
 #, fuzzy
 msgid "dwcaMapRequiredTermsHeading"
 msgstr "Mapirajte sve obavezne pojmove prije spremanja:"
 
+#. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:927
 #: components/DwcaDefinition/DwcaDefinition.tsx:929
 #: components/DwcaDefinition/DwcaDefinition.tsx:2512
-#. Used in: Components > Dwca Definition > Dwca Definition
 #, fuzzy
 msgid "dwcaCore"
 msgstr "Jezgra"
