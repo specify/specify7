@@ -452,7 +452,15 @@ describe.each([
       moved = true;
       return { queryId: 33, folderId, section };
     },
-    { method: 'POST', body: { folderId } }
+    {
+      method: 'POST',
+      body: {
+        folderId,
+        ...(section === 'personal'
+          ? { sourceSharing: null, destinationSharing: null }
+          : {}),
+      },
+    }
   );
 
   test('moves out of the main list and persists in the selected folder', async () => {
@@ -1406,7 +1414,13 @@ describe('moving an individually shared query into a shared folder', () => {
             options.method === 'POST'
         );
       expect(moveCalls()).toHaveLength(1);
-      expect(moveCalls()[0][1].body).toEqual({ folderId: 9 });
+      expect(moveCalls()[0][1].body).toEqual({
+        folderId: 9,
+        sourceSharing: null,
+        destinationSharing: initiallySharedFolder
+          ? { id: 7, group: 'everyone', scopeId: null }
+          : null,
+      });
       expect(moveCalls()[0][1].expectedErrors).toContain(409);
       expect(ajax).toHaveBeenCalledWith(
         '/stored_query/folders/',
@@ -1432,6 +1446,8 @@ describe('moving an individually shared query into a shared folder', () => {
       expect(moveCalls()).toHaveLength(2);
       expect(moveCalls()[1][1].body).toEqual({
         folderId: 9,
+        sourceSharing: null,
+        destinationSharing: { id: 7, group: 'everyone', scopeId: null },
         overwrite: true,
         overwriteRevision: 'reviewed',
       });
@@ -1501,7 +1517,13 @@ describe('moving an individually shared query into a shared folder', () => {
     });
     expect(ajax).toHaveBeenCalledWith(
       '/stored_query/query/33/folder/',
-      expect.objectContaining({ body: { folderId: 9 } })
+      expect.objectContaining({
+        body: {
+          folderId: 9,
+          sourceSharing: null,
+          destinationSharing: { id: 7, group: 'everyone', scopeId: null },
+        },
+      })
     );
   });
 
@@ -1569,7 +1591,14 @@ describe('moving an individually shared query into a shared folder', () => {
     });
     expect(ajax).toHaveBeenCalledWith(
       '/stored_query/query/33/folder/',
-      expect.objectContaining({ body: { folderId: 9, overwrite: true } })
+      expect.objectContaining({
+        body: {
+          folderId: 9,
+          overwrite: true,
+          sourceSharing: null,
+          destinationSharing: { id: 7, group: 'everyone', scopeId: null },
+        },
+      })
     );
   });
 });

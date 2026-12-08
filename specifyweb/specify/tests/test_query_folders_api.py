@@ -9,6 +9,10 @@ from specifyweb.specify.tests.test_api import ApiTests
 from specifyweb.specify.tests.test_query_sharing_api import SharedQueryFixture
 
 
+def sharing_state(folder, group="everyone", scope_id=None):
+    return {"id": folder.id, "group": group, "scopeId": scope_id}
+
+
 class QueryFolderApiTests(ApiTests):
     def setUp(self):
         super().setUp()
@@ -268,7 +272,7 @@ class QueryFolderMoveTests(SharedQueryFixture, ApiTests):
     def _move(self, client, folder):
         return client.post(
             self.move_url,
-            data=json.dumps({"folderId": folder.id}),
+            data=json.dumps({"folderId": folder.id, "sourceSharing": None, "destinationSharing": None}),
             content_type="application/json",
         )
 
@@ -454,7 +458,8 @@ class UnifiedOwnedQueriesTests(SharedQueryFixture, ApiTests):
         url = f"/stored_query/query/{self.query.id}/folder/"
         def move(folder, **extra):
             return self.client.post(
-                url, data=json.dumps({"folderId": folder.id, **extra}),
+                url, data=json.dumps({"folderId": folder.id, "sourceSharing": None,
+                                     "destinationSharing": sharing_state(self.group) if folder == self.group else None, **extra}),
                 content_type="application/json",
             )
 
@@ -660,7 +665,7 @@ class QueryFolderSharingTests(SharedQueryFixture, ApiTests):
         )
         response = self.client.post(
             f"/stored_query/query/{self.query.id}/folder/",
-            data=json.dumps({"folderId": self.parent.id}),
+            data=json.dumps({"folderId": self.parent.id, "sourceSharing": sharing_state(self.parent), "destinationSharing": sharing_state(self.parent)}),
             content_type="application/json",
         )
         self.assertEqual(response.status_code, 200, response.content)
@@ -669,10 +674,30 @@ class QueryFolderSharingTests(SharedQueryFixture, ApiTests):
         self.assertEqual(self.membership.sharing_folder_id, self.parent.id)
         response = self.client.post(
             f"/stored_query/query/{self.query.id}/folder/",
-            data=json.dumps({"folderId": self.other.id}),
+            data=json.dumps({"folderId": self.other.id, "sourceSharing": sharing_state(self.parent), "destinationSharing": None}),
             content_type="application/json",
         )
         self.assertEqual(response.status_code, 403, response.content)
+
+    def test_query_move_checks_both_audiences_before_writing(self):
+        self.assertEqual(self._share("everyone").status_code, 200)
+        self.other.sharing_group = "collection"
+        self.other.sharing_scope_id = self.collection.id
+        self.other.save()
+        url = f"/stored_query/query/{self.query.id}/folder/"
+        move = {"folderId": self.other.id, "sourceSharing": sharing_state(self.parent),
+                "destinationSharing": sharing_state(self.other, "collection", self.collection.id)}
+        for stale in ({"sourceSharing": None}, {"sourceSharing": sharing_state(self.parent, "admins")},
+                      {"destinationSharing": sharing_state(self.other, "collection", self.collection.id + 1)}):
+            response = self.client.post(url, data={**move, **stale}, content_type="application/json")
+            self.assertEqual(response.status_code, 409)
+            self.assertEqual(response["X-Source-Sharing-Id"], str(self.parent.id))
+            self.membership.refresh_from_db()
+            self.assertEqual(self.membership.folder_id, self.child.id)
+        response = self.client.post(url, data=move, content_type="application/json")
+        self.assertEqual(response.status_code, 200, response.content)
+        self.membership.refresh_from_db()
+        self.assertEqual(self.membership.sharing_folder_id, self.other.id)
 
     def test_scoped_sharing_requires_an_existing_scope(self):
         self.assertEqual(self._share("collection").status_code, 400)
@@ -820,7 +845,7 @@ class QueryFolderSharingTests(SharedQueryFixture, ApiTests):
         ).status_code, 409)
         response = self.client.post(
             f"/stored_query/query/{self.query.id}/folder/",
-            data=json.dumps({"folderId": self.other.id}), content_type="application/json",
+            data=json.dumps({"folderId": self.other.id, "sourceSharing": sharing_state(self.parent), "destinationSharing": None}), content_type="application/json",
         )
         self.assertEqual(response.status_code, 200, response.content)
         self.assertFalse(filter_queries_for_user(
@@ -828,7 +853,7 @@ class QueryFolderSharingTests(SharedQueryFixture, ApiTests):
         ).exists())
         response = self.client.post(
             f"/stored_query/query/{self.query.id}/folder/",
-            data=json.dumps({"folderId": self.child.id}), content_type="application/json",
+            data=json.dumps({"folderId": self.child.id, "sourceSharing": None, "destinationSharing": sharing_state(self.parent)}), content_type="application/json",
         )
         self.assertEqual(response.status_code, 200, response.content)
         self.assertTrue(filter_queries_for_user(
@@ -1173,7 +1198,7 @@ class QueryArchiveApiTests(SharedQueryFixture, ApiTests):
         )
         response = self.client.post(
             f"/stored_query/query/{self.query.id}/folder/",
-            data=json.dumps({"folderId": folder.id}), content_type="application/json",
+            data=json.dumps({"folderId": folder.id, "sourceSharing": None, "destinationSharing": sharing_state(folder)}), content_type="application/json",
         )
         self.assertEqual(response.status_code, 400, response.content)
         self.assertFalse(stored_query_models.QueryFolderMembership.objects.filter(

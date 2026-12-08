@@ -65,6 +65,16 @@ import { ResizableQueryList } from './ResizableQueryList';
 
 export { QueryList } from './QueryListRow';
 
+function moveSharingState(folder: QueryFolder | undefined) {
+  return folder === undefined
+    ? null
+    : {
+        id: folder.id,
+        group: folder.sharingGroup,
+        scopeId: folder.sharingScopeId ?? null,
+      };
+}
+
 export function QueriesOverlay(): JSX.Element {
   const handleClose = React.useContext(OverlayContext);
   return (
@@ -184,6 +194,7 @@ export function QueryListDialog({
   const [movePending, setMovePending] = React.useState(false);
   const [folderOverwriteRevision, setFolderOverwriteRevision] =
     React.useState<string>();
+  const [moveSourceId, setMoveSourceId] = React.useState<number | null>();
   const [queryOverwriteRevision, setQueryOverwriteRevision] =
     React.useState<string>();
   const [moveSharingConflict, setMoveSharingConflict] = React.useState(false);
@@ -371,6 +382,10 @@ export function QueryListDialog({
     () => sharingAncestor(folders ?? [], selectedFolderId),
     [folders, selectedFolderId]
   );
+  const moveSource =
+    moveSourceId === undefined
+      ? selectedSharingFolder
+      : folders?.find((folder) => folder.id === moveSourceId);
   const selectedFolderSharing =
     selectedSharingFolder === undefined
       ? undefined
@@ -439,6 +454,14 @@ export function QueryListDialog({
         expectedErrors: [Http.CONFLICT],
         body: {
           folderId,
+          ...(section === 'personal'
+            ? {
+                sourceSharing: moveSharingState(moveSource),
+                destinationSharing: moveSharingState(
+                  sharingAncestor(folders ?? [], folderId)
+                ),
+              }
+            : {}),
           ...(overwrite
             ? { overwrite: true, overwriteRevision: queryOverwriteRevision }
             : {}),
@@ -446,6 +469,9 @@ export function QueryListDialog({
       })
         .then(({ status, response }) => {
           if (status === Http.CONFLICT) {
+            const sourceId = response.headers.get('X-Source-Sharing-Id');
+            if (sourceId !== null)
+              setMoveSourceId(sourceId === 'null' ? null : Number(sourceId));
             setQueryOverwriteRevision(
               response.headers.get('X-Overwrite-Revision') ?? undefined
             );
@@ -850,6 +876,7 @@ export function QueryListDialog({
                       folders === undefined
                         ? undefined
                         : (): void => {
+                            setMoveSourceId(undefined);
                             setQueryOverwriteRevision(undefined);
                             setMoveSharingConflict(false);
                             setMovingQuery(query);
@@ -990,7 +1017,7 @@ export function QueryListDialog({
           overwriteRequested={queryOverwriteRevision !== undefined}
           isShared={sharedOwnedIds?.includes(movingQuery.id) === true}
           isPersonal={section === 'personal'}
-          currentSharingFolder={selectedSharingFolder}
+          currentSharingFolder={moveSource}
           onClose={(): void => setMovingQuery(undefined)}
           onMove={handleMoveQuery}
         />

@@ -280,6 +280,22 @@ def edit_query_folder(request: HttpRequest, id: int) -> HttpResponse:
         return JsonResponse(folder_json(folder))
 
 
+def matches_move_sharing(data, key, folder):
+    if key not in data:
+        return False
+    expected = data[key]
+    if folder is None:
+        return expected is None
+    return (
+        isinstance(expected, dict)
+        and type(expected.get('id')) is int
+        and expected['id'] == folder.id
+        and expected.get('group') == folder.sharing_group
+        and type(expected.get('scopeId')) is type(folder.sharing_scope_id)
+        and expected.get('scopeId') == folder.sharing_scope_id
+    )
+
+
 @require_POST
 @login_maybe_required
 @never_cache
@@ -335,6 +351,12 @@ def move_query_to_folder(request: HttpRequest, id: int) -> HttpResponse:
         removed_grants = False
         if folder.section == models.QueryFolder.Section.PERSONAL:
             new_sharing = shared_folder.id if shared_folder else None
+            source = next((item for item in folders if item.id == previous_sharing), None)
+            if (not matches_move_sharing(data, 'sourceSharing', source)
+                    or not matches_move_sharing(data, 'destinationSharing', shared_folder)):
+                response = HttpResponseConflict('Review the current source and destination sharing.')
+                response['X-Source-Sharing-Id'] = json.dumps(previous_sharing)
+                return response
             if previous_sharing != new_sharing and not request.specify_user.is_admin():
                 return HttpResponseForbidden('Only a Specify Administrator can change folder sharing.')
             if shared_folder is not None:

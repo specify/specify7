@@ -271,6 +271,17 @@ export function MoveQueryToFolderDialog({
     (overwrite ||
       currentSharingFolder?.sharingGroup !== destination?.sharingGroup ||
       currentSharingFolder?.sharingScopeId !== destination?.sharingScopeId);
+  React.useEffect(() => {
+    setConfirmSharing(false);
+  }, [
+    currentSharingFolder?.id,
+    currentSharingFolder?.sharingGroup,
+    currentSharingFolder?.sharingScopeId,
+    destination?.id,
+    destination?.sharingGroup,
+    destination?.sharingScopeId,
+    overwrite,
+  ]);
   const destinationSharing = destination && folderSharing(destination);
   const audience = !isPersonal
     ? queryText.queryMoveUnchangedAudience()
