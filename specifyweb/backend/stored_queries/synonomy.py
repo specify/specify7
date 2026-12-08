@@ -1,5 +1,5 @@
 from typing import Optional, Tuple, List
-from sqlalchemy import select, union, func
+from sqlalchemy import select, union, func, select
 from sqlalchemy.sql import Select
 from sqlalchemy.orm import Query
 from sqlalchemy.sql.selectable import FromClause, Alias, Join
@@ -131,10 +131,9 @@ def _rebuild_query_with_ids(
       - No original WHERE
       - Adds WHERE tree.id_col_name IN (SELECT id FROM ids_subquery)
     """
-    sess = query.session
     original_cols: List = list(base_sel.selected_columns)
 
-    new_query = sess.query(*original_cols)
+    new_query = select(*original_cols)
 
     # Attach the same FROM base tables as the original query;
     # these already carry the join conditions.
