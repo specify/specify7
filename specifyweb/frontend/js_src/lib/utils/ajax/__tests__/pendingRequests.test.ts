@@ -44,6 +44,37 @@ test('a fresh GET waits for an in-flight GET instead of reusing it', async () =>
   }
 });
 
+test.each(['__proto__', 'constructor', 'toString'])(
+  'deduplicates and clears a GET for the URL %s',
+  async (url) => {
+    const originalEnvironment = process.env.NODE_ENV;
+    const originalFetch = globalThis.fetch;
+    let resolveFirst!: (response: Response) => void;
+    const fetchMock = jest
+      .fn<ReturnType<typeof fetch>, Parameters<typeof fetch>>()
+      .mockReturnValueOnce(new Promise((resolve) => (resolveFirst = resolve)))
+      .mockResolvedValueOnce(response('fresh'));
+
+    try {
+      process.env.NODE_ENV = 'production';
+      globalThis.fetch = fetchMock;
+      const first = ajax(url, { headers: {} });
+      const duplicate = ajax(url, { headers: {} });
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      resolveFirst(response('original'));
+      expect((await first).data).toBe('original');
+      expect((await duplicate).data).toBe('original');
+      expect((await ajax(url, { headers: {} })).data).toBe('fresh');
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+    } finally {
+      process.env.NODE_ENV = originalEnvironment;
+      if (originalFetch === undefined)
+        Reflect.deleteProperty(globalThis, 'fetch');
+      else globalThis.fetch = originalFetch;
+    }
+  }
+);
+
 test('a fresh GET proceeds when the in-flight GET fails', async () => {
   const originalEnvironment = process.env.NODE_ENV;
   const originalFetch = globalThis.fetch;

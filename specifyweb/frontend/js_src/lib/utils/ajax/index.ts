@@ -1,4 +1,4 @@
-import type { IR, R, RA } from '../types';
+import type { IR, RA } from '../types';
 import { setDevelopmentGlobal } from '../types';
 import { csrfToken } from './csrfToken';
 import { Http } from './definitions';
@@ -34,7 +34,7 @@ export type AjaxErrorMode = 'dismissible' | 'silent' | 'visible';
  * If making a GET request to a URL before previous request resolved, return
  * the previous promise rather then make a new request.
  */
-const pendingRequests: R<Promise<unknown> | undefined> = {};
+const pendingRequests = new Map<string, Promise<unknown>>();
 
 export type AjaxMethod =
   | 'DELETE'
@@ -131,7 +131,7 @@ export async function ajax<RESPONSE_TYPE = string>(
       ...options,
     });
   }
-  const pending = pendingRequests[url];
+  const pending = pendingRequests.get(url);
   if (method === 'GET' && pending !== undefined) {
     if (!waitForPendingGet)
       return pending as Promise<AjaxResponseObject<RESPONSE_TYPE>>;
@@ -140,8 +140,9 @@ export async function ajax<RESPONSE_TYPE = string>(
       () => undefined,
       () => undefined
     );
-    if (typeof pendingRequests[url] === 'object')
-      return pendingRequests[url] as Promise<AjaxResponseObject<RESPONSE_TYPE>>;
+    const replacement = pendingRequests.get(url);
+    if (replacement !== undefined)
+      return replacement as Promise<AjaxResponseObject<RESPONSE_TYPE>>;
   }
   const acceptBlobResponse = accept === 'application/octet-stream';
   const request = fetch(url, {
@@ -200,10 +201,10 @@ export async function ajax<RESPONSE_TYPE = string>(
       }
     )
     .finally(() => {
-      if (pendingRequests[url] === request) pendingRequests[url] = undefined;
+      if (pendingRequests.get(url) === request) pendingRequests.delete(url);
     });
 
-  if (method === 'GET') pendingRequests[url] = request;
+  if (method === 'GET') pendingRequests.set(url, request);
   return request;
 }
 
