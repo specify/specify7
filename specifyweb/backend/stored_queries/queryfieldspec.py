@@ -453,7 +453,10 @@ class QueryFieldSpec(
             if query_op.is_precalculated(op_num):
                 f = op(
                     orm_field, value, query, is_strict=strict
-                )  # Needed if using op_age_range_simple
+                )
+                # Needed if using op_age_range_simple
+                # REFACTOR: check if this is needed anymore. If this can ever
+                # be a Query, rather than a Select construct
                 if isinstance(f, Query):
                     original_columns = query.query.column_descriptions
                     added_columns = f.column_descriptions[len(original_columns):]

@@ -206,7 +206,7 @@ def resolve_page(query, order, ranks: TreeRanks, limit: int, offset: int):
     ]
     page_columns += [node._id.label(f"node_{i}") for i, node in enumerate(nodes)]
     page_columns.append(sql.func.row_number().over(order_by=order).label("page_order"))
-    # TODO: replace with with_only_columns
+
     selected = query.with_only_columns(*page_columns).order_by(*order).offset(offset)
     if limit:
         selected = selected.limit(limit)
@@ -278,7 +278,7 @@ def resolve_page(query, order, ranks: TreeRanks, limit: int, offset: int):
         replacements[index] = formatter.fieldformat(query_field, column)
     # REFACTOR: We can remove the specify_tree_ranks execution option
     # Only tests are using it at the moment
-    # TODO: replace with with_only_columns
+
     return result.with_only_columns(*[
         replacements.get(i, walk.c[f"value_{i}"]) for i in range(len(columns))
     ]).order_by(walk.c.page_order).execution_options(specify_tree_ranks=ranks)
