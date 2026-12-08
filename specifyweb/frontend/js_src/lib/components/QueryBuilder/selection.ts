@@ -37,6 +37,13 @@ export const allSelection = (): QuerySelection => ({
   ids: new Set(),
 });
 
+/**
+ * Bulk actions (browse in forms, exports, record sets, map) treat an empty
+ * selection as if every record in the query results was selected.
+ */
+export const effectiveSelection = (selection: QuerySelection): QuerySelection =>
+  isSelectionEmpty(selection) ? allSelection() : selection;
+
 export function selectRecords(
   selection: QuerySelection,
   records: readonly number[],

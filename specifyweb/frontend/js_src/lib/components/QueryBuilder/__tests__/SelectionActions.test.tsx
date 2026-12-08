@@ -85,7 +85,9 @@ test('selected CSV uses the backend and snapshot even when most selected rows ar
   expect(properties.getQueryFieldRecords).not.toHaveBeenCalled();
 });
 
-test('CSV and record-set actions are disabled when selection is empty', () => {
+test('CSV export and record-set creation with empty selection act on all results', async () => {
+  const ping = jest.spyOn(pingModule, 'ping').mockResolvedValue(200);
+  const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
   const properties = props(emptySelection());
   renderActions(
     <>
@@ -93,16 +95,34 @@ test('CSV and record-set actions are disabled when selection is empty', () => {
       <MakeRecordSetButton {...properties} sourceRecordSetId={99} />
     </>
   );
-  expect(
-    screen.getByRole('button', { name: queryText.createCsv() })
-  ).toBeDisabled();
-  expect(
+  fireEvent.click(screen.getByRole('button', { name: queryText.createCsv() }));
+  await waitFor(() => expect(ping).toHaveBeenCalledTimes(1));
+  expect(ping.mock.calls[0][0]).toBe('/stored_query/exportcsv/');
+  expect(ping.mock.calls[0][1]?.body).toEqual(
+    expect.objectContaining({
+      selection: { mode: 'exclude', ids: [] },
+      selectedrows: undefined,
+    })
+  );
+  fireEvent.click(
     screen.getByRole('button', {
       name: queryText.createRecordSet({
         recordSetTable: tables.RecordSet.label,
       }),
     })
-  ).toBeDisabled();
+  );
+  await waitFor(() => expect(ResourceView).toHaveBeenCalled());
+  const recordSet = jest.mocked(ResourceView).mock.calls[0][0]?.resource;
+  if (recordSet === undefined)
+    throw new Error('Record set dialog was not opened');
+  expect(keysToLowerCase(recordSet.toJSON())).toEqual(
+    expect.objectContaining({
+      fromquery: expect.objectContaining({
+        selection: { mode: 'exclude', ids: [] },
+      }),
+    })
+  );
+  expect(warn).toHaveBeenCalled();
 });
 
 test('record-set creation sends query plus exceptions, not browser-loaded IDs', async () => {
@@ -138,13 +158,15 @@ test('record-set creation sends query plus exceptions, not browser-loaded IDs', 
   );
 });
 
-test('web portal export is disabled and sends no request when selection is empty', () => {
+test('web portal export with empty selection exports all results', async () => {
   const ping = jest.spyOn(pingModule, 'ping').mockResolvedValue(200);
   renderActions(<QueryExportButtons {...props(emptySelection())} />);
-  const button = screen.getByRole('button', {
-    name: queryText.exportToWebPortal(),
-  });
-  expect(button).toBeDisabled();
-  fireEvent.click(button);
-  expect(ping).not.toHaveBeenCalled();
+  fireEvent.click(
+    screen.getByRole('button', { name: queryText.exportToWebPortal() })
+  );
+  await waitFor(() => expect(ping).toHaveBeenCalledTimes(1));
+  expect(ping.mock.calls[0][0]).toBe('/stored_query/exportwebportal/');
+  expect(ping.mock.calls[0][1]?.body).toEqual(
+    expect.objectContaining({ selection: { mode: 'exclude', ids: [] } })
+  );
 });

@@ -24,7 +24,7 @@ import { hasLocalityColumns, unParseQueryFields } from './helpers';
 import type { QueryResultRow } from './Results';
 import { dialogIcons } from '../Atoms/Icons';
 import type { SelectedQuery } from './selection';
-import { isSelectionEmpty, selectionPayload } from './selection';
+import { effectiveSelection, selectionPayload } from './selection';
 import { parseQueryFields } from './helpers';
 
 export function QueryExportButtons({
@@ -112,7 +112,7 @@ export function QueryExportButtons({
         selection:
           selectedQuery === undefined
             ? undefined
-            : selectionPayload(selectedQuery.selection),
+            : selectionPayload(effectiveSelection(selectedQuery.selection)),
         selectedRows:
           selectedQuery !== undefined || selectedRows === undefined
             ? undefined
@@ -214,11 +214,7 @@ export function QueryExportButtons({
       {containsResults &&
         hasPermission('/querybuilder/query', 'export_csv') && (
           <QueryButton
-            disabled={
-              fields.length === 0 ||
-              (selectedQuery !== undefined &&
-                isSelectionEmpty(selectedQuery.selection))
-            }
+            disabled={fields.length === 0}
             showConfirmation={showConfirmation}
             onClick={(): void => {
               selectedQuery !== undefined || selectedRows.size === 0
@@ -236,11 +232,7 @@ export function QueryExportButtons({
         )}
       {canUseKml && (
         <QueryButton
-          disabled={
-            fields.length === 0 ||
-            (selectedQuery !== undefined &&
-              isSelectionEmpty(selectedQuery.selection))
-          }
+          disabled={fields.length === 0}
           showConfirmation={showConfirmation}
           onClick={(): void =>
             hasLocalityColumns(fields)
@@ -259,11 +251,7 @@ export function QueryExportButtons({
       {containsResults &&
         hasPermission('/querybuilder/query', 'export_to_web_portal') && (
           <QueryButton
-            disabled={
-              fields.length === 0 ||
-              (selectedQuery !== undefined &&
-                isSelectionEmpty(selectedQuery.selection))
-            }
+            disabled={fields.length === 0}
             showConfirmation={showConfirmation}
             onClick={(): void => {
               if (hasDuplicateRecordIds()) {
