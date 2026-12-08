@@ -4,6 +4,73 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [7.12.2](https://github.com/specify/specify7/compare/v7.12.1.2...v7.12.2) (October 29 2026)
+
+### Added
+
+* All-new Data Views tool for viewing records in any table ([#8251](https://github.com/specify/specify7/pull/8251), [#8475](https://github.com/specify/specify7/pull/8475) – *Requested by Commonwealth Scientific and Industrial Research Organisation and many others*)
+* Improved Schema Config interface ([#8427](https://github.com/specify/specify7/pull/8427) – *Requested by many members*)
+* Schema Config import tool ([#8452](https://github.com/specify/specify7/pull/8452) – *Commonwealth Scientific and Industrial Research Organisation, University of Michigan, Fisheries and Oceans Canada, Canadian Forest Service, University of Kansas, and many others*)
+* Choose Taxon or Preferred Taxon for searches ([#7837](https://github.com/specify/specify7/pull/7837) – *Requested by Canadian Food Inspection Agency, University of Kansas, Museu de Ciències Naturals de Barcelona, Royal Botanic Garden Edinburgh, and California Academy of Sciences*)
+* Display synonym counts in the Taxon Tree ([#8437](https://github.com/specify/specify7/pull/8437) – *Requested by Museu de Ciències Naturals de Barcelona, Royal Botanic Garden Edinburgh, and Muséum d'histoire naturelle Geneva*)
+* Agent relationship prefixes in Query Builder ([#8586](https://github.com/specify/specify7/pull/8586) – *Requested by Muséum d'histoire naturelle Geneva and others*)
+* Add support for text before and after, and static values, in table formats ([#8552](https://github.com/specify/specify7/pull/8552) – *Requested by Muséum d'histoire naturelle Geneva, University of Kansas, Commonwealth Scientific and Industrial Research Organisation, The Ohio State University Museum of Biological Diversity, and many others*)
+
+
+### Fixed
+* Preserve Agent Type when merging agents without auto-populate ([#7828](https://github.com/specify/specify7/pull/7828))
+* Handle empty system information during setup ([#8415](https://github.com/specify/specify7/pull/8415))
+* Prevent the Attachments page from crashing when the asset server is unavailable ([#8421](https://github.com/specify/specify7/pull/8421))
+* Add a custom delete operation for the parent field in `TaxonTreeDefItem` ([#8375](https://github.com/specify/specify7/pull/8375))
+* Pull existing locality values from WorkBench datasets ([#8374](https://github.com/specify/specify7/pull/8374))
+* Preserve WorkBench business rule payloads so validation errors are clearer ([#8048](https://github.com/specify/specify7/pull/8048))
+* Update attachments in Batch Edit instead of cloning the record ([#8400](https://github.com/specify/specify7/pull/8400))
+* Reopen rollback status after a conflict response ([#8373](https://github.com/specify/specify7/pull/8373))
+* Correctly audit tree deletions and merges ([#8456](https://github.com/specify/specify7/pull/8456) – *Reported by Commonwealth Scientific and Industrial Research Organisation*)
+* Stabilize GeoMap Leaflet map data ([#8548](https://github.com/specify/specify7/pull/8548))
+* Skip missing tree ranks in queries ([#8510](https://github.com/specify/specify7/pull/8510))
+* Treat a missing picklist as unassigned in WorkBench ([#8591](https://github.com/specify/specify7/pull/8591) – *Reported by Museo Cantonale di Storia Naturale, Naturhistorisches Museum Basel, and Museum für Naturkunde Berlin*)
+* Keep autocomplete suggestions usable in form tables ([#8592](https://github.com/specify/specify7/pull/8592))
+* Avoid assigning a Collection Object Type that is already in use in the collection ([#8594](https://github.com/specify/specify7/pull/8594))
+* Resolve duplicate picklist titles by using the first match in WorkBench ([#8585](https://github.com/specify/specify7/pull/8585))
+* Scope 'Entire Table' pick lists can now be disabled ([#8538](https://github.com/specify/specify7/pull/8538))
+
+### Internal
+* Embedded the [Francois One](https://fonts.google.com/specimen/Francois+One?preview.script=Latn) font, used for table icons, to improve performance ([#8601](https://github.com/specify/specify7/pull/8601))
+* Upgraded the back end from Django 4.2 to Django 5.2 LTS ([#8052](https://github.com/specify/specify7/pull/8052)); updated Django requirements ([#8468](https://github.com/specify/specify7/pull/8468))
+* Updated Node.js ([#8417](https://github.com/specify/specify7/pull/8417))
+* Added Dependabot rules ([#8436](https://github.com/specify/specify7/pull/8436))
+* Updated project dependencies ([#8357](https://github.com/specify/specify7/pull/8357), [#8398](https://github.com/specify/specify7/pull/8398), [#8412](https://github.com/specify/specify7/pull/8412), [#8445](https://github.com/specify/specify7/pull/8445), [#8459](https://github.com/specify/specify7/pull/8459), [#8461](https://github.com/specify/specify7/pull/8461), [#8463](https://github.com/specify/specify7/pull/8463), [#8466](https://github.com/specify/specify7/pull/8466), [#8476](https://github.com/specify/specify7/pull/8476), [#8478](https://github.com/specify/specify7/pull/8478), [#8480](https://github.com/specify/specify7/pull/8480), [#8482](https://github.com/specify/specify7/pull/8482), [#8483](https://github.com/specify/specify7/pull/8483), [#8486](https://github.com/specify/specify7/pull/8486), [#8506](https://github.com/specify/specify7/pull/8506), [#8519](https://github.com/specify/specify7/pull/8519), [#8525](https://github.com/specify/specify7/pull/8525), [#8527](https://github.com/specify/specify7/pull/8527), [#8533](https://github.com/specify/specify7/pull/8533), [#8537](https://github.com/specify/specify7/pull/8537))
+* Added automated tests for resources, accessions, gifts, borrowing, record sets, collection events, deaccessions, Batch Edit, loans, Security and Accounts, and disposals ([#8489](https://github.com/specify/specify7/pull/8489), [#8464](https://github.com/specify/specify7/pull/8464), [#8502](https://github.com/specify/specify7/pull/8502), [#8493](https://github.com/specify/specify7/pull/8493), [#8528](https://github.com/specify/specify7/pull/8528), [#8532](https://github.com/specify/specify7/pull/8532), [#8553](https://github.com/specify/specify7/pull/8553), [#8556](https://github.com/specify/specify7/pull/8556), [#8540](https://github.com/specify/specify7/pull/8540), [#8581](https://github.com/specify/specify7/pull/8581), [#8500](https://github.com/specify/specify7/pull/8500), [#8589](https://github.com/specify/specify7/pull/8589), [#8578](https://github.com/specify/specify7/pull/8578), [#8608](https://github.com/specify/specify7/pull/8608), [#8576](https://github.com/specify/specify7/pull/8576), [#8575](https://github.com/specify/specify7/pull/8575))
+
+### Dependency Updates
+
+| Dependency | Update | PR |
+|----|----|----|
+| Django | Upgraded from 4.2 to 5.2 LTS; requirements updated | [#8052](https://github.com/specify/specify7/pull/8052), [#8468](https://github.com/specify/specify7/pull/8468) |
+| Node.js | Updated Node.js | [#8417](https://github.com/specify/specify7/pull/8417) |
+| `undici` | 7.25.0 → 7.29.0 | [#8357](https://github.com/specify/specify7/pull/8357) |
+| `fast-uri` | 3.1.0 → 3.1.5 | [#8398](https://github.com/specify/specify7/pull/8398) |
+| `postcss` | 8.5.10 → 8.5.26 | [#8412](https://github.com/specify/specify7/pull/8412) |
+| `pytest` | 7.2.1 → 9.0.3 | [#8459](https://github.com/specify/specify7/pull/8459) |
+| YAML | Updated | [#8466](https://github.com/specify/specify7/pull/8466) |
+| React Router | 6.30.3 → 6.30.5; `react-router-dom` also updated | [#8461](https://github.com/specify/specify7/pull/8461), [#8486](https://github.com/specify/specify7/pull/8486) |
+| `dompurify` | Updated to 3.4.14 | [#8463](https://github.com/specify/specify7/pull/8463) |
+| `ws` | Updated | [#8359](https://github.com/specify/specify7/pull/8359) |
+| `brace-expansion` | Updated; a second version bump is listed separately | [#8476](https://github.com/specify/specify7/pull/8476), [#8482](https://github.com/specify/specify7/pull/8482) |
+| `requests` | 2.32.4 → 2.33.0 | [#8478](https://github.com/specify/specify7/pull/8478) |
+| jQuery and `@types/jquery` | Updated | [#8480](https://github.com/specify/specify7/pull/8480) |
+| `webpack` | 5.106.2 → 5.110.3 | [#8445](https://github.com/specify/specify7/pull/8445) |
+| `browserslist` | 4.28.2 → 4.28.9 | [#8483](https://github.com/specify/specify7/pull/8483) |
+| `@babel/core` | Updated | [#8533](https://github.com/specify/specify7/pull/8533) |
+| `csv-parse` | 5.6.0 → 7.0.2 | [#8506](https://github.com/specify/specify7/pull/8506) |
+| `uuid` | Updated | [#8527](https://github.com/specify/specify7/pull/8527) |
+| `baseline-browser-mapping` | Updated | [#8525](https://github.com/specify/specify7/pull/8525) |
+| `postcss-selector-parser` | Updated | [#8537](https://github.com/specify/specify7/pull/8537) |
+| `decode-uri-component` | Updated | [#8519](https://github.com/specify/specify7/pull/8519) |
+| `esbuild` and `tsx` | Updated | [#8361](https://github.com/specify/specify7/pull/8361) |
+
+
 ## [7.12.1](https://github.com/specify/specify7/compare/v7.12.0.7...v7.12.1) (28 August 2026)
 
 ### Added
