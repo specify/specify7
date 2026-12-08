@@ -3,6 +3,7 @@ import React from 'react';
 import { useUnloadProtect } from '../../hooks/navigation';
 import { useResource } from '../../hooks/resource';
 import { useAsyncState } from '../../hooks/useAsyncState';
+import { usePromise } from '../../hooks/useAsyncState';
 import { useBooleanState } from '../../hooks/useBooleanState';
 import { useCachedState } from '../../hooks/useCachedState';
 import { useErrorContext } from '../../hooks/useErrorContext';
@@ -17,7 +18,6 @@ import { Container } from '../Atoms';
 import { Button } from '../Atoms/Button';
 import { Form } from '../Atoms/Form';
 import { icons } from '../Atoms/Icons';
-import { BatchEditFromQuery } from '../BatchEdit';
 import { ReadOnlyContext } from '../Core/Contexts';
 import type { SerializedResource } from '../DataModel/helperTypes';
 import type { SpecifyResource } from '../DataModel/legacyTypes';
@@ -29,7 +29,12 @@ import { useTitle } from '../Molecules/AppTitle';
 import { hasPermission, hasToolPermission } from '../Permissions/helpers';
 import { userPreferences } from '../Preferences/userPreferences';
 import { QueryBuilderSkeleton } from '../SkeletonLoaders/QueryBuilder';
-import { getMappedFields, mappingPathIsComplete } from '../WbPlanView/helpers';
+import {
+  getMappedFields,
+  mappingPathIsComplete,
+  mutateMappingPath,
+} from '../WbPlanView/helpers';
+import type { MappingPath } from '../WbPlanView/Mapper';
 import { getMappingLineProps } from '../WbPlanView/LineComponents';
 import { MappingView } from '../WbPlanView/MapperComponents';
 import {
@@ -41,19 +46,28 @@ import {
 } from '../WbPlanView/mappingHelpers';
 import { getMappingLineData } from '../WbPlanView/navigator';
 import { navigatorSpecs } from '../WbPlanView/navigatorSpecs';
-import { datasetVariants } from '../WbUtils/datasetVariants';
 import { CheckReadAccess } from './CheckReadAccess';
-import { MakeRecordSetButton } from './Components';
 import { IsQueryBasicContext, useQueryViewPref } from './Context';
-import { QueryExportButtons } from './Export';
 import { QueryFields } from './Fields';
+import type { BasicViewLabels } from './Fields';
+import { fetchFormatters } from '../Formatters/formatters';
+import { QueryFieldSpec } from './fieldSpec';
 import { QueryFromMap } from './FromMap';
 import { QueryHeader } from './Header';
-import { unParseQueryFields } from './helpers';
+import {
+  nextAvailableQueryFormat,
+  queryFieldFormatType,
+  unParseQueryFields,
+  getUsedQueryFormats,
+  getDefaultQueryFormat,
+} from './helpers';
+import type { QueryField } from './helpers';
 import { getInitialState, reducer } from './reducer';
 import type { QueryResultRow } from './Results';
-import { QueryResultsWrapper } from './ResultsWrapper';
+import { QueryBuilderResults } from './QueryBuilderResults';
 import { QueryToolbar } from './Toolbar';
+import { useQueryExecution } from './useQueryExecution';
+import { useQuerySplitView } from './useQuerySplitView';
 
 const fetchTreeRanks = async (): Promise<true> => treeRanksPromise.then(f.true);
 
@@ -76,29 +90,41 @@ export function QueryBuilder(
   return treeRanksLoaded ? <Wrapped {...props} /> : <QueryBuilderSkeleton />;
 }
 
-// REFACTOR: split this component
 function Wrapped({
   query: queryResource,
   recordSet,
   forceCollection,
   isEmbedded = false,
+  className = '',
   autoRun = false,
+  defaultBasicView = false,
   // If present, this callback is called when query results are selected
   onSelected: handleSelected,
   onChange: handleChange,
+  renderFieldPrefix,
+  basicViewLabels,
+  canRemoveField,
+  isFieldReadOnly,
 }: {
   readonly query: SpecifyResource<SpQuery>;
   readonly recordSet?: SpecifyResource<RecordSet>;
   readonly forceCollection: number | undefined;
   readonly isEmbedded?: boolean;
+  readonly className?: string;
   readonly autoRun?: boolean;
+  readonly defaultBasicView?: boolean;
   readonly onSelected?: (selected: RA<number>) => void;
   readonly onChange?: (props: {
     readonly fields: RA<SerializedResource<SpQueryField>>;
+    readonly fieldIdentities?: RA<QueryField>;
     readonly isDistinct: boolean | null;
     readonly searchSynonymy: boolean | null;
     readonly isSeries: boolean | null;
   }) => void;
+  readonly renderFieldPrefix?: (field: QueryField, line: number) => JSX.Element;
+  readonly basicViewLabels?: Partial<BasicViewLabels>;
+  readonly canRemoveField?: (field: QueryField, line: number) => boolean;
+  readonly isFieldReadOnly?: (field: QueryField, line: number) => boolean;
 }): JSX.Element {
   const [query, setQuery] = useResource(queryResource);
   useErrorContext('query', query);
@@ -106,9 +132,6 @@ function Wrapped({
   const [treeRanksLoaded = false] = useAsyncState(fetchTreeRanks, false);
 
   const table = getTableById(query.contextTableId);
-  const [selectedRows, setSelectedRows] = React.useState<ReadonlySet<number>>(
-    new Set()
-  );
 
   const buildInitialState = React.useCallback(
     () =>
@@ -127,6 +150,16 @@ function Wrapped({
   );
 
   const [state, dispatch] = React.useReducer(reducer, pendingState);
+  const formatSelectionRequestId = React.useRef(0);
+  const [formatSelectionRequest, setFormatSelectionRequest] = React.useState<{
+    readonly fieldId: number;
+    readonly requestId: number;
+  }>();
+  const openFormatSelection = (fieldId: number): void =>
+    setFormatSelectionRequest({
+      fieldId,
+      requestId: ++formatSelectionRequestId.current,
+    });
 
   const initialFields = React.useRef<string>('');
 
@@ -134,6 +167,7 @@ function Wrapped({
 
   React.useEffect(() => {
     const initialState = buildInitialState();
+    setFormatSelectionRequest(undefined);
     dispatch({
       type: 'ResetStateAction',
       state: initialState,
@@ -159,8 +193,14 @@ function Wrapped({
   React.useEffect(checkForChanges, [state.fields]);
 
   React.useEffect(() => {
+    if (state === pendingState) return;
+    const fields = unParseQueryFields(state.baseTableName, state.fields);
+    const completeFields = state.fields.filter(({ mappingPath }) =>
+      mappingPathIsComplete(mappingPath)
+    );
     handleChange?.({
-      fields: unParseQueryFields(state.baseTableName, state.fields),
+      fields,
+      fieldIdentities: fields.map(({ position }) => completeFields[position]),
       isDistinct: query.selectDistinct,
       searchSynonymy: query.searchSynonymy,
       isSeries: query.smushed,
@@ -188,13 +228,80 @@ function Wrapped({
     queryText.queryUnloadProtect()
   );
 
-  const handleAddField = (mappingPath = state.mappingView): void =>
+  const [formatters] = usePromise(fetchFormatters, false);
+  const availableFormats = (mappingPath: MappingPath): RA<string> => {
+    const type = queryFieldFormatType(mappingPath, state.baseTableName);
+    if (type === undefined || formatters === undefined) return [];
+    const tableName = QueryFieldSpec.fromPath(state.baseTableName, mappingPath)
+      .table.name;
+    const definitions =
+      type === 'formatter'
+        ? formatters.formatters.map(({ table, name, isDefault }) => ({
+            table,
+            name,
+            isDefault,
+          }))
+        : formatters.aggregators.map(({ table, name, isDefault }) => ({
+            table,
+            name,
+            isDefault,
+          }));
+    return definitions
+      .filter(({ table }) => table?.name === tableName)
+      .sort(
+        ({ isDefault: left }, { isDefault: right }) =>
+          Number(right) - Number(left)
+      )
+      .map(({ name }) => name);
+  };
+  const usedFormats = (mappingPath: MappingPath): ReadonlySet<string> =>
+    getUsedQueryFormats(state.fields, mappingPath, state.baseTableName);
+  const nextFormat = (mappingPath: MappingPath): string | undefined =>
+    nextAvailableQueryFormat(
+      state.fields,
+      mappingPath,
+      availableFormats(mappingPath),
+      state.baseTableName,
+      (() => {
+        const type = queryFieldFormatType(mappingPath, state.baseTableName);
+        if (type === undefined || formatters === undefined) return undefined;
+        const table = QueryFieldSpec.fromPath(
+          state.baseTableName,
+          mappingPath
+        ).table;
+        const definitions = [
+          ...(type === 'formatter'
+            ? formatters.formatters
+            : formatters.aggregators),
+        ].filter((definition) => definition.table?.name === table.name);
+        return getDefaultQueryFormat(
+          definitions,
+          type === 'formatter' ? table.getFormat() : undefined,
+          type === 'formatter'
+        );
+      })() ?? null
+    );
+  const canAddMapping = (mappingPath: MappingPath): boolean =>
+    queryFieldFormatType(mappingPath, state.baseTableName) === undefined
+      ? !getMappedFields(state.fields, mappingPath.slice(0, -1)).includes(
+          mappingPath.at(-1)!
+        )
+      : usedFormats(mappingPath).size === 0 ||
+        nextFormat(mappingPath) !== undefined;
+
+  const handleAddField = (mappingPath = state.mappingView): void => {
+    const id = Math.max(-1, ...state.fields.map(({ id }) => id)) + 1;
+    const hasExistingFormat = usedFormats(mappingPath).size > 0;
     dispatch({
       type: 'ChangeFieldsAction',
       fields: [
         ...state.fields,
         {
-          id: Math.max(-1, ...state.fields.map(({ id }) => id)) + 1,
+          id,
+          sourceStringId: QueryFieldSpec.fromPath(
+            state.baseTableName,
+            mappingPath
+          ).toSpQueryAttributes().stringId,
           mappingPath,
           sortType: undefined,
           filters: [
@@ -203,43 +310,63 @@ function Wrapped({
               startValue: '',
               isNot: false,
               isStrict: false,
+              fieldFormat: nextFormat(mappingPath),
             },
           ],
           isDisplay: true,
         },
       ],
     });
+    if (queryFieldFormatType(mappingPath, state.baseTableName) !== undefined) {
+      if (hasExistingFormat) openFormatSelection(id);
+      else setFormatSelectionRequest(undefined);
+    }
+  };
+
+  const serializeQueryFields = (
+    fields: typeof state.fields = state.fields
+  ): ReturnType<typeof unParseQueryFields> =>
+    unParseQueryFields(state.baseTableName, fields);
 
   /*
    * That function does not need to be called most of the time if query
    * fields haven't changed yet. This avoids triggering needless save blocker
    */
-  const getQueryFieldRecords = saveRequired
-    ? (
-        fields: typeof state.fields = state.fields
-      ): ReturnType<typeof unParseQueryFields> =>
-        unParseQueryFields(state.baseTableName, fields)
-    : undefined;
+  const getQueryFieldRecords = saveRequired ? serializeQueryFields : undefined;
 
-  /*
-   * REFACTOR: simplify this (move "executed query" state into this component
-   *    and get rid of queryRunCount)
-   */
-  function runQuery(
-    mode: 'count' | 'regular',
-    fields: typeof state.fields = state.fields
-  ): void {
-    if (!hasPermission('/querybuilder/query', 'execute')) return;
-    setQuery({
-      ...query,
-      fields: getQueryFieldRecords?.(fields) ?? query.fields,
-      countOnly: mode === 'count',
-    });
+  const { isCountOnly, runQuery } = useQueryExecution({
+    query,
+    onRun: (): void => dispatch({ type: 'RunQueryAction' }),
+  });
+
+  function scheduleRun(type: 'count' | 'regular'): void {
     /*
-     * Wait for new query to propagate before re running it
-     * TEST: check if this still works after updating to React 18
+     * If a filter for a query field was changed, and the <input> is
+     * still focused, the new value is not yet in global state.
+     * The value would be in global state after onBlur on <input>.
+     * If user hits "Enter", the form submission event is fired before
+     * onBlur (at least in Chrome and Firefox), and the query is run
+     * with the stale query field filter. This does not happen if query
+     * is run by pressing the "Query" button as that triggers onBlur
+     *
+     * The workaround is to check if input field is focused before
+     * submitting the query, and if it is, trigger blur, wait for
+     * global state to get updated and only then re run the query.
+     *
+     * See more: https://github.com/specify/specify7/issues/1647
      */
-    globalThis.setTimeout(() => dispatch({ type: 'RunQueryAction' }), 0);
+    const focusedInput =
+      document.activeElement?.tagName === 'INPUT'
+        ? (document.activeElement as HTMLInputElement)
+        : undefined;
+    if (typeof focusedInput === 'object' && focusedInput.type !== 'submit') {
+      // Trigger onBlur handler that parses the filter field value
+      focusedInput.blur();
+      // Return focus back to the field
+      focusedInput.focus();
+      // ReRun the query after React propagates the change
+      setPendingRun(type);
+    } else runQuery(type);
   }
 
   /*
@@ -253,13 +380,16 @@ function Wrapped({
       queryResource.isNew() ? 'create' : 'update'
     );
   const isReadOnly = React.useContext(ReadOnlyContext) || !hasAccess;
-  const getMappedFieldsBind = getMappedFields.bind(undefined, state.fields);
+  const getMappedFieldsBind = (mappingPath: MappingPath): RA<string> =>
+    getMappedFields(state.fields, mappingPath).filter(
+      (name) =>
+        queryFieldFormatType([...mappingPath, name], state.baseTableName) ===
+          undefined || !canAddMapping([...mappingPath, name])
+    );
   const mapButtonEnabled =
     !isReadOnly &&
     mappingPathIsComplete(state.mappingView) &&
-    !getMappedFieldsBind(state.mappingView.slice(0, -1)).includes(
-      state.mappingView.at(-1)!
-    );
+    canAddMapping(state.mappingView);
 
   // Scroll down to query results when pressed the "Query" button
   const [form, setForm] = React.useState<HTMLFormElement | null>(null);
@@ -273,15 +403,16 @@ function Wrapped({
 
   useTitle(localized(query.name));
 
-  const [isQueryRunPending, handleQueryRunPending, handleNoQueryRunPending] =
-    useBooleanState();
+  const [pendingRun, setPendingRun] = React.useState<
+    'count' | 'regular' | undefined
+  >(undefined);
   React.useEffect(() => {
-    if (!isQueryRunPending) return;
-    handleNoQueryRunPending();
-    runQuery('regular');
-    // Only reRun when isQueryRunPending is true, not when runQuery changes
+    if (pendingRun === undefined) return;
+    runQuery(pendingRun);
+    setPendingRun(undefined);
+    // Only reRun when pendingRun, not when runQuery changes
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isQueryRunPending, handleNoQueryRunPending]);
+  }, [pendingRun]);
 
   const [isScrolledTop, handleScrollTop, handleScrolledDown] =
     useBooleanState(true);
@@ -297,11 +428,25 @@ function Wrapped({
   );
   const resultsShown = state.queryRunCount !== 0;
 
-  const [isBasic] = useQueryViewPref(query.id);
+  const [isBasic] = useQueryViewPref(query.id, defaultBasicView);
 
   const resultsRef = React.useRef<RA<QueryResultRow | undefined> | undefined>(
     undefined
   );
+  const {
+    selectedRows,
+    setSelectedRows,
+    selectedIndex,
+    setSelectedIndex,
+    isSplit,
+    canUseHorizontalSplit,
+    isHorizontal,
+    maximumPrimaryPaneWidth,
+    splitViewRef,
+    toggleSplit,
+    toggleOrientation,
+    onResults: handleSplitViewResults,
+  } = useQuerySplitView(state.queryRunCount);
 
   const showSeries = React.useMemo(
     () =>
@@ -324,7 +469,7 @@ function Wrapped({
     <ReadOnlyContext.Provider value={isReadOnly}>
       <IsQueryBasicContext.Provider value={isBasic}>
         <Container.Full
-          className={`overflow-hidden ${isEmbedded ? 'py-0' : ''}`}
+          className={`min-w-0 max-w-full overflow-hidden ${isEmbedded ? 'py-0' : ''} ${className}`}
           onClick={
             state.openedElement.index === undefined
               ? undefined
@@ -360,6 +505,7 @@ function Wrapped({
           <QueryHeader
             form={form}
             getQueryFieldRecords={getQueryFieldRecords}
+            defaultBasicView={defaultBasicView}
             isEmbedded={isEmbedded}
             isScrolledTop={isScrolledTop}
             query={query}
@@ -374,14 +520,19 @@ function Wrapped({
               dispatch({ type: 'SavedQueryAction' });
             }}
             onTriedToSave={handleTriedToSave}
+            isSplit={isSplit}
+            canUseHorizontalSplit={canUseHorizontalSplit}
+            isHorizontal={isHorizontal}
+            onToggleSplit={toggleSplit}
+            onToggleOrientation={toggleOrientation}
           />
           <CheckReadAccess query={query} />
           <Form
             className={`
-          -mx-4 grid h-full gap-4 overflow-y-auto px-4
-          ${stickyScrolling ? 'snap-y snap-proximity' : ''}
-          ${resultsShown ? 'sm:grid-rows-[100%_100%]' : 'grid-rows-[100%]'}
-        `}
+              -mx-4 grid h-full min-w-0 gap-4 overflow-y-auto px-4
+              ${stickyScrolling ? 'snap-y snap-proximity' : ''}
+              ${resultsShown ? 'sm:grid-rows-[100%_100%]' : 'grid-rows-[100%]'}
+            `}
             forwardRef={setForm}
             onScroll={(): void =>
               /*
@@ -392,42 +543,12 @@ function Wrapped({
                 ? handleScrollTop()
                 : handleScrolledDown()
             }
-            onSubmit={(): void => {
-              /*
-               * If a filter for a query field was changed, and the <input> is
-               * still focused, the new value is not yet in global state.
-               * The value would be in global state after onBlur on <input>.
-               * If user hits "Enter", the form submission event is fired before
-               * onBlur (at least in Chrome and Firefox), and the query is run
-               * with the stale query field filter. This does not happen if query
-               * is run by pressing the "Query" button as that triggers onBlur
-               *
-               * The workaround is to check if input field is focused before
-               * submitting the query, and if it is, trigger blur, wait for
-               * global state to get updated and only then re run the query.
-               *
-               * See more: https://github.com/specify/specify7/issues/1647
-               */
-              const focusedInput =
-                document.activeElement?.tagName === 'INPUT'
-                  ? (document.activeElement as HTMLInputElement)
-                  : undefined;
-              if (
-                typeof focusedInput === 'object' &&
-                focusedInput.type !== 'submit'
-              ) {
-                // Trigger onBlur handler that parses the filter field value
-                focusedInput.blur();
-                // Return focus back to the field
-                focusedInput.focus();
-                // ReRun the query after React propagates the change
-                handleQueryRunPending();
-              } else runQuery('regular');
-            }}
+            onSubmit={(): void => scheduleRun('regular')}
           >
-            <div className="flex snap-start flex-col gap-4 overflow-y-auto">
+            <div className="flex min-w-0 snap-start flex-col gap-4 overflow-y-auto">
               {showMappingView && (
                 <MappingView
+                  baseTableName={state.baseTableName}
                   mappingElementProps={getMappingLineProps({
                     mappingLineData: getMappingLineData({
                       baseTableName: state.baseTableName,
@@ -466,11 +587,7 @@ function Wrapped({
                             ? formattedEntry
                             : 'fullName',
                         ]);
-                        if (
-                          !getMappedFieldsBind(
-                            newMappingPath.slice(0, -1)
-                          ).includes(newMappingPath.at(-1)!)
-                        )
+                        if (canAddMapping(newMappingPath))
                           handleAddField(newMappingPath);
                       } else
                         dispatch({
@@ -480,6 +597,19 @@ function Wrapped({
                         });
                     },
                   })}
+                  showHiddenFields={showHiddenFields}
+                  searchSpec={navigatorSpecs.queryBuilder}
+                  onSelectSearchResult={(mappingPath): void => {
+                    dispatch({ type: 'SetMappingViewAction', mappingPath });
+                    if (
+                      !isReadOnly &&
+                      mappingPathIsComplete(mappingPath) &&
+                      !getMappedFieldsBind(mappingPath.slice(0, -1)).includes(
+                        mappingPath.at(-1)!
+                      )
+                    )
+                      handleAddField(mappingPath);
+                  }}
                 >
                   {isReadOnly ? undefined : (
                     <Button.Small
@@ -495,9 +625,16 @@ function Wrapped({
                 </MappingView>
               )}
               <QueryFields
+                basicViewLabels={{
+                  field: basicViewLabels?.field ?? queryText.queryField(),
+                  filter: basicViewLabels?.filter ?? commonText.filter(),
+                  options: basicViewLabels?.options ?? queryText.queryOptions(),
+                  prefix: basicViewLabels?.prefix,
+                }}
                 baseTableName={state.baseTableName}
                 enforceLengthLimit={triedToSave}
                 fields={state.fields}
+                formatSelectionRequest={formatSelectionRequest}
                 getMappedFields={getMappedFieldsBind}
                 openedElement={state.openedElement}
                 showHiddenFields={showHiddenFields}
@@ -520,6 +657,9 @@ function Wrapped({
                           fields,
                         })
                 }
+                renderFieldPrefix={renderFieldPrefix}
+                canRemoveField={canRemoveField}
+                isFieldReadOnly={isFieldReadOnly}
                 onClose={(): void =>
                   dispatch({
                     type: 'ChangeOpenedElementAction',
@@ -551,12 +691,47 @@ function Wrapped({
                 onMappingChange={
                   isReadOnly
                     ? undefined
-                    : (line, payload): void =>
+                    : (line, payload): void => {
+                        const path = mutateMappingPath({
+                          ...payload,
+                          mappingPath: state.fields[line].mappingPath,
+                          ignoreToMany: true,
+                        });
+                        if (
+                          mappingPathIsComplete(path) &&
+                          queryFieldFormatType(path, state.baseTableName) !==
+                            undefined &&
+                          JSON.stringify(path) !==
+                            JSON.stringify(state.fields[line].mappingPath)
+                        ) {
+                          const format = nextFormat(path);
+                          const hasExistingFormat = usedFormats(path).size > 0;
+                          if (hasExistingFormat && format === undefined) return;
+                          dispatch({
+                            type: 'ChangeFieldAction',
+                            line,
+                            field: {
+                              ...state.fields[line],
+                              mappingPath: path,
+                              filters: state.fields[line].filters.map(
+                                (filter) =>
+                                  filter.type === 'any'
+                                    ? { ...filter, fieldFormat: format }
+                                    : filter
+                              ),
+                            },
+                          });
+                          if (hasExistingFormat)
+                            openFormatSelection(state.fields[line].id);
+                          else setFormatSelectionRequest(undefined);
+                          return;
+                        }
                         dispatch({
                           type: 'ChangeSelectElementValueAction',
                           line,
                           ...payload,
-                        })
+                        });
+                      }
                 }
                 onOpen={(line, index): void =>
                   dispatch({
@@ -580,15 +755,23 @@ function Wrapped({
               />
               <QueryToolbar
                 isDistinct={query.selectDistinct ?? false}
+                isEmbedded={isEmbedded}
                 isSeries={query.smushed ?? false}
                 searchSynonymy={query.searchSynonymy ?? false}
                 showHiddenFields={showHiddenFields}
                 showSeries={showSeries}
                 tableName={table.name}
-                onRunCountOnly={(): void => runQuery('count')}
+                onScheduleCountOnlyRun={(): void => scheduleRun('count')}
+                onScheduleRun={(): void => scheduleRun('regular')}
                 onSubmitClick={(): void =>
-                  form?.checkValidity() === false
-                    ? runQuery('regular')
+                  /*
+                   * If form has no validation issues, the <Form onSubmit> will
+                   * take care of running the query. If form has issues, we
+                   * still want to execute the query (Form onSubmit is not fired
+                   * in that case so we have to do it manually)
+                   */
+                  isEmbedded || form?.checkValidity() === false
+                    ? scheduleRun('regular')
                     : undefined
                 }
                 onToggleDistinct={(): void => {
@@ -614,68 +797,38 @@ function Wrapped({
                 }}
               />
             </div>
-            {hasPermission('/querybuilder/query', 'execute') && (
-              <QueryResultsWrapper
-                createRecordSet={
-                  !isReadOnly &&
-                  hasPermission('/querybuilder/query', 'create_recordset') &&
-                  !queryResource.get('selectDistinct') ? (
-                    <MakeRecordSetButton
-                      baseTableName={state.baseTableName}
-                      fields={state.fields}
-                      getQueryFieldRecords={getQueryFieldRecords}
-                      queryResource={queryResource}
-                      sourceRecordSetId={recordSet?.id}
-                    />
-                  ) : undefined
-                }
-                extraButtons={
-                  <>
-                    {datasetVariants.batchEdit.canCreate() && (
-                      <BatchEditFromQuery
-                        baseTableName={state.baseTableName}
-                        fields={state.fields}
-                        query={queryResource}
-                        recordSetId={recordSet?.id}
-                        saveRequired={saveRequired}
-                      />
-                    )}
-                    {query.countOnly ? undefined : (
-                      <QueryExportButtons
-                        baseTableName={state.baseTableName}
-                        fields={state.fields}
-                        getQueryFieldRecords={getQueryFieldRecords}
-                        queryResource={queryResource}
-                        recordSetId={recordSet?.id}
-                        results={resultsRef}
-                        selectedRows={selectedRows}
-                      />
-                    )}
-                  </>
-                }
-                fields={state.fields}
-                forceCollection={forceCollection}
-                queryResource={queryResource}
-                queryRunCount={state.queryRunCount}
-                recordSetId={recordSet?.id}
-                resultsRef={resultsRef}
-                selectedRows={[selectedRows, setSelectedRows]}
-                table={table}
-                onReRun={(): void =>
-                  dispatch({
-                    type: 'RunQueryAction',
-                  })
-                }
-                onSelected={handleSelected}
-                onSortChange={(fields): void => {
-                  dispatch({
-                    type: 'ChangeFieldsAction',
-                    fields,
-                  });
-                  runQuery('regular', fields);
-                }}
-              />
-            )}
+            <QueryBuilderResults
+              enableBulkSelection={handleSelected === undefined}
+              forceCollection={forceCollection}
+              getQueryFieldRecords={getQueryFieldRecords}
+              isCountOnly={isCountOnly}
+              isHorizontal={isHorizontal}
+              isReadOnly={isReadOnly}
+              isSplit={isSplit}
+              maximumPrimaryPaneWidth={maximumPrimaryPaneWidth}
+              query={query}
+              queryResource={queryResource}
+              recordSet={recordSet}
+              resultsRef={resultsRef}
+              saveRequired={saveRequired}
+              selectedIndex={selectedIndex}
+              selectedRows={selectedRows}
+              setSelectedIndex={setSelectedIndex}
+              setSelectedRows={setSelectedRows}
+              splitViewRef={splitViewRef}
+              state={state}
+              table={table}
+              onReRun={(): void => dispatch({ type: 'RunQueryAction' })}
+              onResults={handleSplitViewResults}
+              onSelected={(ids): void => {
+                setSelectedIndex(Math.max(0, ids.length - 1));
+                handleSelected?.(ids);
+              }}
+              onSortChange={(fields): void => {
+                dispatch({ type: 'ChangeFieldsAction', fields });
+                runQuery('regular');
+              }}
+            />
           </Form>
         </Container.Full>
       </IsQueryBasicContext.Provider>

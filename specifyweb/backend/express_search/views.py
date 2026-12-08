@@ -21,7 +21,6 @@ from specifyweb.backend.stored_queries import models
 from specifyweb.backend.stored_queries.execution import DefaultQueryFormatterProps, filter_by_collection
 from specifyweb.backend.stored_queries.format import ObjectFormatter
 from specifyweb.backend.stored_queries.queryfield import QueryField
-from specifyweb.backend.stored_queries.query_construct import QueryConstruct
 from specifyweb.backend.stored_queries.queryfieldspec import QueryFieldSpec
 
 logger = logging.getLogger(__name__)
@@ -32,7 +31,9 @@ def get_express_search_config(collection, user):
 
 
 def build_primary_query(session, searchtable, terms, collection, user, as_scalar=False):
-    table = datamodel.get_table(searchtable.find('tableName').text)
+    from specifyweb.backend.stored_queries.query_construct_model import QueryConstruct
+
+    table = datamodel.get_table_strict(searchtable.find('tableName').text)
     check_table_permissions(collection, user, table, "read")
 
     model = getattr(models, table.name)
@@ -45,6 +46,7 @@ def build_primary_query(session, searchtable, terms, collection, user, as_scalar
         collection=collection,
         objectformatter=ObjectFormatter(collection, user, False, props=DefaultQueryFormatterProps()),
         query=session.query(id_field),
+        base_table=table
     )
 
     if not as_scalar:

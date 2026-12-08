@@ -34,6 +34,7 @@ export function QueryResultsTable({
   showCellEllipsis,
   wrapQueryResults,
   selectedRows,
+  isRecordSelected,
   onSelected: handleSelected,
 }: {
   readonly table: SpecifyTable;
@@ -42,6 +43,7 @@ export function QueryResultsTable({
   readonly showCellEllipsis: boolean;
   readonly wrapQueryResults: boolean;
   readonly selectedRows: ReadonlySet<number>;
+  readonly isRecordSelected?: (id: number) => boolean;
   readonly onSelected: (
     index: number,
     isSelected: boolean,
@@ -63,7 +65,10 @@ export function QueryResultsTable({
         <Row
           fieldSpecs={fieldSpecs}
           isLast={index + 1 === length}
-          isSelected={selectedRows.has(results[index][queryIdField] as number)}
+          isSelected={
+            isRecordSelected?.(results[index][queryIdField] as number) ??
+            selectedRows.has(results[index][queryIdField] as number)
+          }
           key={index}
           lineIndex={showLineNumber ? index : undefined}
           recordFormatter={recordFormatter}
@@ -131,6 +136,9 @@ function Row({
   );
   const viewUrl = typeof resource === 'object' ? resource.viewUrl() : undefined;
 
+  const rawId = result[queryIdField];
+  const hasValidId = typeof rawId === 'number' && Number.isFinite(rawId);
+
   const splitRecords: RA<number> | undefined = React.useMemo(
     () =>
       typeof result[0] === 'string' && result[0].includes(',')
@@ -154,11 +162,11 @@ function Row({
         typeof handleSelected === 'function'
           ? ({ target, shiftKey }): void =>
               /*
-               * Ignore clicks on the "View" links and formatted audit log cell
-               * links
+               * Ignore clicks on the "View" links, formatted audit log cell
+               * links, and record-list controls.
                */
-              (target as Element).closest('a') === null
-                ? handleSelected?.(!isSelected, shiftKey)
+              (target as Element).closest('a, button') === null && hasValidId
+                ? handleSelected?.(shiftKey || !isSelected, shiftKey)
                 : undefined
           : undefined
       }
@@ -181,12 +189,20 @@ function Row({
             className={`${getCellClassName(condenseQueryResults)} sticky`}
             role="cell"
           >
-            <Input.Checkbox
-              aria-label={commonText.select()}
-              checked={isSelected}
-              /* Ignore click event, as click would be handled by onClick on row */
-              onChange={f.undefined}
-            />
+            <div onClick={(event): void => event.stopPropagation()}>
+              <Input.Checkbox
+                aria-label={commonText.select()}
+                checked={isSelected}
+                isReadOnly={!hasValidId}
+                onChange={(event): void => {
+                  if (!hasValidId) return;
+                  handleSelected?.(
+                    event.currentTarget.checked,
+                    (event.nativeEvent as MouseEvent).shiftKey
+                  );
+                }}
+              />
+            </div>
           </div>
           <div
             className={`${getCellClassName(condenseQueryResults)} sticky`}

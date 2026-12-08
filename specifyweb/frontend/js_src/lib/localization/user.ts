@@ -83,6 +83,39 @@ export const userText = createDictionary({
     'hr-hr': 'Promjena lozinke',
     nb: 'Endre passord',
   },
+  presenceActive: {
+    'en-us': 'Active',
+    'de-ch': 'Aktiv',
+    'es-es': 'Activo',
+    'fr-fr': 'Actif',
+    'hr-hr': 'Aktivan',
+    nb: 'Aktiv',
+    'pt-br': 'Ativo',
+    'ru-ru': 'Активный',
+    'uk-ua': 'Активний',
+  },
+  presenceInactive: {
+    'en-us': 'Inactive',
+    'de-ch': 'Inaktiv',
+    'es-es': 'Inactivo',
+    'fr-fr': 'Inactif',
+    'hr-hr': 'Neaktivno',
+    nb: 'Inaktiv',
+    'pt-br': 'Inativo',
+    'ru-ru': 'Неактивный',
+    'uk-ua': 'Неактивний',
+  },
+  presenceOffline: {
+    'en-us': 'Offline',
+    'de-ch': 'Offline',
+    'es-es': 'Desconectado',
+    'fr-fr': 'Hors ligne',
+    'hr-hr': 'Izvan mreže',
+    nb: 'Frakoblet',
+    'pt-br': 'Offline',
+    'ru-ru': 'Офлайн',
+    'uk-ua': 'Офлайн',
+  },
   oldPassword: {
     'en-us': 'Old password',
     'ru-ru': 'Старый пароль',
@@ -142,7 +175,7 @@ export const userText = createDictionary({
     'en-us': 'Current user does not have an agent assigned',
     'ru-ru': 'У текущего пользователя нет назначенного агента.',
     'es-es': 'El usuario actual no tiene un agente asignado',
-    'fr-fr': "L'utilisateur actuel n'a pas d'agent attribué.",
+    'fr-fr': "L'utilisateur actuel n'a pas d'agent attribué",
     'uk-ua': 'Поточному користувачеві не призначено агента',
     'de-ch': 'Dem aktuellen Benutzer ist kein Agent zugewiesen.',
     'pt-br': 'O usuário atual não possui um agente atribuído.',
@@ -156,7 +189,7 @@ export const userText = createDictionary({
     'es-es':
       'Iniciar sesión como administrador y asignar un agente a este usuario',
     'fr-fr':
-      "Veuillez vous connecter en tant qu'administrateur et attribuer un agent à cet utilisateur.",
+      "Veuillez vous connecter en tant qu'administrateur et attribuer un agent à cet utilisateur",
     'uk-ua':
       'Будь ласка, увійдіть як адміністратор і призначте агента цьому користувачеві',
     'de-ch':
@@ -224,7 +257,7 @@ export const userText = createDictionary({
     'pt-br':
       'Atualmente, não há nenhum usuário "Especifique" associado à sua conta {providerName:string}. Se você tiver um nome de usuário e senha "Especifique", poderá inseri-los abaixo para associar esse usuário à sua conta {providerName:string} para logins futuros.',
     'hr-hr':
-      'Trenutno nijedan Navedite korisnika nije povezan s vašim {providerName:string} računom. Ako imate Navedite korisničko ime i lozinku, možete ih unijeti u nastavku kako biste tog korisnika povezali s vašim {providerName:string} računom za buduće prijave.',
+      'Trenutno nijedan Navedite korisnika nije povezan s vašim {providerName:string} računom. Ako imate Navedite korisničko ime i lozinku, možete ih unijeti u nastavku kako biste povezali tog korisnika s vašim {providerName:string} računom za buduće prijave.',
     nb: 'Det er for øyeblikket ingen Specify-bruker tilknyttet {providerName:string}-kontoen din. Hvis du har et Specify-brukernavn og -passord, kan du skrive dem inn nedenfor for å tilknytte den brukeren til {providerName:string}-kontoen din for fremtidige pålogginger.',
   },
   generateMasterKey: {
@@ -301,7 +334,7 @@ export const userText = createDictionary({
     'es-es':
       'No tiene acceso a ningún {collectionTable:string} que contenga este recurso a través de la cuenta actualmente iniciada',
     'fr-fr':
-      "Vous n'avez accès à aucun {collectionTable:string} contenant cette ressource via le compte actuellement connecté.",
+      "Vous n'avez accès à aucun {collectionTable:string} contenant cette ressource via le compte actuellement connecté",
     'uk-ua':
       'Ви не маєте доступу до жодного {collectionTable:string}, що містить цей ресурс, через обліковий запис, у який ви зараз увійшли',
     'de-ch':
@@ -310,7 +343,7 @@ export const userText = createDictionary({
       'Você não tem acesso a nenhum {collectionTable:string} que contenha este recurso por meio da conta atualmente conectada.',
     'hr-hr':
       'Nemate pristup nijednom {collectionTable:string} koji sadrži ovaj resurs putem trenutno prijavljenog računa',
-    nb: 'Du har ikke tilgang til noen {collectionTable:string} som inneholder denne ressursen gjennom kontoen du for øyeblikket er pålogget med.',
+    nb: 'Du har ikke tilgang til noen {collectionTable:string} som inneholder denne ressursen gjennom kontoen du for øyeblikket er pålogget med',
   },
   resourceInaccessible: {
     'en-us':
@@ -506,8 +539,7 @@ export const userText = createDictionary({
     'en-us': 'You cannot revoke your own admin status',
     'ru-ru': 'Вы не можете отозвать свой собственный административный статус.',
     'es-es': 'No puede revocar su propio estatus de administrador',
-    'fr-fr':
-      "Vous ne pouvez pas révoquer votre propre statut d'administrateur.",
+    'fr-fr': "Vous ne pouvez pas révoquer votre propre statut d'administrateur",
     'uk-ua': 'Ви не можете скасувати свій власний статус адміністратора',
     'de-ch': 'Sie können Ihren eigenen Administratorstatus nicht widerrufen.',
     'pt-br': 'Você não pode revogar seu próprio status de administrador.',
@@ -542,7 +574,7 @@ export const userText = createDictionary({
     'es-es': 'El usuario debe guardarse primero como administrador',
     'de-ch': 'Der Benutzer muss zuerst als Manager gespeichert werden.',
     'fr-fr':
-      "L'utilisateur doit d'abord être enregistré en tant que gestionnaire.",
+      "L'utilisateur doit d'abord être enregistré en tant que gestionnaire",
     'uk-ua': 'Спочатку користувача потрібно зберегти як менеджера',
     'pt-br': 'O usuário deve ser salvo como Gerente primeiro.',
     'hr-hr': 'Korisnik prvo mora biti spremljen kao Upravitelj',
@@ -703,7 +735,7 @@ export const userText = createDictionary({
     'fr-fr': "Politiques d'autorisation des rôles",
     'uk-ua': 'Політики дозволів для ролей',
     'de-ch': 'Rollenberechtigungsrichtlinien',
-    'pt-br': 'Políticas de permissão de função',
+    'pt-br': 'Políticas de permissão de funções',
     'hr-hr': 'Pravila o dopuštenjima uloga',
     nb: 'Policyer for rolletillatelser',
   },
@@ -778,7 +810,7 @@ export const userText = createDictionary({
     'es-es':
       'Nota: la vista previa puede estar desactualizada. Guarde los cambios para actualizar la vista previa',
     'fr-fr':
-      'Remarque : l’aperçu peut être obsolète. Enregistrez les modifications pour mettre à jour l’aperçu.',
+      'Remarque : l’aperçu peut être obsolète. Enregistrez les modifications pour mettre à jour l’aperçu',
     'uk-ua':
       'Примітка: попередній перегляд може бути застарілим. Збережіть зміни, щоб оновити попередній перегляд',
     'de-ch':
@@ -787,7 +819,7 @@ export const userText = createDictionary({
       'Observação: a pré-visualização pode estar desatualizada. Salve as alterações para atualizar a pré-visualização.',
     'hr-hr':
       'Napomena: pregled je možda zastario. Spremite promjene da biste ažurirali pregled.',
-    nb: 'Merk: Forhåndsvisningen kan være utdatert. Lagre endringene for å oppdatere forhåndsvisningen.',
+    nb: 'Merk: Forhåndsvisningen kan være utdatert. Lagre endringene for å oppdatere forhåndsvisningen',
   },
   allUsers: {
     'en-us': 'All Users',
@@ -1053,7 +1085,7 @@ export const userText = createDictionary({
       'Considere definir uma senha para este usuário. Usuários sem senha não poderão fazer login.',
     'hr-hr':
       'Razmislite o postavljanju lozinke za ovog korisnika. Korisnici bez lozinke neće se moći prijaviti.',
-    nb: 'Vurder å angi et passord for denne brukeren. Brukere uten passord vil ikke kunne logge på.',
+    nb: 'Vurder å angi et passord for denne brukeren. Brukere uten passord vil ikke kunne logge på',
   },
   setCollections: {
     'en-us': 'Set Collections',
@@ -1122,10 +1154,10 @@ export const userText = createDictionary({
     'fr-fr':
       "Impossible de charger complètement les agents assignés car vous n'avez pas accès en lecture aux enregistrements de la discipline.",
     'pt-br':
-      'Não foi possível carregar completamente os agentes atribuídos porque você não tem permissão de leitura para acessar os registros disciplinares.',
+      'Não foi possível carregar completamente os agentes atribuídos porque você não tem acesso de leitura aos registros disciplinares.',
     'hr-hr':
       'Nije moguće u potpunosti učitati dodijeljene agente jer nemate pristup za čitanje disciplinskih zapisa.',
-    nb: 'Kan ikke laste inn tildelte agenter fullstendig fordi du ikke har lesetilgang til Disiplin poster',
+    nb: 'Kan ikke laste inn tildelte agenter fullstendig fordi du ikke har lesetilgang til Disiplin poster.',
   },
   externalIdentityProviders: {
     'en-us': 'External identity providers:',
@@ -1142,7 +1174,7 @@ export const userText = createDictionary({
     'en-us': 'All tables',
     'ru-ru': 'Все таблицы',
     'es-es': 'Todas las tablas',
-    'fr-fr': 'Tous les tableaux',
+    'fr-fr': 'Toutes les tables',
     'uk-ua': 'Усі столи',
     'de-ch': 'Alle Tabellen',
     'pt-br': 'Todas as tabelas',
@@ -1281,7 +1313,7 @@ export const userText = createDictionary({
     'en-us': 'Advanced tables',
     'ru-ru': 'Расширенные таблицы',
     'es-es': 'Tablas avanzadas',
-    'fr-fr': 'Tableaux avancés',
+    'fr-fr': 'Tables avancées',
     'uk-ua': 'Розширені таблиці',
     'de-ch': 'Erweiterte Tabellen',
     'pt-br': 'Tabelas avançadas',
@@ -1324,7 +1356,7 @@ export const userText = createDictionary({
     'es-es': 'Opciones de configuración de cuenta',
     'fr-fr': 'Options de configuration du compte',
     'uk-ua': 'Параметри налаштування облікового запису',
-    'de-ch': 'Optionen zur Kontoeinrichtung',
+    'de-ch': 'Kontoeinrichtungsoptionen',
     'pt-br': 'Opções de configuração da conta',
     'hr-hr': 'Opcije postavljanja računa',
     nb: 'Alternativer for kontooppsett',

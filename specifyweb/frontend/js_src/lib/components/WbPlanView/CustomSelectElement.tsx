@@ -220,6 +220,7 @@ type CustomSelectElementPropsBase = {
   readonly onClose?: () => void;
   readonly customSelectOptionGroups?: IR<CustomSelectElementOptionGroupProps>;
   readonly autoMapperSuggestions?: JSX.Element;
+  readonly fieldSearch?: JSX.Element;
 };
 
 export type CustomSelectElementPropsClosed = CustomSelectElementPropsBase & {
@@ -324,7 +325,7 @@ function Option({
           tableName={tableName}
         />
       )}
-      <span className="flex-1">
+      <span className="min-w-0 flex-1 whitespace-normal break-words">
         {optionLabel === emptyMapping ? wbPlanText.unmap() : optionLabel}
       </span>
       {hasArrow &&
@@ -467,6 +468,7 @@ export function CustomSelectElement({
   onClose: handleClose,
   previewOption,
   autoMapperSuggestions,
+  fieldSearch,
   validation,
 }: CustomSelectElementPropsClosed | CustomSelectElementPropsOpen): JSX.Element {
   const has = React.useCallback(
@@ -698,10 +700,15 @@ export function CustomSelectElement({
       className={`
         border-brand-300 h-fit flex-1 cursor-pointer
         overflow-x-hidden rounded-b border bg-[color:var(--custom-select-b1)]
+        ${fieldSearch ? 'border-t-0' : ''}
         ${has('preview') ? 'z-[2]' : ''}
         ${has('scroll') ? 'overflow-y-scroll' : 'overflow-y-auto'}
         ${has('shadow') ? 'max-h-[theme(spacing.64)] shadow-md' : ''}
-        ${customSelectType === 'SUGGESTION_LIST' ? '' : 'min-w-max'}
+        ${
+          customSelectType === 'SUGGESTION_LIST' || fieldSearch
+            ? 'min-w-0'
+            : 'min-w-max'
+        }
       `}
       id={id('options')}
       ref={listOfOptionsRef}
@@ -748,11 +755,21 @@ export function CustomSelectElement({
     <article
       aria-live={has('interactive') ? 'polite' : 'off'}
       className={`
-        custom-select relative flex h-8 flex-col
+        custom-select relative flex
+        ${fieldSearch ? 'h-auto min-w-0 shrink-0' : 'h-8'}
+        flex-col
         custom-select-${upperToKebab(customSelectType)}
         ${customSelectClassNames[customSelectType] ?? ''}
       `}
       ref={customSelectElementRef}
+      style={
+        fieldSearch
+          ? {
+              width: '20rem',
+              maxWidth: 'min(100%, calc(100vw - 4rem))',
+            }
+          : undefined
+      }
       tabIndex={has('tabIndex') ? 0 : has('interactive') ? -1 : undefined}
       title={selectLabel}
       {...{ [titlePosition]: 'top' }}
@@ -833,6 +850,7 @@ export function CustomSelectElement({
     >
       {autoMapperSuggestions}
       {header}
+      {fieldSearch}
       {preview}
       {optionsShadow}
       {customSelectOptions}
