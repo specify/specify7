@@ -10,6 +10,7 @@ import { queryText } from '../../localization/query';
 import { f } from '../../utils/functools';
 import type { RA } from '../../utils/types';
 import { ajax } from '../../utils/ajax';
+import { Http } from '../../utils/ajax/definitions';
 import { raise } from '../Errors/Crash';
 import { Button } from '../Atoms/Button';
 import { Input } from '../Atoms/Form';
@@ -166,6 +167,7 @@ export function QueryListDialog({
   );
   const [refreshToken, setRefreshToken] = React.useState(0);
   const [sharingRefreshToken, setSharingRefreshToken] = React.useState(0);
+  const [moveConflictRevision, setMoveConflictRevision] = React.useState(0);
   const [cloneStates, setCloneStates] = React.useState<
     Readonly<Record<number, CloneState>>
   >({});
@@ -177,6 +179,7 @@ export function QueryListDialog({
     SerializedResource<SpQuery> | undefined
   >();
   const [movePending, setMovePending] = React.useState(false);
+  const [moveSharingConflict, setMoveSharingConflict] = React.useState(false);
   const [sharingFolder, setSharingFolder] = React.useState<{
     readonly folder: QueryFolder;
     readonly warning: boolean;
@@ -315,6 +318,7 @@ export function QueryListDialog({
     let isCurrent = true;
     void ajax<{ readonly folders: RA<QueryFolder> }>('/stored_query/folders/', {
       headers: { Accept: 'application/json' },
+      waitForPendingGet: moveConflictRevision > 0,
     })
       .then(({ data: { folders: fetchedFolders } }) => {
         if (isCurrent) setFolders(fetchedFolders);
@@ -323,7 +327,7 @@ export function QueryListDialog({
     return (): void => {
       isCurrent = false;
     };
-  }, []);
+  }, [moveConflictRevision]);
 
   React.useEffect(() => {
     if (data === undefined) return;
@@ -401,9 +405,18 @@ export function QueryListDialog({
       ajax(`/stored_query/query/${movingQuery.id}/folder/`, {
         method: 'POST',
         headers: { Accept: 'application/json' },
+        expectedErrors: [Http.CONFLICT],
         body: { folderId, ...(overwrite ? { overwrite: true } : {}) },
       })
-        .then(() => {
+        .then(({ status }) => {
+          if (status === Http.CONFLICT) {
+            setSharedOwnedIds(undefined);
+            setFolders(undefined);
+            setSharingRefreshToken((token) => token + 1);
+            setMoveConflictRevision((revision) => revision + 1);
+            setMoveSharingConflict(true);
+            return;
+          }
           setMovingQuery(undefined);
           setData(undefined);
           setRefreshToken((token) => token + 1);
@@ -783,7 +796,10 @@ export function QueryListDialog({
                         sharedOwnedIds === undefined) ||
                       folders === undefined
                         ? undefined
-                        : (): void => setMovingQuery(query)
+                        : (): void => {
+                            setMoveSharingConflict(false);
+                            setMovingQuery(query);
+                          }
                     }
                     isFavorite={
                       showFavorites ||
@@ -901,9 +917,13 @@ export function QueryListDialog({
         )}
       {movingQuery !== undefined && (
         <MoveQueryToFolderDialog
+          key={moveConflictRevision}
           folders={folderOptions}
           queryName={movingQuery.name}
-          pending={movePending}
+          pending={
+            movePending || sharedOwnedIds === undefined || folders === undefined
+          }
+          sharingConflict={moveSharingConflict}
           isShared={sharedOwnedIds?.includes(movingQuery.id) === true}
           isPersonal={section === 'personal'}
           currentSharingFolder={selectedSharingFolder}

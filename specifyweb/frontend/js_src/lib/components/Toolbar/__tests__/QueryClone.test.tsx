@@ -1139,6 +1139,136 @@ describe('moving an individually shared query into a shared folder', () => {
     { method: 'POST' }
   );
 
+  test.each([false, true])(
+    'reloads sharing after a move conflict and requires a new review (initial shared folder: %s)',
+    async (initiallySharedFolder) => {
+      sharedParent = initiallySharedFolder;
+      const query = serializeResource(
+        new tables.SpQuery.Resource<SpQuery>({
+          id: 33,
+          name: 'Conflicting move',
+          contextTableId: tables.CollectionObject.tableId,
+          specifyUser: userInformation.resource_uri,
+        })
+      );
+      jest.spyOn(collection, 'fetchCollection').mockResolvedValue({
+        records: [query],
+        totalCount: 1,
+      });
+      const ajax = jest.spyOn(ajaxUtils, 'ajax');
+      const handleError = jest.fn();
+      render(
+        <LoadingContext.Provider
+          value={(promise): void => {
+            void promise.catch(handleError);
+          }}
+        >
+          <UnloadProtectsContext.Provider value={[]}>
+            <QueryListDialog
+              newQueryUrl="/specify/query/new/"
+              onClose={jest.fn()}
+            >
+              {({ children }) => children}
+            </QueryListDialog>
+          </UnloadProtectsContext.Provider>
+        </LoadingContext.Provider>
+      );
+      const moveButton = await screen.findByRole('button', {
+        name: queryText.moveQueryToFolder({ queryName: query.name }),
+      });
+      await waitFor(() => expect(moveButton).toBeEnabled());
+      fireEvent.click(moveButton);
+      fireEvent.change(
+        screen.getByRole('combobox', { name: queryText.folders() }),
+        { target: { value: '9' } }
+      );
+      sharedParent = true;
+      sharedOwnedIds = [33];
+      let resolveSharing!: (
+        response: ajaxUtils.AjaxResponseObject<unknown>
+      ) => void;
+      ajax.mockResolvedValueOnce({
+        data: 'Sharing conflict',
+        status: 409,
+        response: {} as Response,
+      });
+      ajax.mockReturnValueOnce(
+        new Promise((resolve) => {
+          resolveSharing = resolve;
+        })
+      );
+      fireEvent.click(
+        screen.getByRole('button', { name: queryText.moveQuery() })
+      );
+      if (initiallySharedFolder)
+        expect(screen.getByRole('alert')).toHaveTextContent(
+          queryText.queryMoveAudienceWarning()
+        );
+
+      if (initiallySharedFolder)
+        fireEvent.click(
+          screen.getByRole('button', { name: commonText.proceed() })
+        );
+
+      await waitFor(() =>
+        expect(screen.getByRole('alert')).toHaveTextContent(
+          queryText.queryMoveConflict()
+        )
+      );
+      await waitFor(() =>
+        expect(
+          screen.getByRole('combobox', { name: queryText.folders() })
+        ).toBeDisabled()
+      );
+      await act(async () => {
+        resolveSharing({
+          data: { queryIds: [33] },
+          status: 200,
+          response: {} as Response,
+        });
+      });
+      await screen.findByRole('img', { name: queryText.queryIsShared() });
+      const select = await screen.findByRole('combobox', {
+        name: queryText.folders(),
+      });
+      await waitFor(() => expect(select).toBeEnabled());
+      expect(select).toHaveValue('');
+      const moveCalls = () =>
+        ajax.mock.calls.filter(
+          ([url, options]) =>
+            url === '/stored_query/query/33/folder/' &&
+            options.method === 'POST'
+        );
+      expect(moveCalls()).toHaveLength(1);
+      expect(moveCalls()[0][1].body).toEqual({ folderId: 9 });
+      expect(moveCalls()[0][1].expectedErrors).toContain(409);
+      expect(ajax).toHaveBeenCalledWith(
+        '/stored_query/folders/',
+        expect.objectContaining({ waitForPendingGet: true })
+      );
+      expect(ajax).toHaveBeenCalledWith(
+        '/stored_query/shared-owned/',
+        expect.objectContaining({ waitForPendingGet: true })
+      );
+      fireEvent.change(select, { target: { value: '9' } });
+      fireEvent.click(
+        screen.getByRole('button', { name: queryText.moveQuery() })
+      );
+      expect(screen.getAllByRole('alert')[1]).toHaveTextContent(
+        queryText.folderSharingWarning()
+      );
+      expect(moveCalls()).toHaveLength(1);
+      await act(async () => {
+        fireEvent.click(
+          screen.getByRole('button', { name: commonText.proceed() })
+        );
+      });
+      expect(moveCalls()).toHaveLength(2);
+      expect(moveCalls()[1][1].body).toEqual({ folderId: 9, overwrite: true });
+      expect(handleError).not.toHaveBeenCalled();
+    }
+  );
+
   test('confirms before sharing a private query with the destination audience', async () => {
     sharedParent = true;
     const query = serializeResource(

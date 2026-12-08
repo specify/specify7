@@ -104,6 +104,10 @@ export const queryText = createDictionary({
   queryMoveAudienceWarning: {
     'en-us': 'Moving this query will change who can access it. Continue?',
   },
+  queryMoveConflict: {
+    'en-us':
+      'Sharing changed since this dialog opened. Review the current sharing before moving the query.',
+  },
   queryMoveDestinationAudience: {
     'en-us': 'Destination audience: {audience:string}.',
   },

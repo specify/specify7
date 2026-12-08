@@ -219,6 +219,7 @@ export function MoveQueryToFolderDialog({
   folders,
   queryName,
   pending,
+  sharingConflict = false,
   isShared,
   isPersonal,
   currentSharingFolder,
@@ -228,6 +229,7 @@ export function MoveQueryToFolderDialog({
   readonly folders: RA<QueryFolderOption>;
   readonly queryName: string;
   readonly pending: boolean;
+  readonly sharingConflict?: boolean;
   readonly isShared: boolean;
   readonly isPersonal: boolean;
   readonly currentSharingFolder: QueryFolder | undefined;
@@ -300,12 +302,15 @@ export function MoveQueryToFolderDialog({
         </>
       }
     >
+      {sharingConflict && <p role="alert">{queryText.queryMoveConflict()}</p>}
       {confirmSharing ? (
         <div role="alert">
           <p>{queryText.queryMoveAudienceWarning()}</p>
           <p>{destinationAudience}</p>
           {overwrite && <p>{queryText.folderSharingWarning()}</p>}
         </div>
+      ) : pending && folders.length === 0 ? (
+        loadingGif
       ) : folders.length === 0 ? (
         <p>{queryText.noFolders()}</p>
       ) : (
