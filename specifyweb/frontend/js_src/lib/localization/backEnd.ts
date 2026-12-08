@@ -10,6 +10,264 @@ import { createDictionary } from './utils';
 // Refer to "Guidelines for Programmers" in ./README.md before editing this file
 
 export const backEndText = createDictionary({
+  dwcaMissingRowType: {
+    'en-us': 'Definition is missing a row type.',
+    'de-ch': 'In der Definition fehlt ein Zeilentyp.',
+    'es-es': 'A la definición le falta un tipo de fila.',
+    'fr-fr': 'La définition ne spécifie pas de type de ligne.',
+    'hr-hr': 'Definiciji nedostaje tip retka.',
+    nb: 'Definisjonen mangler en radtype.',
+    'pt-br': 'A definição está incompleta, faltando um tipo de linha.',
+    'ru-ru': 'В определении отсутствует тип строки.',
+    'uk-ua': 'У визначенні відсутній тип рядка.',
+  },
+  dwcaMissingQueries: {
+    'en-us': "Definition doesn't include any queries.",
+    'de-ch': 'Die Definition beinhaltet keine Abfragen.',
+    'es-es': 'La definición no incluye ninguna consulta.',
+    'fr-fr': 'La définition ne comprend aucune requête.',
+    'hr-hr': 'Definicija ne uključuje nikakve upite.',
+    nb: 'Definisjonen inkluderer ingen spørringer.',
+    'pt-br': 'A definição não inclui nenhuma consulta.',
+    'ru-ru': 'В определение не включены никакие запросы.',
+    'uk-ua': 'Визначення не містить жодних запитів.',
+  },
+  dwcaConflictingFields: {
+    'en-us': 'Query definitions have conflicting fields.',
+    'de-ch': 'Abfragedefinitionen weisen widersprüchliche Felder auf.',
+    'es-es': 'Las definiciones de consulta tienen campos conflictivos.',
+    'fr-fr': 'Les définitions de requêtes comportent des champs conflictuels.',
+    'hr-hr': 'Definicije upita imaju konfliktna polja.',
+    nb: 'Spørringsdefinisjoner har motstridende felt.',
+    'pt-br': 'As definições de consulta possuem campos conflitantes.',
+    'ru-ru': 'В определениях запросов содержатся конфликтующие поля.',
+    'uk-ua': 'Визначення запитів мають конфліктні поля.',
+  },
+  dwcaMissingIdField: {
+    'en-us': "Definition doesn't include id field.",
+    'de-ch': 'Die Definition enthält kein ID-Feld.',
+    'es-es': 'La definición no incluye el campo id.',
+    'fr-fr': "La définition n'inclut pas le champ id.",
+    'hr-hr': 'Definicija ne uključuje polje za identifikaciju.',
+    nb: 'Definisjonen inkluderer ikke ID-feltet.',
+    'pt-br': 'A definição não inclui o campo id.',
+    'ru-ru': 'В определение не включено поле id.',
+    'uk-ua': 'Визначення не містить поля ідентифікатора.',
+  },
+  dwcaMultipleIdFields: {
+    'en-us': 'Definition includes multiple id fields.',
+    'de-ch': 'Die Definition umfasst mehrere ID-Felder.',
+    'es-es': 'La definición incluye varios campos de identificación.',
+    'fr-fr': "La définition comprend plusieurs champs d'identification.",
+    'hr-hr': 'Definicija uključuje više polja za identifikaciju.',
+    nb: 'Definisjonen inneholder flere ID-felt.',
+    'pt-br': 'A definição inclui vários campos de identificação.',
+    'ru-ru': 'Определение включает в себя несколько полей идентификатора.',
+    'uk-ua': 'Визначення містить кілька полів ідентифікатора.',
+  },
+  dwcaMissingQueryTableOrFile: {
+    'en-us': 'Query is missing its table or file name.',
+    'de-ch': 'Die Abfrage hat keinen Tabellen- oder Dateinamen.',
+    'es-es': 'La consulta no incluye el nombre de la tabla o del archivo.',
+    'fr-fr': 'La requête ne contient pas de nom de table ou de fichier.',
+    'hr-hr': 'Upitu nedostaje naziv tablice ili datoteke.',
+    nb: 'Spørringen mangler tabell- eller filnavn.',
+    'pt-br': 'A consulta não inclui o nome da tabela ou do arquivo.',
+    'ru-ru': 'В запросе отсутствует имя таблицы или файла.',
+    'uk-ua': "У запиті відсутнє ім'я таблиці або файлу.",
+  },
+  dwcaEmptyFileName: {
+    'en-us': 'Query file name must not be empty.',
+    'de-ch': 'Der Name der Abfragedatei darf nicht leer sein.',
+    'es-es': 'El nombre del archivo de consulta no debe estar vacío.',
+    'fr-fr': 'Le nom du fichier de requête ne doit pas être vide.',
+    'hr-hr': 'Naziv datoteke upita ne smije biti prazan.',
+    nb: 'Navnet på spørringsfilen må ikke være tomt.',
+    'pt-br': 'O nome do arquivo de consulta não pode estar vazio.',
+    'ru-ru': 'Имя файла запроса не должно быть пустым.',
+    'uk-ua': "Ім'я файлу запиту не повинно бути порожнім.",
+  },
+  dwcaInvalidFileName: {
+    'en-us': 'Query file name must be a file name without a path.',
+    'de-ch': 'Der Abfragedateiname muss ein Dateiname ohne Pfad sein.',
+    'es-es':
+      'El nombre del archivo de consulta debe ser un nombre de archivo sin ruta.',
+    'fr-fr':
+      "Le nom du fichier de requête doit être un nom de fichier sans chemin d'accès.",
+    'hr-hr': 'Naziv datoteke upita mora biti naziv datoteke bez putanje.',
+    nb: 'Filnavnet på spørringen må være et filnavn uten sti.',
+    'pt-br':
+      'O nome do arquivo de consulta deve ser um nome de arquivo sem caminho.',
+    'ru-ru': 'Имя файла запроса должно быть именем файла без пути.',
+    'uk-ua': "Ім'я файлу запиту має бути іменем файлу без шляху.",
+  },
+  dwcaInvalidQueryAttributes: {
+    'en-us': 'Query contains invalid attributes.',
+    'de-ch': 'Die Abfrage enthält ungültige Attribute.',
+    'es-es': 'La consulta contiene atributos no válidos.',
+    'fr-fr': 'La requête contient des attributs non valides.',
+    'hr-hr': 'Upit sadrži nevažeće atribute.',
+    nb: 'Spørringen inneholder ugyldige attributter.',
+    'pt-br': 'A consulta contém atributos inválidos.',
+    'ru-ru': 'Запрос содержит недопустимые атрибуты.',
+    'uk-ua': 'Запит містить недійсні атрибути.',
+  },
+  dwcaDuplicateCoreIdentifier: {
+    'en-us':
+      'The core query returned duplicate {identifierTerm:string} values. Each core row must have a unique {identifierTerm:string}.',
+    'de-ch':
+      'Die Kernabfrage lieferte doppelte {identifierTerm:string}-Werte. Jede Kernzeile muss einen eindeutigen {identifierTerm:string}-Wert aufweisen.',
+    'es-es':
+      'La consulta principal devolvió valores duplicados {identifierTerm:string}. Cada fila principal debe tener un {identifierTerm:string} único.',
+    'fr-fr':
+      'La requête principale a renvoyé des valeurs {identifierTerm:string} en double. Chaque ligne principale doit avoir une valeur {identifierTerm:string} unique.',
+    'hr-hr':
+      'Osnovni upit vratio je duplicirane vrijednosti {identifierTerm:string}. Svaki osnovni redak mora imati jedinstvenu vrijednost {identifierTerm:string}.',
+    nb: 'Kjernespørringen returnerte dupliserte {identifierTerm:string}-verdier. Hver kjernerad må ha en unik {identifierTerm:string}.',
+    'pt-br':
+      'A consulta principal retornou valores {identifierTerm:string} duplicados. Cada linha principal deve ter um {identifierTerm:string} único.',
+    'ru-ru':
+      'Основной запрос вернул повторяющиеся значения {identifierTerm:string}. Каждая основная строка должна иметь уникальное значение {identifierTerm:string}.',
+    'uk-ua':
+      'Основний запит повернув дублікати значень {identifierTerm:string}. Кожен основний рядок повинен мати унікальний {identifierTerm:string}.',
+  },
+  dwcaOneCoreRequired: {
+    'en-us': 'Definition must include exactly one core.',
+    'de-ch': 'Die Definition muss genau einen Kern enthalten.',
+    'es-es': 'La definición debe incluir exactamente un núcleo.',
+    'fr-fr': 'La définition doit comporter exactement un noyau.',
+    'hr-hr': 'Definicija mora uključivati točno jednu jezgru.',
+    nb: 'Definisjonen må inneholde nøyaktig én kjerne.',
+    'pt-br': 'A definição deve incluir exatamente um núcleo.',
+    'ru-ru': 'Определение должно включать ровно одно ядро.',
+    'uk-ua': 'Визначення повинно містити рівно одне ядро.',
+  },
+  dwcaInvalidCoreIdentifier: {
+    'en-us':
+      'The core identifier must use the identifier term for its core row type.',
+    'de-ch':
+      'Der Kernbezeichner muss den Bezeichnerbegriff für seinen Kernzeilentyp verwenden.',
+    'es-es':
+      'El identificador principal debe utilizar el término de identificador para su tipo de fila principal.',
+    'fr-fr':
+      "L'identifiant principal doit utiliser le terme d'identifiant correspondant à son type de ligne principal.",
+    'hr-hr':
+      'Osnovni identifikator mora koristiti termin identifikatora za svoj tip osnovnog retka.',
+    nb: 'Kjerneidentifikatoren må bruke identifikatortermen for sin kjerneradtype.',
+    'pt-br':
+      'O identificador principal deve usar o termo identificador para seu tipo de linha principal.',
+    'ru-ru':
+      'Основной идентификатор должен использовать термин идентификатора для своего основного типа строки.',
+    'uk-ua':
+      'Основний ідентифікатор повинен використовувати термін ідентифікатора для свого типу основного рядка.',
+  },
+  dwcaMissingCoreFieldTerm: {
+    'en-us': 'Every displayed core field must have a term.',
+    'de-ch': 'Jedes angezeigte Kernfeld muss einen Begriff enthalten.',
+    'es-es': 'Cada campo principal que se muestre debe tener un término.',
+    'fr-fr': 'Chaque champ principal affiché doit comporter un terme.',
+    'hr-hr': 'Svako prikazano osnovno polje mora imati pojam.',
+    nb: 'Hvert viste kjernefelt må ha en term.',
+    'pt-br': 'Cada campo principal exibido deve ter um termo.',
+    'ru-ru': 'Каждое отображаемое основное поле должно содержать термин.',
+    'uk-ua': 'Кожне відображене основне поле повинно мати термін.',
+  },
+  dwcaInvalidExtensionIdentifier: {
+    'en-us': 'Every extension identifier must use the core identifier term.',
+    'de-ch': 'Jeder Erweiterungsbezeichner muss den Kernbezeichner verwenden.',
+    'es-es':
+      'Cada identificador de extensión debe utilizar el término del identificador principal.',
+    'fr-fr':
+      "Chaque identifiant d'extension doit utiliser le terme d'identifiant principal.",
+    'hr-hr':
+      'Svaki identifikator proširenja mora koristiti termin osnovnog identifikatora.',
+    nb: 'Alle utvidelsesidentifikatorer må bruke kjerneidentifikatortermen.',
+    'pt-br':
+      'Cada identificador de extensão deve usar o termo do identificador principal.',
+    'ru-ru':
+      'Для каждого идентификатора расширения необходимо использовать основной идентификатор.',
+    'uk-ua':
+      'Кожен ідентифікатор розширення повинен використовувати термін основного ідентифікатора.',
+  },
+  dwcaMissingExtensionFieldTerm: {
+    'en-us': 'Every displayed extension field must have a term.',
+    'de-ch': 'Jedes angezeigte Erweiterungsfeld muss einen Begriff enthalten.',
+    'es-es': 'Cada campo de extensión que se muestre debe tener un término.',
+    'fr-fr': "Chaque champ d'extension affiché doit comporter un terme.",
+    'hr-hr': 'Svako prikazano polje za proširenje mora imati pojam.',
+    nb: 'Hvert viste utvidelsesfelt må ha en term.',
+    'pt-br': 'Cada campo de extensão exibido deve ter um termo.',
+    'ru-ru': 'Каждое отображаемое поле расширения должно содержать термин.',
+    'uk-ua': 'Кожне відображене поле розширення має містити термін.',
+  },
+  dwcaInvalidXml: {
+    'en-us': 'Definition is not valid XML.',
+    'de-ch': 'Die Definition ist kein gültiges XML.',
+    'es-es': 'La definición no es XML válido.',
+    'fr-fr': "La définition n'est pas un XML valide.",
+    'hr-hr': 'Definicija nije valjani XML.',
+    nb: 'Definisjonen er ikke gyldig XML.',
+    'pt-br': 'A definição não é um XML válido.',
+    'ru-ru': 'Определение не является допустимым XML-файлом.',
+    'uk-ua': 'Визначення не є дійсним XML.',
+  },
+  dwcaInvalidDefinitionAttributes: {
+    'en-us': 'Definition contains invalid query attributes.',
+    'de-ch': 'Die Definition enthält ungültige Abfrageattribute.',
+    'es-es': 'La definición contiene atributos de consulta no válidos.',
+    'fr-fr': 'La définition contient des attributs de requête invalides.',
+    'hr-hr': 'Definicija sadrži nevažeće atribute upita.',
+    nb: 'Definisjonen inneholder ugyldige spørreattributter.',
+    'pt-br': 'A definição contém atributos de consulta inválidos.',
+    'ru-ru': 'Определение содержит недопустимые атрибуты запроса.',
+    'uk-ua': 'Визначення містить недійсні атрибути запиту.',
+  },
+  dwcaIncorrectBaseTable: {
+    'en-us':
+      'All Darwin Core queries must use the base table associated with the core row type.',
+    'de-ch':
+      'Alle Darwin Core-Abfragen müssen die Basistabelle verwenden, die dem Core-Zeilentyp zugeordnet ist.',
+    'es-es':
+      'Todas las consultas de Darwin Core deben usar la tabla base asociada con el tipo de fila principal.',
+    'fr-fr':
+      'Toutes les requêtes Darwin Core doivent utiliser la table de base associée au type de ligne principal.',
+    'hr-hr':
+      'Svi Darwin Core upiti moraju koristiti osnovnu tablicu povezanu s tipom osnovnog retka.',
+    nb: 'Alle Darwin Core-spørringer må bruke basistabellen som er knyttet til kjerneradtypen.',
+    'pt-br':
+      'Todas as consultas do Darwin Core devem usar a tabela base associada ao tipo de linha principal.',
+    'ru-ru':
+      'Все запросы к Darwin Core должны использовать базовую таблицу, связанную с основным типом строки.',
+    'uk-ua':
+      "Усі запити Darwin Core повинні використовувати базову таблицю, пов'язану з типом основного рядка.",
+  },
+  dwcaReservedFileName: {
+    'en-us': 'Query file name is reserved for archive metadata.',
+    'de-ch': 'Der Abfragedateiname ist für Archivmetadaten reserviert.',
+    'es-es':
+      'El nombre del archivo de consulta está reservado para los metadatos del archivo.',
+    'fr-fr':
+      "Le nom du fichier de requête est réservé aux métadonnées d'archive.",
+    'hr-hr': 'Naziv datoteke upita rezerviran je za metapodatke arhive.',
+    nb: 'Filnavnet på spørringen er reservert for arkivmetadata.',
+    'pt-br':
+      'O nome do arquivo de consulta é reservado para metadados do arquivo.',
+    'ru-ru': 'Имя файла запроса зарезервировано для метаданных архива.',
+    'uk-ua': "Ім'я файлу запиту зарезервовано для метаданих архіву.",
+  },
+  dwcaDuplicateFileName: {
+    'en-us': 'Archive queries must have unique file names.',
+    'de-ch': 'Archivabfragen müssen eindeutige Dateinamen haben.',
+    'es-es': 'Las consultas de archivo deben tener nombres de archivo únicos.',
+    'fr-fr':
+      "Les requêtes d'archivage doivent avoir des noms de fichiers uniques.",
+    'hr-hr': 'Upiti za arhiviranje moraju imati jedinstvena imena datoteka.',
+    nb: 'Arkivforespørsler må ha unike filnavn.',
+    'pt-br': 'As consultas de arquivo devem ter nomes de arquivo exclusivos.',
+    'ru-ru':
+      'В архивных запросах необходимо использовать уникальные имена файлов.',
+    'uk-ua': 'Запити до архівування повинні мати унікальні імена файлів.',
+  },
   failedParsingBoolean: {
     'en-us': 'value "{value:string}" not resolvable to True or False',
     'ru-ru': 'значение "{value:string}" не разрешается to True or False',
