@@ -1124,7 +1124,7 @@ export const treeText = createDictionary({
     'en-us': 'Should the missing ranks be created?',
     'de-ch': 'Sollen die fehlenden Dienstgrade geschaffen werden?',
     'es-es': '¿Deberían crearse los rangos que faltan?',
-    'fr-fr': 'Faut-il créer les grades manquants ?',
+    'fr-fr': 'Faut-il créer les rangs manquants ?',
     'hr-hr': 'Treba li stvoriti nedostajuće redove?',
     'pt-br': 'Deveriam ser criadas as patentes que faltam?',
     'ru-ru': 'Следует ли создать недостающие звания?',
@@ -1163,6 +1163,56 @@ export const treeText = createDictionary({
     'uk-ua': 'Управління деревами',
     'hr-hr': 'Upravljanje drvećem',
     nb: 'Treadministrasjon',
+  },
+  matchTaxonAuthorsOnMerge: {
+    'en-us': 'Match Taxon Authors When Merging',
+    'de-ch': 'Taxon-Autoren beim Zusammenführen abgleichen',
+    'es-es': 'Coincidir con los autores de los taxones al fusionar.',
+    'fr-fr': 'Faire correspondre les auteurs des taxons lors de la fusion',
+    'hr-hr': 'Uskladi autore taksona prilikom spajanja',
+    nb: 'Match taksonforfattere ved sammenslåing',
+    'pt-br':
+      'Ao mesclar táxons, certifique-se de que os autores sejam compatíveis.',
+    'ru-ru': 'Сопоставление авторов таксонов при слиянии',
+    'uk-ua': "Зіставлення авторів таксонів під час об'єднання",
+  },
+  matchTaxonAuthorsOnMergeDescription: {
+    'en-us':
+      'When merging Taxon nodes, descendants with the same name and rank are merged only if their authors also match.',
+    'de-ch':
+      'Beim Zusammenführen von Taxon-Knoten werden Nachkommen mit gleichem Namen und Rang nur dann zusammengeführt, wenn auch ihre Autoren übereinstimmen.',
+    'es-es':
+      'Al fusionar nodos de taxones, los descendientes con el mismo nombre y rango se fusionan solo si sus autores también coinciden.',
+    'fr-fr':
+      'Lors de la fusion de nœuds de taxons, les descendants portant le même nom et le même rang ne sont fusionnés que si leurs auteurs correspondent également.',
+    'hr-hr':
+      'Prilikom spajanja čvorova taksona, potomci s istim imenom i rangom spajaju se samo ako se njihovi autori također podudaraju.',
+    nb: 'Når man slår sammen taksonnoder, slås etterkommere med samme navn og rang bare sammen hvis forfatterne deres også samsvarer.',
+    'pt-br':
+      'Ao mesclar nós taxonômicos, os descendentes com o mesmo nome e classificação são mesclados somente se seus autores também coincidirem.',
+    'ru-ru':
+      'При объединении узлов таксонов потомки с одинаковым именем и рангом объединяются только в том случае, если их авторы также совпадают.',
+    'uk-ua':
+      "Під час об'єднання вузлів таксона, нащадки з однаковою назвою та рангом об'єднуються лише за умови, що їхні автори також збігаються.",
+  },
+  taxonMergeAuthorMessage: {
+    'en-us':
+      'Descendants with different authors will remain separate under the merged parent.',
+    'de-ch':
+      'Nachkommen mit unterschiedlichen Autoren bleiben unter dem fusionierten übergeordneten Repository getrennt.',
+    'es-es':
+      'Los descendientes con diferentes autores permanecerán separados bajo la empresa matriz fusionada.',
+    'fr-fr':
+      "Les œuvres descendantes ayant des auteurs différents resteront séparées sous l'autorité parente fusionnée.",
+    'hr-hr':
+      'Potomci s različitim autorima ostat će odvojeni pod spojenim roditeljem.',
+    nb: 'Etterkommere med forskjellige forfattere vil forbli separate under den sammenslåtte overordnede.',
+    'pt-br':
+      'Os descendentes com autores diferentes permanecerão separados sob o ancestral fundido.',
+    'ru-ru':
+      'Потомки, принадлежащие разным авторам, останутся отдельными в рамках объединенной родительской компании.',
+    'uk-ua':
+      "Нащадки з різними авторами залишатимуться окремими під об'єднаним батьківським об'єктом.",
   },
   synonymizedNodes: {
     'en-us': 'Expand Synonym Behavior',
