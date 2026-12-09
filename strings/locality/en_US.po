@@ -83,7 +83,8 @@ msgid "geoLocate"
 msgstr "GEOLocate"
 
 #: components/FormPlugins/GeoLocate.tsx:113
-#. Used in: Components > Form Plugins > Geo Locate
+#: components/FormPlugins/__tests__/GeoLocate.test.tsx:150
+#. Used in: Components > Form Plugins > Geo Locate ⬤ Form Plugins > __tests__ > Geo Locate
 msgid "geographyRequired"
 msgstr "{geographyTable:string} must be mapped"
 
