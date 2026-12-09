@@ -2958,6 +2958,9 @@ test('keeps an open query draft when window focus refreshes the list', async () 
   await act(async () => fireEvent(window, new Event('focus')));
 
   expect(screen.getByRole('link', { name: /updated query/i })).toBeVisible();
+  expect(
+    screen.getByRole('button', { name: 'Close editor' })
+  ).toBeVisible();
   expect(editor.mock.calls.at(-1)![0].resource).toBe(draft);
   expect(draft.get('name')).toBe('Unsaved name');
   expect(draft.get('remarks')).toBe('Unsaved remarks');
