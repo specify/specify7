@@ -52,15 +52,19 @@ export function ShareQueryFolderDialog({
   );
   const [confirmRevoke, setConfirmRevoke] = React.useState(false);
   const [selection, setSelection] = React.useState<{
-    readonly group: QuerySharingGroup;
+    readonly group: QuerySharingGroup | undefined;
     readonly scope?: SharingScopeOption;
   }>({
-    group: folder.sharingGroup ?? 'everyone',
+    group: folder.sharingGroup,
     scope:
       folder.sharingScopeId === undefined
         ? undefined
         : { id: folder.sharingScopeId, name: folder.sharingScopeName ?? '' },
   });
+  const submitSharing = (): void => {
+    if (selection.group !== undefined)
+      onShare(selection.group, selection.scope);
+  };
   const name = React.useId();
   const [scopes] = useAsyncState<
     RA<
@@ -133,7 +137,7 @@ export function ShareQueryFolderDialog({
               disabled={pending}
               onClick={(): void =>
                 isShared
-                  ? onShare(selection.group, selection.scope)
+                  ? submitSharing()
                   : setReviewWarning(false)
               }
             >
@@ -150,12 +154,12 @@ export function ShareQueryFolderDialog({
                 </Button.Danger>
               )}
               <Button.Success
-                disabled={pending}
-                onClick={(): void =>
-                  isShared && warning
-                    ? setReviewWarning(true)
-                    : onShare(selection.group, selection.scope)
-                }
+                disabled={pending || selection.group === undefined}
+                onClick={(): void => {
+                  if (selection.group === undefined) return;
+                  if (isShared && warning) setReviewWarning(true);
+                  else submitSharing();
+                }}
               >
                 {commonText.save()}
               </Button.Success>

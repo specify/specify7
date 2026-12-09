@@ -242,9 +242,11 @@ async function checkFolderSharingConfirmation(
       queryText.folderSharingWarning()
     );
     fireEvent.click(screen.getByRole('button', { name: commonText.proceed() }));
+    expect(screen.getByRole('button', { name: commonText.save() })).toBeDisabled();
     fireEvent.click(
       screen.getByRole('radio', { name: queryText.shareWithAdmins() })
     );
+    expect(screen.getByRole('button', { name: commonText.save() })).toBeEnabled();
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: commonText.save() }));
     });
@@ -352,13 +354,17 @@ async function checkFolderSharingConfirmation(
           screen.getByRole('button', { name: commonText.proceed() })
         );
       }
-      expect(
-        screen.getByRole('radio', {
-          name: concurrentRevoke
-            ? queryText.shareWithEveryone()
-            : queryText.shareWithAdmins(),
-        })
-      ).toBeChecked();
+      const currentAudience = screen.getByRole('radio', {
+        name: concurrentRevoke
+          ? queryText.shareWithEveryone()
+          : queryText.shareWithAdmins(),
+      });
+      if (concurrentRevoke) {
+        expect(currentAudience).not.toBeChecked();
+        expect(
+          screen.getByRole('button', { name: commonText.save() })
+        ).toBeDisabled();
+      } else expect(currentAudience).toBeChecked();
       expect(
         ajax.mock.calls.filter(([, options]) => options?.method === 'PUT')
       ).toHaveLength(2);
@@ -367,6 +373,10 @@ async function checkFolderSharingConfirmation(
           name: queryText.shareWithScope({ scopeName: 'Plants' }),
         })
       );
+      if (concurrentRevoke)
+        expect(
+          screen.getByRole('button', { name: commonText.save() })
+        ).toBeEnabled();
       if (!concurrentRevoke)
         fireEvent.click(
           screen.getByRole('button', { name: commonText.save() })
