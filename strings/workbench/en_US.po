@@ -462,7 +462,8 @@ msgid "uploadResults"
 msgstr "Upload Results"
 
 #: components/WorkBench/WbSpreadsheet.tsx:98
-#. Used in: Components > Work Bench > Wb Spreadsheet
+#: components/WorkBench/__tests__/WbSpreadsheet.test.tsx:201
+#. Used in: Components > Work Bench > Wb Spreadsheet ⬤ Work Bench > __tests__ > Wb Spreadsheet
 msgid "noUploadResultsAvailable"
 msgstr "No upload results are available for this cell"
 
