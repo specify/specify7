@@ -48,6 +48,7 @@ import {
   isSelected,
   isSelectionEmpty,
   maxSelectionIds,
+  queryIdField,
   selectRecords,
 } from './selection';
 import { useSelectedQueryCount } from './useSelectedQuery';
@@ -242,7 +243,17 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
     fetchSize: props.fetchSize,
     totalCount: props.totalCount,
   });
-  const selectedCount = useSelectedQueryCount(selectedQuery, totalCount);
+  const [appliedRefresh, setAppliedRefresh] = React.useState(() => ({
+    executedQuery: props.executedQuery,
+    initialData,
+    token: refreshToken,
+  }));
+  const isRefreshPending =
+    appliedRefresh.executedQuery === props.executedQuery &&
+    appliedRefresh.initialData === initialData &&
+    appliedRefresh.token !== refreshToken;
+  const { count: selectedCount, exactCount: exactSelectedCount } =
+    useSelectedQueryCount(selectedQuery, totalCount, results);
   /*
    * Bulk actions treat an empty selection as if all results were selected so
    * that they are available immediately after running a query. Fall back to
@@ -263,6 +274,21 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
   executedQueryRef.current = props.executedQuery;
   const previousRefreshToken = React.useRef(refreshToken);
   const refreshGenerationRef = React.useRef(0);
+
+  React.useLayoutEffect(() => {
+    refreshGenerationRef.current += 1;
+    setAppliedRefresh((previous) =>
+      previous.executedQuery === props.executedQuery &&
+      previous.initialData === initialData &&
+      previous.token === previousRefreshToken.current
+        ? previous
+        : {
+            executedQuery: props.executedQuery,
+            initialData,
+            token: previousRefreshToken.current,
+          }
+    );
+  }, [props.executedQuery, initialData]);
 
   React.useEffect(() => {
     if (
@@ -321,11 +347,18 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
         );
         setTotalCount(refreshedResultCount);
         setResults(refreshedResults);
+        setAppliedRefresh({
+          executedQuery: props.executedQuery,
+          initialData,
+          token: refreshToken,
+        });
       })
       .catch(() => undefined);
   }, [
     fetchCount,
     fetchResults,
+    initialData,
+    props.executedQuery,
     props.fetchSize,
     refreshToken,
     setResults,
@@ -478,13 +511,14 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
       const newSelectedRows = (selectedRows: ReadonlySet<number>) =>
         new Set(Array.from(selectedRows).filter((id) => id !== recordId));
       setSelectedRows(newSelectedRows(selectedRows));
-      if (explicitSelection !== undefined)
+      if (explicitSelection !== undefined) {
         setExplicitSelection?.({
           ...explicitSelection,
           ids: new Set(
             Array.from(explicitSelection.ids).filter((id) => id !== recordId)
           ),
         });
+      }
       if (explicitSelection !== undefined && fetchCount !== undefined) {
         const executedQuery = props.executedQuery;
         const generation = ++deleteCountGenerationRef.current;
@@ -679,7 +713,9 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
         {(selectedQuery !== undefined || selectedRows.size > 0) && (
           <Button.Small
             disabled={
-              isLoading || (selectedQuery !== undefined && selectedCount === 0)
+              isLoading ||
+              (selectedQuery !== undefined &&
+                isSelectionEmpty(selectedQuery.selection))
             }
             onClick={(): void => {
               setSelectedRows(new Set());
@@ -766,7 +802,11 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
               table={table}
               totalCount={totalCount}
               selectedQuery={effectiveSelectedQuery}
-              selectedCount={effectiveSelectedCount}
+              exactSelectedCount={
+                !hasExplicitSelection || isRefreshPending
+                  ? undefined
+                  : exactSelectedCount
+              }
               onFetchMore={
                 canFetchMore && !isFetching
                   ? async (): Promise<void> => {
@@ -1058,7 +1098,7 @@ function TableHeaderCell({
 const fetchTreeRanks = async (): Promise<true> => treeRanksPromise.then(f.true);
 
 /** Record ID column index in Query Results when not in distinct mode */
-export const queryIdField = 0;
+export { queryIdField } from './selection';
 
 /**
  * Get the IDs of the records a query result row represents. In distinct mode,

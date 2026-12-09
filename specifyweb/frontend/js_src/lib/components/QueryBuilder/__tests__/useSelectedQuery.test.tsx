@@ -49,7 +49,7 @@ test('empty and all selections use known counts without requesting IDs or counts
   const ajax = jest.spyOn(ajaxModule, 'ajax');
   const query = selectedQuery();
   const { result, rerender } = renderHook(
-    (query: SelectedQuery) => useSelectedQueryCount(query, 1_000_000),
+    (query: SelectedQuery) => useSelectedQueryCount(query, 1_000_000, []).count,
     { initialProps: query }
   );
   expect(result.current).toBe(0);
@@ -58,26 +58,174 @@ test('empty and all selections use known counts without requesting IDs or counts
   expect(ajax).not.toHaveBeenCalled();
 });
 
-test('counts matching rows for exceptions, including duplicate rows, rather than counting the full selection', async () => {
-  const ajax = jest
-    .spyOn(ajaxModule, 'ajax')
-    .mockResolvedValue(response({ count: 3 }));
+test('counts included records locally when selecting and deselecting rows', () => {
+  const ajax = jest.spyOn(ajaxModule, 'ajax');
   const query = selectedQuery();
   const selected = {
     ...query,
+    selection: selectRecords(emptySelection(), [2, 5], true),
+  };
+  const { result, rerender } = renderHook(
+    (selectedQuery: SelectedQuery) =>
+      useSelectedQueryCount(selectedQuery, 100, [[2], [5]]).count,
+    { initialProps: selected }
+  );
+  expect(result.current).toBe(2);
+  rerender({
+    ...selected,
+    selection: selectRecords(selected.selection, [2], false),
+  });
+  expect(result.current).toBe(1);
+  expect(ajax).not.toHaveBeenCalled();
+});
+
+test('counts deselections from all records locally without requesting a count', () => {
+  const ajax = jest.spyOn(ajaxModule, 'ajax');
+  const query = selectedQuery();
+  const deselected = {
+    ...query,
     selection: selectRecords(allSelection(), [2], false),
   };
-  const { result } = renderHook(() => useSelectedQueryCount(selected, 100));
-  await waitFor(() => expect(result.current).toBe(97));
-  expect(ajax).toHaveBeenCalledTimes(1);
-  expect(ajax.mock.calls[0][1]?.body).toEqual(
-    expect.objectContaining({
-      countonly: true,
-      collectionid: 2,
-      recordsetid: 4,
-      selection: { mode: 'include', ids: [2] },
-    })
+  const { result } = renderHook(
+    () => useSelectedQueryCount(deselected, 100, [[2], [3]]).count
   );
+  expect(result.current).toBe(99);
+  expect(ajax).not.toHaveBeenCalled();
+});
+
+test('counts excluded record IDs locally', () => {
+  const ajax = jest.spyOn(ajaxModule, 'ajax');
+  const query = selectedQuery();
+  const selected = {
+    ...query,
+    selection: selectRecords(allSelection(), [2, 5], false),
+  };
+  const { result } = renderHook(
+    () => useSelectedQueryCount(selected, 100, [[2], [5], [7]]).count
+  );
+  expect(result.current).toBe(98);
+  expect(ajax).not.toHaveBeenCalled();
+});
+
+test('counts duplicate result rows for the same record', () => {
+  const query = selectedQuery();
+  const results = [[2], [2], [5]];
+  const selected = {
+    ...query,
+    selection: selectRecords(emptySelection(), [2], true),
+  };
+  const { result, rerender } = renderHook(
+    (selectedQuery: SelectedQuery) =>
+      useSelectedQueryCount(selectedQuery, 3, results).count,
+    { initialProps: selected }
+  );
+  expect(result.current).toBe(2);
+  rerender({
+    ...selected,
+    selection: selectRecords(allSelection(), [2], false),
+  });
+  expect(result.current).toBe(1);
+});
+
+// [QueryBuilder] Only estimate selected rows that could still be off-page
+test.each([
+  { totalCount: 1, rows: [[2]], expected: 1 },
+  { totalCount: 3, rows: [[2], undefined, [3]], expected: 2 },
+])(
+  'bounds the selected count by the unloaded rows ($expected)',
+  ({ totalCount, rows, expected }) => {
+    const ajax = jest.spyOn(ajaxModule, 'ajax');
+    const selected = {
+      ...selectedQuery(),
+      selection: selectRecords(emptySelection(), [2, 5, 7], true),
+    };
+    const { result } = renderHook(
+      () => useSelectedQueryCount(selected, totalCount, rows).count
+    );
+    expect(result.current).toBe(expected);
+    expect(ajax).not.toHaveBeenCalled();
+  }
+);
+
+// [QueryBuilder] Keep off-page selections counted when results refresh
+test('keeps off-page selected rows counted when results refresh', () => {
+  const query = selectedQuery();
+  const selected = {
+    ...query,
+    selection: selectRecords(emptySelection(), [2, 5], true),
+  };
+  const { result, rerender } = renderHook(
+    ({ selectedQuery, results }) =>
+      useSelectedQueryCount(selectedQuery, 100, results).count,
+    {
+      initialProps: {
+        selectedQuery: selected,
+        results: [[2], [5]],
+      },
+    }
+  );
+  expect(result.current).toBe(2);
+
+  rerender({ selectedQuery: { ...selected }, results: [[2], [3]] });
+  expect(result.current).toBe(2);
+
+  const deselected = {
+    ...selected,
+    selection: selectRecords(selected.selection, [2], false),
+  };
+  rerender({ selectedQuery: deselected, results: [[2], [3]] });
+  expect(result.current).toBe(1);
+
+  rerender({ selectedQuery: deselected, results: [[3], [7]] });
+  expect(result.current).toBe(1);
+});
+
+// [QueryBuilder] Count excluded rows from loaded results after refresh
+test('counts excluded rows locally after refresh', () => {
+  const query = selectedQuery();
+  const selected = {
+    ...query,
+    selection: selectRecords(allSelection(), [2, 5], false),
+  };
+  const { result, rerender } = renderHook(
+    ({ selectedQuery, results }) =>
+      useSelectedQueryCount(selectedQuery, 10, results).count,
+    {
+      initialProps: {
+        selectedQuery: selected,
+        results: [[2], [3]],
+      },
+    }
+  );
+  expect(result.current).toBe(9);
+
+  rerender({ selectedQuery: { ...selected }, results: [[2], [3]] });
+  expect(result.current).toBe(9);
+
+  const deselected = {
+    ...selected,
+    selection: selectRecords(selected.selection, [3], false),
+  };
+  rerender({ selectedQuery: deselected, results: [[2], [3]] });
+  expect(result.current).toBe(8);
+
+  rerender({ selectedQuery: deselected, results: [[2], [7]] });
+  expect(result.current).toBe(9);
+
+  rerender({
+    selectedQuery: { ...selected, selection: allSelection() },
+    results: [[2], [3]],
+  });
+  expect(result.current).toBe(10);
+
+  rerender({
+    selectedQuery: {
+      ...selected,
+      selection: selectRecords(allSelection(), [3], false),
+    },
+    results: [[2], [3]],
+  });
+  expect(result.current).toBe(9);
 });
 
 test('fetches selected rows lazily with a bounded page and the executed query context', async () => {
@@ -104,10 +252,31 @@ test('fetches selected rows lazily with a bounded page and the executed query co
     })
   );
   await act(async () => {
-    await fetchSelectedQuery(selected, false, 80);
+    await fetchSelectedQuery(selected, 80);
   });
   expect(ajax.mock.calls[1][1]?.body).toEqual(
     expect.objectContaining({ offset: 80, limit: 40 })
+  );
+});
+
+test('fetches deselected records using an exclude selection', async () => {
+  const ajax = jest
+    .spyOn(ajaxModule, 'ajax')
+    .mockResolvedValue(response({ results: [[3]] }));
+  const query = selectedQuery();
+  const deselected = {
+    ...query,
+    selection: selectRecords(allSelection(), [2], false),
+  };
+  const { result } = renderHook(() =>
+    useSelectedQueryResults(deselected, true, 99)
+  );
+  await waitFor(() => expect(result.current.results[0]).toEqual([[3]]));
+  expect(ajax.mock.calls[0][1]?.body).toEqual(
+    expect.objectContaining({
+      countonly: false,
+      selection: { mode: 'exclude', ids: [2] },
+    })
   );
 });
 

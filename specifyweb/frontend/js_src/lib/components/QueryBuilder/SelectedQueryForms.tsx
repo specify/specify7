@@ -70,10 +70,13 @@ export function SelectedQueryForms({
     handleOpen
   );
   const active = (inline || isOpen) && selectedCount !== 0;
+  const lookAhead = (selectedQuery?.selection.ids.size ?? 0) > 0;
   const {
     results: [queryResults],
     onFetchMore,
-  } = useSelectedQueryResults(selectedQuery, active, selectedCount);
+    navigationCount,
+  } = useSelectedQueryResults(selectedQuery, active, selectedCount, lookAhead);
+  const formCount = navigationCount ?? selectedCount;
   const results =
     source.selectedQuery === undefined ? source.results : queryResults;
   const selectedRows =
@@ -86,8 +89,13 @@ export function SelectedQueryForms({
       : onFetchMore;
   const ids = React.useMemo(
     () =>
-      getSelectedResults(results ?? [], selectedRows, active, selectedCount),
-    [results, selectedRows, active, selectedCount]
+      getSelectedResults(
+        (lookAhead ? results?.slice(0, formCount) : results) ?? [],
+        selectedRows,
+        active,
+        formCount
+      ),
+    [results, selectedRows, active, formCount, lookAhead]
   );
   const handleClose = (): void => {
     setIsOpen(false);
@@ -117,7 +125,7 @@ export function SelectedQueryForms({
             value: table.label,
           })
         }
-        totalCount={selectedCount}
+        totalCount={formCount}
         onAdd={undefined}
         onClone={undefined}
         onClose={handleClose}
