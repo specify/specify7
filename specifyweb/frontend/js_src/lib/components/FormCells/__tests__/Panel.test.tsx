@@ -111,3 +111,34 @@ test('hides hybrid parents until Is Hybrid is checked', async () => {
     expect(screen.queryByText(hybridParents)).not.toBeInTheDocument()
   );
 });
+
+// [FormCells] Show both hybrid parents when Is Hybrid is checked
+test('shows both hybrid parents when Is Hybrid is checked', async () => {
+  const panel = await getPanelCell();
+  const conditional = panel.definitions.find(
+    ({ condition }) => condition?.type === 'Value'
+  );
+  if (conditional?.condition?.type !== 'Value')
+    throw new Error('Conditional panel was not parsed');
+
+  expect(conditional.condition.field.map(({ name }) => name)).toEqual([
+    'isHybrid',
+  ]);
+  expect(conditional.condition.value).toBe('Yes');
+  expect(
+    conditional.definition.rows
+      .flat()
+      .flatMap((cell) =>
+        cell.type === 'Field'
+          ? [[cell.fieldNames?.join('.'), cell.fieldDefinition.type]]
+          : []
+      )
+  ).toEqual([
+    ['hybridParent1', 'QueryComboBox'],
+    ['hybridParent2', 'QueryComboBox'],
+  ]);
+
+  const resource = await renderTaxonPanel();
+  act(() => resource.set('isHybrid', true));
+  expect(await screen.findByText(hybridParents)).toBeInTheDocument();
+});
