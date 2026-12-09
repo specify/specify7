@@ -8,6 +8,7 @@ from specifyweb.backend.workbench.models import Spdataset
 from specifyweb.specify.models import Agent, Collectionobject, Recordset, Specifyuser, Spauditlogfield
 from specifyweb.specify.tests.test_api import ApiTests
 from .upload import upload as uploader
+from .upload.upload_attachments import ATTACHMENTS_COLUMN
 from .upload.upload_table import UploadTable
 from .upload.upload_plan_schema import parse_column_options
 from .upload.upload_result import UploadResult
@@ -246,6 +247,64 @@ class DataSetTests(ApiTests):
             [row + [""] for row in rows],
         )
         self.assertEqual(dataset["uploadplan"], uploadplan)
+
+    def test_mapping_import_preserves_column_order(self) -> None:
+        self.client.force_login(self.specifyuser)
+        plan = {
+            "baseTableName": "collectionobject",
+            "uploadable": {
+                "uploadTable": {
+                    "wbcols": {"catalognumber": "Cat #", "remarks": "Remarks"},
+                    "static": {},
+                    "toOne": {},
+                    "toMany": {},
+                }
+            },
+        }
+        order = ["Remarks", "Unmapped", "Cat #"]
+        for columns, visualorder, rows, expected in (
+            ([], None, [], order),
+            (
+                [ATTACHMENTS_COLUMN], None, [["image.jpg", ""]],
+                [ATTACHMENTS_COLUMN, *order],
+            ),
+            (
+                ["Keep", "Cat #"], [1, 0], [["note", "123", ""]],
+                ["Cat #", "Keep", "Remarks", "Unmapped"],
+            ),
+        ):
+            with self.subTest(columns=columns):
+                dataset = Spdataset.objects.create(
+                    name="Mapping destination",
+                    collection=self.collection,
+                    specifyuser=self.specifyuser,
+                    columns=columns,
+                    visualorder=visualorder,
+                    data=rows,
+                )
+                url = f"/api/workbench/dataset/{dataset.id}/"
+                response = self.client.put(
+                    url, {"uploadplan": plan, "columnOrder": order},
+                    content_type="application/json",
+                )
+                self.assertEqual(response.status_code, 204)
+                saved = self.client.get(url).json()
+                displayed = saved["columns"]
+                if saved["visualorder"] is not None:
+                    displayed = [displayed[index] for index in saved["visualorder"]]
+                self.assertEqual(displayed, expected)
+                self.assertEqual(saved["uploadplan"], plan)
+                padding = [""] * (len(expected) - len(columns))
+                self.assertEqual(
+                    saved["rows"], [row[:-1] + padding + row[-1:] for row in rows]
+                )
+
+                response = self.client.put(
+                    url, {"uploadplan": plan, "columnOrder": ["Cat #", "Cat #"]},
+                    content_type="application/json",
+                )
+                self.assertEqual(response.status_code, 400)
+                self.assertEqual(self.client.get(url).json(), saved)
 
 class ChangeOwnershipTests(ApiTests):
     def setUp(self) -> None:
