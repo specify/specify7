@@ -414,7 +414,9 @@ class QueryFolderMoveTests(SharedQueryFixture, ApiTests):
             isloggedin=False,
             isloggedinreport=False,
         )
-        SpqueryShare.objects.create(query=self.query, recipient=second_recipient)
+        second_grant = SpqueryShare.objects.create(
+            query=self.query, recipient=second_recipient
+        )
         second_recipient_folder = stored_query_models.QueryFolder.objects.create(
             name="Second recipient folder",
             owner=second_recipient,
@@ -479,9 +481,9 @@ class QueryFolderMoveTests(SharedQueryFixture, ApiTests):
         self.assertEqual(self.query.name, original_name)
         self.assertEqual(self.query.version, original_version)
         self.assertEqual(self.query.specifyuser_id, self.specifyuser.id)
-        self.assertEqual(
+        self.assertCountEqual(
             list(self.query.share_grants.values_list("pk", flat=True)),
-            [grant.pk],
+            [grant.pk, second_grant.pk],
         )
 
     def test_shared_query_move_rechecks_access_after_locking(self):
