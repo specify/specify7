@@ -11,7 +11,7 @@ msgstr "{selected:string} of {total:string} result rows selected"
 msgid "selectionUnavailable"
 msgstr "Record selection is not available for grouped or count-only results."
 
-#: components/QueryBuilder/Results.tsx:913
+#: components/QueryBuilder/Results.tsx:918
 #. Used in: Components > Query Builder > Results
 msgid "selectionLimit"
 msgstr ""
@@ -276,8 +276,8 @@ msgstr ""
 #: components/QueryBuilder/Components.tsx:252
 #: components/QueryBuilder/CreateRecordSet.tsx:68
 #: components/QueryBuilder/__tests__/MakeRecordSetButton.test.tsx:73
-#: components/QueryBuilder/__tests__/SearchResultsActions.test.tsx:72
-#: components/QueryBuilder/__tests__/SearchResultsActions.test.tsx:230
+#: components/QueryBuilder/__tests__/SearchResultsActions.test.tsx:73
+#: components/QueryBuilder/__tests__/SearchResultsActions.test.tsx:297
 #: components/QueryBuilder/__tests__/SelectionActions.test.tsx:109
 #: components/QueryBuilder/__tests__/SelectionActions.test.tsx:134
 #. Used in: Components > Batch Identify > Index ⬤ Components > Query Builder > Components ⬤ Components > Query Builder > Create Record Set ⬤ Query Builder > __tests__ > Make Record Set Button ⬤ Query Builder > __tests__ > Search Results Actions ⬤ Query Builder > __tests__ > Selection Actions
@@ -479,7 +479,7 @@ msgstr "or"
 msgid "yes"
 msgstr "Yes"
 
-#: components/QueryBuilder/ResultsTable.tsx:236
+#: components/QueryBuilder/ResultsTable.tsx:243
 #: components/QueryBuilder/SelectedQueryForms.tsx:116
 #. Used in: Components > Query Builder > Results Table ⬤ Components > Query Builder > Selected Query Forms
 msgid "queryResults"
@@ -489,8 +489,8 @@ msgstr "Query Results"
 #: components/LocalityUpdate/Status.tsx:371
 #: components/Preferences/UserDefinitions.tsx:2023
 #: components/QueryBuilder/SelectedQueryForms.tsx:157
-#: components/QueryBuilder/__tests__/SearchResultsActions.test.tsx:146
-#: components/QueryBuilder/__tests__/SearchResultsActions.test.tsx:174
+#: components/QueryBuilder/__tests__/SearchResultsActions.test.tsx:147
+#: components/QueryBuilder/__tests__/SearchResultsActions.test.tsx:175
 #: components/QueryBuilder/__tests__/SelectedQueryForms.test.tsx:62
 #: components/QueryBuilder/__tests__/SelectedQueryForms.test.tsx:144
 #: components/QueryBuilder/__tests__/SelectedQueryForms.test.tsx:166
@@ -628,7 +628,7 @@ msgid "scrollToEditor"
 msgstr "Scroll to editor"
 
 #: components/LocalityUpdate/Status.tsx:313
-#: components/QueryBuilder/ResultsTable.tsx:221
+#: components/QueryBuilder/ResultsTable.tsx:228
 #. Used in: Components > Locality Update > Status ⬤ Components > Query Builder > Results Table
 msgid "viewRecords"
 msgstr "View records"

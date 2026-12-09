@@ -1243,10 +1243,14 @@ msgstr "Reset"
 #: components/AttachmentsBulkImport/MappingFileSetup.tsx:310
 #: components/BatchIdentify/index.tsx:932
 #: components/FormEditor/Create.tsx:210
-#: components/QueryBuilder/ResultsTable.tsx:194
+#: components/QueryBuilder/ResultsTable.tsx:201
+#: components/QueryBuilder/__tests__/SearchResultsActions.test.tsx:228
+#: components/QueryBuilder/__tests__/SearchResultsActions.test.tsx:232
+#: components/QueryBuilder/__tests__/SearchResultsActions.test.tsx:237
+#: components/QueryBuilder/__tests__/SearchResultsActions.test.tsx:242
 #: components/SearchDialog/index.tsx:379
 #: components/SetupTool/SetupForm.tsx:219
-#. Used in: Components > App Resources > Editor ⬤ Components > Attachments Bulk Import > Mapping File Setup ⬤ Components > Batch Identify > Index ⬤ Components > Form Editor > Create ⬤ Components > Query Builder > Results Table ⬤ Components > Search Dialog > Index ⬤ Components > Setup Tool > Setup Form
+#. Used in: Components > App Resources > Editor ⬤ Components > Attachments Bulk Import > Mapping File Setup ⬤ Components > Batch Identify > Index ⬤ Components > Form Editor > Create ⬤ Components > Query Builder > Results Table ⬤ Query Builder > __tests__ > Search Results Actions ⬤ Components > Search Dialog > Index ⬤ Components > Setup Tool > Setup Form
 msgid "select"
 msgstr "Select"
 
@@ -1338,7 +1342,7 @@ msgstr "{header:string}:"
 #: components/Molecules/FilePicker.tsx:113
 #: components/QueryBuilder/Header.tsx:109
 #: components/QueryBuilder/Results.tsx:647
-#: components/QueryBuilder/ResultsTable.tsx:235
+#: components/QueryBuilder/ResultsTable.tsx:242
 #: components/QueryBuilder/SelectedQueryForms.tsx:115
 #: components/QueryComboBox/spec.ts:72
 #: components/SchemaConfig/Field.tsx:42
