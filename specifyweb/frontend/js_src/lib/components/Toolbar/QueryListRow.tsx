@@ -134,8 +134,8 @@ export function QueryList({
               onOpenChange={(isOpen): void =>
                 setEditingResource(isOpen ? queryResource : undefined)
               }
-              onRefresh={(): void => {
-                refreshQuery();
+              onRefresh={(minimumVersion?: number): void => {
+                refreshQuery(minimumVersion);
                 onSharingChange?.();
               }}
             />

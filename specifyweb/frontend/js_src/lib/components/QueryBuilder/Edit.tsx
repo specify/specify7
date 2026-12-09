@@ -40,7 +40,7 @@ export function QueryEditButton({
   savedDefinition,
 }: {
   readonly queryResource: SpecifyResource<SpQuery>;
-  readonly onRefresh: () => void;
+  readonly onRefresh: (minimumVersion?: number) => void;
   readonly savedDefinition?: SerializedResource<SpQuery>;
   readonly onOpenChange?: (isOpen: boolean) => void;
 }): JSX.Element {
@@ -85,7 +85,7 @@ type QueryDialogProps = {
   readonly isOwner: boolean;
   readonly queryResource: SpecifyResource<SpQuery>;
   readonly onClose: () => void;
-  readonly onVersionChange: () => void;
+  readonly onVersionChange: (minimumVersion?: number) => void;
 };
 
 function BuilderMetadataDialog({

@@ -41,9 +41,9 @@ jest.mock('../Share', () => ({
   QuerySharingActions: ({
     onVersionChange,
   }: {
-    readonly onVersionChange: (version: number) => void;
+    readonly onVersionChange: (version?: number) => void;
   }) => (
-    <button type="button" onClick={() => onVersionChange(7)}>
+    <button type="button" onClick={() => onVersionChange()}>
       Update sharing
     </button>
   ),
@@ -163,6 +163,59 @@ test('accepts a refresh with the same version', async () => {
   expect(refreshed).toHaveBeenCalledTimes(1);
 });
 
+test('refetches until the acknowledged minimum version is available', async () => {
+  const original = new tables.SpQuery.Resource<SpQuery>(
+    addMissingFields('SpQuery', {
+      id: 100,
+      version: 5,
+      name: 'Original',
+      contextTableId: tables.CollectionObject.tableId,
+      fields: [],
+    })
+  );
+  const snapshot = serializeResource(original);
+  const stale = new tables.SpQuery.Resource<SpQuery>({
+    ...snapshot,
+    version: 6,
+    name: 'Stale response',
+  });
+  const fresh = new tables.SpQuery.Resource<SpQuery>({
+    ...snapshot,
+    version: 7,
+    name: 'Fresh response',
+  });
+  const fetch = jest
+    .spyOn(tables.SpQuery.Resource.prototype, 'fetch')
+    .mockResolvedValueOnce(stale)
+    .mockResolvedValueOnce(fresh);
+  const pending: Promise<unknown>[] = [];
+  const refreshed = jest.fn();
+  const { result } = renderHook(
+    () => useQueryRefresh(original, undefined, refreshed),
+    {
+      wrapper: ({ children }) => (
+        <LoadingContext.Provider
+          value={(promise): void => {
+            pending.push(promise);
+          }}
+        >
+          {children}
+        </LoadingContext.Provider>
+      ),
+    }
+  );
+  await act(async () => {
+    result.current.refreshQuery(7);
+    await pending[0];
+  });
+
+  expect(fetch).toHaveBeenCalledTimes(2);
+  expect(fetch.mock.instances[0]).not.toBe(fetch.mock.instances[1]);
+  expect(original.get('version')).toBe(7);
+  expect(original.get('name')).toBe('Fresh response');
+  expect(refreshed).toHaveBeenCalledTimes(1);
+});
+
 test.each([false, true])(
   'a refresh marks the query unsaved only when local edits are retained (%s)',
   async (hasLocalEdits) => {
@@ -253,7 +306,7 @@ test('invalidates pending conflicts and in-flight refreshes when the resource ch
     );
     return (
       <>
-        <button type="button" onClick={refreshQuery}>
+        <button type="button" onClick={() => refreshQuery()}>
           Refresh
         </button>
         {conflictDialog}
@@ -400,7 +453,7 @@ test.each(['baseline', 'resource'] as const)(
       savedQuery = state.savedQuery;
       return (
         <>
-          <button type="button" onClick={state.refreshQuery}>
+          <button type="button" onClick={() => state.refreshQuery()}>
             Refresh
           </button>
           {state.conflictDialog}

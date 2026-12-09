@@ -1358,7 +1358,7 @@ test('refreshes the sharing indicator after individual sharing changes', async (
   jest
     .spyOn(queryEdit, 'QueryEditButton')
     .mockImplementation(({ onRefresh }) => (
-      <button type="button" onClick={onRefresh}>
+      <button type="button" onClick={() => onRefresh()}>
         Update sharing
       </button>
     ));

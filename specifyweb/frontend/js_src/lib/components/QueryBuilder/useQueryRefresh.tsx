@@ -41,7 +41,7 @@ export function useQueryRefresh(
   metadataRefreshSource?: SpecifyResource<SpQuery>
 ): {
   readonly savedQuery: React.MutableRefObject<SerializedResource<SpQuery>>;
-  readonly refreshQuery: () => void;
+  readonly refreshQuery: (minimumVersion?: number) => void;
   readonly conflictDialog: JSX.Element | null;
 } {
   const savedQuery = React.useRef(serializeResource(resource));
@@ -156,18 +156,21 @@ export function useQueryRefresh(
 
   return {
     savedQuery,
-    refreshQuery: (): void => {
+    refreshQuery: (minimumVersion?: number): void => {
       const token = binding.current;
       if (token === undefined) return;
+      const fetchSnapshot = async (): Promise<void> => {
+        const server = await new tables.SpQuery.Resource({ id: resource.id })
+          .fetch();
+        if (binding.current !== token) return;
+        const snapshot = serializeResource(server);
+        if (isOlderVersion(snapshot, minimumVersion))
+          return fetchSnapshot();
+        reconcile(snapshot, {}, token);
+      };
       loading(
         // A new resource bypasses fetch()'s populated-instance cache.
-        new tables.SpQuery.Resource({ id: resource.id })
-          .fetch()
-          .then((server): void => {
-            if (binding.current !== token) return;
-            const snapshot = serializeResource(server);
-            reconcile(snapshot, {}, token);
-          })
+        fetchSnapshot()
       );
     },
     conflictDialog:
