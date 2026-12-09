@@ -174,8 +174,8 @@ function EditQueryDialog({
       onClick={(): void => {
         loading(
           downloadFile(
-            `${queryResource.get('name')}.json`,
-            JSON.stringify(queryResource.toJSON(), null, '\t')
+            `${formResource.get('name')}.json`,
+            JSON.stringify(formResource.toJSON(), null, '\t')
           )
         );
       }}
