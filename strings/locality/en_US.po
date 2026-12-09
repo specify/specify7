@@ -9,23 +9,32 @@ msgstr "Open Map"
 
 #: components/Leaflet/Map.tsx:108
 #: components/Preferences/UserDefinitions.tsx:2409
-#: components/QueryBuilder/ToMap.tsx:101
-#: components/QueryBuilder/ToMap.tsx:308
-#: components/QueryBuilder/__tests__/ToMap.test.tsx:58
+#: components/QueryBuilder/ToMap.tsx:160
+#: components/QueryBuilder/ToMap.tsx:166
+#: components/QueryBuilder/ToMap.tsx:382
+#: components/QueryBuilder/__tests__/ToMap.test.tsx:148
+#: components/QueryBuilder/__tests__/ToMap.test.tsx:303
 #: components/WbToolkit/WbLeafletMap.tsx:65
 #. Used in: Components > Leaflet > Map ⬤ Components > Preferences > User Definitions ⬤ Components > Query Builder > To Map ⬤ Query Builder > __tests__ > To Map ⬤ Components > Wb Toolkit > Wb Leaflet Map
 msgid "geoMap"
 msgstr "GeoMap"
 
-#: components/QueryBuilder/ToMap.tsx:304
+#: components/QueryBuilder/ToMap.tsx:378
 #. 🟥Used in GeoMap header while records are still being fetched. Used in: Components > Query Builder > To Map
 msgid "queryMapSubset"
 msgstr ""
 "GeoMap - Plotted {plotted:number|formatted} of {total:number|formatted} "
 "records"
 
-#: components/QueryBuilder/ToMap.tsx:301
-#. Used in: Components > Query Builder > To Map
+#: components/QueryBuilder/ToMap.tsx:375
+#: components/QueryBuilder/__tests__/ToMap.test.tsx:169
+#: components/QueryBuilder/__tests__/ToMap.test.tsx:178
+#: components/QueryBuilder/__tests__/ToMap.test.tsx:187
+#: components/QueryBuilder/__tests__/ToMap.test.tsx:201
+#: components/QueryBuilder/__tests__/ToMap.test.tsx:211
+#: components/QueryBuilder/__tests__/ToMap.test.tsx:215
+#: components/QueryBuilder/__tests__/ToMap.test.tsx:260
+#. Used in: Components > Query Builder > To Map ⬤ Query Builder > __tests__ > To Map
 msgid "queryMapAll"
 msgstr "GeoMap - Plotted {plotted:number|formatted} records"
 

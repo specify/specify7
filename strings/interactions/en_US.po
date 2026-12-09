@@ -154,12 +154,12 @@ msgstr "Select all available preparations"
 #: components/Interactions/__tests__/PrepDialog.test.tsx:69
 #: components/Interactions/__tests__/PrepDialogRow.test.tsx:48
 #: components/Interactions/__tests__/PrepDialogRow.test.tsx:64
-#: components/QueryBuilder/Results.tsx:675
-#: components/QueryBuilder/__tests__/QuerySelection.test.tsx:141
-#: components/QueryBuilder/__tests__/QuerySelection.test.tsx:166
-#: components/QueryBuilder/__tests__/QuerySelection.test.tsx:185
-#: components/QueryBuilder/__tests__/QuerySelection.test.tsx:218
-#: components/QueryBuilder/__tests__/QuerySelection.test.tsx:229
+#: components/QueryBuilder/Results.tsx:709
+#: components/QueryBuilder/__tests__/QuerySelection.test.tsx:145
+#: components/QueryBuilder/__tests__/QuerySelection.test.tsx:170
+#: components/QueryBuilder/__tests__/QuerySelection.test.tsx:189
+#: components/QueryBuilder/__tests__/QuerySelection.test.tsx:246
+#: components/QueryBuilder/__tests__/QuerySelection.test.tsx:257
 #. Used in: Components > Form Meta > Carry Forward ⬤ Components > Interactions > Loan Return ⬤ Components > Interactions > Prep Dialog ⬤ Components > Interactions > Prep Dialog Row ⬤ Components > Interactions > Prep Return Row ⬤ Interactions > __tests__ > Prep Dialog ⬤ Interactions > __tests__ > Prep Dialog Row ⬤ Components > Query Builder > Results ⬤ Query Builder > __tests__ > Query Selection
 msgid "selectAll"
 msgstr "Select All"
@@ -215,10 +215,10 @@ msgstr ""
 #: components/Interactions/LoanReturn.tsx:197
 #: components/Interactions/PrepDialog.tsx:140
 #: components/Interactions/__tests__/PrepDialog.test.tsx:73
-#: components/QueryBuilder/Results.tsx:691
-#: components/QueryBuilder/__tests__/QuerySelection.test.tsx:151
-#: components/QueryBuilder/__tests__/QuerySelection.test.tsx:169
+#: components/QueryBuilder/Results.tsx:727
+#: components/QueryBuilder/__tests__/QuerySelection.test.tsx:155
 #: components/QueryBuilder/__tests__/QuerySelection.test.tsx:173
+#: components/QueryBuilder/__tests__/QuerySelection.test.tsx:177
 #. Used in: Components > Form Meta > Carry Forward ⬤ Components > Interactions > Loan Return ⬤ Components > Interactions > Prep Dialog ⬤ Interactions > __tests__ > Prep Dialog ⬤ Components > Query Builder > Results ⬤ Query Builder > __tests__ > Query Selection
 msgid "deselectAll"
 msgstr "Deselect all"

@@ -222,7 +222,8 @@ msgid "lastRecord"
 msgstr "Last Record"
 
 #: components/FormSliders/Slider.tsx:106
-#. Used in: Components > Form Sliders > Slider
+#: components/FormSliders/__tests__/RecordSelectorFromIds.test.tsx:134
+#. Used in: Components > Form Sliders > Slider ⬤ Form Sliders > __tests__ > Record Selector From Ids
 msgid "currentRecord"
 msgstr "Current object (out of {total:number|formatted})"
 
@@ -420,19 +421,19 @@ msgstr "Unsupported cell type"
 msgid "additionalResultsOmitted"
 msgstr "Additional results omitted"
 
-#: components/FormSliders/RecordSelectorFromIds.tsx:295
+#: components/FormSliders/RecordSelectorFromIds.tsx:309
 #: components/FormSliders/RecordSelectorFromPage.tsx:254
 #. Used in: Components > Form Sliders > Record Selector From Ids ⬤ Components > Form Sliders > Record Selector From Page
 msgid "recordSelectorUnloadProtect"
 msgstr "Proceed without saving?"
 
-#: components/FormSliders/RecordSelectorFromIds.tsx:298
+#: components/FormSliders/RecordSelectorFromIds.tsx:312
 #: components/FormSliders/RecordSelectorFromPage.tsx:257
 #. 🟥When in record set and current record is unsaved and try to navigate to another record. Used in: Components > Form Sliders > Record Selector From Ids ⬤ Components > Form Sliders > Record Selector From Page
 msgid "recordSelectorUnloadProtectDescription"
 msgstr "You might want to save this record before navigating away."
 
-#: components/FormSliders/RecordSelectorFromIds.tsx:234
+#: components/FormSliders/RecordSelectorFromIds.tsx:248
 #. Used in: Components > Form Sliders > Record Selector From Ids
 msgid "creatingNewRecord"
 msgstr "Creating new record"
@@ -469,12 +470,12 @@ msgstr "Duplicate {recordSetItemTable:string}"
 msgid "duplicateRecordSetItemDescription"
 msgstr "This record is already present in the current {recordSetTable:string}"
 
-#: components/FormSliders/RecordSelectorFromIds.tsx:178
+#: components/FormSliders/RecordSelectorFromIds.tsx:192
 #. Used in: Components > Form Sliders > Record Selector From Ids
 msgid "addToRecordSet"
 msgstr "Add to {recordSetTable:string}"
 
-#: components/FormSliders/RecordSelectorFromIds.tsx:183
+#: components/FormSliders/RecordSelectorFromIds.tsx:197
 #. Used in: Components > Form Sliders > Record Selector From Ids
 msgid "removeFromRecordSet"
 msgstr "Remove from {recordSetTable:string}"
@@ -776,9 +777,10 @@ msgstr "Go to first record"
 #: components/FormSliders/Slider.tsx:147
 #: components/FormSliders/useSliderButtons.tsx:69
 #: components/FormSliders/useSliderButtons.tsx:71
+#: components/FormSliders/__tests__/RecordSelectorFromIds.test.tsx:124
 #: components/FormSliders/__tests__/Slider.test.tsx:38
 #: components/Preferences/UserDefinitions.tsx:1313
-#. Used in: Components > Form Sliders > Slider ⬤ Components > Form Sliders > Use Slider Buttons ⬤ Form Sliders > __tests__ > Slider ⬤ Components > Preferences > User Definitions
+#. Used in: Components > Form Sliders > Slider ⬤ Components > Form Sliders > Use Slider Buttons ⬤ Form Sliders > __tests__ > Record Selector From Ids ⬤ Form Sliders > __tests__ > Slider ⬤ Components > Preferences > User Definitions
 msgid "goToLastRecord"
 msgstr "Go to last record"
 
@@ -795,9 +797,10 @@ msgstr "Go to previous record"
 #: components/FormSliders/Slider.tsx:139
 #: components/FormSliders/useSliderButtons.tsx:57
 #: components/FormSliders/useSliderButtons.tsx:60
+#: components/FormSliders/__tests__/RecordSelectorFromIds.test.tsx:139
 #: components/FormSliders/__tests__/Slider.test.tsx:25
 #: components/Preferences/UserDefinitions.tsx:1309
-#. Used in: Components > Form Sliders > Slider ⬤ Components > Form Sliders > Use Slider Buttons ⬤ Form Sliders > __tests__ > Slider ⬤ Components > Preferences > User Definitions
+#. Used in: Components > Form Sliders > Slider ⬤ Components > Form Sliders > Use Slider Buttons ⬤ Form Sliders > __tests__ > Record Selector From Ids ⬤ Form Sliders > __tests__ > Slider ⬤ Components > Preferences > User Definitions
 msgid "goToNextRecord"
 msgstr "Go to next record"
 

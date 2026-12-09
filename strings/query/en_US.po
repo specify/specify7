@@ -1,25 +1,26 @@
 msgid ""
 msgstr "Content-Type: text/plain; charset=utf-8\n"
 
-#: components/QueryBuilder/Results.tsx:641
+#: components/QueryBuilder/Results.tsx:675
 #. Used in: Components > Query Builder > Results
 msgid "selectionCount"
 msgstr "{selected:string} of {total:string} result rows selected"
 
-#: components/QueryBuilder/Results.tsx:667
+#: components/QueryBuilder/Results.tsx:701
 #. Used in: Components > Query Builder > Results
 msgid "selectionUnavailable"
 msgstr "Record selection is not available for grouped or count-only results."
 
-#: components/QueryBuilder/Results.tsx:918
+#: components/QueryBuilder/Results.tsx:958
 #. Used in: Components > Query Builder > Results
 msgid "selectionLimit"
 msgstr ""
 "At most {limit:number} individual selections or exclusions are supported. "
 "Refine the query to select a larger subset."
 
-#: components/QueryBuilder/ToMap.tsx:96
-#: components/QueryBuilder/__tests__/ToMap.test.tsx:65
+#: components/QueryBuilder/ToMap.tsx:142
+#: components/QueryBuilder/__tests__/ToMap.test.tsx:236
+#: components/QueryBuilder/__tests__/ToMap.test.tsx:310
 #. Used in: Components > Query Builder > To Map ⬤ Query Builder > __tests__ > To Map
 msgid "mapSelectionLimit"
 msgstr "Select at most {limit:number} result rows to display on the map."
@@ -480,21 +481,24 @@ msgid "yes"
 msgstr "Yes"
 
 #: components/QueryBuilder/ResultsTable.tsx:243
-#: components/QueryBuilder/SelectedQueryForms.tsx:116
+#: components/QueryBuilder/SelectedQueryForms.tsx:124
 #. Used in: Components > Query Builder > Results Table ⬤ Components > Query Builder > Selected Query Forms
 msgid "queryResults"
 msgstr "Query Results"
 
 #: components/BatchIdentify/index.tsx:778
+#: components/FormSliders/__tests__/RecordSelectorFromIds.test.tsx:121
 #: components/LocalityUpdate/Status.tsx:371
 #: components/Preferences/UserDefinitions.tsx:2023
-#: components/QueryBuilder/SelectedQueryForms.tsx:157
+#: components/QueryBuilder/SelectedQueryForms.tsx:165
+#: components/QueryBuilder/__tests__/Results.test.tsx:342
 #: components/QueryBuilder/__tests__/SearchResultsActions.test.tsx:147
 #: components/QueryBuilder/__tests__/SearchResultsActions.test.tsx:175
 #: components/QueryBuilder/__tests__/SelectedQueryForms.test.tsx:62
 #: components/QueryBuilder/__tests__/SelectedQueryForms.test.tsx:144
 #: components/QueryBuilder/__tests__/SelectedQueryForms.test.tsx:166
-#. Used in: Components > Batch Identify > Index ⬤ Components > Locality Update > Status ⬤ Components > Preferences > User Definitions ⬤ Components > Query Builder > Selected Query Forms ⬤ Query Builder > __tests__ > Search Results Actions ⬤ Query Builder > __tests__ > Selected Query Forms
+#: components/QueryBuilder/__tests__/SelectedQueryForms.test.tsx:223
+#. Used in: Components > Batch Identify > Index ⬤ Form Sliders > __tests__ > Record Selector From Ids ⬤ Components > Locality Update > Status ⬤ Components > Preferences > User Definitions ⬤ Components > Query Builder > Selected Query Forms ⬤ Query Builder > __tests__ > Results ⬤ Query Builder > __tests__ > Search Results Actions ⬤ Query Builder > __tests__ > Selected Query Forms
 msgid "browseInForms"
 msgstr "Browse in Forms"
 
