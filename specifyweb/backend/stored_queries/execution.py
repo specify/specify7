@@ -86,7 +86,6 @@ class BuildQueryProps(NamedTuple):
     search_synonymy: bool = False
     implicit_or: bool = True
     formatter_props: ObjectFormatterProps = DefaultQueryFormatterProps()
-    count_only: bool = False
     selection: QuerySelection | None = None
 
 
@@ -952,7 +951,6 @@ def execute(
         series=series,
         search_synonymy=search_synonymy,
         formatter_props=formatter_props,
-        count_only=count_only,
         selection=selection,
     )
     query, order_by_exprs = build_query(
