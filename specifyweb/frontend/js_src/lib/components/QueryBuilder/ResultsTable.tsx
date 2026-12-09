@@ -18,7 +18,11 @@ import { userPreferences } from '../Preferences/userPreferences';
 import { getAuditRecordFormatter } from './AuditLogFormatter';
 import type { QueryFieldSpec } from './fieldSpec';
 import type { QueryResultRow } from './Results';
-import { queryIdField } from './Results';
+import {
+  getResultRecordIds,
+  isResultRowSelected,
+  queryIdField,
+} from './Results';
 
 const toCellText = (
   value: JSX.Element | number | string | null | undefined
@@ -67,7 +71,7 @@ export function QueryResultsTable({
           isLast={index + 1 === length}
           isSelected={
             isRecordSelected?.(results[index][queryIdField] as number) ??
-            selectedRows.has(results[index][queryIdField] as number)
+            isResultRowSelected(results[index], selectedRows)
           }
           key={index}
           lineIndex={showLineNumber ? index : undefined}
@@ -136,8 +140,11 @@ function Row({
   );
   const viewUrl = typeof resource === 'object' ? resource.viewUrl() : undefined;
 
-  const rawId = result[queryIdField];
-  const hasValidId = typeof rawId === 'number' && Number.isFinite(rawId);
+  /*
+   * In distinct mode, a row represents one or more records whose IDs are
+   * stored as a comma-separated string in the ID column
+   */
+  const hasValidId = getResultRecordIds(result).length > 0;
 
   const splitRecords: RA<number> | undefined = React.useMemo(
     () =>
