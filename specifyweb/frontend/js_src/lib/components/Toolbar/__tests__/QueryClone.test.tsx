@@ -117,6 +117,74 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
+test('a late folder response updates its row while the latest sharing dialog stays open', async () => {
+  const descriptor = Object.getOwnPropertyDescriptor(
+    userInformation,
+    'isadmin'
+  );
+  Object.defineProperty(userInformation, 'isadmin', {
+    configurable: true,
+    value: true,
+  });
+  jest
+    .spyOn(collection, 'fetchCollection')
+    .mockResolvedValue({ records: [], totalCount: 0 });
+  const ajax = jest.spyOn(ajaxUtils, 'ajax');
+  try {
+    render(
+      <LoadingContext.Provider
+        value={(promise): void => {
+          void promise;
+        }}
+      >
+        <UnloadProtectsContext.Provider value={[]}>
+          <QueryListDialog
+            newQueryUrl="/specify/query/new/"
+            onClose={jest.fn()}
+          >
+            {({ children }) => children}
+          </QueryListDialog>
+        </UnloadProtectsContext.Provider>
+      </LoadingContext.Provider>
+    );
+    const first = (await screen.findByText('Other parent')).closest('li')!;
+    const latest = screen.getByText('Parent').closest('li')!;
+    let finishFirst!: (response: ajaxUtils.AjaxResponseObject<unknown>) => void;
+    ajax.mockReturnValueOnce(
+      new Promise((resolve) => {
+        finishFirst = resolve;
+      })
+    );
+    for (const row of [first, latest]) {
+      fireEvent.click(
+        within(row).getAllByRole('button', { name: queryText.shareFolder() })[0]
+      );
+    }
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      queryText.folderSharingWarning()
+    );
+    await act(async () =>
+      finishFirst({
+        data: { sharingGroup: 'admins', overwriteRevision: null },
+        status: 200,
+        response: {} as Response,
+      })
+    );
+    expect(
+      within(first).getByRole('button', {
+        name: queryText.manageFolderSharing(),
+      })
+    ).toBeVisible();
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      queryText.folderSharingWarning()
+    );
+  } finally {
+    if (descriptor === undefined)
+      Reflect.deleteProperty(userInformation, 'isadmin');
+    else Object.defineProperty(userInformation, 'isadmin', descriptor);
+  }
+});
+
 test.each(['none', 'grants changed', 'revoked'] as const)(
   'confirms folder sharing edits and revocation (concurrent change: %s)',
   checkFolderSharingConfirmation

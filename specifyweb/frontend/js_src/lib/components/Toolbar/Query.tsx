@@ -199,8 +199,10 @@ export function QueryListDialog({
   const [queryOverwriteRevision, setQueryOverwriteRevision] =
     React.useState<string>();
   const [moveSharingConflict, setMoveSharingConflict] = React.useState(false);
+  const latestSharingRequest = React.useRef(0);
   const [sharingFolder, setSharingFolder] = React.useState<{
     readonly folder: QueryFolder;
+    readonly requestId: number;
     readonly conflictCount: number;
     readonly overwriteRevision: string | null;
   }>();
@@ -509,6 +511,7 @@ export function QueryListDialog({
   };
   const loadFolderSharing = async (
     folder: QueryFolder,
+    requestId: number,
     conflictCount = 0
   ): Promise<void> => {
     const { data } = await ajax<{
@@ -527,21 +530,25 @@ export function QueryListDialog({
       sharingScopeName: data.sharingScopeName ?? undefined,
     };
     updateFolderSharing(currentFolder);
+    if (requestId !== latestSharingRequest.current) return;
     setSharingFolder({
+      requestId,
       folder: currentFolder,
       overwriteRevision: data.overwriteRevision,
       conflictCount,
     });
   };
   const handleFolderSharing = (folder: QueryFolder): void => {
-    loading(loadFolderSharing(folder));
+    latestSharingRequest.current += 1;
+    loading(loadFolderSharing(folder, latestSharingRequest.current));
   };
   const saveFolderSharing = (
     group?: QuerySharingGroup,
     scope?: SharingScopeOption
   ): void => {
     if (sharingFolder === undefined || folderSharingPending) return;
-    const { folder, overwriteRevision, conflictCount } = sharingFolder;
+    const { folder, overwriteRevision, conflictCount, requestId } =
+      sharingFolder;
     setFolderSharingPending(true);
     loading(
       ajax(`/stored_query/folders/${folder.id}/sharing/`, {
@@ -563,7 +570,7 @@ export function QueryListDialog({
       })
         .then(async ({ status }) => {
           if (status === Http.CONFLICT) {
-            await loadFolderSharing(folder, conflictCount + 1);
+            await loadFolderSharing(folder, requestId, conflictCount + 1);
             setFolderRefreshToken((token) => token + 1);
             setRefreshToken((token) => token + 1);
             return;
@@ -574,7 +581,8 @@ export function QueryListDialog({
             sharingScopeId: scope?.id,
             sharingScopeName: scope?.name,
           });
-          setSharingFolder(undefined);
+          if (requestId === latestSharingRequest.current)
+            setSharingFolder(undefined);
           setRefreshToken((token) => token + 1);
         })
         .finally(() => setFolderSharingPending(false))
