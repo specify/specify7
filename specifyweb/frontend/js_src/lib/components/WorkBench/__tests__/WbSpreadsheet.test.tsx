@@ -124,9 +124,7 @@ function renderUploadResultsMenuItem(
 
 describe('new cells and error cells', () => {
   beforeEach(() => {
-    jest
-      .spyOn(HTMLCanvasElement.prototype, 'getContext')
-      .mockReturnValue(null);
+    jest.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
   });
 
   afterEach(() => jest.restoreAllMocks());

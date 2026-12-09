@@ -66,9 +66,7 @@ describe('rearranging, resizing, and sorting columns', () => {
   });
 
   beforeEach(() => {
-    jest
-      .spyOn(HTMLCanvasElement.prototype, 'getContext')
-      .mockReturnValue(null);
+    jest.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
   });
 
   afterEach(() => jest.restoreAllMocks());
