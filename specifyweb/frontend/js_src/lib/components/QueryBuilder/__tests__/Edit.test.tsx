@@ -11,6 +11,7 @@ import { useIsModified } from '../../../hooks/useIsModified';
 import { commonText } from '../../../localization/common';
 import { queryText } from '../../../localization/query';
 import { requireContext } from '../../../tests/helpers';
+import * as backboneAjax from '../../../utils/ajax/backboneAjax';
 import { LoadingContext } from '../../Core/Contexts';
 import { addMissingFields } from '../../DataModel/addMissingFields';
 import type { SerializedResource } from '../../DataModel/helperTypes';
@@ -242,6 +243,7 @@ test('allows retrying a failed refresh without changing the query beforehand', a
     .mockRejectedValueOnce(new Error('Query GET failed'))
     .mockResolvedValueOnce(stale)
     .mockResolvedValueOnce(refreshed);
+  const silentFetch = jest.spyOn(backboneAjax, 'hijackBackboneAjax');
   const pending: Promise<unknown>[] = [];
   function Harness(): JSX.Element {
     const { refreshQuery, conflictDialog } = useQueryRefresh(resource);
@@ -277,6 +279,13 @@ test('allows retrying a failed refresh without changing the query beforehand', a
   expect(resource.get('version')).toBe(5);
   expect(resource.get('remarks')).toBe('Local draft');
   expect(fetch).toHaveBeenCalledTimes(1);
+  expect(silentFetch).toHaveBeenNthCalledWith(
+    1,
+    [],
+    expect.any(Function),
+    undefined,
+    'silent'
+  );
 
   await act(async () => {
     fireEvent.click(

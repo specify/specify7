@@ -3,6 +3,7 @@ import React from 'react';
 import { commonText } from '../../localization/common';
 import { formsText } from '../../localization/forms';
 import { queryText } from '../../localization/query';
+import { hijackBackboneAjax } from '../../utils/ajax/backboneAjax';
 import { overwriteReadOnly } from '../../utils/types';
 import { Button } from '../Atoms/Button';
 import { Label, Select } from '../Atoms/Form';
@@ -170,7 +171,12 @@ export function useQueryRefresh(
     const fetchSnapshot = async (): Promise<void> => {
       let server: SpecifyResource<SpQuery>;
       try {
-        server = await new tables.SpQuery.Resource({ id: resource.id }).fetch();
+        server = await hijackBackboneAjax(
+          [],
+          () => new tables.SpQuery.Resource({ id: resource.id }).fetch(),
+          undefined,
+          'silent'
+        );
       } catch (error) {
         if (binding.current === token && refreshAttempt.current === attempt)
           setFailedRefresh({
