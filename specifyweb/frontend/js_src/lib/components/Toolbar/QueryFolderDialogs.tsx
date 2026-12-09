@@ -410,17 +410,36 @@ export function CreateQueryFolderDialog({
   const [confirmSharing, setConfirmSharing] = React.useState(false);
   const trimmedName = name.trim();
   const allFolders = folders.map(({ folder: item }) => item);
+  const foldersById = new Map(allFolders.map((item) => [item.id, item]));
+  const childrenByParentId = new Map<number | null, QueryFolder[]>();
+  for (const item of allFolders) {
+    const siblings = childrenByParentId.get(item.parentId);
+    if (siblings === undefined) childrenByParentId.set(item.parentId, [item]);
+    else siblings.push(item);
+  }
   const byId = (id: number | null): QueryFolder | undefined =>
-    allFolders.find((item) => item.id === id);
-  const sharingAncestorId = (id: number | null): number | null =>
-    sharingAncestor(allFolders, id)?.id ?? null;
-  const isDescendant = (candidate: QueryFolder): boolean => {
-    let current: QueryFolder | undefined = candidate;
+    id === null ? undefined : foldersById.get(id);
+  const sharingAncestorId = (id: number | null): number | null => {
+    let current = byId(id);
     while (current !== undefined) {
-      if (current.id === folder?.id) return true;
+      if (current.sharingGroup !== undefined) return current.id;
       current = byId(current.parentId);
     }
-    return false;
+    return null;
+  };
+  const descendantIds = new Set<number>();
+  if (folder !== undefined) {
+    const pending = [folder.id];
+    while (pending.length > 0) {
+      const id = pending.pop();
+      if (id === undefined || descendantIds.has(id)) continue;
+      descendantIds.add(id);
+      for (const child of childrenByParentId.get(id) ?? [])
+        pending.push(child.id);
+    }
+  }
+  const isDescendant = (candidate: QueryFolder): boolean => {
+    return descendantIds.has(candidate.id);
   };
   const previousSharingId =
     folder?.section === 'personal' ? sharingAncestorId(folder.parentId) : null;
@@ -451,12 +470,9 @@ export function CreateQueryFolderDialog({
       ? queryText.folderNotShared()
       : sharingTitle(sharing);
   };
-  const subtreeHasSharedFolder =
-    folder !== undefined &&
-    allFolders.some(
-      (candidate) =>
-        isDescendant(candidate) && candidate.sharingGroup !== undefined
-    );
+  const subtreeHasSharedFolder = [...descendantIds].some(
+    (id) => byId(id)?.sharingGroup !== undefined
+  );
   const destination = byId(selectedParentId);
   const invalidDestination =
     isDestinationDisabled(selectedParentId) ||
