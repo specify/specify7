@@ -87,7 +87,7 @@ export function QueryBuilderResults({
       selection={explicitSelection ? [selection, setSelection] : undefined}
       renderActions={
         explicitSelection
-          ? (executedQuery) =>
+          ? (executedQuery, sourceFields) =>
               executedQuery.selectDistinct ||
               executedQuery.smushed ||
               executedQuery.countOnly
@@ -117,8 +117,9 @@ export function QueryBuilderResults({
                             baseTableName={
                               getTableById(executedQuery.contextTableId).name
                             }
-                            fields={parseQueryFields(executedQuery.fields)}
+                            fields={sourceFields}
                             query={queryResource}
+                            querySnapshot={executedQuery}
                             recordSetId={recordSet?.id}
                             saveRequired={saveRequired}
                           />
