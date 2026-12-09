@@ -2590,6 +2590,234 @@ test('confirms overwriting individual shares before moving a folder under sharin
   }
 });
 
+test('allows non-admin folder moves within the same inherited sharing folder', () => {
+  const descriptor = Object.getOwnPropertyDescriptor(
+    userInformation,
+    'isadmin'
+  );
+  Object.defineProperty(userInformation, 'isadmin', {
+    configurable: true,
+    value: false,
+  });
+  const shared: QueryFolder = {
+    id: 1,
+    name: 'Shared',
+    parentId: null,
+    section: 'personal',
+    sharingGroup: 'everyone',
+  };
+  const folder: QueryFolder = {
+    id: 2,
+    name: 'Current',
+    parentId: shared.id,
+    section: 'personal',
+  };
+  const destination: QueryFolder = {
+    id: 3,
+    name: 'Destination',
+    parentId: shared.id,
+    section: 'personal',
+  };
+  const onSave = jest.fn();
+  try {
+    render(
+      <UnloadProtectsContext.Provider value={[]}>
+        <CreateQueryFolderDialog
+          folder={folder}
+          folders={[shared, folder, destination].map((item) => ({
+            folder: item,
+            depth: 0,
+          }))}
+          pending={false}
+          onClose={jest.fn()}
+          onSave={onSave}
+        />
+      </UnloadProtectsContext.Provider>
+    );
+    fireEvent.change(
+      screen.getByRole('textbox', { name: queryText.folderName() }),
+      { target: { value: 'Draft name' } }
+    );
+    fireEvent.change(
+      screen.getByRole('combobox', { name: queryText.parentFolder() }),
+      { target: { value: destination.id.toString() } }
+    );
+    const save = screen.getByRole('button', { name: commonText.save() });
+    expect(save).toBeEnabled();
+    fireEvent.click(save);
+    expect(onSave).toHaveBeenCalledWith(
+      expect.objectContaining({ name: 'Draft name', parentId: destination.id })
+    );
+  } finally {
+    if (descriptor === undefined)
+      Reflect.deleteProperty(userInformation, 'isadmin');
+    else Object.defineProperty(userInformation, 'isadmin', descriptor);
+  }
+});
+
+test('flags a refreshed shared destination without discarding folder edits', () => {
+  const descriptor = Object.getOwnPropertyDescriptor(
+    userInformation,
+    'isadmin'
+  );
+  Object.defineProperty(userInformation, 'isadmin', {
+    configurable: true,
+    value: false,
+  });
+  const shared: QueryFolder = {
+    id: 1,
+    name: 'Shared',
+    parentId: null,
+    section: 'personal',
+    sharingGroup: 'everyone',
+  };
+  const folder: QueryFolder = {
+    id: 2,
+    name: 'Current',
+    parentId: shared.id,
+    section: 'personal',
+  };
+  const destination: QueryFolder = {
+    id: 3,
+    name: 'Destination',
+    parentId: shared.id,
+    section: 'personal',
+  };
+  const otherShared: QueryFolder = {
+    id: 4,
+    name: 'Other shared',
+    parentId: null,
+    section: 'personal',
+    sharingGroup: 'admins',
+  };
+  const onSave = jest.fn();
+  const renderDialog = (folders: readonly QueryFolder[]) => (
+    <UnloadProtectsContext.Provider value={[]}>
+      <CreateQueryFolderDialog
+        folder={folder}
+        folders={folders.map((item) => ({ folder: item, depth: 0 }))}
+        pending={false}
+        onClose={jest.fn()}
+        onSave={onSave}
+      />
+    </UnloadProtectsContext.Provider>
+  );
+  try {
+    const { rerender } = render(renderDialog([shared, folder, destination]));
+    const name = screen.getByRole('textbox', {
+      name: queryText.folderName(),
+    });
+    fireEvent.change(name, { target: { value: 'Unsaved name' } });
+    const parent = screen.getByRole('combobox', {
+      name: queryText.parentFolder(),
+    });
+    fireEvent.change(parent, { target: { value: destination.id.toString() } });
+    expect(
+      screen.getByRole('button', { name: commonText.save() })
+    ).toBeEnabled();
+
+    rerender(
+      renderDialog([
+        shared,
+        folder,
+        { ...destination, parentId: otherShared.id },
+        otherShared,
+      ])
+    );
+
+    expect(name).toHaveValue('Unsaved name');
+    expect(parent).toHaveValue(destination.id.toString());
+    expect(
+      screen.getByRole('button', { name: commonText.save() })
+    ).toBeDisabled();
+    expect(
+      within(parent).getByRole('option', { name: destination.name })
+    ).toBeDisabled();
+    expect(onSave).not.toHaveBeenCalled();
+  } finally {
+    if (descriptor === undefined)
+      Reflect.deleteProperty(userInformation, 'isadmin');
+    else Object.defineProperty(userInformation, 'isadmin', descriptor);
+  }
+});
+
+test('disables Proceed when the selected destination is no longer permitted', () => {
+  const descriptor = Object.getOwnPropertyDescriptor(
+    userInformation,
+    'isadmin'
+  );
+  Object.defineProperty(userInformation, 'isadmin', {
+    configurable: true,
+    value: true,
+  });
+  const shared: QueryFolder = {
+    id: 1,
+    name: 'Shared',
+    parentId: null,
+    section: 'personal',
+    sharingGroup: 'everyone',
+  };
+  const folder: QueryFolder = {
+    id: 2,
+    name: 'Current',
+    parentId: shared.id,
+    section: 'personal',
+  };
+  const destination: QueryFolder = {
+    id: 3,
+    name: 'Other shared',
+    parentId: null,
+    section: 'personal',
+    sharingGroup: 'admins',
+  };
+  const onSave = jest.fn();
+  try {
+    const props = {
+      folder,
+      folders: [shared, folder, destination].map((item) => ({
+        folder: item,
+        depth: 0,
+      })),
+      conflictCount: 1,
+      pending: false,
+      onClose: jest.fn(),
+      onSave,
+    };
+    const { rerender } = render(
+      <UnloadProtectsContext.Provider value={[]}>
+        <CreateQueryFolderDialog {...props} />
+      </UnloadProtectsContext.Provider>
+    );
+    fireEvent.change(
+      screen.getByRole('combobox', { name: queryText.parentFolder() }),
+      { target: { value: destination.id.toString() } }
+    );
+    fireEvent.click(screen.getByRole('button', { name: commonText.save() }));
+    expect(
+      screen.getByRole('button', { name: commonText.proceed() })
+    ).toBeEnabled();
+
+    Object.defineProperty(userInformation, 'isadmin', {
+      configurable: true,
+      value: false,
+    });
+    rerender(
+      <UnloadProtectsContext.Provider value={[]}>
+        <CreateQueryFolderDialog {...props} />
+      </UnloadProtectsContext.Provider>
+    );
+
+    expect(
+      screen.getByRole('button', { name: commonText.proceed() })
+    ).toBeDisabled();
+    expect(onSave).not.toHaveBeenCalled();
+  } finally {
+    if (descriptor === undefined)
+      Reflect.deleteProperty(userInformation, 'isadmin');
+    else Object.defineProperty(userInformation, 'isadmin', descriptor);
+  }
+});
+
 test('selects and colors a discipline icon for a new folder', () => {
   const onSave = jest.fn();
   render(

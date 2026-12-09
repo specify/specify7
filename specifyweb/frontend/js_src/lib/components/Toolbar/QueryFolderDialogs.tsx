@@ -420,6 +420,10 @@ export function CreateQueryFolderDialog({
   };
   const previousSharingId =
     folder?.section === 'personal' ? sharingAncestorId(folder.parentId) : null;
+  const isDestinationDisabled = (id: number | null): boolean =>
+    folder?.section === 'personal' &&
+    !userInformation.isadmin &&
+    previousSharingId !== sharingAncestorId(id);
   const selectedParentId = parentId === '' ? null : Number(parentId);
   const newSharingId =
     folder?.section === 'personal' ? sharingAncestorId(selectedParentId) : null;
@@ -451,10 +455,11 @@ export function CreateQueryFolderDialog({
     );
   const destination = byId(selectedParentId);
   const invalidDestination =
-    selectedParentId !== null &&
-    (destination === undefined ||
-      isDescendant(destination) ||
-      (subtreeHasSharedFolder && newSharingId !== null));
+    isDestinationDisabled(selectedParentId) ||
+    (selectedParentId !== null &&
+      (destination === undefined ||
+        isDescendant(destination) ||
+        (subtreeHasSharedFolder && newSharingId !== null)));
   const reviewRequired = sharingChanges || conflictCount > 0;
   const iconOptions = [
     { id: undefined, name: queryText.defaultFolderIcon() },
@@ -559,14 +564,7 @@ export function CreateQueryFolderDialog({
               value={parentId}
               onChange={(event): void => setParentId(event.target.value)}
             >
-              <option
-                disabled={
-                  folder?.section === 'personal' &&
-                  !userInformation.isadmin &&
-                  previousSharingId !== null
-                }
-                value=""
-              >
+              <option disabled={isDestinationDisabled(null)} value="">
                 {queryText.topLevelFolder()}
               </option>
               {folders.map(({ folder: optionFolder, depth }) => (
@@ -575,9 +573,7 @@ export function CreateQueryFolderDialog({
                     isDescendant(optionFolder) ||
                     (subtreeHasSharedFolder &&
                       sharingAncestorId(optionFolder.id) !== null) ||
-                    (folder?.section === 'personal' &&
-                      !userInformation.isadmin &&
-                      previousSharingId !== sharingAncestorId(optionFolder.id))
+                    isDestinationDisabled(optionFolder.id)
                   }
                   key={optionFolder.id}
                   value={optionFolder.id}
