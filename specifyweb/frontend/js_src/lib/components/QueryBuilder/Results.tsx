@@ -46,6 +46,7 @@ import {
   emptySelection,
   allSelection,
   isSelected,
+  isSelectionEmpty,
   maxSelectionIds,
   selectRecords,
 } from './selection';
@@ -242,6 +243,20 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
     totalCount: props.totalCount,
   });
   const selectedCount = useSelectedQueryCount(selectedQuery, totalCount);
+  /*
+   * Bulk actions treat an empty selection as if all results were selected so
+   * that they are available immediately after running a query. Fall back to
+   * the plain results-based code paths in that case, as they reuse already
+   * loaded rows and have no selection size limits.
+   */
+  const hasExplicitSelection =
+    selectedQuery !== undefined && !isSelectionEmpty(selectedQuery.selection);
+  const effectiveSelectedQuery = hasExplicitSelection
+    ? selectedQuery
+    : undefined;
+  const effectiveSelectedCount = hasExplicitSelection
+    ? selectedCount
+    : undefined;
   const currentResultsRef = React.useRef(results);
   currentResultsRef.current = results;
   const executedQueryRef = React.useRef(props.executedQuery);
@@ -745,8 +760,8 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
               selectedRows={selectedRows}
               table={table}
               totalCount={totalCount}
-              selectedQuery={selectedQuery}
-              selectedCount={selectedCount}
+              selectedQuery={effectiveSelectedQuery}
+              selectedCount={effectiveSelectedCount}
               onFetchMore={
                 canFetchMore && !isFetching
                   ? async (): Promise<void> => {
@@ -757,14 +772,17 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
             />
             {isDistinct ? null : (
               <SelectedQueryForms
-                {...(selectedQuery === undefined
+                {...(effectiveSelectedQuery === undefined
                   ? {
                       results,
                       selectedRows,
                       totalCount,
                       onFetchMore: isFetching ? undefined : handleFetchMore,
                     }
-                  : { selectedQuery, selectedCount })}
+                  : {
+                      selectedQuery: effectiveSelectedQuery,
+                      selectedCount: effectiveSelectedCount,
+                    })}
                 table={table}
                 onDelete={handleDelete}
               />
@@ -942,8 +960,8 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
             results: results ?? [],
             selectedRows,
             totalCount,
-            selectedQuery,
-            selectedCount,
+            selectedQuery: effectiveSelectedQuery,
+            selectedCount: effectiveSelectedCount,
             onFetchMore: canFetchMore ? handleFetchMore : undefined,
             onDelete: handleDelete,
           })
