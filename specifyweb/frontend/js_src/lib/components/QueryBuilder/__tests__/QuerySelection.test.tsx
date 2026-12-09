@@ -14,6 +14,7 @@ import { parseQueryFields, queryFieldsToFieldSpecs } from '../helpers';
 import { QueryResults } from '../Results';
 import type { QuerySelection } from '../selection';
 import { emptySelection } from '../selection';
+import { SelectedQueryForms } from '../SelectedQueryForms';
 
 requireContext();
 
@@ -27,11 +28,11 @@ jest.mock('../../Permissions/helpers', () => ({
 }));
 jest.mock('../../Merging', () => ({ RecordMergingLink: () => null }));
 jest.mock('../SelectedQueryForms', () => ({
-  SelectedQueryForms: ({
-    onDelete,
-  }: {
-    readonly onDelete: (id: number) => void;
-  }) => <button onClick={() => onDelete(99)}>Delete record 99</button>,
+  SelectedQueryForms: jest.fn(
+    ({ onDelete }: { readonly onDelete: (id: number) => void }) => (
+      <button onClick={() => onDelete(99)}>Delete record 99</button>
+    )
+  ),
 }));
 jest.mock('../ToMap', () => ({ QueryToMap: () => null }));
 jest.mock('../ResultsTable', () => ({
@@ -115,6 +116,24 @@ function Results({
 }
 
 afterEach(() => jest.restoreAllMocks());
+
+test('empty selection lets browse in forms target all results', async () => {
+  render(<Results />);
+  await screen.findByRole('checkbox', { name: 'Record 1' });
+  const formsProps = jest.mocked(SelectedQueryForms).mock.calls.at(-1)?.[0];
+  if (formsProps?.selectedQuery !== undefined)
+    throw new Error('Expected the results-based all-records browsing path');
+  expect(formsProps?.results).toEqual(initialRows);
+  expect(formsProps?.selectedRows.size).toBe(0);
+  expect(formsProps?.totalCount).toBe(1_000_000);
+  expect(formsProps?.onFetchMore).toBeDefined();
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Record 1' }));
+  const selectedProps = jest.mocked(SelectedQueryForms).mock.calls.at(-1)?.[0];
+  expect(selectedProps?.selectedQuery?.selection).toEqual({
+    mode: 'include',
+    ids: new Set([1]),
+  });
+});
 
 test('selects loaded and subsequently loaded records without fetching membership', async () => {
   const ajax = jest.spyOn(ajaxModule, 'ajax');

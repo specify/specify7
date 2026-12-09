@@ -37,6 +37,7 @@ import {
 import type { QueryFieldSpec } from './fieldSpec';
 import type { QueryField } from './helpers';
 import type { QueryResultRow } from './Results';
+import { isResultRowSelected } from './Results';
 import { queryText } from '../../localization/query';
 import type { SelectedQuery } from './selection';
 import {
@@ -205,8 +206,9 @@ function useSelectedResults(
     () =>
       selectedRows.size === 0
         ? results
-        : results.filter((result) =>
-            f.has(selectedRows, result?.[queryIdField])
+        : results.filter(
+            (result) =>
+              result !== undefined && isResultRowSelected(result, selectedRows)
           ),
     [results, selectedRows]
   );
