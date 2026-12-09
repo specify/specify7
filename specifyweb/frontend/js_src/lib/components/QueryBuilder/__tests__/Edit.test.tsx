@@ -653,6 +653,10 @@ test('saves builder metadata against the refreshed server filters', () => {
     version: 2,
     fields: [{ startValue: 'Server filter' }],
   });
+  draft.set('specifyUser', '/api/specify/specifyuser/999/');
+  act(() => form.onSaving!(jest.fn()));
+  expect(draft.get('specifyUser')).toBe(saved.specifyUser);
+  expect(draft.get('name')).toBe('Metadata edit');
   act(() => form.onSaved!());
   expect(refresh).toHaveBeenCalledTimes(1);
   expect(serializeResource(builder).fields[0].startValue).toBe(

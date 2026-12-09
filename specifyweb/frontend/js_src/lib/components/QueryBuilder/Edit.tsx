@@ -23,6 +23,7 @@ import { deserializeResource } from '../DataModel/serializers';
 import { tables } from '../DataModel/tables';
 import type { SpQuery, SpReport } from '../DataModel/types';
 import { error } from '../Errors/assert';
+import { ReadOnlyFieldContext } from '../FormFields';
 import { ResourceView } from '../Forms/ResourceView';
 import { userInformation } from '../InitialContext/userInformation';
 import { AutoGrowTextArea } from '../Molecules/AutoGrowTextArea';
@@ -212,24 +213,39 @@ function EditQueryDialog({
   );
   return state === 'default' ? (
     isOwner ? (
-      <ResourceView
-        dialog="modal"
-        extraButtons={
-          <>
-            <span className="-ml-2 flex-1" />
-            {exportButton}
-          </>
+      <ReadOnlyFieldContext.Provider
+        value={
+          formResource.isNew()
+            ? undefined
+            : getField(tables.SpQuery, 'specifyUser')
         }
-        isDependent={false}
-        isSubForm={false}
-        resource={formResource}
-        onAdd={undefined}
-        onClose={handleDialogClose}
-        onDeleted={handleDialogClose}
-        onSaved={onSaved}
       >
-        {actions}
-      </ResourceView>
+        <ResourceView
+          dialog="modal"
+          extraButtons={
+            <>
+              <span className="-ml-2 flex-1" />
+              {exportButton}
+            </>
+          }
+          isDependent={false}
+          isSubForm={false}
+          resource={formResource}
+          onAdd={undefined}
+          onClose={handleDialogClose}
+          onDeleted={handleDialogClose}
+          onSaving={() => {
+            if (
+              !formResource.isNew() &&
+              formResource.get('specifyUser') !== originalSpecifyUser.current
+            )
+              formResource.set('specifyUser', originalSpecifyUser.current);
+          }}
+          onSaved={onSaved}
+        >
+          {actions}
+        </ResourceView>
+      </ReadOnlyFieldContext.Provider>
     ) : (
       <Dialog
         buttons={
