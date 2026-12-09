@@ -15,7 +15,6 @@ Rank = tuple[object, Table, tuple[int, ...]]
 if TYPE_CHECKING:
     from specifyweb.backend.stored_queries.query_construct_model import QueryConstruct
     from specifyweb.backend.stored_queries.queryfield import QueryField
-    from specifyweb.backend.stored_queries.format import ObjectFormatter
 
 RANK_KEY_DELIMITER = "~>"
 
@@ -53,12 +52,18 @@ class TreeRankQuery(Relationship):
         # Treedef id included to make it easier to pass it to batch edit
         return f"{self.treedef_name}{RANK_KEY_DELIMITER}{self.name}{RANK_KEY_DELIMITER}{self.treedef_id}"
 
+# BUG: If there are multiple tree relationships mapped in the same
+# QueryField(Spec), Specify will only every see and stop at the first
+# relationship
 def rank_path(spec):
+    """
+    For each relationship in the QueryFieldSpec's join path, stop at the first
+    TreeRankQuery (Tree Rank) in the join path and return the path leading up
+    to the rank, the rank, and the path after the rank
+    """
     for index, part in enumerate(spec.join_path):
         if (
-            hasattr(part, "relatedModelName")
-            and hasattr(part, "name")
-            and hasattr(part, "treedef_id")
+            isinstance(part, TreeRankQuery)
             and is_tree_table(datamodel.get_table_strict(part.relatedModelName))
         ):
             return spec.join_path[:index], part, spec.join_path[index + 1:]
@@ -67,22 +72,39 @@ def rank_path(spec):
 def ancestor_mapping(seeds, table):
     model = getattr(models, table.name)
     node = orm.aliased(model)
-    definition = table.name + "TreeDefID"
-    item = table.name + "TreeDefItemID"
-    mapping = select(
-        node._id.label("seed_id"), node._id.label("ancestor_id"),
-        node.ParentID.label("parent_id"),
-        getattr(node, item).label("item_id"),
-        getattr(node, definition).label("definition_id"),
-    ).select_from(seeds).join(node, node._id == seeds.c.node_id).cte(recursive=True)
+    definition_name = table.name + "TreeDefID"
+    rank_column_name = table.name + "TreeDefItemID"
+    rank_column = getattr(node, rank_column_name)
+    definition_column = getattr(node, definition_name)
+    mapping = (
+        select(
+            node._id.label("seed_id"),
+            node._id.label("ancestor_id"),
+            node.ParentID.label("parent_id"),
+            rank_column.label("item_id"),
+            definition_column.label("definition_id"),
+        ).select_from(seeds)
+        .join(node, node._id == seeds.c.node_id)
+        .cte(recursive=True)
+    )
     parent = orm.aliased(model)
+    parent_rank_column = getattr(parent, rank_column_name)
+    parent_definition_column = getattr(parent, definition_name)
     # UNION terminates even if a damaged tree contains a parent cycle.
-    return mapping.union(select(
-        mapping.c.seed_id, parent._id, parent.ParentID,
-        getattr(parent, item), getattr(parent, definition),
-    ).select_from(mapping).join(
-        parent, parent._id == mapping.c.parent_id,
-    ).where(getattr(parent, definition) == mapping.c.definition_id))
+    return mapping.union(
+        select(
+            mapping.c.seed_id,
+            parent._id,
+            parent.ParentID,
+            parent_rank_column,
+            parent_definition_column
+        ).select_from(mapping)
+        .join(
+            parent, parent._id == mapping.c.parent_id,
+        ).where(
+            parent_definition_column == mapping.c.definition_id
+        )
+    )
 
 
 def ancestor_id(mapping, node_id, item_ids, definition_id, distinct=False):
@@ -138,11 +160,15 @@ def prepare_tree_ranks(
         nodes = list(nodes)
         # Unpivot relationship IDs without repeating the candidate query.
         slots = union_all(*[
-            select(literal(i).label("slot")) for i in range(len(nodes))
+            select(
+                literal(i)
+                .label("slot")
+            ) for i in range(len(nodes))
         ]).subquery()
 
         candidate = query.query.with_only_columns(*[
-            node._id.label(f"node_{i}") for i, node in enumerate(nodes)
+            node._id.label(f"node_{i}")
+            for i, node in enumerate(nodes)
         ]).subquery()
         seeds = select(case([
             (slots.c.slot == i, candidate.c[f"node_{i}"])

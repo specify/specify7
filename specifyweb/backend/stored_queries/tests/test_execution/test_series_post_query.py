@@ -1,8 +1,8 @@
+from specifyweb.backend.stored_queries.series import series_post_query
 from specifyweb.specify.models import Collectionobject
 from specifyweb.backend.stored_queries.execution import (
     BuildQueryProps,
     build_query,
-    series_post_query,
 )
 from specifyweb.backend.stored_queries.tests.tests import SQLAlchemySetup
 from specifyweb.backend.stored_queries.tests.utils import make_query_fields_test

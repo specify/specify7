@@ -16,21 +16,17 @@ from django.conf import settings
 from django.core.exceptions import BadRequest
 from django.db import transaction
 from django.utils import timezone
-from specifyweb.backend.inheritance.api import DefaultQueryProcessors
-from specifyweb.backend.stored_queries.utils import QuerySort, QueryfieldOperation, log_sqlalchemy_query
-from specifyweb.specify.utils.field_change_info import FieldChangeInfo
-from sqlalchemy import sql, orm, func, text, select
+from sqlalchemy import sql, orm, func, select
 from sqlalchemy.sql.expression import insert, literal
 
+
+from specifyweb.backend.inheritance.api import DefaultQueryProcessors
+from specifyweb.backend.stored_queries.series import contains_catalog_number, get_catalog_number_sorttype, resolve_count_series_query, series_post_query
+from specifyweb.backend.stored_queries.utils import QuerySort, QueryfieldOperation, log_sqlalchemy_query
+from specifyweb.specify.utils.field_change_info import FieldChangeInfo
 from specifyweb.specify.models_utils.models_by_table_id import get_table_id_by_model_name
 from specifyweb.backend.trees.utils import get_treedef_scope_filters
 
-from . import models
-from .format import ObjectFormatter, ObjectFormatterProps
-from .selection import QuerySelection, apply_selection, parse_selection
-from .field_spec_maps import transform_field_specs
-from .query_path import tables_in_path
-from .web_portal_export import query_to_web_portal_zip as _query_to_web_portal_zip, WebportalQueryResultProcessors
 from specifyweb.backend.notifications.models import Message
 from specifyweb.backend.permissions.permissions import check_table_permissions
 from specifyweb.specify.models import Loan, Loanpreparation, Loanreturnpreparation, Taxontreedef
@@ -42,10 +38,14 @@ from specifyweb.backend.stored_queries.synonomy import synonymize_tree_query
 from specifyweb.backend.stored_queries.tree_rank import prepare_tree_ranks, rank_path
 from specifyweb.specify.datamodel import datamodel, is_tree_table
 from specifyweb.specify.models_utils.load_datamodel import Table
+from . import models
+from .format import ObjectFormatter, ObjectFormatterProps
+from .selection import QuerySelection, apply_selection, parse_selection
+from .field_spec_maps import transform_field_specs
+from .query_path import tables_in_path
+from .web_portal_export import query_to_web_portal_zip as _query_to_web_portal_zip, WebportalQueryResultProcessors
 
 logger = logging.getLogger(__name__)
-
-SERIES_MAX_ROWS = 10000
 
 def DefaultQueryFormatterProps():
     return ObjectFormatterProps(
@@ -964,42 +964,33 @@ def execute(
 
     if count_only:
         if series:
-            cat_num_sort_type = 0
-            for query_field in query_fields:
-                if query_field.fieldspec.get_field() and query_field.fieldspec.get_field().name.lower() == 'catalognumber':
-                    cat_num_sort_type = query_field.sort_type
-                    break
-            series_query = series_post_query(query, limit=SERIES_MAX_ROWS, offset=0, sort_type=cat_num_sort_type, is_count=True)
-            return {'count': len(series_query)}
+            series_count = resolve_count_series_query(
+                session=session,
+                query=query,
+                query_fields=query_fields
+            )
+            return {'count': series_count}
         else:
             count_query = select(func.count()).select_from(query.subquery())
             total_count = session.scalar(count_query)
             return {'count': total_count}
     else:
-        cat_num_col_id = None
-        cat_num_sort_type = None
-        idx = 0
-        for query_field in query_fields:
-            if query_field.fieldspec.get_field() and query_field.fieldspec.get_field().name.lower() == 'catalognumber':
-                cat_num_col_id = idx
-                cat_num_sort_type = query_field.sort_type
-                break
-            idx += 1
-        is_valid_series_query = series and \
-            cat_num_col_id is not None \
-            and tableid == get_table_id_by_model_name('Collectionobject')
 
-        if is_valid_series_query:
-            # order_by_exprs.insert(0, text("MIN(IFNULL(CAST(`CatalogNumber` AS DECIMAL(65)), NULL))")) # doesn't work if there are non-numeric catalog numbers
-            # if cat_num_sort_type in {0, 1}:
-            #     order_by_exprs.insert(0, text("collectionobject.`CatalogNumber`"))
-            # elif cat_num_sort_type == 2:
-            #     order_by_exprs.insert(0, text("collectionobject.`CatalogNumber` DESC"))
-            order_by_exprs.insert(0, text("collectionobject.`CatalogNumber`"))
-
-            # query = query.limit(SERIES_MAX_ROWS)
+        if (
+            series and
+            tableid == get_table_id_by_model_name('Collectionobject')
+            and contains_catalog_number(query_fields)
+            ):
             log_sqlalchemy_query(query, logger=logger)
-            return {'results': series_post_query(query, limit=limit, offset=offset, sort_type=cat_num_sort_type)}
+            catalog_number_sort_type = get_catalog_number_sorttype(query_fields)
+            series_results = series_post_query(
+                session=session,
+                query=query,
+                limit=limit,
+                offset=offset,
+                sort_type=catalog_number_sort_type
+            )
+            return {'results': series_results}
         
         logger.debug("order by: %s", order_by_exprs)
         query = query.order_by(*order_by_exprs).offset(offset)
@@ -1293,6 +1284,9 @@ def build_query(
             recordsetid=props.recordsetid
         )
 
+    if props.search_synonymy:
+        query = new_search_on_synonyms(query, query_fields, base_table)
+
     query, selected_fields, order_by_exprs = add_fields_to_query(
         collection=collection,
         user=user,
@@ -1308,125 +1302,11 @@ def build_query(
     elif props.distinct:
         query = group_by_displayed_fields(query, selected_fields)
 
-    if props.search_synonymy:
-        query = search_on_synonyms(query, query_fields, base_table)
-
     internal_predicate = query.get_internal_filters()
     query = query.filter(internal_predicate)
 
     query_with_selection = apply_selection(query.query, id_field, props.selection)
     return query_with_selection, order_by_exprs
-
-def series_post_query(query, limit=40, offset=0, sort_type=0, co_id_cat_num_pair_col_index=0, is_count=False):
-    """Transform the query results by removing the co_id:catnum pair column
-    and adding a co_id colum and formatted catnum range column.
-    Sort the results by the first catnum in the range."""
-
-    def parse_catalog_for_comparing(s):
-        def check_for_decimal(s):
-            decimal_match = re.search(r'\d+\.\d+', s)
-            if decimal_match:
-                return decimal_match.group()
-            return None
-
-        try:
-            num = int(s)
-            return (num, '', '')
-        except ValueError:
-            decimal_match_str = check_for_decimal(s)
-            if decimal_match_str:
-                num, dec = decimal_match_str.split('.')
-                match = re.search(rf'(\D*)({num}\.{dec})(.*)', s)
-                if match:
-                    prefix, number, postfix = match.groups()
-                    prefix = prefix if prefix else '' 
-                    postfix = postfix if postfix else '' 
-                    return (int(float(number)), prefix, postfix)
-            
-            # Match integer-integer string, like "1234-5678" so that the number 12345678 is parsed
-            match = re.search(r'^(\d+)-(\d+)$', s)
-            if match:
-                num1, num2 = match.groups()
-                combined_number = int(str(num1) + str(num2))  # Concatenate as strings, then convert to int
-                return (combined_number, '', '')
-            
-            # Match string-interger string, like "abc-1234" so that the number 1234 is parsed
-            match = re.search(r'(\D*)(\d+)', s)
-            if match:
-                prefix, number = match.groups()
-                prefix = prefix if prefix else '' 
-                return (int(number), prefix, '')
-
-            match = re.search(r'(\D*)(\d+)(.*)', s)
-            if match:
-                prefix, number, postfix = match.groups()
-                prefix = prefix if prefix else '' 
-                postfix = postfix if postfix else '' 
-                return (int(number), prefix, postfix)
-            
-            return (None, s, '')
-
-    def catalog_sort_key(x):
-        num, prefix, postfix = parse_catalog_for_comparing(x[1])
-        return (prefix, num, postfix if num is not None else x[1])
-
-    def are_adjacent(cat1, cat2):
-        num1, prefix1, postfix1 = parse_catalog_for_comparing(cat1)
-        num2, prefix2, postfix2 = parse_catalog_for_comparing(cat2)
-        return prefix1 == prefix2 and \
-               postfix1 == postfix2 and \
-               num1 is not None and \
-               num2 is not None and \
-               (num1 + 1 == num2 or num1 == num2)
-
-    def group_consecutive_ranges(lst):
-        def group_consecutives(acc, x):
-            if not acc or not are_adjacent(acc[-1][-1][1], x[1]):
-                acc.append([x])
-            else:
-                acc[-1].append(x)
-            return acc
-
-        grouped = reduce(group_consecutives, lst, [])
-        return [
-            (','.join([x[0] for x in group]),
-             f"{group[0][1]} - {group[-1][1]}" if len(group) > 1 else f"{group[0][1]}")
-            for group in grouped
-        ]
-
-    def process_row(row):
-        co_id_cat_num_seq = row[co_id_cat_num_pair_col_index]
-        if row[co_id_cat_num_pair_col_index] is None:
-            return []
-
-        sorted_pairs = sorted(
-            [[item if item else '0'
-              for item in pair.split(':')]
-              for pair in co_id_cat_num_seq.split(',') if isinstance(co_id_cat_num_seq, str)],
-            key=catalog_sort_key
-        )
-        co_id_cat_num_consecutive_pairs = group_consecutive_ranges(sorted_pairs)
-        return [
-            [co_id, cat_num_series] + (
-                list(row[1:]) if co_id_cat_num_pair_col_index == 0
-                else list(row[:co_id_cat_num_pair_col_index]) + list(row[co_id_cat_num_pair_col_index + 1:])
-            )
-            for co_id, cat_num_series in co_id_cat_num_consecutive_pairs
-        ]
-
-    # Process and flatten the results
-    results = [item for sublist in map(process_row, list(query)) for item in sublist]
-
-    # Reorder the final results based on sort_type
-    if sort_type == 2:
-        results = results[::-1]
-
-    if is_count:
-        return results
-
-    series_limit = limit if limit else SERIES_MAX_ROWS
-    offset = offset if offset else 0
-    return results[offset:offset + series_limit]
 
 def apply_special_post_query_processing(session,
                                         query,
