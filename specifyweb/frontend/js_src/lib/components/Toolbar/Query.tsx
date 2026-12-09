@@ -201,7 +201,7 @@ export function QueryListDialog({
   const [sharingFolder, setSharingFolder] = React.useState<{
     readonly folder: QueryFolder;
     readonly conflictCount: number;
-    readonly warning: boolean;
+    readonly overwriteRevision: string | null;
   }>();
   const [folderSharingPending, setFolderSharingPending] = React.useState(false);
   const ownerId = filters?.specifyUser ?? userInformation.id;
@@ -509,7 +509,7 @@ export function QueryListDialog({
     conflictCount = 0
   ): Promise<void> => {
     const { data } = await ajax<{
-      readonly hasSharedQueries: boolean;
+      readonly overwriteRevision: string | null;
       readonly sharingGroup: QuerySharingGroup | null;
       readonly sharingScopeId: number | null;
       readonly sharingScopeName: string | null;
@@ -526,7 +526,7 @@ export function QueryListDialog({
     updateFolderSharing(currentFolder);
     setSharingFolder({
       folder: currentFolder,
-      warning: data.hasSharedQueries,
+      overwriteRevision: data.overwriteRevision,
       conflictCount,
     });
   };
@@ -538,7 +538,7 @@ export function QueryListDialog({
     scope?: SharingScopeOption
   ): void => {
     if (sharingFolder === undefined || folderSharingPending) return;
-    const { folder, warning, conflictCount } = sharingFolder;
+    const { folder, overwriteRevision, conflictCount } = sharingFolder;
     setFolderSharingPending(true);
     loading(
       ajax(`/stored_query/folders/${folder.id}/sharing/`, {
@@ -553,7 +553,8 @@ export function QueryListDialog({
             : {
                 sharingGroup: group,
                 ...(scope === undefined ? {} : { sharingScopeId: scope.id }),
-                overwrite: warning,
+                overwrite: overwriteRevision !== null,
+                overwriteRevision,
               }),
         },
       })
@@ -1027,7 +1028,7 @@ export function QueryListDialog({
           key={`${sharingFolder.folder.id}-${sharingFolder.conflictCount}`}
           folder={sharingFolder.folder}
           pending={folderSharingPending}
-          warning={sharingFolder.warning}
+          warning={sharingFolder.overwriteRevision !== null}
           conflict={sharingFolder.conflictCount > 0}
           onClose={(): void => setSharingFolder(undefined)}
           onRevoke={(): void => saveFolderSharing()}

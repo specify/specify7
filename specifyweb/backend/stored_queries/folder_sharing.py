@@ -1,3 +1,4 @@
+import hashlib
 import json
 
 from django.db import transaction
@@ -64,6 +65,15 @@ def exclude_archived_memberships(memberships, owner):
     )
 
 
+def overwrite_revision(folder_id, grants):
+    recipients = list(grants.order_by('query_id', 'recipient_id').values_list(
+        'query_id', 'recipient_id'
+    ))
+    if not recipients:
+        return None
+    return hashlib.sha256(json.dumps((folder_id, recipients)).encode()).hexdigest()
+
+
 @require_http_methods(['GET', 'PUT', 'DELETE'])
 @login_maybe_required
 @never_cache
@@ -85,17 +95,17 @@ def manage_folder_sharing(request, id):
             folder_id__in=folder_ids, query__specifyuser=request.specify_user,
         )
         if request.method == 'GET':
+            active_memberships = exclude_archived_memberships(memberships, request.specify_user)
+            grants = SpqueryShare.objects.filter(query_id__in=active_memberships.values('query_id'))
+            revision = overwrite_revision(folder.id, grants)
             return JsonResponse({
                 'sharingGroup': folder.sharing_group,
                 'sharingScopeId': folder.sharing_scope_id,
                 'sharingScopeName': sharing_scope_names([folder]).get(
                     (folder.sharing_group, folder.sharing_scope_id)
                 ),
-                'hasSharedQueries': SpqueryShare.objects.filter(
-                    query_id__in=exclude_archived_memberships(
-                        memberships, request.specify_user
-                    ).values('query_id')
-                ).exists(),
+                'hasSharedQueries': revision is not None,
+                'overwriteRevision': revision,
             })
 
         # The owner lock serializes validation and writes across sharing requests.
@@ -155,8 +165,11 @@ def manage_folder_sharing(request, id):
         memberships = exclude_archived_memberships(memberships, request.specify_user)
         query_ids = list(memberships.values_list('query_id', flat=True))
         grants = SpqueryShare.objects.filter(query_id__in=query_ids)
-        if grants.exists() and data.get('overwrite') is not True:
-            return HttpResponseConflict('Existing query sharing must be confirmed before it is overwritten.')
+        revision = overwrite_revision(folder.id, grants)
+        if data.get('overwriteRevision') != revision or (
+            revision is not None and data.get('overwrite') is not True
+        ):
+            return HttpResponseConflict('Review the current query sharing before overwriting it.')
         grants.delete()
         folder.sharing_group = group
         folder.sharing_scope_id = scope_id

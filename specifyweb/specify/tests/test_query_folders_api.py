@@ -499,13 +499,14 @@ class QueryFolderSharingTests(SharedQueryFixture, ApiTests):
         )
         self.folder_url = f"/stored_query/folders/{self.parent.id}/sharing/"
 
-    def _expected_sharing(self, url=None):
+    def _expected_sharing(self, url=None, overwrite=False):
         response = self.client.get(url or self.folder_url)
         self.assertEqual(response.status_code, 200, response.content)
         settings = response.json()
         return {
             "expectedSharingGroup": settings["sharingGroup"],
             "expectedSharingScopeId": settings["sharingScopeId"],
+            **({"overwriteRevision": settings["overwriteRevision"]} if overwrite else {}),
         }
 
     def _share(self, group, overwrite=False, url=None, expected=None):
@@ -515,7 +516,7 @@ class QueryFolderSharingTests(SharedQueryFixture, ApiTests):
             data={
                 "sharingGroup": group,
                 "overwrite": overwrite,
-                **(self._expected_sharing(url) if expected is None else expected),
+                **(self._expected_sharing(url, overwrite=overwrite) if expected is None else expected),
             },
             content_type="application/json",
         )
@@ -527,7 +528,7 @@ class QueryFolderSharingTests(SharedQueryFixture, ApiTests):
                 "sharingGroup": group,
                 "sharingScopeId": scope_id,
                 "overwrite": overwrite,
-                **self._expected_sharing(),
+                **self._expected_sharing(overwrite=overwrite),
             },
             content_type="application/json",
         )
@@ -578,8 +579,36 @@ class QueryFolderSharingTests(SharedQueryFixture, ApiTests):
         self.assertTrue(SpqueryShare.objects.filter(pk=grant.pk).exists())
         self.assertIsNone(self.client.get(self.folder_url).json()["sharingGroup"])
         self.assertEqual(
-            self._share("admins", overwrite=True, expected=unshared).status_code, 200
+            self._share("admins", overwrite=True).status_code, 200
         )
+
+    def test_overwrite_requires_confirmation_for_the_current_direct_grants(self):
+        original_grant = SpqueryShare.objects.create(query=self.query, recipient=self.recipient)
+        reviewed = self._expected_sharing(overwrite=True)
+        self.assertIsNotNone(reviewed["overwriteRevision"])
+        self.assertEqual(
+            self._share("everyone", overwrite=True, expected=self._expected_sharing()).status_code,
+            409,
+        )
+
+        added_grant = SpqueryShare.objects.create(query=self.query, recipient=self.specifyuser)
+        self.assertEqual(self._share("everyone", overwrite=True, expected=reviewed).status_code, 409)
+        self.assertCountEqual(
+            self.query.share_grants.values_list("pk", flat=True),
+            [original_grant.pk, added_grant.pk],
+        )
+        self.membership.refresh_from_db()
+        self.assertIsNone(self.membership.sharing_folder_id)
+        refreshed = self._expected_sharing(overwrite=True)
+        self.assertIsNone(refreshed["expectedSharingGroup"])
+        self.assertNotEqual(refreshed["overwriteRevision"], reviewed["overwriteRevision"])
+
+        self.query.share_grants.all().delete()
+        self.assertEqual(self._share("everyone", overwrite=True, expected=refreshed).status_code, 409)
+        SpqueryShare.objects.create(query=self.query, recipient=self.recipient)
+        refreshed = self._expected_sharing(overwrite=True)
+        self.assertEqual(self._share("everyone", overwrite=True, expected=refreshed).status_code, 200)
+        self.assertFalse(self.query.share_grants.exists())
 
     def test_folder_sharing_writes_require_the_expected_sharing_state(self):
         self.assertEqual(self._share("everyone").status_code, 200)

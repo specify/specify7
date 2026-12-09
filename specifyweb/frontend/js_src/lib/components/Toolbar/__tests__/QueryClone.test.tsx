@@ -102,7 +102,7 @@ overrideAjax('/stored_query/folders/', () => ({
 }));
 
 overrideAjax('/stored_query/folders/7/sharing/', () => ({
-  hasSharedQueries: true,
+  overwriteRevision: 'reviewed',
   ...folderSharingSettings,
 }));
 overrideAjax('/stored_query/folders/7/sharing/', {}, { method: 'PUT' });
@@ -117,14 +117,15 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
-test.each([false, true])(
-  'confirms folder sharing edits and revocation (concurrent revoke: %s)',
+test.each(['none', 'grants changed', 'revoked'] as const)(
+  'confirms folder sharing edits and revocation (concurrent change: %s)',
   checkFolderSharingConfirmation
 );
 
 async function checkFolderSharingConfirmation(
-  concurrentRevoke: boolean
+  concurrentChange: 'none' | 'grants changed' | 'revoked'
 ): Promise<void> {
+  const concurrentRevoke = concurrentChange === 'revoked';
   const descriptor = Object.getOwnPropertyDescriptor(
     userInformation,
     'isadmin'
@@ -219,7 +220,7 @@ async function checkFolderSharingConfirmation(
     expect(screen.getByRole('alert')).toHaveTextContent(
       queryText.folderSharingWarning()
     );
-    if (concurrentRevoke) {
+    if (concurrentChange !== 'none') {
       ajax.mockResolvedValueOnce({
         data: 'Folder sharing has changed.',
         status: 409,
@@ -250,6 +251,7 @@ async function checkFolderSharingConfirmation(
             sharingGroup: 'collection',
             sharingScopeId: 44,
             overwrite: true,
+            overwriteRevision: 'reviewed',
           },
         })
       );
@@ -259,12 +261,12 @@ async function checkFolderSharingConfirmation(
           expect.objectContaining({ waitForPendingGet: true })
         )
       );
-      folderSharingSettings = {};
+      if (concurrentRevoke) folderSharingSettings = {};
       await act(async () => {
         resolveReload({
           data: {
-            sharingGroup: null,
-            hasSharedQueries: true,
+            sharingGroup: concurrentRevoke ? null : 'admins',
+            overwriteRevision: 'refreshed',
           },
           status: 200,
           response: {} as Response,
@@ -273,14 +275,20 @@ async function checkFolderSharingConfirmation(
       expect(screen.getByRole('status')).toHaveTextContent(
         queryText.folderSharingConflict()
       );
+      if (concurrentRevoke) {
+        expect(
+          screen.queryByRole('button', { name: queryText.revokeQuerySharing() })
+        ).not.toBeInTheDocument();
+        fireEvent.click(
+          screen.getByRole('button', { name: commonText.proceed() })
+        );
+      }
       expect(
-        screen.queryByRole('button', { name: queryText.revokeQuerySharing() })
-      ).not.toBeInTheDocument();
-      fireEvent.click(
-        screen.getByRole('button', { name: commonText.proceed() })
-      );
-      expect(
-        screen.getByRole('radio', { name: queryText.shareWithEveryone() })
+        screen.getByRole('radio', {
+          name: concurrentRevoke
+            ? queryText.shareWithEveryone()
+            : queryText.shareWithAdmins(),
+        })
       ).toBeChecked();
       expect(
         ajax.mock.calls.filter(([, options]) => options?.method === 'PUT')
@@ -290,6 +298,10 @@ async function checkFolderSharingConfirmation(
           name: queryText.shareWithScope({ scopeName: 'Plants' }),
         })
       );
+      if (!concurrentRevoke)
+        fireEvent.click(
+          screen.getByRole('button', { name: commonText.save() })
+        );
     }
     await act(async () => {
       fireEvent.click(
@@ -308,6 +320,8 @@ async function checkFolderSharingConfirmation(
           sharingGroup: 'collection',
           sharingScopeId: 44,
           overwrite: true,
+          overwriteRevision:
+            concurrentChange === 'none' ? 'reviewed' : 'refreshed',
         },
       })
     );
