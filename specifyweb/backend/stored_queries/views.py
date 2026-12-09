@@ -323,15 +323,6 @@ def move_query_to_folder(request: HttpRequest, id: int) -> HttpResponse:
         return HttpResponseBadRequest(
             'folderId must reference a folder belonging to the current user.'
         )
-    query = Spquery.objects.filter(pk=id)
-    if folder.section == models.QueryFolder.Section.SHARED:
-        query = filter_queries_for_user(query, request.specify_user.id).exclude(
-            specifyuser=request.specify_user
-        )
-    else:
-        query = query.filter(specifyuser=request.specify_user)
-    if not query.exists():
-        return HttpResponseBadRequest('The query does not belong to this query section.')
     from .folder_sharing import sharing_ancestor
     from specifyweb.specify.models import Specifyuser
     from django.db.models import F
@@ -339,6 +330,15 @@ def move_query_to_folder(request: HttpRequest, id: int) -> HttpResponse:
     with transaction.atomic():
         Specifyuser.objects.select_for_update().get(pk=request.specify_user.id)
         locked_query = get_object_or_404(Spquery.objects.select_for_update(), pk=id)
+        is_owner = locked_query.specifyuser_id == request.specify_user.id
+        if folder.section == models.QueryFolder.Section.SHARED:
+            # The owner may have changed the grants while this move waited for the query lock.
+            ensure_query_access(id, request.specify_user.id)
+            eligible = not is_owner
+        else:
+            eligible = is_owner
+        if not eligible:
+            return HttpResponseBadRequest('The query does not belong to this query section.')
         membership = models.QueryFolderMembership.objects.filter(
             owner=request.specify_user, query_id=id, section=folder.section
         ).first()

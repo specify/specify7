@@ -1,4 +1,5 @@
 import json
+from unittest.mock import patch
 
 from django.test import Client
 
@@ -367,6 +368,45 @@ class QueryFolderMoveTests(SharedQueryFixture, ApiTests):
             self._list_queries(recipient_client, "shared", recipient_folder)["objects"], []
         )
         self.assertEqual(self._move(recipient_client, recipient_folder).status_code, 404)
+
+    def test_shared_query_move_rechecks_access_after_locking(self):
+        recipient_client = self._recipient_client()
+        original_folder = stored_query_models.QueryFolder.objects.create(
+            name="Original", owner=self.recipient, section="shared"
+        )
+        destination = stored_query_models.QueryFolder.objects.create(
+            name="Destination", owner=self.recipient, section="shared"
+        )
+        membership = stored_query_models.QueryFolderMembership.objects.create(
+            owner=self.recipient, query=self.query, section="shared", folder=original_folder
+        )
+        select_for_update = models.Spquery.objects.select_for_update
+
+        def revoke_before_lock():
+            self.query.share_grants.all().delete()
+            return select_for_update()
+
+        self.query.share_grants.create(recipient=self.recipient)
+        with patch.object(models.Spquery.objects, "select_for_update", side_effect=revoke_before_lock):
+            response = self._move(recipient_client, destination)
+        self.assertEqual(response.status_code, 404, response.content)
+        membership.refresh_from_db()
+        self.assertEqual(membership.folder_id, original_folder.id)
+
+        group = stored_query_models.QueryFolder.objects.create(
+            name="Shared by owner", owner=self.specifyuser, sharing_group="everyone"
+        )
+        stored_query_models.QueryFolderMembership.objects.create(
+            owner=self.specifyuser, query=self.query, section="personal",
+            folder=group, sharing_folder=group,
+        )
+        self.query.share_grants.get_or_create(recipient=self.recipient)
+        with patch.object(models.Spquery.objects, "select_for_update", side_effect=revoke_before_lock):
+            response = self._move(recipient_client, destination)
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertFalse(self.query.share_grants.exists())
+        membership.refresh_from_db()
+        self.assertEqual(membership.folder_id, destination.id)
 
     def test_rejects_foreign_folders_wrong_sections_and_invalid_input(self):
         foreign_folder = stored_query_models.QueryFolder.objects.create(
