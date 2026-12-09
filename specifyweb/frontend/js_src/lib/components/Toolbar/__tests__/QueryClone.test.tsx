@@ -2505,9 +2505,9 @@ overrideAjax(
       icon: 'svg:star',
       iconColor: '#123456',
       confirmSharing: true,
-      previousSharingId: 7,
+      previousSharingId: null,
       newSharingId: null,
-      previousSharingGroup: 'everyone',
+      previousSharingGroup: null,
       previousSharingScopeId: null,
       newSharingGroup: null,
       newSharingScopeId: null,
@@ -2515,7 +2515,7 @@ overrideAjax(
   }
 );
 
-test('edits a folder icon, color and parent after confirming sharing changes', async () => {
+test('preserves folder edits and requires a fresh audience review after a move conflict', async () => {
   const descriptor = Object.getOwnPropertyDescriptor(
     userInformation,
     'isadmin'
@@ -2594,6 +2594,53 @@ test('edits a folder icon, color and parent after confirming sharing changes', a
     expect(
       ajax.mock.calls.some(([, options]) => options?.method === 'PUT')
     ).toBe(false);
+    ajax.mockResolvedValueOnce({
+      status: 409,
+      data: '',
+      response: { headers: new Headers() } as Response,
+    });
+    let finishReload!: (
+      response: ajaxUtils.AjaxResponseObject<unknown>
+    ) => void;
+    ajax.mockReturnValueOnce(
+      new Promise((resolve) => {
+        finishReload = resolve;
+      })
+    );
+    await act(async () => {
+      fireEvent.click(
+        screen.getByRole('button', { name: commonText.proceed() })
+      );
+    });
+    expect(screen.getByRole('status')).toHaveTextContent(
+      queryText.folderMoveConflict()
+    );
+    const save = screen.getByRole('button', { name: commonText.save() });
+    expect(save).toBeDisabled();
+    expect(
+      screen.getByRole('textbox', { name: queryText.folderName() })
+    ).toHaveValue('Renamed');
+    expect(
+      screen.getByRole('combobox', { name: queryText.parentFolder() })
+    ).toHaveValue('11');
+    const folders = [
+      { id: 7, name: 'Parent', parentId: null, section: 'personal' },
+      { id: 9, name: 'Nested', parentId: 7, section: 'personal' },
+      { id: 11, name: 'Other parent', parentId: null, section: 'personal' },
+    ];
+    await act(async () =>
+      finishReload({ data: { folders }, status: 200, response: {} as Response })
+    );
+    fireEvent.click(save);
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      queryText.folderMoveSharingDetails({
+        previous: queryText.folderNotShared(),
+        next: queryText.folderNotShared(),
+      })
+    );
+    expect(
+      ajax.mock.calls.filter(([, options]) => options?.method === 'PUT')
+    ).toHaveLength(1);
     await act(async () => {
       fireEvent.click(
         screen.getByRole('button', { name: commonText.proceed() })
@@ -2605,7 +2652,18 @@ test('edits a folder icon, color and parent after confirming sharing changes', a
     });
     expect(ajax).toHaveBeenCalledWith(
       '/stored_query/folders/9/',
-      expect.objectContaining({ method: 'PUT' })
+      expect.objectContaining({
+        method: 'PUT',
+        body: expect.objectContaining({
+          name: 'Renamed',
+          icon: 'svg:star',
+          iconColor: '#123456',
+          parentId: 11,
+          confirmSharing: true,
+          previousSharingId: null,
+          newSharingId: null,
+        }),
+      })
     );
   } finally {
     if (descriptor !== undefined)

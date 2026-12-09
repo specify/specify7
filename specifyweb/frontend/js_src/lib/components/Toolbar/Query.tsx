@@ -192,6 +192,7 @@ export function QueryListDialog({
     SerializedResource<SpQuery> | undefined
   >();
   const [movePending, setMovePending] = React.useState(false);
+  const [folderConflictCount, setFolderConflictCount] = React.useState(0);
   const [folderOverwriteRevision, setFolderOverwriteRevision] =
     React.useState<string>();
   const [moveSourceId, setMoveSourceId] = React.useState<number | null>();
@@ -416,11 +417,13 @@ export function QueryListDialog({
             const revision = response.headers.get('X-Overwrite-Revision');
             setFolderOverwriteRevision(revision ?? undefined);
             if (revision === null) {
-              setFolders(undefined);
+              setFolderConflictCount((count) => count + 1);
+              setFoldersLoading(true);
               setFolderRefreshToken((token) => token + 1);
             }
             return;
           }
+          setFolderConflictCount(0);
           setFolderOverwriteRevision(undefined);
           folderRevision.current += 1;
           setFolders((current) =>
@@ -993,8 +996,12 @@ export function QueryListDialog({
               editingFolder
             }
             overwriteConflict={folderOverwriteRevision !== undefined}
-            pending={folderSavePending}
+            conflictCount={folderConflictCount}
+            pending={
+              folderSavePending || (folderConflictCount > 0 && foldersLoading)
+            }
             onClose={(): void => {
+              setFolderConflictCount(0);
               setFolderOverwriteRevision(undefined);
               setIsCreatingFolder(false);
               setEditingFolder(undefined);

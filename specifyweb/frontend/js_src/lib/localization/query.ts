@@ -102,6 +102,10 @@ export const queryText = createDictionary({
     'en-us':
       'Moving this folder will change access to its queries. Individual shares may be replaced by folder sharing. Continue?',
   },
+  folderMoveConflict: {
+    'en-us':
+      'Folder sharing changed. Review the current access before retrying the move.',
+  },
   folderMoveSharingDetails: {
     'en-us':
       'Current folder access: {previous:string}. New folder access: {next:string}.',

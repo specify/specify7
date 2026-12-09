@@ -367,6 +367,7 @@ export function MoveQueryToFolderDialog({
 }
 
 export function CreateQueryFolderDialog({
+  conflictCount = 0,
   overwriteConflict = false,
   folders,
   folder,
@@ -376,6 +377,7 @@ export function CreateQueryFolderDialog({
 }: {
   readonly folders: RA<QueryFolderOption>;
   readonly folder?: QueryFolder;
+  readonly conflictCount?: number;
   readonly overwriteConflict?: boolean;
   readonly pending: boolean;
   readonly onClose: () => void;
@@ -413,6 +415,17 @@ export function CreateQueryFolderDialog({
   const sharingChanges = previousSharingId !== newSharingId;
   const previousFolder = byId(previousSharingId);
   const newFolder = byId(newSharingId);
+  React.useEffect(() => {
+    setConfirmSharing(false);
+  }, [
+    conflictCount,
+    previousSharingId,
+    previousFolder?.sharingGroup,
+    previousFolder?.sharingScopeId,
+    newSharingId,
+    newFolder?.sharingGroup,
+    newFolder?.sharingScopeId,
+  ]);
   const describeSharing = (item: QueryFolder | undefined): string => {
     const sharing = item === undefined ? undefined : folderSharing(item);
     return sharing === undefined
@@ -425,6 +438,13 @@ export function CreateQueryFolderDialog({
       (candidate) =>
         isDescendant(candidate) && candidate.sharingGroup !== undefined
     );
+  const destination = byId(selectedParentId);
+  const invalidDestination =
+    selectedParentId !== null &&
+    (destination === undefined ||
+      isDescendant(destination) ||
+      (subtreeHasSharedFolder && newSharingId !== null));
+  const reviewRequired = sharingChanges || conflictCount > 0;
   const iconOptions = [
     { id: undefined, name: queryText.defaultFolderIcon() },
     ...Object.keys(icons).map((key) => ({ id: `svg:${key}`, name: key })),
@@ -441,16 +461,16 @@ export function CreateQueryFolderDialog({
             {commonText.cancel()}
           </Button.DialogClose>
           <Button.Info
-            disabled={trimmedName.length === 0 || pending}
+            disabled={trimmedName.length === 0 || pending || invalidDestination}
             onClick={(): void =>
-              sharingChanges && !confirmSharing
+              reviewRequired && !confirmSharing
                 ? setConfirmSharing(true)
                 : onSave({
                     name: trimmedName,
                     parentId: selectedParentId,
                     icon: icon ?? null,
                     iconColor: color ?? null,
-                    ...(sharingChanges
+                    ...(reviewRequired
                       ? {
                           confirmSharing: true,
                           previousSharingId,
@@ -479,9 +499,12 @@ export function CreateQueryFolderDialog({
         if (!pending) onClose();
       }}
     >
+      {conflictCount > 0 && (
+        <p role="status">{queryText.folderMoveConflict()}</p>
+      )}
       {confirmSharing ? (
         <div role="alert">
-          <p>{queryText.folderMoveSharingWarning()}</p>
+          {sharingChanges && <p>{queryText.folderMoveSharingWarning()}</p>}
           {overwriteConflict && <p>{queryText.folderSharingWarning()}</p>}
           <p>
             {queryText.folderMoveSharingDetails({
