@@ -33,11 +33,11 @@ export function useIsModified(
     [resource, handleNeedsSaving]
   );
 
-  // Listen for "saved"
+  // A save or a server-only refresh can clear local changes.
   React.useEffect(
     () =>
       typeof resource === 'object'
-        ? resourceOn(resource, 'saved', handleSaved, false)
+        ? resourceOn(resource, 'saved clean', handleSaved, false)
         : undefined,
     [resource, handleSaved]
   );

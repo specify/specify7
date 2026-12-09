@@ -7,6 +7,7 @@ import {
 } from '@testing-library/react';
 import React from 'react';
 
+import { useIsModified } from '../../../hooks/useIsModified';
 import { commonText } from '../../../localization/common';
 import { queryText } from '../../../localization/query';
 import { requireContext } from '../../../tests/helpers';
@@ -182,23 +183,33 @@ test.each([false, true])(
     jest
       .spyOn(tables.SpQuery.Resource.prototype, 'fetch')
       .mockResolvedValue(server);
-    const { result } = renderHook(() => useQueryRefresh(original), {
-      wrapper: ({ children }) => (
-        <LoadingContext.Provider
-          value={(promise): void => {
-            void promise;
-          }}
-        >
-          {children}
-        </LoadingContext.Provider>
-      ),
-    });
-    if (hasLocalEdits) original.set('remarks', 'Local remarks');
+    const { result } = renderHook(
+      () => ({
+        ...useQueryRefresh(original),
+        isModified: useIsModified(original),
+      }),
+      {
+        wrapper: ({ children }) => (
+          <LoadingContext.Provider
+            value={(promise): void => {
+              void promise;
+            }}
+          >
+            {children}
+          </LoadingContext.Provider>
+        ),
+      }
+    );
+    if (hasLocalEdits)
+      act(() => {
+        original.set('remarks', 'Local remarks');
+      });
     await act(async () => result.current.refreshQuery());
 
     expect(original.get('version')).toBe(2);
     expect(result.current.conflictDialog).toBeNull();
     expect(original.needsSaved).toBe(hasLocalEdits);
+    expect(result.current.isModified).toBe(hasLocalEdits);
   }
 );
 

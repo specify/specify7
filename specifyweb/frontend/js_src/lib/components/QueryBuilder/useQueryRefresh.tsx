@@ -121,8 +121,10 @@ export function useQueryRefresh(
        * definition. Applying such server-only changes is not a local edit,
        * so it must not leave the resource marked as needing a save.
        */
-      if (!result.retainsLocalChanges)
+      if (!result.retainsLocalChanges) {
         overwriteReadOnly(resource, 'needsSaved', false);
+        resource.trigger('clean');
+      }
       const event: QueryRefreshEvent = {
         baseline,
         server,
