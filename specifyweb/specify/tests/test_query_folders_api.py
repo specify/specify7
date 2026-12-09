@@ -214,6 +214,25 @@ class QueryFolderApiTests(ApiTests):
         self.assertIsNone(folder.icon)
         self.assertIsNone(folder.icon_color)
 
+    def test_renaming_without_reparenting_skips_descendant_traversal(self):
+        parent = stored_query_models.QueryFolder.objects.create(
+            name="Parent", owner=self.specifyuser
+        )
+        folder = stored_query_models.QueryFolder.objects.create(
+            name="Folder", owner=self.specifyuser, parent=parent
+        )
+        with patch(
+            "specifyweb.backend.stored_queries.folder_sharing.descendants"
+        ) as descendants:
+            response = self.client.put(
+                f"{self.url}{folder.id}/",
+                data=json.dumps({"name": "Renamed", "parentId": parent.id}),
+                content_type="application/json",
+            )
+
+        self.assertEqual(response.status_code, 200, response.content)
+        descendants.assert_not_called()
+
     def test_rejects_invalid_appearance_cycles_and_foreign_parents(self):
         parent = stored_query_models.QueryFolder.objects.create(
             name="Parent", owner=self.specifyuser

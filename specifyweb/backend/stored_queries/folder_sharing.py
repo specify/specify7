@@ -42,12 +42,19 @@ def sharing_scope_names(folders):
 
 
 def descendants(folders, folder_id):
+    children_by_parent = {}
+    for folder in folders:
+        children_by_parent.setdefault(folder.parent_id, []).append(folder.id)
+
     result = {folder_id}
-    while True:
-        children = {folder.id for folder in folders if folder.parent_id in result}
-        if children <= result:
-            return result
-        result.update(children)
+    pending = [folder_id]
+    while pending:
+        parent_id = pending.pop()
+        for child_id in children_by_parent.get(parent_id, ()):
+            if child_id not in result:
+                result.add(child_id)
+                pending.append(child_id)
+    return result
 
 
 def sharing_ancestor(folders, folder):

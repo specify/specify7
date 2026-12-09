@@ -221,13 +221,14 @@ def edit_query_folder(request: HttpRequest, id: int) -> HttpResponse:
         folders = list(models.QueryFolder.objects.filter(
             owner=request.specify_user, section=folder.section
         ))
-        subtree = descendants(folders, folder.id)
+        parent_changed = parent_id != folder.parent_id
+        subtree = descendants(folders, folder.id) if parent_changed else {folder.id}
         parent = next((item for item in folders if item.id == parent_id), None)
         if parent_id is not None and (parent is None or parent_id in subtree):
             return HttpResponseBadRequest(
                 'parentId must reference a different folder in the same section outside this folder.'
             )
-        if folder.section == models.QueryFolder.Section.PERSONAL and parent_id != folder.parent_id:
+        if folder.section == models.QueryFolder.Section.PERSONAL and parent_changed:
             old_parent = next((item for item in folders if item.id == folder.parent_id), None)
             old_sharing = sharing_ancestor(folders, old_parent)
             new_sharing = sharing_ancestor(folders, parent)
