@@ -441,14 +441,20 @@ def query_to_csv(
     See build_query for details of the other accepted arguments.
     """
     set_group_concat_max_len(session.connection())
+    query_props = BuildQueryProps(
+        recordsetid=recordsetid,
+        replace_nulls=True,
+        distinct=distinct,
+        selection=selection,
+        search_synonymy=search_synonymy
+    )
     query, order_by_exprs = build_query(
-        session,
-        collection,
-        user,
-        tableid,
-        field_specs,
-        BuildQueryProps(recordsetid=recordsetid, replace_nulls=True, distinct=distinct,
-                        selection=selection, search_synonymy=search_synonymy),
+        session=session,
+        collection=collection,
+        user=user,
+        tableid=tableid,
+        query_fields=field_specs,
+        props=query_props,
     )
     query = query.order_by(*order_by_exprs)
     query_rows = apply_special_post_query_processing(
@@ -520,14 +526,19 @@ def query_to_kml(
     See build_query for details of the other accepted arguments.
     """
     set_group_concat_max_len(session.connection())
+    query_props = BuildQueryProps(
+        recordsetid=recordsetid,
+        replace_nulls=True,
+        selection=selection,
+        search_synonymy=search_synonymy
+    )
     query, __ = build_query(
-        session,
-        collection,
-        user,
-        tableid,
-        field_specs,
-        BuildQueryProps(recordsetid=recordsetid, replace_nulls=True,
-                        selection=selection, search_synonymy=search_synonymy),
+        session=session,
+        collection=collection,
+        user=user,
+        tableid=tableid,
+        query_fields=field_specs,
+        props=query_props,
     )
     if selected_rows:
         model = models.models_by_tableid[tableid]
@@ -794,17 +805,18 @@ def recordset(collection, user, user_agent, recordset_info): # pragma: no cover
 
         field_specs = fields_from_json(spquery["fields"])
 
+        query_props = BuildQueryProps(
+            recordsetid=spquery.get("recordsetid", None),
+            search_synonymy=spquery.get("searchsynonymy", False),
+            selection=parse_selection(spquery.get("selection"))
+        )
         query, __ = build_query(
-            session,
-            collection,
-            user,
-            tableid,
-            field_specs,
-            BuildQueryProps(
-                recordsetid=spquery.get("recordsetid", None),
-                search_synonymy=spquery.get("searchsynonymy", False),
-                selection=parse_selection(spquery.get("selection")),
-            ),
+            session=session,
+            collection=collection,
+            user=user,
+            tableid=tableid,
+            query_fields=field_specs,
+            props=query_props
         )
 
         query = query.with_only_columns(model._id, literal(new_rs_id)).distinct()
@@ -835,7 +847,13 @@ def return_loan_preps(collection, user, agent, data):
 
         field_specs = fields_from_json(spquery["fields"])
 
-        query, __ = build_query(session, collection, user, tableid, field_specs)
+        query, __ = build_query(
+            session=session,
+            colection=collection,
+            user=user,
+            tableid=tableid,
+            query_fields=field_specs
+        )
         lrp = orm.aliased(models.LoanReturnPreparation)
         loan = orm.aliased(models.Loan)
         query = query.join(loan).outerjoin(lrp)
@@ -1261,6 +1279,9 @@ def search_on_synonyms(
         query = query._replace(query=synonymized_query)
     return query
 
+# REFACTOR: We don't need session for build_query. Let the caller manage the
+# session/connection specifics: this function should only construct the
+# desired SQLAlchemy construct (e.g., Select)
 def build_query(
     session,
     collection,
