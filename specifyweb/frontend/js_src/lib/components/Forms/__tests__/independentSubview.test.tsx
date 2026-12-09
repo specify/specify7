@@ -730,3 +730,66 @@ test.each([
     expect(field).toHaveValue(`RA-${agreementId}`);
   }
 );
+
+test.each([
+  { order: 'catalogNumber', expected: ['000001001', '000001002', '000001003'] },
+  {
+    order: '-catalogNumber',
+    expected: ['000001003', '000001002', '000001001'],
+  },
+])(
+  'applies Form Meta Order By $order to independent subview records',
+  async ({ order, expected }) => {
+    jest.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+    const accession = new tables.Accession.Resource(
+      { id: sortingAccessionId },
+      { noBusinessRules: true }
+    );
+    const { user } = renderIndependentSubview(
+      accession,
+      tables.Accession.strictGetRelationship('collectionObjects')
+    );
+    await expect(
+      screen.findByRole('textbox', { name: 'Cat #' })
+    ).resolves.toHaveValue(sortingRecords[0].catalogNumber);
+    await user.click(screen.getByRole('button', { name: 'Form Meta' }));
+    const metadata = await screen.findByRole('dialog', {
+      name: tables.CollectionObject.label,
+    });
+    const orderBy = within(metadata).getByRole('combobox', {
+      name: 'Order By',
+    });
+    await user.selectOptions(orderBy, order);
+    expect(orderBy).toHaveValue(order);
+    await waitFor(() =>
+      expect(screen.getByRole('textbox', { name: 'Cat #' })).toHaveValue(
+        expected[0]
+      )
+    );
+    await user.click(
+      within(metadata).getByRole('button', {
+        name: commonText.close(),
+        exact: true,
+      })
+    );
+    await user.click(screen.getByRole('button', { name: 'Form Meta' }));
+    const updatedMetadata = await screen.findByRole('dialog', {
+      name: tables.CollectionObject.label,
+    });
+    expect(
+      within(updatedMetadata).getByRole('combobox', { name: 'Order By' })
+    ).toHaveValue(order);
+    await user.selectOptions(
+      within(updatedMetadata).getByRole('combobox', { name: 'Type' }),
+      'formTable'
+    );
+    const grid = await screen.findByRole('table');
+    await waitFor(() =>
+      expect(
+        within(grid)
+          .getAllByRole<HTMLInputElement>('textbox')
+          .map((input) => input.value)
+      ).toEqual(expected)
+    );
+  }
+);
