@@ -184,6 +184,7 @@ export function QueryListDialog({
   >({});
   const [folders, setFolders] = React.useState<RA<QueryFolder> | undefined>();
   const [foldersLoading, setFoldersLoading] = React.useState(true);
+  const [folderReloadError, setFolderReloadError] = React.useState<string>();
   const folderRevision = React.useRef(0);
   const [isCreatingFolder, setIsCreatingFolder] = React.useState(false);
   const [editingFolder, setEditingFolder] = React.useState<QueryFolder>();
@@ -351,13 +352,26 @@ export function QueryListDialog({
         if (isCurrent) {
           if (revision === folderRevision.current) setFolders(fetchedFolders);
           setFoldersLoading(false);
+          setFolderReloadError(undefined);
         }
       })
-      .catch(raise);
+      .catch((error: unknown) => {
+        if (!isCurrent) return;
+        setFoldersLoading(false);
+        const reloadError =
+          error instanceof Error ? error : new Error(String(error));
+        setFolderReloadError(reloadError.message);
+        raise(reloadError);
+      });
     return (): void => {
       isCurrent = false;
     };
   }, [moveConflictRevision, folderRefreshToken]);
+
+  const retryFolderReload = (): void => {
+    setFoldersLoading(true);
+    setFolderRefreshToken((token) => token + 1);
+  };
 
   React.useEffect(() => {
     if (data === undefined) return;
@@ -1008,6 +1022,7 @@ export function QueryListDialog({
             pending={
               folderSavePending || (folderConflictCount > 0 && foldersLoading)
             }
+            reloadError={folderReloadError}
             onClose={(): void => {
               setFolderConflictCount(0);
               setFolderOverwriteRevision(undefined);
@@ -1015,6 +1030,7 @@ export function QueryListDialog({
               setEditingFolder(undefined);
             }}
             onSave={handleSaveFolder}
+            onRetryReload={retryFolderReload}
           />
         )}
       {movingQuery !== undefined && (

@@ -112,6 +112,11 @@ export const queryText = createDictionary({
     'en-us':
       'Folder sharing changed. Review the current access before retrying the move.',
   },
+  folderReloadFailed: {
+    'en-us':
+      'The folder list could not be refreshed: {error:string}. Your edits are preserved. Retry the refresh or cancel.',
+  },
+  retryFolderReload: { 'en-us': 'Retry refresh' },
   folderMoveSharingDetails: {
     'en-us':
       'Current folder access: {previous:string}. New folder access: {next:string}.',

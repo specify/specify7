@@ -24,6 +24,7 @@ import { userInformation } from '../../InitialContext/userInformation';
 import type { SpQuery } from '../../DataModel/types';
 import { LoadingContext } from '../../Core/Contexts';
 import { UnloadProtectsContext } from '../../Router/UnloadProtect';
+import * as errors from '../../Errors/Crash';
 import * as permissions from '../../Permissions/helpers';
 import * as queryEdit from '../../QueryBuilder/Edit';
 import * as queryRefresh from '../../QueryBuilder/useQueryRefresh';
@@ -2667,6 +2668,9 @@ test('preserves folder edits and requires a fresh audience review after a move c
   });
   sharedParent = true;
   const ajax = jest.spyOn(ajaxUtils, 'ajax');
+  const reportError = jest
+    .spyOn(errors, 'raise')
+    .mockImplementation(() => undefined);
   jest
     .spyOn(collection, 'fetchCollection')
     .mockResolvedValue({ records: [], totalCount: 0 });
@@ -2740,14 +2744,8 @@ test('preserves folder edits and requires a fresh audience review after a move c
       data: '',
       response: { headers: new Headers() } as Response,
     });
-    let finishReload!: (
-      response: ajaxUtils.AjaxResponseObject<unknown>
-    ) => void;
-    ajax.mockReturnValueOnce(
-      new Promise((resolve) => {
-        finishReload = resolve;
-      })
-    );
+    const reloadError = new Error('Folder reload failed');
+    ajax.mockRejectedValueOnce(reloadError);
     await act(async () => {
       fireEvent.click(
         screen.getByRole('button', { name: commonText.proceed() })
@@ -2756,8 +2754,20 @@ test('preserves folder edits and requires a fresh audience review after a move c
     expect(screen.getByRole('status')).toHaveTextContent(
       queryText.folderMoveConflict()
     );
+    await waitFor(() =>
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        queryText.folderReloadFailed({ error: reloadError.message })
+      )
+    );
+    expect(reportError).toHaveBeenCalledWith(reloadError);
     const save = screen.getByRole('button', { name: commonText.save() });
     expect(save).toBeDisabled();
+    expect(
+      screen.getByRole('button', { name: commonText.cancel() })
+    ).toBeEnabled();
+    expect(
+      screen.getByRole('button', { name: queryText.retryFolderReload() })
+    ).toBeEnabled();
     expect(
       screen.getByRole('textbox', { name: queryText.folderName() })
     ).toHaveValue('Renamed');
@@ -2769,9 +2779,23 @@ test('preserves folder edits and requires a fresh audience review after a move c
       { id: 9, name: 'Nested', parentId: 7, section: 'personal' },
       { id: 11, name: 'Other parent', parentId: null, section: 'personal' },
     ];
+    let finishReload!: (
+      response: ajaxUtils.AjaxResponseObject<unknown>
+    ) => void;
+    ajax.mockReturnValueOnce(
+      new Promise((resolve) => {
+        finishReload = resolve;
+      })
+    );
+    fireEvent.click(
+      screen.getByRole('button', { name: queryText.retryFolderReload() })
+    );
+    expect(save).toBeDisabled();
     await act(async () =>
       finishReload({ data: { folders }, status: 200, response: {} as Response })
     );
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(save).toBeEnabled();
     fireEvent.click(save);
     expect(screen.getByRole('alert')).toHaveTextContent(
       queryText.folderMoveSharingDetails({

@@ -372,16 +372,20 @@ export function CreateQueryFolderDialog({
   folders,
   folder,
   pending,
+  reloadError,
   onClose,
   onSave,
+  onRetryReload,
 }: {
   readonly folders: RA<QueryFolderOption>;
   readonly folder?: QueryFolder;
   readonly conflictCount?: number;
   readonly overwriteConflict?: boolean;
   readonly pending: boolean;
+  readonly reloadError?: string;
   readonly onClose: () => void;
   readonly onSave: (values: QueryFolderValues) => void;
+  readonly onRetryReload?: () => void;
 }): JSX.Element {
   const [name, setName] = React.useState(folder?.name ?? '');
   const [parentId, setParentId] = React.useState(
@@ -460,8 +464,18 @@ export function CreateQueryFolderDialog({
           <Button.DialogClose disabled={pending}>
             {commonText.cancel()}
           </Button.DialogClose>
+          {reloadError !== undefined && onRetryReload !== undefined && (
+            <Button.Info disabled={pending} onClick={onRetryReload}>
+              {queryText.retryFolderReload()}
+            </Button.Info>
+          )}
           <Button.Info
-            disabled={trimmedName.length === 0 || pending || invalidDestination}
+            disabled={
+              trimmedName.length === 0 ||
+              pending ||
+              reloadError !== undefined ||
+              invalidDestination
+            }
             onClick={(): void =>
               reviewRequired && !confirmSharing
                 ? setConfirmSharing(true)
@@ -501,6 +515,11 @@ export function CreateQueryFolderDialog({
     >
       {conflictCount > 0 && (
         <p role="status">{queryText.folderMoveConflict()}</p>
+      )}
+      {reloadError !== undefined && (
+        <p role="alert">
+          {queryText.folderReloadFailed({ error: reloadError })}
+        </p>
       )}
       {confirmSharing ? (
         <div role="alert">
