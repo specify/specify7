@@ -8,6 +8,7 @@ from sqlalchemy import orm, sql, select
 from . import models
 from specifyweb.specify.datamodel import datamodel, is_tree_table
 from specifyweb.specify.models_utils.load_datamodel import Table, Relationship
+from specifyweb.backend.stored_queries.utils import QueryfieldOperation
 
 Rank = tuple[object, Table, tuple[int, ...]]
 
@@ -145,7 +146,7 @@ def prepare_tree_ranks(
     tree_fields = [f for f in query_fields if rank_path(f.fieldspec) is not None]
     required = {
         path_key(f.fieldspec) for f in tree_fields
-        if (f.sort_type and not count_only) or f.negate or f.op_num != 8
+        if (f.sort_type and not count_only) or f.negate or f.op_num != QueryfieldOperation.ANY
         or len(rank_path(f.fieldspec)[2]) != 1
         or f.fieldspec.is_relationship() or f.fieldspec.is_temporal()
     }

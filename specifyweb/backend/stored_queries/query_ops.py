@@ -25,7 +25,7 @@ class QueryOps(namedtuple("QueryOps", "uiformatter")):
     uiformatter: UIFormatter | None
 
     # REFACTOR: This violates the DRY principle. We should be able to derive
-    # the operations from the above QueryfieldOperation enum
+    # the operations from the QueryfieldOperation enum
     OPERATIONS = [
         # operation,            # op number
         "op_like",              # 0

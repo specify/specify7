@@ -7,7 +7,7 @@ import os
 import re
 import traceback
 
-from typing import Callable, Literal, NamedTuple, Iterable
+from typing import Callable, NamedTuple, Iterable
 import xml.dom.minidom
 from collections import namedtuple, defaultdict
 from functools import reduce
@@ -17,10 +17,10 @@ from django.core.exceptions import BadRequest
 from django.db import transaction
 from django.utils import timezone
 from specifyweb.backend.inheritance.api import DefaultQueryProcessors
-from specifyweb.backend.stored_queries.utils import log_sqlalchemy_query
+from specifyweb.backend.stored_queries.utils import QuerySort, QueryfieldOperation, log_sqlalchemy_query
 from specifyweb.specify.utils.field_change_info import FieldChangeInfo
 from sqlalchemy import sql, orm, func, text, select
-from sqlalchemy.sql.expression import asc, desc, insert, literal
+from sqlalchemy.sql.expression import insert, literal
 
 from specifyweb.specify.models_utils.models_by_table_id import get_table_id_by_model_name
 from specifyweb.backend.trees.utils import get_treedef_scope_filters
@@ -36,7 +36,7 @@ from specifyweb.backend.permissions.permissions import check_table_permissions
 from specifyweb.specify.models import Loan, Loanpreparation, Loanreturnpreparation, Taxontreedef
 from specifyweb.backend.workbench.upload.auditlog import auditlog
 from specifyweb.backend.stored_queries.group_concat import group_by_displayed_fields
-from specifyweb.backend.stored_queries.queryfield import fields_from_json, QUREYFIELD_SORT_T, QueryField, QueryfieldOperation
+from specifyweb.backend.stored_queries.queryfield import fields_from_json, QueryField
 from specifyweb.backend.stored_queries.query_construct_model import QueryConstruct
 from specifyweb.backend.stored_queries.synonomy import synonymize_tree_query
 from specifyweb.backend.stored_queries.tree_rank import prepare_tree_ranks, rank_path, path_key, resolve_page
@@ -46,17 +46,6 @@ from specifyweb.specify.models_utils.load_datamodel import Table
 logger = logging.getLogger(__name__)
 
 SERIES_MAX_ROWS = 10000
-
-class QuerySort:
-    SORT_TYPES = [None, asc, desc]
-
-    NONE: Literal[0] = 0
-    ASC: Literal[1] = 1
-    DESC: Literal[2] = 2
-
-    @staticmethod
-    def by_id(sort_id: QUREYFIELD_SORT_T):
-        return QuerySort.SORT_TYPES[sort_id]
 
 def DefaultQueryFormatterProps():
     return ObjectFormatterProps(

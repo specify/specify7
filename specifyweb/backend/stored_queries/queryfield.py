@@ -1,40 +1,13 @@
 import logging
-from typing import Any, NamedTuple, Literal
-from enum import unique, IntEnum
+from typing import Any, NamedTuple
+
+from specifyweb.backend.stored_queries.utils import QUREYFIELD_SORT_T, QueryfieldOperation
 
 from .query_ops import QueryOps
 from .queryfieldspec import QueryFieldSpec
 
 logger = logging.getLogger(__name__)
 
-
-@unique
-class QueryfieldOperation(IntEnum):
-    LIKE = 0
-    EQUALS = 1
-    GREATER_THAN = 2
-    LESS_THAN = 3
-    GREATER_THAN_OR_EQUALS = 4
-    LESS_THAN_OR_EQUALS = 5
-    TRUE = 6
-    FALSE = 7
-    ANY = 8 # aka Don't Care
-    BETWEEN = 9
-    IN = 10
-    CONTAINS = 11
-    EMPTY = 12 # aka Null
-    TRUE_OR_EMPTY = 13
-    FALSE_OR_EMPTY = 14
-    STARTS_WITH = 15
-    AGE_RANGE = 16
-    AGE_PERIOD = 17
-    ENDS_WITH = 18
-
-QUREYFIELD_SORT_T = Literal[
-    0,  # NONE
-    1,  # Ascending
-    2  # Descending
-]
 
 # REFACTOR: Base QueryField from this class, or merge the two classes
 class EphemeralField(NamedTuple):

@@ -3,6 +3,7 @@ import warnings
 
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
+from specifyweb.backend.stored_queries.utils import QuerySort, QueryfieldOperation
 from sqlalchemy.dialects import mysql
 from sqlalchemy.exc import SAWarning
 from sqlalchemy.sql.selectable import Join
@@ -20,11 +21,10 @@ from specifyweb.specify.models import (
     datamodel,
 )
 from specifyweb.backend.stored_queries import models as models
-from specifyweb.backend.stored_queries.queryfield import fields_from_json, QueryfieldOperation
+from specifyweb.backend.stored_queries.queryfield import fields_from_json
 from specifyweb.backend.stored_queries.queryfieldspec import TreeRankQuery
 from specifyweb.backend.stored_queries.tree_rank import resolve_page
 from specifyweb.backend.stored_queries.execution import (
-    QuerySort,
     BuildQueryProps,
     build_query,
     build_query_construct_base,
