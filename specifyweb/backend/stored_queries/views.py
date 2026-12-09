@@ -429,6 +429,7 @@ def favorite_query(request: HttpRequest, id: int) -> JsonResponse | HttpResponse
     ensure_query_access(id, request.specify_user.id)
     with transaction.atomic():
         query = get_object_or_404(Spquery.objects.select_for_update(), pk=id)
+        ensure_query_access(id, request.specify_user.id)
         if models.QueryArchive.objects.filter(
             owner=request.specify_user, query=query
         ).exists():

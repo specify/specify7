@@ -1256,6 +1256,20 @@ class QueryFavoriteApiTests(SharedQueryFixture, ApiTests):
         self.assertEqual([query["id"] for query in response.json()["objects"]], [owned.id])
         self.assertEqual(recipient_client.post(self.favorite_url).status_code, 404)
 
+    def test_favorite_rechecks_access_after_locking(self):
+        recipient_client = self._recipient_client()
+        grant = SpqueryShare.objects.create(query=self.query, recipient=self.recipient)
+        select_for_update = models.Spquery.objects.select_for_update
+
+        def revoke_before_lock():
+            grant.delete()
+            return select_for_update()
+
+        with patch.object(models.Spquery.objects, "select_for_update", side_effect=revoke_before_lock):
+            response = recipient_client.post(self.favorite_url)
+        self.assertEqual(response.status_code, 404, response.content)
+        self.assertFalse(stored_query_models.QueryFavorite.objects.exists())
+
     def test_rejects_inaccessible_queries_and_invalid_favorite_filters(self):
         recipient_client = self._recipient_client()
         response = recipient_client.post(self.favorite_url)
