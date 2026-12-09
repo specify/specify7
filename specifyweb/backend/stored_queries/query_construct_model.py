@@ -222,7 +222,7 @@ class QueryConstruct(
         The general approach is to build a CTE that starts with the direct join
         to the node (e.g., a determination's taxon), and recurse up the tree to
         retrieve the required rank's information.
-        See prepare_tree_ranks and resolve_page in tree_ranks.py for a lot of
+        See prepare_tree_ranks in tree_ranks.py for a lot of
         the heavy-lifting when it comes to building the query.
 
         Additionally, see https://github.com/specify/specify7/pull/8670

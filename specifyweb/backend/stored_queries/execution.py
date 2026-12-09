@@ -39,7 +39,7 @@ from specifyweb.backend.stored_queries.group_concat import group_by_displayed_fi
 from specifyweb.backend.stored_queries.queryfield import fields_from_json, QueryField
 from specifyweb.backend.stored_queries.query_construct_model import QueryConstruct
 from specifyweb.backend.stored_queries.synonomy import synonymize_tree_query
-from specifyweb.backend.stored_queries.tree_rank import prepare_tree_ranks, rank_path, path_key, resolve_page
+from specifyweb.backend.stored_queries.tree_rank import prepare_tree_ranks, rank_path
 from specifyweb.specify.datamodel import datamodel, is_tree_table
 from specifyweb.specify.models_utils.load_datamodel import Table
 
@@ -75,11 +75,6 @@ class BuildQueryProps(NamedTuple):
     implicit_or
     formatter_props
 
-    defer_tree_display = internal execution mode: display-only scalar ranks
-    remain unresolved until resolve_page() selects the requested page. Direct
-    callers that execute the returned query must leave this disabled.
-
-    FIXME: Remove these or add descriptions
     count_only
     selection
     """
@@ -91,7 +86,6 @@ class BuildQueryProps(NamedTuple):
     search_synonymy: bool = False
     implicit_or: bool = True
     formatter_props: ObjectFormatterProps = DefaultQueryFormatterProps()
-    defer_tree_display: bool = False
     count_only: bool = False
     selection: QuerySelection | None = None
 
@@ -958,8 +952,6 @@ def execute(
         series=series,
         search_synonymy=search_synonymy,
         formatter_props=formatter_props,
-        defer_tree_display=(count_only or bool(limit)) and not (
-            distinct or series or search_synonymy or formatauditobjs),
         count_only=count_only,
         selection=selection,
     )
@@ -1012,13 +1004,9 @@ def execute(
             return {'results': series_post_query(query, limit=limit, offset=offset, sort_type=cat_num_sort_type)}
         
         logger.debug("order by: %s", order_by_exprs)
-        ranks = query.get_execution_options().get("specify_tree_ranks")
-        if ranks is not None:
-            query = resolve_page(query, order_by_exprs, ranks, limit, offset)
-        else:
-            query = query.order_by(*order_by_exprs).offset(offset)
-            if limit:
-                query = query.limit(limit)
+        query = query.order_by(*order_by_exprs).offset(offset)
+        if limit:
+            query = query.limit(limit)
 
         log_sqlalchemy_query(query, logger=logger)
         results = list(
@@ -1161,9 +1149,7 @@ def add_fields_to_query(
     query_fields: list[QueryField],
     series: bool = False,
     formatauditobjs: bool = False,
-    use_implicit_ors: bool = True,
-    defer_tree_display: bool = False,
-    count_only: bool = False,
+    use_implicit_ors: bool = True
 ):
     query_fields = list(query_fields)
     ordinary_predicates = defaultdict(list)
@@ -1179,17 +1165,7 @@ def add_fields_to_query(
                 if predicate is not None:
                     ordinary_predicates[query_field.fieldspec].append(predicate)
         query = apply_where_condition_to_query(query, ordinary_predicates, use_implicit_ors)
-        tree_tables = {
-            rank_path(f.fieldspec)[1].relatedModelName
-            for f in query_fields if rank_path(f.fieldspec) is not None
-        }
-        # Grouped/formatted object queries retain eager resolution. A page may
-        # defer scalar ranks from one tree table without changing row semantics.
-        defer_tree_display = defer_tree_display and len(tree_tables) == 1 and all(
-            not f.fieldspec.is_relationship() and f.fieldspec.get_field() is not None
-            for f in query_fields
-        )
-        query = prepare_tree_ranks(query, query_fields, defer_tree_display, count_only)
+        query = prepare_tree_ranks(query, query_fields)
     ranks = query.join_cache.get("tree_ranks")
     order_by_exprs = []
     selected_fields = []
@@ -1222,11 +1198,6 @@ def add_fields_to_query(
             formatted_field = query.objectformatter.fieldformat(query_field, field)
             query = query.add_columns(formatted_field)
             selected_fields.append(formatted_field)
-            if (ranks is not None and ranks.current_rank is not None
-                    and rank_path(query_field.fieldspec) is not None
-                    and path_key(query_field.fieldspec) in ranks.deferred):
-                ranks.displays[len(query.query.column_descriptions) - 1] = (
-                    query_field, ranks.current_rank, query.objectformatter)
 
 
         if sort_type is not None:
@@ -1335,10 +1306,7 @@ def build_query(
         query_fields=query_fields,
         series=props.series,
         formatauditobjs=props.formatauditobjs,
-        use_implicit_ors=props.implicit_or,
-        defer_tree_display=props.defer_tree_display and not (
-            props.distinct or props.series or props.search_synonymy or props.formatauditobjs),
-        count_only=props.count_only,
+        use_implicit_ors=props.implicit_or
     )
 
     if props.series:
@@ -1352,21 +1320,8 @@ def build_query(
     internal_predicate = query.get_internal_filters()
     query = query.filter(internal_predicate)
 
-    ranks = query.join_cache.get("tree_ranks")
-    if ranks is not None and props.defer_tree_display and not (
-            props.distinct or props.series or props.search_synonymy or props.formatauditobjs):
-        ranks.row_ids = [id_field, *[
-            alias._id for key, alias in query.join_cache.items()
-            if isinstance(key, tuple) and len(key) == 2
-            and isinstance(key[1], str)
-            and getattr(key[0], key[1]).property.uselist
-        ]]
     query_with_selection = apply_selection(query.query, id_field, props.selection)
-    # REFACTOR: We can remove the specify_tree_ranks execution option
-    # Only tests are using it at the moment
-    return query_with_selection.execution_options(
-        specify_tree_ranks=ranks
-    ), order_by_exprs
+    return query_with_selection, order_by_exprs
 
 def series_post_query(query, limit=40, offset=0, sort_type=0, co_id_cat_num_pair_col_index=0, is_count=False):
     """Transform the query results by removing the co_id:catnum pair column
