@@ -150,5 +150,8 @@ def prepare_tree_ranks(
         ]).label("node_id")).select_from(candidate.join(slots, true())).distinct().subquery()
         ranks.mappings[table] = ancestor_mapping(seeds, table)
         ranks.mapped_nodes.update(nodes)
+    # At the moment this is only needed for _handle_tree_relationship in the
+    # QueryConstruct class, specifically when adding tree relationships to
+    # non-tree base table queries
     query.join_cache["tree_ranks"] = ranks
     return query
