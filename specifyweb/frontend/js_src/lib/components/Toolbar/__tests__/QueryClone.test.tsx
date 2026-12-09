@@ -666,6 +666,132 @@ describe.each([
   });
 });
 
+describe('moving shared queries to the main list', () => {
+  let inMainList = false;
+  overrideAjax(
+    '/stored_query/query/33/folder/',
+    () => {
+      inMainList = true;
+      return { queryId: 33, folderId: null, section: 'shared' };
+    },
+    {
+      method: 'POST',
+      body: { folderId: null, section: 'shared' },
+    }
+  );
+
+  test('removes a query from its folder and returns it to Shared Queries', async () => {
+    inMainList = false;
+    const queryName = 'Query to return to Shared Queries';
+    const query = serializeResource(
+      new tables.SpQuery.Resource<SpQuery>({
+        id: 33,
+        name: queryName,
+        contextName: 'CollectionObject',
+        contextTableId: tables.CollectionObject.tableId,
+        specifyUser: '/api/specify/specifyuser/2/',
+      })
+    );
+    const fetch = jest
+      .spyOn(collection, 'fetchCollection')
+      .mockImplementation(async (_table, _filters, advancedFilters) => {
+        const inFolder =
+          advancedFilters?.query_folder_section === 'shared' &&
+          advancedFilters.query_folder_id === 21;
+        const inMain =
+          advancedFilters?.query_folder_section === 'shared' &&
+          advancedFilters.query_folder_id === undefined;
+        const visible = (inFolder && !inMainList) || (inMain && inMainList);
+        return { records: visible ? [query] : [], totalCount: visible ? 1 : 0 };
+      });
+    const ajax = jest.spyOn(ajaxUtils, 'ajax');
+    const handleError = jest.fn();
+    render(
+      <LoadingContext.Provider
+        value={(promise): void => {
+          void promise.catch(handleError);
+        }}
+      >
+        <UnloadProtectsContext.Provider value={[]}>
+          <QueryListDialog
+            newQueryUrl="/specify/query/new/"
+            onClose={jest.fn()}
+          >
+            {({ children }) => children}
+          </QueryListDialog>
+        </UnloadProtectsContext.Provider>
+      </LoadingContext.Provider>
+    );
+    await screen.findByText('Parent');
+    const navigation = screen.getByRole('navigation', {
+      name: queryText.queries(),
+    });
+    await act(async () => {
+      fireEvent.click(
+        within(navigation).getByRole('button', {
+          name: queryText.sharedQueries(),
+        })
+      );
+    });
+    await act(async () => {
+      fireEvent.click(
+        within(navigation).getByRole('button', { name: 'Shared parent' })
+      );
+    });
+    await screen.findByRole('link', { name: new RegExp(queryName) });
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: queryText.moveQueryToFolder({ queryName }),
+      })
+    );
+    const select = screen.getByRole('combobox', {
+      name: queryText.folders(),
+    });
+    expect(
+      within(select).getByRole('option', {
+        name: queryText.sharedQueries(),
+      })
+    ).toBeInTheDocument();
+    fireEvent.change(select, { target: { value: 'shared-main' } });
+    fireEvent.click(
+      screen.getByRole('button', { name: queryText.moveQuery() })
+    );
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('link', { name: new RegExp(queryName) })
+      ).not.toBeInTheDocument()
+    );
+    await act(async () => {
+      fireEvent.click(
+        within(navigation).getByRole('button', {
+          name: queryText.sharedQueries(),
+        })
+      );
+    });
+    expect(
+      await screen.findByRole('link', { name: new RegExp(queryName) })
+    ).toBeVisible();
+    expect(ajax).toHaveBeenCalledWith(
+      '/stored_query/query/33/folder/',
+      expect.objectContaining({
+        method: 'POST',
+        body: { folderId: null, section: 'shared' },
+      })
+    );
+    expect(handleError).not.toHaveBeenCalled();
+    const lastFetch = fetch.mock.calls[fetch.mock.calls.length - 1];
+    if (lastFetch === undefined) throw new Error('Query was not refreshed.');
+    expect(lastFetch[2]).toEqual(
+      expect.objectContaining({
+        query_archive: 'false',
+        query_folder_section: 'shared',
+        query_sharing: 'shared',
+      })
+    );
+    expect(lastFetch[2]).not.toHaveProperty('query_folder_id');
+  });
+});
+
 test('a failed move keeps the query in its list and allows retrying', async () => {
   const queryName = 'Query with failed move';
   const query = serializeResource(
@@ -2982,9 +3108,7 @@ test('keeps an open query draft when window focus refreshes the list', async () 
   await act(async () => fireEvent(window, new Event('focus')));
 
   expect(screen.getByRole('link', { name: /updated query/i })).toBeVisible();
-  expect(
-    screen.getByRole('button', { name: 'Close editor' })
-  ).toBeVisible();
+  expect(screen.getByRole('button', { name: 'Close editor' })).toBeVisible();
   expect(editor.mock.calls.at(-1)![0].resource).toBe(draft);
   expect(draft.get('name')).toBe('Unsaved name');
   expect(draft.get('remarks')).toBe('Unsaved remarks');

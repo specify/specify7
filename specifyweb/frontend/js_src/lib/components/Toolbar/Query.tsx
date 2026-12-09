@@ -463,7 +463,10 @@ export function QueryListDialog({
         .finally(() => setFolderSavePending(false))
     );
   };
-  const handleMoveQuery = (folderId: number, overwrite: boolean): void => {
+  const handleMoveQuery = (
+    folderId: number | null,
+    overwrite: boolean
+  ): void => {
     if (movingQuery === undefined || movePending) return;
     setMovePending(true);
     loading(
@@ -473,7 +476,8 @@ export function QueryListDialog({
         expectedErrors: [Http.CONFLICT],
         body: {
           folderId,
-          ...(section === 'personal'
+          ...(folderId === null ? { section: 'shared' } : {}),
+          ...(section === 'personal' && folderId !== null
             ? {
                 sourceSharing: moveSharingState(moveSource),
                 destinationSharing: moveSharingState(

@@ -314,6 +314,35 @@ def move_query_to_folder(request: HttpRequest, id: int) -> HttpResponse:
     if not isinstance(data, dict):
         return HttpResponseBadRequest('Request body must be a JSON object.')
     folder_id = data.get('folderId')
+    shared_main_list = (
+        'folderId' in data
+        and folder_id is None
+        and data.get('section') == models.QueryFolder.Section.SHARED
+    )
+    if shared_main_list:
+        from specifyweb.specify.models import Specifyuser
+
+        with transaction.atomic():
+            Specifyuser.objects.select_for_update().get(pk=request.specify_user.id)
+            locked_query = get_object_or_404(
+                Spquery.objects.select_for_update(), pk=id
+            )
+            ensure_query_access(id, request.specify_user.id)
+            if locked_query.specifyuser_id == request.specify_user.id:
+                return HttpResponseBadRequest(
+                    'The query does not belong to this query section.'
+                )
+            models.QueryFolderMembership.objects.filter(
+                owner=request.specify_user,
+                query_id=id,
+                section=models.QueryFolder.Section.SHARED,
+            ).delete()
+        return JsonResponse({
+            'queryId': id,
+            'folderId': None,
+            'section': models.QueryFolder.Section.SHARED,
+        })
+
     if type(folder_id) is not int or folder_id < 1:
         return HttpResponseBadRequest('folderId must be a positive integer.')
     folder = models.QueryFolder.objects.filter(

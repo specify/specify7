@@ -241,11 +241,12 @@ export function MoveQueryToFolderDialog({
   readonly isPersonal: boolean;
   readonly currentSharingFolder: QueryFolder | undefined;
   readonly onClose: () => void;
-  readonly onMove: (folderId: number, overwrite: boolean) => void;
+  readonly onMove: (folderId: number | null, overwrite: boolean) => void;
 }): JSX.Element {
   const [folderId, setFolderId] = React.useState('');
   const [confirmSharing, setConfirmSharing] = React.useState(false);
   const allFolders = folders.map(({ folder }) => folder);
+  const isSharedMainList = !isPersonal && folderId === 'shared-main';
   const sharingFolderFor = (id: number): QueryFolder | undefined =>
     sharingAncestor(allFolders, id);
   const isDestinationDisabled = (id: number): boolean =>
@@ -256,7 +257,8 @@ export function MoveQueryToFolderDialog({
     (folder) => folder.id.toString() === folderId
   );
   const cannotMove =
-    selectedFolder === undefined || isDestinationDisabled(selectedFolder.id);
+    !isSharedMainList &&
+    (selectedFolder === undefined || isDestinationDisabled(selectedFolder.id));
   const destination =
     selectedFolder === undefined
       ? undefined
@@ -308,7 +310,9 @@ export function MoveQueryToFolderDialog({
           {confirmSharing ? (
             <Button.Warning
               disabled={pending || cannotMove}
-              onClick={(): void => onMove(Number(folderId), overwrite)}
+              onClick={(): void =>
+                onMove(isSharedMainList ? null : Number(folderId), overwrite)
+              }
             >
               {commonText.proceed()}
             </Button.Warning>
@@ -317,7 +321,7 @@ export function MoveQueryToFolderDialog({
               disabled={cannotMove || pending}
               onClick={(): void => {
                 if (sharingChanges) setConfirmSharing(true);
-                else onMove(Number(folderId), false);
+                else onMove(isSharedMainList ? null : Number(folderId), false);
               }}
             >
               {queryText.moveQuery()}
@@ -335,7 +339,7 @@ export function MoveQueryToFolderDialog({
         </div>
       ) : pending && folders.length === 0 ? (
         loadingGif
-      ) : folders.length === 0 ? (
+      ) : folders.length === 0 && isPersonal ? (
         <p>{queryText.noFolders()}</p>
       ) : (
         <>
@@ -348,6 +352,9 @@ export function MoveQueryToFolderDialog({
               onChange={(event): void => setFolderId(event.target.value)}
             >
               <option value="">{queryText.chooseFolder()}</option>
+              {!isPersonal && (
+                <option value="shared-main">{queryText.sharedQueries()}</option>
+              )}
               {folders.map(({ folder, depth }) => (
                 <option
                   disabled={isDestinationDisabled(folder.id)}
