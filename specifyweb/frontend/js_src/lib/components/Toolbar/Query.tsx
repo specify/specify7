@@ -624,10 +624,8 @@ export function QueryListDialog({
               : current?.filter((id) => id !== queryId)
           );
           setFavoriteRefreshToken((token) => token + 1);
-          if (action === 'unfavorite') {
-            setData(undefined);
-            setRefreshToken((token) => token + 1);
-          }
+          if (action === 'unfavorite') setData(undefined);
+          setRefreshToken((token) => token + 1);
         })
         .finally(() =>
           setFavoritePendingIds((current) =>

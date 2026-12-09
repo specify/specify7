@@ -900,6 +900,70 @@ test.each([true, false])(
   }
 );
 
+test('refreshes the query list after favoriting while keeping its rows mounted', async () => {
+  const query = serializeResource(
+    new tables.SpQuery.Resource<SpQuery>({
+      id: 33,
+      name: 'Favorite query',
+      contextTableId: tables.CollectionObject.tableId,
+      specifyUser: userInformation.resource_uri,
+    })
+  );
+  let releaseRefresh!: () => void;
+  const refreshGate = new Promise<void>((resolve) => {
+    releaseRefresh = resolve;
+  });
+  let fetchCount = 0;
+  const fetch = jest
+    .spyOn(collection, 'fetchCollection')
+    .mockImplementation(async () => {
+      fetchCount += 1;
+      if (fetchCount > 1) await refreshGate;
+      return { records: [query], totalCount: 1 };
+    });
+  render(
+    <LoadingContext.Provider
+      value={(promise): void => {
+        void promise;
+      }}
+    >
+      <UnloadProtectsContext.Provider value={[]}>
+        <QueryListDialog
+          newQueryUrl="/specify/query/new/"
+          onClose={jest.fn()}
+        >
+          {({ children }) => children}
+        </QueryListDialog>
+      </UnloadProtectsContext.Provider>
+    </LoadingContext.Provider>
+  );
+  const row = await screen.findByRole('link', {
+    name: new RegExp(query.name),
+  });
+  const favorite = await screen.findByRole('button', {
+    name: queryText.favoriteQuery({ queryName: query.name }),
+  });
+  await waitFor(() => expect(favorite).toBeEnabled());
+
+  fireEvent.click(favorite);
+  try {
+    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
+    expect(screen.getByRole('link', { name: new RegExp(query.name) })).toBe(
+      row
+    );
+    expect(fetch.mock.calls[1]?.[3]).toEqual(
+      expect.objectContaining({ waitForPendingGet: true })
+    );
+    expect(
+      screen.getByRole('button', {
+        name: queryText.favoritedQuery({ queryName: query.name }),
+      })
+    ).toHaveAttribute('aria-pressed', 'true');
+  } finally {
+    await act(async () => releaseRefresh());
+  }
+});
+
 test('refreshes folder sharing on focus for the tree and move dialog', async () => {
   const query = serializeResource(
     new tables.SpQuery.Resource<SpQuery>({
