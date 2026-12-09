@@ -408,6 +408,26 @@ class QueryFolderMoveTests(SharedQueryFixture, ApiTests):
             section="shared",
             folder=recipient_folder,
         )
+        second_recipient = models.Specifyuser.objects.create(
+            name=f"second_recipient{self.collection.id}",
+            password="unusable",
+            isloggedin=False,
+            isloggedinreport=False,
+        )
+        SpqueryShare.objects.create(query=self.query, recipient=second_recipient)
+        second_recipient_folder = stored_query_models.QueryFolder.objects.create(
+            name="Second recipient folder",
+            owner=second_recipient,
+            section="shared",
+        )
+        second_recipient_membership = (
+            stored_query_models.QueryFolderMembership.objects.create(
+                owner=second_recipient,
+                query=self.query,
+                section="shared",
+                folder=second_recipient_folder,
+            )
+        )
         recipient_client = self._recipient_client()
         original_name = self.query.name
         original_version = self.query.version
@@ -435,6 +455,11 @@ class QueryFolderMoveTests(SharedQueryFixture, ApiTests):
                 query=self.query,
                 section="sharing",
             ).exists()
+        )
+        second_recipient_membership.refresh_from_db()
+        self.assertEqual(
+            second_recipient_membership.folder_id,
+            second_recipient_folder.id,
         )
         self.assertEqual(
             [query["id"] for query in self._list_queries(
@@ -1157,7 +1182,9 @@ class QueryFolderSharingTests(SharedQueryFixture, ApiTests):
         response = self.client.put(
             url, data=json.dumps({
                 "name": "Parent", "parentId": self.other.id, "confirmSharing": True,
-                "previousSharingId": None, "newSharingId": self.other.id,
+                "previousSharingId": None, "previousSharingGroup": None,
+                "previousSharingScopeId": None, "newSharingId": self.other.id,
+                "newSharingGroup": "admins", "newSharingScopeId": None,
             }), content_type="application/json",
         )
         self.assertEqual(response.status_code, 409)
@@ -1167,7 +1194,9 @@ class QueryFolderSharingTests(SharedQueryFixture, ApiTests):
             f"/stored_query/folders/{self.child.id}/",
             data=json.dumps({
                 "name": "Child", "parentId": self.other.id, "confirmSharing": True,
-                "previousSharingId": None, "newSharingId": self.other.id,
+                "previousSharingId": None, "previousSharingGroup": "everyone",
+                "previousSharingScopeId": None, "newSharingId": self.other.id,
+                "newSharingGroup": "admins", "newSharingScopeId": None,
             }), content_type="application/json",
         )
         self.assertEqual(response.status_code, 409)
