@@ -1441,13 +1441,24 @@ describe('moving an individually shared query into a shared folder', () => {
       let resolveSharing!: (
         response: ajaxUtils.AjaxResponseObject<unknown>
       ) => void;
-      ajax.mockResolvedValueOnce({
+      const overwriteConflict = {
         data: 'Sharing conflict',
         status: 409,
         response: new Response(null, {
           headers: { 'X-Overwrite-Revision': 'reviewed' },
         }),
-      });
+      };
+      ajax.mockResolvedValueOnce(
+        initiallySharedFolder
+          ? overwriteConflict
+          : {
+              data: 'Sharing conflict',
+              status: 409,
+              response: new Response(null, {
+                headers: { 'X-Source-Sharing-Id': 'null' },
+              }),
+            }
+      );
       ajax.mockReturnValueOnce(
         new Promise((resolve) => {
           resolveSharing = resolve;
@@ -1520,19 +1531,81 @@ describe('moving an individually shared query into a shared folder', () => {
         queryText.folderSharingWarning()
       );
       expect(moveCalls()).toHaveLength(1);
-      await act(async () => {
-        fireEvent.click(
-          screen.getByRole('button', { name: commonText.proceed() })
+      if (initiallySharedFolder) {
+        await act(async () => {
+          fireEvent.click(
+            screen.getByRole('button', { name: commonText.proceed() })
+          );
+        });
+        expect(moveCalls()).toHaveLength(2);
+        expect(moveCalls()[1][1].body).toEqual({
+          folderId: 9,
+          sourceSharing: null,
+          destinationSharing: { id: 7, group: 'everyone', scopeId: null },
+          overwrite: true,
+          overwriteRevision: 'reviewed',
+        });
+      } else {
+        let resolveOverwriteRefresh!: (
+          response: ajaxUtils.AjaxResponseObject<unknown>
+        ) => void;
+        ajax.mockResolvedValueOnce(overwriteConflict);
+        ajax.mockReturnValueOnce(
+          new Promise((resolve) => {
+            resolveOverwriteRefresh = resolve;
+          })
         );
-      });
-      expect(moveCalls()).toHaveLength(2);
-      expect(moveCalls()[1][1].body).toEqual({
-        folderId: 9,
-        sourceSharing: null,
-        destinationSharing: { id: 7, group: 'everyone', scopeId: null },
-        overwrite: true,
-        overwriteRevision: 'reviewed',
-      });
+        await act(async () => {
+          fireEvent.click(
+            screen.getByRole('button', { name: commonText.proceed() })
+          );
+        });
+        await waitFor(() =>
+          expect(
+            screen.getByRole('combobox', { name: queryText.folders() })
+          ).toBeDisabled()
+        );
+        await act(async () => {
+          resolveOverwriteRefresh({
+            data: { queryIds: [33] },
+            status: 200,
+            response: {} as Response,
+          });
+        });
+        await screen.findByRole('img', { name: queryText.queryIsShared() });
+        const refreshedSelect = await screen.findByRole('combobox', {
+          name: queryText.folders(),
+        });
+        await waitFor(() => expect(refreshedSelect).toBeEnabled());
+        expect(refreshedSelect).toHaveValue('');
+        expect(moveCalls()).toHaveLength(2);
+        expect(moveCalls()[1][1].body).toMatchObject({
+          folderId: 9,
+          sourceSharing: null,
+          destinationSharing: { id: 7, group: 'everyone', scopeId: null },
+          overwrite: true,
+        });
+        fireEvent.change(refreshedSelect, { target: { value: '9' } });
+        fireEvent.click(
+          screen.getByRole('button', { name: queryText.moveQuery() })
+        );
+        expect(screen.getAllByRole('alert')[1]).toHaveTextContent(
+          queryText.folderSharingWarning()
+        );
+        await act(async () => {
+          fireEvent.click(
+            screen.getByRole('button', { name: commonText.proceed() })
+          );
+        });
+        expect(moveCalls()).toHaveLength(3);
+        expect(moveCalls()[2][1].body).toEqual({
+          folderId: 9,
+          sourceSharing: null,
+          destinationSharing: { id: 7, group: 'everyone', scopeId: null },
+          overwrite: true,
+          overwriteRevision: 'reviewed',
+        });
+      }
       expect(handleError).not.toHaveBeenCalled();
     }
   );
