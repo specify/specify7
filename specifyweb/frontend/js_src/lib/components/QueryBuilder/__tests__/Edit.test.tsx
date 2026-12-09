@@ -216,6 +216,81 @@ test('refetches until the acknowledged minimum version is available', async () =
   expect(refreshed).toHaveBeenCalledTimes(1);
 });
 
+test('allows retrying a failed refresh without changing the query beforehand', async () => {
+  const resource = new tables.SpQuery.Resource<SpQuery>(
+    addMissingFields('SpQuery', {
+      id: 100,
+      version: 5,
+      name: 'Original',
+      remarks: 'Original remarks',
+      contextTableId: tables.CollectionObject.tableId,
+      fields: [],
+    })
+  );
+  const stale = new tables.SpQuery.Resource<SpQuery>({
+    ...serializeResource(resource),
+    version: 6,
+    name: 'Stale',
+  });
+  const refreshed = new tables.SpQuery.Resource<SpQuery>({
+    ...serializeResource(resource),
+    version: 7,
+    name: 'Refreshed',
+  });
+  const fetch = jest
+    .spyOn(tables.SpQuery.Resource.prototype, 'fetch')
+    .mockRejectedValueOnce(new Error('Query GET failed'))
+    .mockResolvedValueOnce(stale)
+    .mockResolvedValueOnce(refreshed);
+  const pending: Promise<unknown>[] = [];
+  function Harness(): JSX.Element {
+    const { refreshQuery, conflictDialog } = useQueryRefresh(resource);
+    return (
+      <>
+        <button type="button" onClick={() => refreshQuery(7)}>
+          Refresh
+        </button>
+        {conflictDialog}
+      </>
+    );
+  }
+  render(
+    <UnloadProtectsContext.Provider value={[]}>
+      <LoadingContext.Provider
+        value={(promise): void => {
+          pending.push(promise);
+        }}
+      >
+        <Harness />
+      </LoadingContext.Provider>
+    </UnloadProtectsContext.Provider>
+  );
+  act(() => resource.set('remarks', 'Local draft'));
+
+  await act(async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }));
+    await pending[0];
+  });
+  expect(screen.getByRole('alert')).toHaveTextContent(
+    'Query GET failed'
+  );
+  expect(resource.get('version')).toBe(5);
+  expect(resource.get('remarks')).toBe('Local draft');
+  expect(fetch).toHaveBeenCalledTimes(1);
+
+  await act(async () => {
+    fireEvent.click(
+      screen.getByRole('button', { name: queryText.retryQueryRefresh() })
+    );
+    await pending[1];
+  });
+  expect(fetch).toHaveBeenCalledTimes(3);
+  expect(resource.get('version')).toBe(7);
+  expect(resource.get('name')).toBe('Refreshed');
+  expect(resource.get('remarks')).toBe('Local draft');
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+});
+
 test.each([false, true])(
   'a refresh marks the query unsaved only when local edits are retained (%s)',
   async (hasLocalEdits) => {
@@ -930,7 +1005,7 @@ test.each([true, false])(
         await pending[0];
       } else {
         rejectReload(new Error('Reload failed'));
-        await expect(pending[0]).rejects.toThrow('Reload failed');
+        await pending[0];
       }
     });
     expect(resource.get('version')).toBe(success ? 8 : 1);
@@ -942,6 +1017,12 @@ test.each([true, false])(
     expect(serializeResource(resource).fields[0].startValue).toBe(
       success ? 'Current filter' : 'Original filter'
     );
+    if (!success) {
+      expect(screen.getByRole('alert')).toHaveTextContent('Reload failed');
+      expect(
+        screen.getByRole('button', { name: queryText.retryQueryRefresh() })
+      ).toBeVisible();
+    }
   }
 );
 

@@ -17,6 +17,12 @@ export const queryText = createDictionary({
     'en-us':
       'This conflict is out of date. Close this dialog and refresh the query again.',
   },
+  queryRefreshFailed: {
+    'en-us':
+      'The query definition could not be refreshed: {error:string}. Your current query and local edits are unchanged.',
+  },
+  queryRefreshFailedTitle: { 'en-us': 'Query refresh failed' },
+  retryQueryRefresh: { 'en-us': 'Retry refresh' },
   localQueryChanges: { 'en-us': 'Your changes' },
   serverQueryChanges: { 'en-us': 'Server changes' },
   chooseQueryChanges: { 'en-us': 'Choose a value' },

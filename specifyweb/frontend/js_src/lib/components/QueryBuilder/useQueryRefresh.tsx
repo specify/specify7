@@ -26,6 +26,11 @@ type PendingRefresh = {
   readonly snapshot: SerializedResource<SpQuery>;
 };
 
+type FailedRefresh = {
+  readonly minimumVersion: number | undefined;
+  readonly error: string;
+};
+
 const isOlderVersion = (
   snapshot: SerializedResource<SpQuery>,
   version: number | null | undefined
@@ -52,6 +57,8 @@ export function useQueryRefresh(
   latest.current = { getLocal, onRefreshed };
   const [pending, setPending] = React.useState<PendingRefresh>();
   const pendingRef = React.useRef<PendingRefresh>();
+  const [failedRefresh, setFailedRefresh] = React.useState<FailedRefresh>();
+  const refreshAttempt = React.useRef(0);
   const [resolutions, setResolutions] = React.useState<QueryResolutions>({});
   const [outdated, setOutdated] = React.useState(false);
   const loading = React.useContext(LoadingContext);
@@ -68,6 +75,7 @@ export function useQueryRefresh(
     savedQuery.current = serializeResource(resource);
     pendingRef.current = undefined;
     setPending(undefined);
+    setFailedRefresh(undefined);
     setResolutions({});
     setOutdated(false);
     return (): void => {
@@ -154,27 +162,60 @@ export function useQueryRefresh(
       : reconcileQuery(savedQuery.current, getLocal(), pendingSnapshot)
           .conflicts;
 
+  function refreshQuery(minimumVersion?: number): void {
+    const token = binding.current;
+    if (token === undefined) return;
+    const attempt = ++refreshAttempt.current;
+    setFailedRefresh(undefined);
+    const fetchSnapshot = async (): Promise<void> => {
+      let server: SpecifyResource<SpQuery>;
+      try {
+        server = await new tables.SpQuery.Resource({ id: resource.id }).fetch();
+      } catch (error) {
+        if (binding.current === token && refreshAttempt.current === attempt)
+          setFailedRefresh({
+            minimumVersion,
+            error: error instanceof Error ? error.message : String(error),
+          });
+        return;
+      }
+      if (binding.current !== token) return;
+      const snapshot = serializeResource(server);
+      if (isOlderVersion(snapshot, minimumVersion)) return fetchSnapshot();
+      reconcile(snapshot, {}, token);
+    };
+    loading(
+      // A new resource bypasses fetch()'s populated-instance cache.
+      fetchSnapshot()
+    );
+  }
+
   return {
     savedQuery,
-    refreshQuery: (minimumVersion?: number): void => {
-      const token = binding.current;
-      if (token === undefined) return;
-      const fetchSnapshot = async (): Promise<void> => {
-        const server = await new tables.SpQuery.Resource({ id: resource.id })
-          .fetch();
-        if (binding.current !== token) return;
-        const snapshot = serializeResource(server);
-        if (isOlderVersion(snapshot, minimumVersion))
-          return fetchSnapshot();
-        reconcile(snapshot, {}, token);
-      };
-      loading(
-        // A new resource bypasses fetch()'s populated-instance cache.
-        fetchSnapshot()
-      );
-    },
+    refreshQuery,
     conflictDialog:
-      pendingSnapshot === undefined ? null : (
+      failedRefresh !== undefined ? (
+        <Dialog
+          header={queryText.queryRefreshFailedTitle()}
+          onClose={(): void => setFailedRefresh(undefined)}
+          buttons={
+            <>
+              <Button.DialogClose>{commonText.close()}</Button.DialogClose>
+              <Button.Success
+                onClick={(): void =>
+                  refreshQuery(failedRefresh.minimumVersion)
+                }
+              >
+                {queryText.retryQueryRefresh()}
+              </Button.Success>
+            </>
+          }
+        >
+          <p role="alert">
+            {queryText.queryRefreshFailed({ error: failedRefresh.error })}
+          </p>
+        </Dialog>
+      ) : pendingSnapshot === undefined ? null : (
         <Dialog
           header={formsText.saveConflict()}
           onClose={(): void => {
