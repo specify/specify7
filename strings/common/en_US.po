@@ -949,7 +949,7 @@ msgstr "View"
 #: components/Leaflet/index.ts:191
 #: components/WorkBench/WbSpreadsheet.tsx:133
 #: components/WorkBench/WbSpreadsheet.tsx:134
-#: components/WorkBench/__tests__/WbSpreadsheet.test.tsx:180
+#: components/WorkBench/__tests__/WbSpreadsheet.test.tsx:178
 #. 🟥Used in a hover-over message for links that open in new tab. Used in: Components > Atoms > Link ⬤ Components > Leaflet > Index ⬤ Components > Work Bench > Wb Spreadsheet ⬤ Work Bench > __tests__ > Wb Spreadsheet
 msgid "opensInNewTab"
 msgstr "(opens in a new tab)"
