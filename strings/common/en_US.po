@@ -285,7 +285,7 @@ msgstr "Create"
 #: components/Preferences/UserDefinitions.tsx:962
 #: components/Preferences/index.tsx:191
 #: components/QueryBuilder/CheckReadAccess.tsx:42
-#: components/QueryBuilder/Components.tsx:311
+#: components/QueryBuilder/Components.tsx:309
 #: components/QueryBuilder/Edit.tsx:144
 #: components/QueryBuilder/Export.tsx:188
 #: components/QueryBuilder/Export.tsx:196
@@ -666,11 +666,11 @@ msgstr "Tools"
 #: components/Preferences/Renderers.tsx:119
 #: components/QueryBuilder/Formatter.tsx:211
 #: components/QueryBuilder/QueryLineFilter.tsx:90
-#: components/QueryBuilder/Results.tsx:627
-#: components/QueryBuilder/Results.tsx:628
-#: components/QueryBuilder/Results.tsx:636
-#: components/QueryBuilder/Results.tsx:639
-#: components/QueryBuilder/Results.tsx:640
+#: components/QueryBuilder/Results.tsx:642
+#: components/QueryBuilder/Results.tsx:643
+#: components/QueryBuilder/Results.tsx:651
+#: components/QueryBuilder/Results.tsx:654
+#: components/QueryBuilder/Results.tsx:655
 #: components/QueryComboBox/index.tsx:538
 #: components/SchemaConfig/Fields.tsx:181
 #: components/SchemaConfig/index.tsx:98
@@ -1165,7 +1165,7 @@ msgstr "ID"
 msgid "filter"
 msgstr "Filter"
 
-#: components/QueryBuilder/Results.tsx:185
+#: components/QueryBuilder/Results.tsx:186
 #: components/WbActions/index.tsx:130
 #. Used in: Components > Query Builder > Results ⬤ Components > Wb Actions > Index
 msgid "results"
@@ -1337,7 +1337,7 @@ msgstr "{header:string}:"
 #: components/Merging/Header.tsx:213
 #: components/Molecules/FilePicker.tsx:113
 #: components/QueryBuilder/Header.tsx:109
-#: components/QueryBuilder/Results.tsx:632
+#: components/QueryBuilder/Results.tsx:647
 #: components/QueryBuilder/ResultsTable.tsx:235
 #: components/QueryBuilder/SelectedQueryForms.tsx:115
 #: components/QueryComboBox/spec.ts:72
