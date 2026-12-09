@@ -8,7 +8,7 @@ import { commonText } from '../../localization/common';
 import { interactionsText } from '../../localization/interactions';
 import { queryText } from '../../localization/query';
 import { f } from '../../utils/functools';
-import { defined, type GetSet, type RA } from '../../utils/types';
+import { defined, filterArray, type GetSet, type RA } from '../../utils/types';
 import { Container, H3 } from '../Atoms';
 import { Button } from '../Atoms/Button';
 import { RecordMergingContext } from '../Core/Contexts';
@@ -707,11 +707,16 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
           <>
             {canMergeTable && !isLoading ? (
               <RecordMergingLink
+                /*
+                 * The explicit selection is only in use when the executed
+                 * query supports it (i.e not distinct). Otherwise, row
+                 * selection is tracked in selectedRows.
+                 */
                 selectedRows={
-                  explicitSelection === undefined
+                  selectedQuery === undefined
                     ? selectedRows
-                    : explicitSelection.mode === 'include'
-                      ? explicitSelection.ids
+                    : selectedQuery.selection.mode === 'include'
+                      ? selectedQuery.selection.ids
                       : new Set()
                 }
                 table={table}
@@ -898,8 +903,8 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
                           Math.min(lastSelectedRow.current!, rowIndex) + index
                       )
                     : [rowIndex]
-                ).map(
-                  (rowIndex) => loadedResults[rowIndex][queryIdField] as number
+                ).flatMap((rowIndex) =>
+                  getResultRecordIds(loadedResults[rowIndex])
                 );
                 if (selectedQuery !== undefined) {
                   const next = selectRecords(
@@ -1054,6 +1059,28 @@ const fetchTreeRanks = async (): Promise<true> => treeRanksPromise.then(f.true);
 
 /** Record ID column index in Query Results when not in distinct mode */
 export const queryIdField = 0;
+
+/**
+ * Get the IDs of the records a query result row represents. In distinct mode,
+ * the ID column contains a comma-separated list of the IDs of all the records
+ * aggregated into the row.
+ */
+export function getResultRecordIds(row: QueryResultRow): RA<number> {
+  const rawId = row[queryIdField];
+  if (typeof rawId === 'number') return Number.isFinite(rawId) ? [rawId] : [];
+  return typeof rawId === 'string'
+    ? filterArray(rawId.split(',').map(f.parseInt))
+    : [];
+}
+
+/** Whether all records represented by a query result row are selected */
+export function isResultRowSelected(
+  row: QueryResultRow,
+  selectedRows: ReadonlySet<number>
+): boolean {
+  const recordIds = getResultRecordIds(row);
+  return recordIds.length > 0 && recordIds.every((id) => selectedRows.has(id));
+}
 
 export function canMerge(table: SpecifyTable): boolean {
   const isEmbeddedCollectingEvent = schema.embeddedCollectingEvent;
