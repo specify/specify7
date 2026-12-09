@@ -208,9 +208,7 @@ export function useQueryRefresh(
             <>
               <Button.DialogClose>{commonText.close()}</Button.DialogClose>
               <Button.Success
-                onClick={(): void =>
-                  refreshQuery(failedRefresh.minimumVersion)
-                }
+                onClick={(): void => refreshQuery(failedRefresh.minimumVersion)}
               >
                 {queryText.retryQueryRefresh()}
               </Button.Success>

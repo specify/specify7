@@ -242,11 +242,15 @@ async function checkFolderSharingConfirmation(
       queryText.folderSharingWarning()
     );
     fireEvent.click(screen.getByRole('button', { name: commonText.proceed() }));
-    expect(screen.getByRole('button', { name: commonText.save() })).toBeDisabled();
+    expect(
+      screen.getByRole('button', { name: commonText.save() })
+    ).toBeDisabled();
     fireEvent.click(
       screen.getByRole('radio', { name: queryText.shareWithAdmins() })
     );
-    expect(screen.getByRole('button', { name: commonText.save() })).toBeEnabled();
+    expect(
+      screen.getByRole('button', { name: commonText.save() })
+    ).toBeEnabled();
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: commonText.save() }));
     });
@@ -938,10 +942,7 @@ test('refreshes the query list after favoriting while keeping its rows mounted',
       }}
     >
       <UnloadProtectsContext.Provider value={[]}>
-        <QueryListDialog
-          newQueryUrl="/specify/query/new/"
-          onClose={jest.fn()}
-        >
+        <QueryListDialog newQueryUrl="/specify/query/new/" onClose={jest.fn()}>
           {({ children }) => children}
         </QueryListDialog>
       </UnloadProtectsContext.Provider>

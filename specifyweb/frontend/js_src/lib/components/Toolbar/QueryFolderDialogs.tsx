@@ -136,9 +136,7 @@ export function ShareQueryFolderDialog({
             <Button.Warning
               disabled={pending}
               onClick={(): void =>
-                isShared
-                  ? submitSharing()
-                  : setReviewWarning(false)
+                isShared ? submitSharing() : setReviewWarning(false)
               }
             >
               {commonText.proceed()}
