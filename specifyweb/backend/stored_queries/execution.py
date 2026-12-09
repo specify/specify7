@@ -1166,14 +1166,10 @@ def add_fields_to_query(
                     ordinary_predicates[query_field.fieldspec].append(predicate)
         query = apply_where_condition_to_query(query, ordinary_predicates, use_implicit_ors)
         query = prepare_tree_ranks(query, query_fields)
-    ranks = query.join_cache.get("tree_ranks")
     order_by_exprs = []
     selected_fields = []
     predicates_by_fieldspec = defaultdict(list)
     for query_field in query_fields:
-        if ranks is not None:
-            ranks.current_field = query_field
-            ranks.current_rank = None
         sort_type = QuerySort.by_id(query_field.sort_type)
 
         if series and query_field.fieldspec.get_field() and query_field.fieldspec.get_field().name.lower() == 'catalognumber':

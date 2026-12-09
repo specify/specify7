@@ -266,7 +266,6 @@ class QueryConstruct(
         ranks = query.join_cache.get("tree_ranks")
         if ranks is None:
             raise ValueError("expected tree_ranks to be in the join cache. Did you forget to call prepare_tree_ranks?")
-        ranks.current_rank = (node, table, treedefitem_params)
         if cache_key in query.join_cache:
             ancestor = query.join_cache[cache_key]
         else:

@@ -100,12 +100,9 @@ def ancestor_id(mapping, node_id, item_ids, definition_id, distinct=False):
 @dataclass
 class TreeRanks:
     mappings: dict = field(default_factory=dict)
-    current_field: QueryField | None = None
-    current_rank: Rank | None = None
     mapped_nodes: set = field(default_factory=set)
 
     def join(self, query, node, ancestor, table, item_ids):
-        self.current_rank = (node, table, item_ids)
         key = table if node in self.mapped_nodes else (table, node)
         if key not in self.mappings:
             seeds = query.query.with_only_columns(node._id.label("node_id")).distinct().subquery()
