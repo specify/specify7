@@ -1041,6 +1041,54 @@ class QueryFolderSharingTests(SharedQueryFixture, ApiTests):
         self.membership.refresh_from_db()
         self.assertEqual(self.membership.sharing_folder_id, self.parent.id)
 
+    def test_confirmed_folder_move_checks_both_snapshots_within_same_audience(self):
+        destination = stored_query_models.QueryFolder.objects.create(
+            name="Destination", owner=self.specifyuser, parent=self.parent
+        )
+        self.assertEqual(self._share_scope("collection", self.collection.id).status_code, 200)
+        url = f"/stored_query/folders/{self.child.id}/"
+        move = {"name": self.child.name, "parentId": destination.id}
+        confirmed = {
+            **move,
+            "confirmSharing": True,
+            "previousSharingId": self.parent.id,
+            "previousSharingGroup": "collection",
+            "previousSharingScopeId": self.collection.id,
+            "newSharingId": self.parent.id,
+            "newSharingGroup": "collection",
+            "newSharingScopeId": self.collection.id,
+        }
+        self.query.refresh_from_db()
+        version = self.query.version
+
+        for stale in (
+            {"previousSharingGroup": "admins"},
+            {"newSharingScopeId": self.collection.id + 1},
+        ):
+            with self.subTest(stale=stale):
+                response = self.client.put(
+                    url, data={**confirmed, **stale}, content_type="application/json"
+                )
+                self.assertEqual(response.status_code, 409, response.content)
+                self.child.refresh_from_db()
+                self.assertEqual(self.child.parent_id, self.parent.id)
+
+        response = self.client.put(url, data=confirmed, content_type="application/json")
+        self.assertEqual(response.status_code, 200, response.content)
+        self.child.refresh_from_db()
+        self.assertEqual(self.child.parent_id, destination.id)
+
+        response = self.client.put(
+            url, data={**move, "parentId": self.parent.id}, content_type="application/json"
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        self.child.refresh_from_db()
+        self.assertEqual(self.child.parent_id, self.parent.id)
+        self.membership.refresh_from_db()
+        self.assertEqual(self.membership.sharing_folder_id, self.parent.id)
+        self.query.refresh_from_db()
+        self.assertEqual(self.query.version, version)
+
     def test_only_owner_can_edit_and_only_admin_can_change_inherited_access(self):
         from specifyweb.backend.permissions.models import UserPolicy
 

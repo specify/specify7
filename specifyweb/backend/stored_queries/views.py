@@ -237,19 +237,21 @@ def edit_query_folder(request: HttpRequest, id: int) -> HttpResponse:
                 return HttpResponseConflict('An ancestor or descendant folder is already shared.')
             old_id = old_sharing.id if old_sharing else None
             new_id = new_sharing.id if new_sharing else None
-            if old_id != new_id:
-                if not request.specify_user.is_admin():
-                    return HttpResponseForbidden('Only a Specify Administrator can change folder sharing.')
-                if (
-                    data.get('confirmSharing') is not True
-                    or data.get('previousSharingId') != old_id
-                    or data.get('newSharingId') != new_id
-                    or data.get('previousSharingGroup') != (old_sharing.sharing_group if old_sharing else None)
-                    or data.get('previousSharingScopeId') != (old_sharing.sharing_scope_id if old_sharing else None)
-                    or data.get('newSharingGroup') != (new_sharing.sharing_group if new_sharing else None)
-                    or data.get('newSharingScopeId') != (new_sharing.sharing_scope_id if new_sharing else None)
-                ):
-                    return HttpResponseConflict('Folder sharing changes must be confirmed.')
+            sharing_changes = old_id != new_id
+            confirmed = data.get('confirmSharing') is True
+            if sharing_changes and not request.specify_user.is_admin():
+                return HttpResponseForbidden('Only a Specify Administrator can change folder sharing.')
+            if (sharing_changes or confirmed) and (
+                not confirmed
+                or data.get('previousSharingId') != old_id
+                or data.get('newSharingId') != new_id
+                or data.get('previousSharingGroup') != (old_sharing.sharing_group if old_sharing else None)
+                or data.get('previousSharingScopeId') != (old_sharing.sharing_scope_id if old_sharing else None)
+                or data.get('newSharingGroup') != (new_sharing.sharing_group if new_sharing else None)
+                or data.get('newSharingScopeId') != (new_sharing.sharing_scope_id if new_sharing else None)
+            ):
+                return HttpResponseConflict('Folder sharing changes must be confirmed.')
+            if sharing_changes:
                 memberships = models.QueryFolderMembership.objects.filter(
                     owner=request.specify_user, section=folder.section,
                     folder_id__in=subtree, sharing_folder_id=old_id,
