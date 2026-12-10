@@ -2,10 +2,76 @@ from decimal import Decimal
 from django.db import IntegrityError
 from django.utils import timezone
 from specifyweb.specify import models
+from specifyweb.specify.api.crud import post_resource
+from specifyweb.specify.api.serializers import uri_for_model
 from specifyweb.specify.tests.test_api import ApiTests
 from ..exceptions import BusinessRuleException
 
 class GiftTests(ApiTests):
+    def test_create_gift_from_record_set(self):
+        self._create_prep_type()
+        preparations = [
+            self._create_prep(collection_object, None, countamt=5)
+            for collection_object in self.collectionobjects[:3]
+        ]
+        record_set = models.Recordset.objects.create(
+            collectionmemberid=self.collection.id,
+            dbtableid=models.Collectionobject.specify_model.tableId,
+            name='Gift collection objects',
+            type=0,
+            specifyuser=self.specifyuser,
+        )
+        for collection_object in self.collectionobjects[:2]:
+            record_set.recordsetitems.create(recordid=collection_object.id)
+
+        self.client.force_login(self.specifyuser)
+        response = self.client.post(
+            f'/interactions/preparations_available_rs/{record_set.id}/',
+        )
+        self.assertEqual(response.status_code, 200)
+        available_preparations = response.json()
+        selected_quantities = {
+            preparations[0].id: 1,
+            preparations[1].id: 2,
+        }
+        self.assertCountEqual(
+            [row[4] for row in available_preparations],
+            selected_quantities.keys(),
+        )
+        discipline_uri = uri_for_model('discipline', self.discipline.id)
+        gift_count = models.Gift.objects.count()
+        gift = post_resource(
+            self.collection,
+            self.agent,
+            'gift',
+            {
+                'giftnumber': 'GIFT-RS-8902',
+                'discipline': discipline_uri,
+                'giftpreparations': [
+                    {
+                        'preparation': uri_for_model('preparation', row[4]),
+                        'quantity': selected_quantities[row[4]],
+                        'quantityreturned': 0,
+                        'quantityresolved': 0,
+                        'discipline': discipline_uri,
+                    }
+                    for row in available_preparations
+                ],
+            },
+        )
+
+        gift.refresh_from_db()
+        self.assertEqual(models.Gift.objects.count(), gift_count + 1)
+        self.assertEqual(gift.giftnumber, 'GIFT-RS-8902')
+        self.assertEqual(gift.discipline_id, self.discipline.id)
+        self.assertCountEqual(
+            gift.giftpreparations.values_list('preparation_id', 'quantity'),
+            selected_quantities.items(),
+        )
+        self.assertFalse(
+            gift.giftpreparations.filter(preparation=preparations[2]).exists()
+        )
+
     def test_gift_number_unique_in_discipline(self):
         models.Gift.objects.create(
             giftnumber='1',
