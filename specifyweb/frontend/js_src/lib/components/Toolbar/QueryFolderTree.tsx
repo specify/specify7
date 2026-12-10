@@ -16,7 +16,12 @@ export type QuerySharingGroup =
   | 'everyone';
 
 export const selectedQueryNavigationClassName =
-  'aria-handled bg-gray-800 font-semibold text-white enabled:hover:text-white dark:bg-gray-200 dark:text-gray-900 dark:enabled:hover:text-gray-900';
+  'aria-handled bg-gray-100 font-semibold text-gray-900 enabled:hover:text-gray-900 dark:bg-neutral-700 dark:text-white dark:enabled:hover:text-white';
+
+const folderActionClassName =
+  'flex shrink-0 items-center justify-center rounded enabled:hover:bg-gray-100 enabled:hover:text-gray-900 dark:enabled:hover:bg-neutral-700 dark:enabled:hover:text-white [&>svg]:h-4 [&>svg]:w-4';
+
+const mutedFolderActionClassName = 'text-gray-600 dark:text-neutral-400';
 
 const relativeLuminance = (color: readonly number[]): number => {
   const [red, green, blue] = color.map((channel) => {
@@ -51,29 +56,30 @@ export function folderIconDisplayColor(
     ?.map((channel) => Number.parseInt(channel, 16));
   if (channels === undefined || channels.length !== 3) return color;
 
+  // Match the navigation surface and the selected row in both themes.
   const background = darkMode
     ? selected
-      ? [229, 231, 235]
+      ? [64, 64, 64]
       : [23, 23, 23]
     : selected
-      ? [31, 41, 55]
+      ? [243, 244, 246]
       : [255, 255, 255];
   if (contrastRatio(channels, background) >= 3) return color;
 
-  const target = darkMode === selected ? [0, 0, 0] : [255, 255, 255];
+  const target = darkMode ? 255 : 0;
   let low = 0;
   let high = 1;
   for (let iteration = 0; iteration < 24; iteration += 1) {
     const amount = (low + high) / 2;
-    const adjusted = channels.map((channel, index) =>
-      Math.round(channel + (target[index] - channel) * amount)
+    const adjusted = channels.map((channel) =>
+      Math.round(channel + (target - channel) * amount)
     );
     if (contrastRatio(adjusted, background) >= 3) high = amount;
     else low = amount;
   }
   return `#${channels
-    .map((channel, index) =>
-      Math.round(channel + (target[index] - channel) * high)
+    .map((channel) =>
+      Math.round(channel + (target - channel) * high)
         .toString(16)
         .padStart(2, '0')
     )
@@ -174,6 +180,7 @@ export function QueryFolderTree({
   onShare,
   inheritedSharing,
   shareDisabled,
+  darkMode,
 }: {
   readonly folders: RA<QueryFolderNode>;
   readonly selectedFolderId: number | null;
@@ -181,19 +188,20 @@ export function QueryFolderTree({
   readonly onShare?: (folder: QueryFolder) => void;
   readonly inheritedSharing?: FolderSharing;
   readonly shareDisabled: boolean;
+  readonly darkMode: boolean;
 }): JSX.Element {
   const [collapsedFolders, setCollapsedFolders] = React.useState<RA<number>>(
     []
   );
   const id = React.useId();
-  const darkMode =
-    typeof document !== 'undefined' && document.body.classList.contains('dark');
-
   return folders.length === 0 ? (
-    <p className="py-2 text-sm text-gray-500">{queryText.noFolders()}</p>
+    <p className="px-2 py-2 text-sm text-gray-600 dark:text-neutral-400">
+      {queryText.noFolders()}
+    </p>
   ) : (
-    <ul className="mt-1 flex flex-col gap-1">
+    <ul className="flex flex-col gap-0.5">
       {folders.map((folder) => {
+        const selected = selectedFolderId === folder.id;
         const sharing = folderSharing(folder) ?? inheritedSharing;
         const sharingOverlap =
           inheritedSharing !== undefined ||
@@ -203,8 +211,8 @@ export function QueryFolderTree({
             ));
         return (
           <li key={folder.id}>
-            <div className="flex items-center gap-1 py-1 text-sm">
-              {folder.children.length > 0 && (
+            <div className="flex items-center gap-0.5 text-sm">
+              {folder.children.length > 0 ? (
                 <Button.Icon
                   aria-controls={`${id}-${folder.id}`}
                   aria-expanded={!collapsedFolders.includes(folder.id)}
@@ -213,7 +221,7 @@ export function QueryFolderTree({
                       ? queryText.expandFolder({ folderName: folder.name })
                       : queryText.collapseFolder({ folderName: folder.name })
                   }
-                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded p-0.5"
+                  className={`${folderActionClassName} ${mutedFolderActionClassName} h-6 w-6`}
                   icon={
                     collapsedFolders.includes(folder.id)
                       ? 'chevronRight'
@@ -232,19 +240,19 @@ export function QueryFolderTree({
                     )
                   }
                 />
+              ) : (
+                <span aria-hidden className="w-6 shrink-0" />
               )}
               <Button.LikeLink
-                aria-current={
-                  selectedFolderId === folder.id ? 'page' : undefined
-                }
-                className={`flex min-w-0 flex-1 items-center gap-1 pl-1 rounded text-left ${
-                  selectedFolderId === folder.id
+                aria-current={selected ? 'page' : undefined}
+                className={`flex min-h-7 min-w-0 flex-1 items-center gap-1.5 rounded-md px-1 text-left ${
+                  selected
                     ? selectedQueryNavigationClassName
-                    : ''
+                    : 'enabled:hover:text-gray-900 enabled:hover:underline dark:enabled:hover:text-white'
                 }`}
                 onClick={(): void => onSelect(folder.id)}
               >
-                <span className="flex h-4 w-4 shrink-0 items-center justify-center">
+                <span className="flex h-5 w-5 shrink-0 items-center justify-center">
                   <QueryFolderIcon
                     icon={folder.icon}
                     color={
@@ -252,7 +260,7 @@ export function QueryFolderTree({
                         ? folderIconDisplayColor(
                             folder.iconColor,
                             darkMode,
-                            selectedFolderId === folder.id
+                            selected
                           )
                         : undefined
                     }
@@ -264,12 +272,12 @@ export function QueryFolderTree({
               </Button.LikeLink>
               {onShare !== undefined && (
                 <Button.Icon
-                  className={
+                  className={`${folderActionClassName} h-6 w-6 ${
                     folder.sharingGroup !== undefined ||
                     inheritedSharing !== undefined
                       ? 'text-red-600 dark:text-red-400'
-                      : ''
-                  }
+                      : mutedFolderActionClassName
+                  }`}
                   disabled={shareDisabled || sharingOverlap}
                   icon="share"
                   title={
@@ -285,11 +293,12 @@ export function QueryFolderTree({
             </div>
             {folder.children.length > 0 && (
               <div
-                className="ml-3 border-l border-gray-200 pl-2 dark:border-neutral-700"
+                className="ml-3 border-l border-gray-200 pl-1 dark:border-neutral-700"
                 hidden={collapsedFolders.includes(folder.id)}
                 id={`${id}-${folder.id}`}
               >
                 <QueryFolderTree
+                  darkMode={darkMode}
                   folders={folder.children}
                   selectedFolderId={selectedFolderId}
                   onShare={onShare}

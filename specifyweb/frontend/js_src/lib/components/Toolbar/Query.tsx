@@ -34,6 +34,7 @@ import {
   hasTablePermission,
   hasToolPermission,
 } from '../Permissions/helpers';
+import { useDarkMode } from '../Preferences/Hooks';
 import { OverlayContext } from '../Router/Router';
 import { SafeOutlet } from '../Router/RouterUtils';
 import { DialogListSkeleton } from '../SkeletonLoaders/DialogList';
@@ -131,6 +132,11 @@ const defaultCloneState: CloneState = {
   clonePending: false,
 };
 
+const queryNavigationItemClassName =
+  'flex min-h-7 w-full items-center gap-2 rounded-md px-2 py-0.5 text-left text-sm [&>svg]:h-4 [&>svg]:w-4';
+const queryNavigationHoverClassName =
+  'enabled:hover:bg-gray-50 enabled:hover:text-gray-900 dark:enabled:hover:bg-neutral-800 dark:enabled:hover:text-white';
+
 export function QueryListDialog({
   newQueryUrl,
   onClose: handleClose,
@@ -146,6 +152,7 @@ export function QueryListDialog({
 
   const { paginator, limit, offset, currentPage } =
     usePaginator('queryBuilder');
+  const darkMode = useDarkMode();
 
   const orderBy = `${sortConfig.ascending ? '' : '-'}${
     sortConfig.sortField
@@ -658,6 +665,14 @@ export function QueryListDialog({
     );
   };
 
+  const searchLabel = commonText.searchFor({ resource: queryText.queries() });
+  const selectedFolder = folders?.find(({ id }) => id === selectedFolderId);
+  const queryColumns = [
+    { field: 'name', label: getField(tables.SpQuery, 'name').label },
+    { field: 'timestampCreated', label: queryText.createdDate() },
+    { field: 'timestampModified', label: queryText.modifiedDate() },
+  ] as const;
+
   const content = children({
     totalCount,
     records: data?.records,
@@ -665,7 +680,7 @@ export function QueryListDialog({
       <ResizableQueryList>
         <nav
           aria-label={queryText.queries()}
-          className="flex h-full min-w-0 w-full flex-col gap-1 pr-3"
+          className="flex h-full w-full min-w-0 flex-col gap-0.5 bg-white pr-2 dark:bg-neutral-900 max-sm:h-auto max-sm:pr-0"
         >
           {(
             [
@@ -682,10 +697,10 @@ export function QueryListDialog({
                   ? 'page'
                   : undefined
               }
-              className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left ${
+              className={`${queryNavigationItemClassName} ${
                 !showFavorites && !showArchive && section === value
                   ? selectedQueryNavigationClassName
-                  : 'hover:bg-brand-50 dark:hover:bg-neutral-700'
+                  : queryNavigationHoverClassName
               }`}
               key={value}
               onClick={(): void => {
@@ -698,24 +713,24 @@ export function QueryListDialog({
                 setShowArchive(false);
               }}
             >
-              <span className="flex h-5 w-5 shrink-0 items-center justify-center">
-                {icon}
+              {icon}
+              <span className="min-w-0 truncate" title={label}>
+                {label}
               </span>
-              <span>{label}</span>
             </Button.LikeLink>
           ))}
-          <hr className="my-2 w-full border-gray-200 dark:border-neutral-700" />
+          <hr className="my-1 w-full border-gray-200 dark:border-neutral-700" />
           <section
             aria-label={queryText.folders()}
             className="flex min-h-0 flex-1 flex-col"
           >
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="text-sm font-semibold text-gray-700 dark:text-gray-200">
+            <div className="flex items-center justify-between gap-2 px-2">
+              <h2 className="text-xs font-semibold text-gray-600 dark:text-neutral-400">
                 {queryText.folders()}
               </h2>
               <Button.Icon
                 aria-label={queryText.addFolder()}
-                className="shrink-0 rounded-full p-0.5 hover:bg-brand-100 dark:hover:bg-neutral-700"
+                className="flex h-6 w-6 shrink-0 justify-center rounded-md text-gray-600 enabled:hover:bg-gray-100 dark:text-neutral-400 dark:enabled:hover:bg-neutral-700 [&>svg]:h-4 [&>svg]:w-4"
                 disabled={
                   isReadOnly ||
                   folders === undefined ||
@@ -726,9 +741,10 @@ export function QueryListDialog({
                 onClick={(): void => setIsCreatingFolder(true)}
               />
             </div>
-            <div className="min-h-0 flex-1 overflow-auto">
+            <div className="min-h-0 flex-1 overflow-auto px-0.5">
               {folders !== undefined && (
                 <QueryFolderTree
+                  darkMode={darkMode}
                   folders={folderTree}
                   selectedFolderId={selectedFolderId}
                   onShare={
@@ -745,13 +761,15 @@ export function QueryListDialog({
               )}
             </div>
           </section>
-          <hr className="my-2 w-full border-gray-200 dark:border-neutral-700" />
-          <section className="flex shrink-0 flex-col gap-1">
+          <hr className="my-1 w-full border-gray-200 dark:border-neutral-700" />
+          <section className="flex shrink-0 flex-col gap-0.5">
             <h2 className="text-sm font-semibold">
               <Button.LikeLink
                 aria-current={showFavorites ? 'page' : undefined}
-                className={`flex w-full items-center gap-2 rounded px-2 py-1 ${
-                  showFavorites ? selectedQueryNavigationClassName : ''
+                className={`${queryNavigationItemClassName} ${
+                  showFavorites
+                    ? selectedQueryNavigationClassName
+                    : queryNavigationHoverClassName
                 }`}
                 onClick={(): void => {
                   currentPage[1](0);
@@ -763,14 +781,18 @@ export function QueryListDialog({
                 }}
               >
                 {icons.star}
-                {queryText.favorites()}
+                <span className="min-w-0 truncate" title={queryText.favorites()}>
+                  {queryText.favorites()}
+                </span>
               </Button.LikeLink>
             </h2>
             <h2 className="text-sm font-semibold">
               <Button.LikeLink
                 aria-current={showArchive ? 'page' : undefined}
-                className={`flex w-full items-center gap-2 rounded px-2 py-1 ${
-                  showArchive ? selectedQueryNavigationClassName : ''
+                className={`${queryNavigationItemClassName} ${
+                  showArchive
+                    ? selectedQueryNavigationClassName
+                    : queryNavigationHoverClassName
                 }`}
                 onClick={(): void => {
                   currentPage[1](0);
@@ -782,31 +804,43 @@ export function QueryListDialog({
                 }}
               >
                 {icons.archive}
-                {queryText.archive()}
+                <span className="min-w-0 truncate" title={queryText.archive()}>
+                  {queryText.archive()}
+                </span>
               </Button.LikeLink>
             </h2>
           </section>
         </nav>
-        <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden pl-3">
-          {selectedFolderId !== null && (
-            <div className="flex items-center gap-2 pb-2 text-sm font-semibold">
-              <h2>
-                {
-                  folders?.find((folder) => folder.id === selectedFolderId)
-                    ?.name
-                }
+        <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden pl-3 max-sm:pl-0">
+          <div className="shrink-0 px-1 pb-2">
+            <div className="relative max-w-xs">
+              <Input.Text
+                aria-label={searchLabel}
+                className="min-h-[2rem] pl-8 text-sm"
+                placeholder={searchLabel}
+                value={search}
+                onValueChange={(value): void => {
+                  setSearch(value);
+                  currentPage[1](0);
+                }}
+              />
+              <span className="pointer-events-none absolute inset-y-0 left-2.5 flex items-center text-gray-600 dark:text-neutral-400 [&>svg]:h-4 [&>svg]:w-4">
+                {icons.search}
+              </span>
+            </div>
+          </div>
+          {selectedFolder !== undefined && (
+            <div className="flex items-center gap-2 px-2 pb-1.5 text-sm font-semibold">
+              <h2 className="min-w-0 truncate" title={selectedFolder.name}>
+                {selectedFolder.name}
               </h2>
               <Button.Icon
                 aria-label={queryText.editFolder()}
-                className="shrink-0 rounded-full p-0.5 hover:bg-brand-100 dark:hover:bg-neutral-700"
-                disabled={isReadOnly || folders === undefined}
+                className="flex h-6 w-6 shrink-0 justify-center text-gray-600 enabled:hover:bg-gray-100 dark:text-neutral-400 dark:enabled:hover:bg-neutral-700 [&>svg]:h-4 [&>svg]:w-4"
+                disabled={isReadOnly}
                 icon="pencil"
                 title={queryText.editFolder()}
-                onClick={(): void =>
-                  setEditingFolder(
-                    folders?.find((folder) => folder.id === selectedFolderId)
-                  )
-                }
+                onClick={(): void => setEditingFolder(selectedFolder)}
               />
               {selectedFolderSharing !== undefined && (
                 <>
@@ -824,45 +858,59 @@ export function QueryListDialog({
               )}
             </div>
           )}
-          <div className="min-h-0 flex-1 overflow-auto">
-            <table className="grid-table grid-cols-[repeat(3,auto)_min-content] gap-2">
-              <thead>
+          <div
+            aria-busy={data === undefined}
+            className="min-h-0 flex-1 overflow-auto rounded-md border border-gray-200 dark:border-neutral-700"
+          >
+            <table className="w-full min-w-[28rem] table-fixed border-separate border-spacing-0 text-sm">
+              <thead className="sticky top-0 z-10 bg-gray-50 dark:bg-neutral-800">
                 <tr>
+                  {queryColumns.map(({ field, label }) => (
+                    <th
+                      aria-sort={
+                        sortConfig.sortField === field
+                          ? sortConfig.ascending
+                            ? 'ascending'
+                            : 'descending'
+                          : undefined
+                      }
+                      className={`border-b border-gray-200 px-2 py-1.5 text-left dark:border-neutral-700 ${
+                        field === 'name' ? '' : 'w-28'
+                      }`}
+                      key={field}
+                      scope="col"
+                    >
+                      <Button.LikeLink
+                        className="w-full gap-1 text-xs font-semibold [&_svg]:h-4 [&_svg]:w-4"
+                        onClick={(): void => handleSort(field)}
+                      >
+                        {label}
+                        <SortIndicator
+                          fieldName={field}
+                          sortConfig={sortConfig}
+                        />
+                      </Button.LikeLink>
+                    </th>
+                  ))}
                   <th
-                    className="pl-[calc(theme(spacing.table-icon)_+_theme(spacing.2))]"
+                    className="w-[6.5rem] border-b border-gray-200 dark:border-neutral-700"
                     scope="col"
                   >
-                    <Button.LikeLink onClick={(): void => handleSort('name')}>
-                      {getField(tables.SpQuery, 'name').label}
-                      <SortIndicator fieldName="name" sortConfig={sortConfig} />
-                    </Button.LikeLink>
+                    <span className="sr-only">{commonText.actions()}</span>
                   </th>
-                  <th scope="col">
-                    <Button.LikeLink
-                      onClick={(): void => handleSort('timestampCreated')}
-                    >
-                      {getField(tables.SpQuery, 'timestampCreated').label}
-                      <SortIndicator
-                        fieldName="timestampCreated"
-                        sortConfig={sortConfig}
-                      />
-                    </Button.LikeLink>
-                  </th>
-                  <th scope="col">
-                    <Button.LikeLink
-                      onClick={(): void => handleSort('timestampModified')}
-                    >
-                      {getField(tables.SpQuery, 'timestampModified').label}
-                      <SortIndicator
-                        fieldName="timestampModified"
-                        sortConfig={sortConfig}
-                      />
-                    </Button.LikeLink>
-                  </th>
-                  <td />
                 </tr>
               </thead>
               <tbody>
+                {data?.records.length === 0 && (
+                  <tr>
+                    <td
+                      className="px-3 py-8 text-center text-gray-600 dark:text-neutral-400"
+                      colSpan={queryColumns.length + 1}
+                    >
+                      {commonText.noResults()}
+                    </td>
+                  </tr>
+                )}
                 {data?.records.map((query) => (
                   <QueryList
                     getQuerySelectCallback={getQuerySelectCallback}
@@ -953,13 +1001,13 @@ export function QueryListDialog({
               </tbody>
             </table>
           </div>
-          <div className="flex flex-shrink-0 items-center pt-2">
-            <span className="-ml-2 flex-1" />
-            {data === undefined && loadingGif}
-            {data !== undefined && data.records.length > 0
-              ? paginator(data?.totalCount)
-              : null}
-          </div>
+          {data === undefined ? (
+            <div className="flex shrink-0 justify-center pt-2">{loadingGif}</div>
+          ) : data.records.length > 0 ? (
+            <div className="flex shrink-0 justify-end pt-1.5">
+              {paginator(data.totalCount, { hideSinglePageNavigation: true })}
+            </div>
+          ) : null}
         </div>
       </ResizableQueryList>
     ),
@@ -967,21 +1015,6 @@ export function QueryListDialog({
       <Dialog
         buttons={
           <>
-            <Input.Text
-              aria-label={commonText.searchFor({
-                resource: queryText.queries(),
-              })}
-              className="min-w-0 max-w-sm flex-1"
-              placeholder={commonText.searchFor({
-                resource: queryText.queries(),
-              })}
-              value={search}
-              onValueChange={(value): void => {
-                setSearch(value);
-                currentPage[1](0);
-              }}
-            />
-            <span className="flex-1" />
             <Button.DialogClose>{commonText.cancel()}</Button.DialogClose>
             {(hasToolPermission('queryBuilder', 'create') ||
               hasPermission('/querybuilder/query', 'execute')) && (
@@ -990,8 +1023,10 @@ export function QueryListDialog({
           </>
         }
         className={{
+          buttonContainer:
+            'justify-end border-t border-gray-200 pt-2 dark:border-neutral-700',
           container: `${dialogClassNames.normalContainer}
-            h-[min(40rem)] w-[min(55rem,90vw)]`,
+            h-[min(42rem,90dvh)] w-[min(60rem,90vw)]`,
         }}
         header={
           totalCount === undefined
@@ -1002,6 +1037,7 @@ export function QueryListDialog({
               })
         }
         icon={icons.documentSearch}
+        specialMode="noGradient"
         onClose={handleClose}
       >
         {children}

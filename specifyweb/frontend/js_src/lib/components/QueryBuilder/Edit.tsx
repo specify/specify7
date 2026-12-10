@@ -34,11 +34,13 @@ import { QuerySharingActions } from './Share';
 import { useQueryRefresh, type QueryRefreshEvent } from './useQueryRefresh';
 
 export function QueryEditButton({
+  className,
   queryResource,
   onRefresh,
   onOpenChange,
   savedDefinition,
 }: {
+  readonly className?: string;
   readonly queryResource: SpecifyResource<SpQuery>;
   readonly onRefresh: (minimumVersion?: number) => void;
   readonly savedDefinition?: SerializedResource<SpQuery>;
@@ -63,7 +65,10 @@ export function QueryEditButton({
   return (
     <>
       {isOwner ? (
-        <DataEntry.Edit onClick={open} />
+        <DataEntry.Edit
+          {...(className === undefined ? {} : { className })}
+          onClick={open}
+        />
       ) : (
         <Button.LikeLink onClick={open}>{commonText.export()}</Button.LikeLink>
       )}

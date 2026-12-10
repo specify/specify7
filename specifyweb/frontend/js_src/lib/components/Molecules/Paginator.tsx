@@ -15,11 +15,18 @@ export const pageSizes = [10, 50, 100, infinity];
 
 export type Paginators = 'queryBuilder' | 'recordSets';
 
+type PaginatorOptions = {
+  readonly hideSinglePageNavigation?: boolean;
+};
+
 export function usePaginator(
   cacheName: Paginators,
   defaultRowsPerPage: (typeof pageSizes)[number] = 10
 ): {
-  readonly paginator: (totalCount: number | undefined) => JSX.Element;
+  readonly paginator: (
+    totalCount: number | undefined,
+    options?: PaginatorOptions
+  ) => JSX.Element;
   readonly currentPage: GetSet<number>;
   readonly limit: number;
   readonly offset: number;
@@ -31,13 +38,18 @@ export function usePaginator(
     cacheName
   );
   return {
-    paginator(totalCount): JSX.Element {
+    paginator(
+      totalCount,
+      { hideSinglePageNavigation = false } = {}
+    ): JSX.Element {
       const pageCount =
         totalCount === undefined ? 0 : Math.ceil(totalCount / pageSize);
+      const showPageNavigation =
+        pageSize !== infinity && (!hideSinglePageNavigation || pageCount > 1);
       return (
         <div className="flex flex-wrap gap-2">
           <span className="flex-1" />
-          {pageSize === infinity ? undefined : (
+          {showPageNavigation && (
             <div>
               <Slider
                 count={pageCount ?? 0}
@@ -49,7 +61,9 @@ export function usePaginator(
           )}
           <div className="flex flex-1 justify-end">
             <Select
+              aria-label={commonText.resultsPerPage()}
               className={pageSize === infinity ? '!w-auto' : '!w-16'}
+              title={commonText.resultsPerPage()}
               value={pageSize}
               onValueChange={(rawNewPageSize): void => {
                 const newPageSize = Number.parseInt(rawNewPageSize);

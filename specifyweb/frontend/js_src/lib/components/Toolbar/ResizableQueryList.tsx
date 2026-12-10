@@ -32,11 +32,11 @@ export function ResizableQueryList({
   const id = React.useId();
   return (
     <div
-      className="flex min-h-0 min-w-0 flex-1 overflow-hidden"
+      className="flex min-h-0 min-w-0 flex-1 overflow-hidden max-sm:flex-col max-sm:gap-3"
       ref={containerRef}
     >
       <div
-        className="h-full min-h-0 shrink-0"
+        className="h-full min-h-0 shrink-0 max-sm:h-auto max-sm:max-h-[36%] max-sm:!w-full max-sm:overflow-auto"
         id={id}
         ref={paneRef}
         style={{ width }}
@@ -50,7 +50,7 @@ export function ResizableQueryList({
         aria-valuemax={Math.round(maxWidth)}
         aria-valuemin={Math.round(minWidth)}
         aria-valuenow={Math.round(width)}
-        className="relative w-2 shrink-0 cursor-col-resize touch-none bg-gray-200 hover:bg-gray-300 focus-visible:outline focus-visible:outline-brand-500 dark:bg-neutral-700 dark:hover:bg-neutral-600"
+        className="relative w-2 shrink-0 cursor-col-resize touch-none before:absolute before:inset-y-0 before:left-1/2 before:w-px before:bg-gray-200 hover:before:bg-gray-400 focus-visible:outline focus-visible:outline-brand-500 dark:before:bg-neutral-700 dark:hover:before:bg-neutral-500 max-sm:hidden"
         role="separator"
         tabIndex={0}
         onKeyDown={onKeyDown}

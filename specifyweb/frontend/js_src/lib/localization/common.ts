@@ -486,6 +486,17 @@ export const commonText = createDictionary({
     'hr-hr': 'Nema rezultata',
     nb: 'Ingen resultater',
   },
+  resultsPerPage: {
+    'en-us': 'Results per page',
+    'ru-ru': 'Результатов на странице',
+    'es-es': 'Resultados por página',
+    'fr-fr': 'Résultats par page',
+    'uk-ua': 'Результатів на сторінці',
+    'de-ch': 'Ergebnisse pro Seite',
+    'pt-br': 'Resultados por página',
+    'hr-hr': 'Rezultata po stranici',
+    nb: 'Resultater per side',
+  },
   showMore: {
     'en-us': 'Show More',
     'de-ch': 'Mehr anzeigen',
