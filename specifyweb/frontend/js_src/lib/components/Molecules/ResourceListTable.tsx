@@ -4,6 +4,8 @@ import type { LocalizedString } from 'typesafe-i18n';
 import { commonText } from '../../localization/common';
 import type { RA } from '../../utils/types';
 import { Button } from '../Atoms/Button';
+import { Input } from '../Atoms/Form';
+import { icons } from '../Atoms/Icons';
 import { SortIndicator, type SortConfig } from './Sorting';
 import { TableIcon } from './TableIcon';
 
@@ -39,6 +41,7 @@ export function ResourceListTable<FIELD extends string>({
   empty = false,
   loading = false,
   onSort,
+  search,
   sortConfig,
   tableClassName = '',
 }: {
@@ -53,10 +56,15 @@ export function ResourceListTable<FIELD extends string>({
   readonly empty?: boolean;
   readonly loading?: boolean;
   readonly onSort: (field: FIELD) => void;
+  readonly search?: {
+    readonly label: LocalizedString;
+    readonly value: string;
+    readonly onChange: (value: string) => void;
+  };
   readonly sortConfig: SortConfig<FIELD>;
   readonly tableClassName?: string;
 }): JSX.Element {
-  return (
+  const table = (
     // Fit the dialog's width and scroll wide columns within the list.
     <div
       aria-busy={loading}
@@ -117,5 +125,26 @@ export function ResourceListTable<FIELD extends string>({
         </tbody>
       </table>
     </div>
+  );
+  return search === undefined ? (
+    table
+  ) : (
+    <>
+      <div className="shrink-0 px-1 pb-2">
+        <div className="relative max-w-xs">
+          <Input.Text
+            aria-label={search.label}
+            className="min-h-[2rem] pl-8"
+            placeholder={search.label}
+            value={search.value}
+            onValueChange={search.onChange}
+          />
+          <span className="pointer-events-none absolute inset-y-0 left-2.5 flex items-center text-gray-600 dark:text-neutral-400 [&>svg]:h-4 [&>svg]:w-4">
+            {icons.search}
+          </span>
+        </div>
+      </div>
+      {table}
+    </>
   );
 }

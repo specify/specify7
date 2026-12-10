@@ -13,7 +13,6 @@ import { ajax } from '../../utils/ajax';
 import { Http } from '../../utils/ajax/definitions';
 import { raise } from '../Errors/Crash';
 import { Button } from '../Atoms/Button';
-import { Input } from '../Atoms/Form';
 import { icons } from '../Atoms/Icons';
 import { Link } from '../Atoms/Link';
 import { LoadingContext, ReadOnlyContext } from '../Core/Contexts';
@@ -666,7 +665,6 @@ export function QueryListDialog({
     );
   };
 
-  const searchLabel = commonText.searchFor({ resource: queryText.queries() });
   const selectedFolder = folders?.find(({ id }) => id === selectedFolderId);
   const queryColumns = [
     { field: 'name', label: getField(tables.SpQuery, 'name').label },
@@ -824,23 +822,6 @@ export function QueryListDialog({
           </section>
         </nav>
         <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden pl-3 max-sm:pl-0">
-          <div className="shrink-0 px-1 pb-2">
-            <div className="relative max-w-xs">
-              <Input.Text
-                aria-label={searchLabel}
-                className="min-h-[2rem] pl-8 text-sm"
-                placeholder={searchLabel}
-                value={search}
-                onValueChange={(value): void => {
-                  setSearch(value);
-                  currentPage[1](0);
-                }}
-              />
-              <span className="pointer-events-none absolute inset-y-0 left-2.5 flex items-center text-gray-600 dark:text-neutral-400 [&>svg]:h-4 [&>svg]:w-4">
-                {icons.search}
-              </span>
-            </div>
-          </div>
           {selectedFolder !== undefined && (
             <div className="flex items-center gap-2 px-2 pb-1.5 text-sm font-semibold">
               <h2 className="min-w-0 truncate" title={selectedFolder.name}>
@@ -876,6 +857,14 @@ export function QueryListDialog({
             columns={queryColumns}
             empty={data?.records.length === 0}
             loading={data === undefined}
+            search={{
+              label: commonText.searchFor({ resource: queryText.queries() }),
+              value: search,
+              onChange: (value): void => {
+                setSearch(value);
+                currentPage[1](0);
+              },
+            }}
             sortConfig={sortConfig}
             tableClassName="min-w-[28rem]"
             onSort={handleSort}
