@@ -45,14 +45,19 @@ afterEach(() => jest.restoreAllMocks());
 
 function Harness({
   mode,
+  start = '000000010',
   onResult,
 }: {
   readonly mode: 'count' | 'range';
+  readonly start?: string | null;
   readonly onResult: (count: number) => void;
 }): JSX.Element {
   const resource = React.useMemo(
-    () => new tables.CollectionObject.Resource({ catalogNumber: '000000010' }),
-    []
+    () =>
+      new tables.CollectionObject.Resource(
+        start === null ? {} : { catalogNumber: start }
+      ),
+    [start]
   );
   const { BulkCarryForward, handleBulkCarryForward, dialogs } =
     useBulkCarryForward({
@@ -231,3 +236,26 @@ test.each(['000000005', '000000010', 'abc'])(
     expect(ajaxSpy).not.toHaveBeenCalled();
   }
 );
+
+// [BulkCarryForward] Block a bulk range without a start number
+test('blocks a bulk range without a start number', async () => {
+  const ajaxSpy = mockBulkCopy();
+  render(<Harness mode="range" start={null} onResult={jest.fn()} />);
+
+  fireEvent.change(
+    screen.getByRole('textbox', {
+      name: formsText.bulkCarryForwardRangeEnd(),
+    }),
+    { target: { value: '000000020' } }
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'Carry forward' }));
+
+  expect(
+    await screen.findByText(
+      formsText.bulkCarryForwardRangeErrorDescription({
+        field: getCatalogNumber().label,
+      })
+    )
+  ).toBeInTheDocument();
+  expect(ajaxSpy).not.toHaveBeenCalled();
+});
