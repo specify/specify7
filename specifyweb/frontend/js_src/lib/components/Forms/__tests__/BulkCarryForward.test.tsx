@@ -205,3 +205,29 @@ test('uses every value returned for a bulk range', async () => {
     )
   ).toHaveLength(1);
 });
+
+// [BulkCarryForward] Block a bulk range that does not move forward
+test.each(['000000005', '000000010', 'abc'])(
+  'blocks an invalid bulk range: %s',
+  async (end) => {
+    const ajaxSpy = mockBulkCopy();
+    render(<Harness mode="range" onResult={jest.fn()} />);
+
+    fireEvent.change(
+      screen.getByRole('textbox', {
+        name: formsText.bulkCarryForwardRangeEnd(),
+      }),
+      { target: { value: end } }
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Carry forward' }));
+
+    expect(
+      await screen.findByText(
+        formsText.bulkCarryForwardRangeErrorDescription({
+          field: getCatalogNumber().label,
+        })
+      )
+    ).toBeInTheDocument();
+    expect(ajaxSpy).not.toHaveBeenCalled();
+  }
+);
