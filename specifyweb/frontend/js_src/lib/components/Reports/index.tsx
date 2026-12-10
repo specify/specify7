@@ -151,112 +151,116 @@ export function ReportsView({
         icon={icons.documentReport}
         onClose={handleClose}
       >
-        <section
-          className={`flex flex-col gap-1 ${reports.length === 0 ? 'shrink-0' : 'min-h-24'}`}
-        >
-          <h2 className="shrink-0">{reportsText.reports()}</h2>
-          <ReportRow
-            cacheKey="listOfReports"
-            fallbackIcon="Reports"
-            resources={reports}
-            onClick={setSelectedReport}
-          />
-        </section>
-        <section
-          className={`flex flex-col gap-1 ${labels.length === 0 ? 'shrink-0' : 'min-h-24'}`}
-        >
-          <h2 className="shrink-0">{reportsText.labels()}</h2>
-          <ReportRow
-            cacheKey="listOfLabels"
-            fallbackIcon="Labels"
-            resources={labels}
-            onClick={setSelectedReport}
-          />
-        </section>
+        <ReportList
+          labels={labels}
+          reports={reports}
+          onClick={setSelectedReport}
+        />
       </Dialog>
     )
   ) : null;
 }
 
-function ReportRow({
-  resources: unsortedResources,
-  cacheKey,
-  fallbackIcon,
+function ReportList({
+  labels,
+  reports,
   onClick: handleClick,
 }: {
-  readonly resources: RA<ReportEntry>;
-  readonly cacheKey: 'listOfLabels' | 'listOfReports';
-  readonly fallbackIcon: 'Labels' | 'Reports';
+  readonly labels: RA<ReportEntry>;
+  readonly reports: RA<ReportEntry>;
   readonly onClick: (resource: ReportEntry) => void;
 }): JSX.Element {
   const [sortConfig, handleSort, applySortConfig] = useSortConfig(
-    cacheKey,
+    'listOfReports',
     'name'
   );
-  const resources = React.useMemo(
-    () =>
-      applySortConfig(
-        unsortedResources,
-        ({ appResource }) => appResource[sortConfig.sortField]
+  const [search, setSearch] = React.useState('');
+  const filter = search.trim().toLowerCase();
+  const groups = [
+    { title: reportsText.reports(), fallbackIcon: 'Reports', entries: reports },
+    { title: reportsText.labels(), fallbackIcon: 'Labels', entries: labels },
+  ];
+  const resources = groups.flatMap(({ title, fallbackIcon, entries }) =>
+    applySortConfig(
+      entries.filter(({ appResource }) =>
+        appResource.name.toLowerCase().includes(filter)
       ),
-    [sortConfig, unsortedResources, applySortConfig]
+      ({ appResource }) => appResource[sortConfig.sortField]
+    ).map((entry) => ({ title, fallbackIcon, entry }))
   );
+  const columns = [
+    { field: 'name', label: getField(tables.SpReport, 'name').label },
+    {
+      field: 'timestampCreated',
+      label: commonText.createdDate(),
+      className: 'w-28',
+    },
+    {
+      label: getField(tables.SpReport, 'specifyUser').label,
+      className: 'w-32',
+    },
+  ] as const;
 
-  return resources.length === 0 ? (
-    <p>{commonText.noResults()}</p>
-  ) : (
+  return (
     <ResourceListTable
       actionsClassName="w-10"
-      columns={[
-        { field: 'name', label: getField(tables.SpReport, 'name').label },
-        {
-          field: 'timestampCreated',
-          label: commonText.createdDate(),
-          className: 'w-28',
-        },
-        {
-          label: getField(tables.SpReport, 'specifyUser').label,
-          className: 'w-32',
-        },
-      ]}
+      columns={columns}
+      empty={resources.length === 0}
+      search={{
+        label: commonText.searchFor({ resource: reportsText.reports() }),
+        value: search,
+        onChange: setSearch,
+      }}
       sortConfig={sortConfig}
       tableClassName="min-w-[25rem]"
       onSort={handleSort}
     >
-      {resources.map((entry) => (
-        <tr key={entry.appResource.id}>
-          <td className={resourceListClassNames.cell}>
-            <Button.LikeLink
-              className={resourceListClassNames.nameLink}
-              title={localized(entry.appResource.description) ?? undefined}
-              onClick={(): void => handleClick(entry)}
-            >
-              <ResourceListName
-                name={entry.appResource.name}
-                tableName={entry.query?.contextName ?? fallbackIcon}
+      {resources.map(({ title, fallbackIcon, entry }, index) => (
+        <React.Fragment key={entry.appResource.id}>
+          {(index === 0 || resources[index - 1].fallbackIcon !== fallbackIcon) && (
+            <tr>
+              <th
+                className="border-b border-gray-200 bg-gray-100 px-2 py-1.5 text-left font-semibold dark:border-neutral-700 dark:bg-neutral-800"
+                colSpan={columns.length + 1}
+              >
+                {title}
+              </th>
+            </tr>
+          )}
+          <tr>
+            <td className={resourceListClassNames.cell}>
+              <Button.LikeLink
+                className={resourceListClassNames.nameLink}
+                title={localized(entry.appResource.description) ?? undefined}
+                onClick={(): void => handleClick(entry)}
+              >
+                <ResourceListName
+                  name={entry.appResource.name}
+                  tableName={entry.query?.contextName ?? fallbackIcon}
+                />
+              </Button.LikeLink>
+            </td>
+            <td className={resourceListClassNames.date}>
+              <DateElement compact date={entry.appResource.timestampCreated} />
+            </td>
+            <td className={`${resourceListClassNames.cell} break-words`}>
+              <ReadOnlyContext.Provider value>
+                <FormattedResourceUrl
+                  resourceUrl={entry.appResource.specifyUser}
+                />
+              </ReadOnlyContext.Provider>
+            </td>
+            <td className={resourceListClassNames.actions}>
+              <Link.Icon
+                aria-label={commonText.edit()}
+                className={`${resourceListClassNames.action} print:hidden`}
+                href={`/specify/resources/app-resource/${entry.appResource.id}/`}
+                icon="pencil"
+                title={commonText.edit()}
               />
-            </Button.LikeLink>
-          </td>
-          <td className={resourceListClassNames.date}>
-            <DateElement compact date={entry.appResource.timestampCreated} />
-          </td>
-          <td className={`${resourceListClassNames.cell} break-words`}>
-            <ReadOnlyContext.Provider value>
-              <FormattedResourceUrl
-                resourceUrl={entry.appResource.specifyUser}
-              />
-            </ReadOnlyContext.Provider>
-          </td>
-          <td className={resourceListClassNames.actions}>
-            <Link.Icon
-              aria-label={commonText.edit()}
-              className={`${resourceListClassNames.action} print:hidden`}
-              href={`/specify/resources/app-resource/${entry.appResource.id}/`}
-              icon="pencil"
-              title={commonText.edit()}
-            />
-          </td>
-        </tr>
+            </td>
+          </tr>
+        </React.Fragment>
       ))}
     </ResourceListTable>
   );
