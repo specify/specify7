@@ -133,3 +133,15 @@ test('clones the catalog number once per bulk count', async () => {
     )
   ).toHaveLength(1);
 });
+
+// [BulkCarryForward] Do not carry forward a single copy
+test('does not carry forward a single copy', async () => {
+  const ajaxSpy = mockBulkCopy();
+  const onResult = jest.fn();
+  render(<Harness mode="count" onResult={onResult} />);
+
+  fireEvent.click(screen.getByRole('button', { name: 'Carry forward' }));
+
+  expect(onResult).not.toHaveBeenCalled();
+  expect(ajaxSpy).not.toHaveBeenCalled();
+});
