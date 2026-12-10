@@ -3,7 +3,7 @@ import React from 'react';
 import { useAsyncState } from '../../hooks/useAsyncState';
 import { commonText } from '../../localization/common';
 import { queryText } from '../../localization/query';
-import { colorChoices, nearestColorChoice } from '../../utils/colors';
+import { colorChoices } from '../../utils/colors';
 import type { RA } from '../../utils/types';
 import { Button } from '../Atoms/Button';
 import { critterIcons } from '../Atoms/CritterIcons';
@@ -410,9 +410,7 @@ export function CreateQueryFolderDialog({
     folder?.icon?.startsWith('svg:') ? folder.icon : undefined
   );
   const [color, setColor] = React.useState<string | undefined>(
-    folder?.iconColor === undefined
-      ? undefined
-      : nearestColorChoice(folder.iconColor)
+    folder?.iconColor
   );
   const [search, setSearch] = React.useState('');
   const [confirmSharing, setConfirmSharing] = React.useState(false);

@@ -35,7 +35,7 @@ export const critterIcons = {
   critterPaleobotany: { name: 'Paleobotany', url: paleobotany },
   critterRock: { name: 'Rock', url: rock },
   critterSeahorse: { name: 'Seahorse', url: seahorse },
-  critterSimpleBird: { name: 'Bird', url: simpleBird },
+  critterSimpleBird: { name: 'Simple bird', url: simpleBird },
   critterSkull: { name: 'Skull', url: skull },
   critterSnake: { name: 'Snake', url: snake },
   critterSpider: { name: 'Spider', url: spider },

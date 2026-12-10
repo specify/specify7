@@ -26,6 +26,7 @@ import { LoadingContext } from '../../Core/Contexts';
 import { UnloadProtectsContext } from '../../Router/UnloadProtect';
 import * as errors from '../../Errors/Crash';
 import * as permissions from '../../Permissions/helpers';
+import * as preferenceHooks from '../../Preferences/Hooks';
 import * as queryEdit from '../../QueryBuilder/Edit';
 import * as queryRefresh from '../../QueryBuilder/useQueryRefresh';
 import * as resourceViews from '../../Forms/ResourceView';
@@ -3091,6 +3092,9 @@ overrideAjax(
 );
 
 test('preserves folder edits and requires a fresh audience review after a move conflict', async () => {
+  const useDarkMode = jest
+    .spyOn(preferenceHooks, 'useDarkMode')
+    .mockReturnValue(true);
   const descriptor = Object.getOwnPropertyDescriptor(
     userInformation,
     'isadmin'
@@ -3247,11 +3251,7 @@ test('preserves folder edits and requires a fresh audience review after a move c
     });
     const renamed = await screen.findByRole('button', { name: 'Renamed' });
     expect(renamed.querySelector('svg')?.parentElement).toHaveStyle({
-      color: folderIconDisplayColor(
-        '#007bff',
-        document.body.classList.contains('dark'),
-        true
-      ),
+      color: folderIconDisplayColor('#007bff', true, true),
     });
     expect(ajax).toHaveBeenCalledWith(
       '/stored_query/folders/9/',
@@ -3269,6 +3269,7 @@ test('preserves folder edits and requires a fresh audience review after a move c
       })
     );
   } finally {
+    useDarkMode.mockRestore();
     if (descriptor !== undefined)
       Object.defineProperty(userInformation, 'isadmin', descriptor);
   }

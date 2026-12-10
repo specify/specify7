@@ -161,12 +161,12 @@ export function RecordSetsDialog({
                 label: commonText.createdDate(),
                 className: 'w-28',
               },
-              { label: commonText.size(), className: 'w-20 !text-right' },
+              { label: commonText.size(), className: 'w-32 !text-right' },
             ]}
             empty={RSToUse?.length === 0}
             loading={data === undefined}
             sortConfig={sortConfig}
-            tableClassName="min-w-[22rem]"
+            tableClassName="min-w-[25rem]"
             onSort={handleSort}
           >
             {RSToUse?.map((recordSet) => (
@@ -310,7 +310,7 @@ function Row({
         <DateElement date={recordSet.timestampCreated} />
       </td>
       <td
-        className={`${resourceListClassNames.cell} text-right tabular-nums`}
+        className={`${resourceListClassNames.cell} whitespace-nowrap text-right tabular-nums`}
         title={commonText.recordCount()}
       >
         {typeof count === 'number' ? `(${formatNumber(count)})` : undefined}

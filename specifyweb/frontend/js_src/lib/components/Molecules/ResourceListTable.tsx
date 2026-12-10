@@ -76,7 +76,7 @@ export function ResourceListTable<FIELD extends string>({
                       : 'descending'
                     : undefined
                 }
-                className={`border-b border-gray-200 px-2 py-1.5 text-left text-xs font-semibold dark:border-neutral-700 ${className}`}
+                className={`border-b border-gray-200 px-2 py-1.5 text-left text-sm font-semibold dark:border-neutral-700 ${className}`}
                 key={field ?? label}
                 scope="col"
               >

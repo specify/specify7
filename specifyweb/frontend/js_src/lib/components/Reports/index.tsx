@@ -143,34 +143,33 @@ export function ReportsView({
     ) : (
       <Dialog
         buttons={commonText.cancel()}
+        className={{ content: 'flex min-h-0 flex-col gap-4' }}
         header={reportsText.reports()}
         icon={icons.documentReport}
         onClose={handleClose}
       >
-        <div className="flex flex-col gap-4">
-          <section>
-            <div className="flex items-center gap-2">
-              <h2>{reportsText.reports()}</h2>
-            </div>
-            <ReportRow
-              cacheKey="listOfReports"
-              fallbackIcon="Reports"
-              resources={reports}
-              onClick={setSelectedReport}
-            />
-          </section>
-          <section>
-            <div className="flex items-center gap-2">
-              <h2>{reportsText.labels()}</h2>
-            </div>
-            <ReportRow
-              cacheKey="listOfLabels"
-              fallbackIcon="Labels"
-              resources={labels}
-              onClick={setSelectedReport}
-            />
-          </section>
-        </div>
+        <section
+          className={`flex flex-col gap-1 ${reports.length === 0 ? 'shrink-0' : 'min-h-24'}`}
+        >
+          <h2 className="shrink-0">{reportsText.reports()}</h2>
+          <ReportRow
+            cacheKey="listOfReports"
+            fallbackIcon="Reports"
+            resources={reports}
+            onClick={setSelectedReport}
+          />
+        </section>
+        <section
+          className={`flex flex-col gap-1 ${labels.length === 0 ? 'shrink-0' : 'min-h-24'}`}
+        >
+          <h2 className="shrink-0">{reportsText.labels()}</h2>
+          <ReportRow
+            cacheKey="listOfLabels"
+            fallbackIcon="Labels"
+            resources={labels}
+            onClick={setSelectedReport}
+          />
+        </section>
       </Dialog>
     )
   ) : null;
