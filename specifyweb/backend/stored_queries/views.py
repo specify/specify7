@@ -48,7 +48,7 @@ def folder_appearance(data):
     color = data.get('iconColor')
     if icon is not None and (
         not isinstance(icon, str) or len(icon) > 256 or not re.fullmatch(
-            r'(?:svg:[A-Za-z0-9]+|image:(?:datamodel|discipline|imgproc|plugin|default):[A-Za-z0-9_.-]+)',
+            r'svg:[A-Za-z0-9]+',
             icon,
         )
     ):

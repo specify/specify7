@@ -3,14 +3,14 @@ import React from 'react';
 import { useAsyncState } from '../../hooks/useAsyncState';
 import { commonText } from '../../localization/common';
 import { queryText } from '../../localization/query';
-import type { RA } from '../../utils/types';
 import { colorChoices, nearestColorChoice } from '../../utils/colors';
+import type { RA } from '../../utils/types';
 import { Button } from '../Atoms/Button';
+import { critterIcons } from '../Atoms/CritterIcons';
 import { Input, Label } from '../Atoms/Form';
 import { icons } from '../Atoms/Icons';
 import { fetchCollection } from '../DataModel/collection';
 import { tables } from '../DataModel/tables';
-import { getAvailableImageIcons } from '../InitialContext/icons';
 import { userInformation } from '../InitialContext/userInformation';
 import { loadingGif } from '../Molecules';
 import { Dialog } from '../Molecules/Dialog';
@@ -26,6 +26,11 @@ import type {
   QuerySharingGroup,
   SharingScopeOption,
 } from './QueryFolderTree';
+
+type FolderIconOption = {
+  readonly id: string | undefined;
+  readonly name: string;
+};
 
 export function ShareQueryFolderDialog({
   folder,
@@ -401,7 +406,9 @@ export function CreateQueryFolderDialog({
   const [parentId, setParentId] = React.useState(
     folder?.parentId?.toString() ?? ''
   );
-  const [icon, setIcon] = React.useState<string | undefined>(folder?.icon);
+  const [icon, setIcon] = React.useState<string | undefined>(
+    folder?.icon?.startsWith('svg:') ? folder.icon : undefined
+  );
   const [color, setColor] = React.useState<string | undefined>(
     folder?.iconColor === undefined
       ? undefined
@@ -482,12 +489,43 @@ export function CreateQueryFolderDialog({
         isDescendant(destination) ||
         (subtreeHasSharedFolder && newSharingId !== null)));
   const reviewRequired = sharingChanges || conflictCount > 0;
-  const iconOptions = [
+  const filterIconOptions = (
+    options: ReadonlyArray<FolderIconOption>
+  ) =>
+    options.filter(({ name: iconName }) =>
+      iconName.toLowerCase().includes(search.trim().toLowerCase())
+    );
+  const systemIconOptions = filterIconOptions([
     { id: undefined, name: queryText.defaultFolderIcon() },
     ...Object.keys(icons).map((key) => ({ id: `svg:${key}`, name: key })),
-    ...getAvailableImageIcons().map(({ id, name }) => ({ id, name })),
-  ].filter(({ name: iconName }) =>
-    iconName.toLowerCase().includes(search.trim().toLowerCase())
+  ]);
+  const critterOptions = filterIconOptions(
+    Object.entries(critterIcons).map(([id, { name }]) => ({
+      id: `svg:${id}`,
+      name,
+    }))
+  );
+  const renderIconOptions = (
+    options: ReadonlyArray<FolderIconOption>
+  ): JSX.Element => (
+    <div className="grid grid-cols-[repeat(auto-fill,minmax(2.5rem,1fr))] gap-1">
+      {options.map((option) => (
+        <button
+          aria-label={queryText.selectFolderIcon({ iconName: option.name })}
+          aria-pressed={icon === option.id}
+          className="flex h-9 w-9 items-center justify-center rounded border p-1 aria-pressed:border-brand-500 aria-pressed:bg-brand-100 dark:aria-pressed:bg-neutral-700"
+          key={option.id ?? 'default'}
+          title={option.name}
+          type="button"
+          onClick={(): void => setIcon(option.id)}
+        >
+          <QueryFolderIcon
+            icon={option.id}
+            color={icon === option.id ? color : undefined}
+          />
+        </button>
+      ))}
+    </div>
   );
   return (
     <Dialog
@@ -609,32 +647,21 @@ export function CreateQueryFolderDialog({
           </Label.Block>
           <fieldset>
             <legend>{queryText.folderIcon()}</legend>
-            <div className="grid max-h-40 grid-cols-[repeat(auto-fill,minmax(2.5rem,1fr))] gap-1 overflow-auto">
-              {iconOptions.map((option) => (
-                <button
-                  aria-label={queryText.selectFolderIcon({
-                    iconName: option.name,
-                  })}
-                  aria-pressed={icon === option.id}
-                  className="flex h-9 w-9 items-center justify-center rounded border p-1 aria-pressed:border-brand-500 aria-pressed:bg-brand-100 dark:aria-pressed:bg-neutral-700"
-                  key={option.id ?? 'default'}
-                  title={option.name}
-                  type="button"
-                  onClick={(): void => setIcon(option.id)}
-                >
-                  <QueryFolderIcon
-                    icon={option.id}
-                    color={
-                      icon !== option.id
-                        ? undefined
-                        : color ??
-                          (option.id?.startsWith('image:')
-                            ? 'currentColor'
-                            : undefined)
-                    }
-                  />
-                </button>
-              ))}
+            <div className="mt-1 flex max-h-48 flex-col gap-2 overflow-auto">
+              {systemIconOptions.length > 0 && (
+                <fieldset>
+                  <legend className="text-sm">
+                    {queryText.systemIcons()}
+                  </legend>
+                  {renderIconOptions(systemIconOptions)}
+                </fieldset>
+              )}
+              {critterOptions.length > 0 && (
+                <fieldset>
+                  <legend className="text-sm">{queryText.critters()}</legend>
+                  {renderIconOptions(critterOptions)}
+                </fieldset>
+              )}
             </div>
           </fieldset>
           <fieldset>

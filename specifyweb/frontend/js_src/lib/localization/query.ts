@@ -98,6 +98,8 @@ export const queryText = createDictionary({
   },
   editFolder: { 'en-us': 'Edit folder' },
   folderIcon: { 'en-us': 'Folder icon' },
+  systemIcons: { 'en-us': 'System Icons' },
+  critters: { 'en-us': 'Critters' },
   selectFolderIcon: { 'en-us': 'Select icon: {iconName:string}' },
   searchFolderIcons: { 'en-us': 'Search icons' },
   folderIconColor: { 'en-us': 'Icon color' },
@@ -105,7 +107,6 @@ export const queryText = createDictionary({
     'en-us': 'Select icon color: {colorName:string}',
   },
   defaultFolderIcon: { 'en-us': 'Default folder' },
-  unknownFolderIcon: { 'en-us': 'Unknown folder icon' },
   folderMoveSharingWarning: {
     'en-us':
       'Moving this folder will change access to its queries. Individual shares may be replaced by folder sharing. Continue?',

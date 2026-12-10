@@ -178,7 +178,7 @@ class QueryFolderApiTests(ApiTests):
         response = self.client.post(
             self.url,
             data=json.dumps({
-                "name": "Folder", "icon": "image:discipline:bird.png",
+                "name": "Folder", "icon": "svg:star",
                 "iconColor": "#123abc",
             }),
             content_type="application/json",
@@ -253,7 +253,7 @@ class QueryFolderApiTests(ApiTests):
         for data in (
             {"parentId": parent.id}, {"parentId": child.id},
             {"parentId": foreign.id}, {"parentId": other_section.id},
-            {"icon": "image:discipline:../bird.png"},
+            {"icon": "notSvg"},
             {"iconColor": "red"}, {"iconColor": "#12345"},
         ):
             with self.subTest(data=data):

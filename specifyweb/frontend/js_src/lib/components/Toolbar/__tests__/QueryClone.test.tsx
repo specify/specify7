@@ -2896,7 +2896,7 @@ test('disables Proceed when the selected destination is no longer permitted', ()
   }
 });
 
-test('selects and colors a discipline icon for a new folder', () => {
+test('selects and colors a critter SVG for a new folder', () => {
   const onSave = jest.fn();
   render(
     <UnloadProtectsContext.Provider value={[]}>
@@ -2932,7 +2932,7 @@ test('selects and colors a discipline icon for a new folder', () => {
   expect(onSave).toHaveBeenCalledWith({
     name: 'Birds',
     parentId: null,
-    icon: 'image:discipline:bird.png',
+    icon: 'svg:critterBird',
     iconColor: '#007bff',
   });
 });

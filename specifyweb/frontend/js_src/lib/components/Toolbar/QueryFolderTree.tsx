@@ -254,9 +254,7 @@ export function QueryFolderTree({
                             darkMode,
                             selectedFolderId === folder.id
                           )
-                        : folder.icon?.startsWith('image:')
-                          ? 'currentColor'
-                          : undefined
+                        : undefined
                     }
                   />
                 </span>
