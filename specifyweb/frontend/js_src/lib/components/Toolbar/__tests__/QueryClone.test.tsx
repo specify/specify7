@@ -2918,9 +2918,6 @@ test('selects and colors a discipline icon for a new folder', () => {
       name: queryText.selectFolderIcon({ iconName: 'Bird' }),
     })
   );
-  fireEvent.click(
-    screen.getByRole('checkbox', { name: queryText.useCustomIconColor() })
-  );
   fireEvent.change(screen.getByLabelText(queryText.folderIconColor()), {
     target: { value: '#abcdef' },
   });
@@ -2944,9 +2941,6 @@ test('disables folder fields while saving and re-enables them after failure', ()
       <CreateQueryFolderDialog {...props} pending={false} />
     </UnloadProtectsContext.Provider>
   );
-  fireEvent.click(
-    screen.getByRole('checkbox', { name: queryText.useCustomIconColor() })
-  );
   const controls = [
     screen.getByRole('textbox', { name: queryText.folderName() }),
     screen.getByRole('combobox', { name: queryText.parentFolder() }),
@@ -2956,7 +2950,6 @@ test('disables folder fields while saving and re-enables them after failure', ()
         iconName: queryText.defaultFolderIcon(),
       }),
     }),
-    screen.getByRole('checkbox', { name: queryText.useCustomIconColor() }),
     screen.getByLabelText(queryText.folderIconColor()),
   ];
   rerender(
@@ -3154,9 +3147,6 @@ test('preserves folder edits and requires a fresh audience review after a move c
       screen.getByRole('button', {
         name: queryText.selectFolderIcon({ iconName: 'star' }),
       })
-    );
-    fireEvent.click(
-      screen.getByRole('checkbox', { name: queryText.useCustomIconColor() })
     );
     fireEvent.change(screen.getByLabelText(queryText.folderIconColor()), {
       target: { value: '#123456' },

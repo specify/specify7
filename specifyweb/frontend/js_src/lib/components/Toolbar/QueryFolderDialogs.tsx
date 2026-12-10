@@ -628,20 +628,10 @@ export function CreateQueryFolderDialog({
               ))}
             </div>
           </fieldset>
-          <Label.Inline>
-            <Input.Checkbox
-              checked={color !== undefined}
-              onValueChange={(checked): void =>
-                setColor(checked ? '#000000' : undefined)
-              }
-            />
-            {queryText.useCustomIconColor()}
-          </Label.Inline>
           <Label.Block>
             {queryText.folderIconColor()}
             <input
               className="h-9 w-16 cursor-pointer"
-              disabled={color === undefined}
               type="color"
               value={color ?? '#000000'}
               onChange={(event): void => setColor(event.target.value)}
