@@ -34,15 +34,6 @@ STRINGID_RE = re.compile(r"^([^\.]*)\.([^\.]*)\.(.*)$")
 # to request a filter on that subportion of the date.
 DATE_PART_RE = re.compile(r"(.*)((NumericDay)|(NumericMonth)|(NumericYear))$")
 
-# Pull out author or groupnumber field from taxon query fields.
-TAXON_FIELD_RE = re.compile(r"(.*) ((Author)|(groupNumber))$")
-
-# Pull out geographyCode field from geography query fields.
-GEOGRAPHY_FIELD_RE = re.compile(r"(.*) ((geographyCode))$")
-
-# Look to see if we are dealing with a tree node ID.
-TREE_ID_FIELD_RE = re.compile(r"(.*) (ID)$")
-
 # Precalculated fields that are not in the database. Map from table name to field name.
 PRECALCULATED_FIELDS = {
     "CollectionObject": "age",
@@ -436,7 +427,7 @@ class QueryFieldSpec(
         no_filter = op_num is None or (
             self.tree_rank is None and self.get_field() is None
         )
-        if not no_filter:
+        if no_filter == False:
             if isinstance(value, QueryFieldSpec):
                 _, other_field, _ = value.add_to_query(query)
                 uiformatter = None
