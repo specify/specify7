@@ -24,6 +24,7 @@ import { getField } from '../DataModel/helpers';
 import { tables } from '../DataModel/tables';
 import { DateElement } from '../Molecules/DateElement';
 import { Dialog, dialogClassNames } from '../Molecules/Dialog';
+import { infinity, usePaginator } from '../Molecules/Paginator';
 import {
   resourceListClassNames,
   ResourceListName,
@@ -133,6 +134,8 @@ export function GenericDataSetsDialog({
     false
   );
 
+  const { paginator, limit, offset, currentPage } =
+    usePaginator('workbenchDataSets');
   const [search, setSearch] = React.useState('');
   const searchFilter = search.trim().toLowerCase();
   const datasets = Array.isArray(unsortedDatasets)
@@ -216,16 +219,27 @@ export function GenericDataSetsDialog({
             },
           ]}
           empty={datasets.length === 0}
+          footer={
+            datasets.length > 0
+              ? paginator(datasets.length, { hideSinglePageNavigation: true })
+              : undefined
+          }
           search={{
             label: commonText.searchFor({ resource: title }),
             value: search,
-            onChange: setSearch,
+            onChange: (value): void => {
+              setSearch(value);
+              currentPage[1](0);
+            },
           }}
           sortConfig={sortConfig}
           tableClassName="min-w-[24rem]"
           onSort={handleSort}
         >
-          {datasets.map((dataset) => (
+          {(limit === infinity
+            ? datasets
+            : datasets.slice(offset, offset + limit)
+          ).map((dataset) => (
             <tr key={dataset.id}>
               <td className={resourceListClassNames.cell}>
                 <Link.Default

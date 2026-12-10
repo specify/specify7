@@ -17,6 +17,7 @@ import { Submit } from '../Atoms/Submit';
 import { LoadingContext } from '../Core/Contexts';
 import { DateElement } from '../Molecules/DateElement';
 import { Dialog } from '../Molecules/Dialog';
+import { infinity, usePaginator } from '../Molecules/Paginator';
 import {
   resourceListClassNames,
   ResourceListName,
@@ -114,6 +115,8 @@ export function AttachmentsImportOverlay(): JSX.Element | null {
     'attachmentDatasets',
     'timestampCreated'
   );
+  const { paginator, limit, offset, currentPage } =
+    usePaginator('attachmentDataSets');
   const [search, setSearch] = React.useState('');
   const searchFilter = search.trim().toLowerCase();
   const sortedDatasets = React.useMemo(
@@ -170,16 +173,29 @@ export function AttachmentsImportOverlay(): JSX.Element | null {
             },
           ]}
           empty={sortedDatasets.length === 0}
+          footer={
+            sortedDatasets.length > 0
+              ? paginator(sortedDatasets.length, {
+                  hideSinglePageNavigation: true,
+                })
+              : undefined
+          }
           search={{
             label: commonText.searchFor({ resource: title }),
             value: search,
-            onChange: setSearch,
+            onChange: (value): void => {
+              setSearch(value);
+              currentPage[1](0);
+            },
           }}
           sortConfig={sortConfig}
           tableClassName="min-w-[24rem]"
           onSort={handleSort}
         >
-          {sortedDatasets.map((attachmentDataSet) => (
+          {(limit === infinity
+            ? sortedDatasets
+            : sortedDatasets.slice(offset, offset + limit)
+          ).map((attachmentDataSet) => (
             <tr key={attachmentDataSet.id}>
               <td className={resourceListClassNames.cell}>
                 <Link.Default

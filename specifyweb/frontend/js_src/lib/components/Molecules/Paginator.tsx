@@ -10,10 +10,14 @@ import { Slider } from '../FormSliders/Slider';
 /**
  * Infinity hitting the practical limits
  */
-const infinity = 500;
+export const infinity = 500;
 export const pageSizes = [10, 50, 100, infinity];
 
-export type Paginators = 'queryBuilder' | 'recordSets';
+export type Paginators =
+  | 'queryBuilder'
+  | 'recordSets'
+  | 'workbenchDataSets'
+  | 'attachmentDataSets';
 
 type PaginatorOptions = {
   readonly hideSinglePageNavigation?: boolean;
@@ -67,7 +71,8 @@ export function usePaginator(
               value={pageSize}
               onValueChange={(rawNewPageSize): void => {
                 const newPageSize = Number.parseInt(rawNewPageSize);
-                const currentIndex = currentPage * pageSize;
+                const currentIndex =
+                  pageSize === infinity ? 0 : currentPage * pageSize;
                 setPageSize(newPageSize);
                 setCurrentPage(Math.floor(currentIndex / newPageSize));
               }}
