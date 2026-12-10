@@ -145,3 +145,63 @@ test('does not carry forward a single copy', async () => {
   expect(onResult).not.toHaveBeenCalled();
   expect(ajaxSpy).not.toHaveBeenCalled();
 });
+
+// [BulkCarryForward] Use every value returned for a bulk range
+test('uses every value returned for a bulk range', async () => {
+  const ajaxSpy = jest
+    .spyOn(ajaxModule, 'ajax')
+    .mockImplementation(async (url) => {
+      if (url === '/series/series_autonumber_range/')
+        return {
+          data: { values: ['000000011', '000000012'] },
+          status: 200,
+        } as never;
+      if (url === '/bulk_copy/bulk/collectionobject/')
+        return { data: [], status: 200 } as never;
+      if (url.startsWith('/api/specify/collectionobject/?'))
+        return {
+          data: { meta: { limit: 0, offset: 0, total_count: 0 }, objects: [] },
+          status: 200,
+        } as never;
+      throw new Error(`Unexpected request: ${url}`);
+    });
+  render(<Harness mode="range" onResult={jest.fn()} />);
+
+  fireEvent.change(
+    screen.getByRole('textbox', {
+      name: formsText.bulkCarryForwardRangeEnd(),
+    }),
+    { target: { value: '000000020' } }
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'Carry forward' }));
+
+  await waitFor(() =>
+    expect(getBody(ajaxSpy, '/series/series_autonumber_range/')).toEqual({
+      rangestart: '000000010',
+      rangeend: '000000020',
+      tablename: 'collectionobject',
+      fieldname: 'catalognumber',
+      formattername: 'CatalogNumberNumeric',
+      skipstartnumber: true,
+    })
+  );
+  await waitFor(() =>
+    expect(
+      (
+        JSON.parse(
+          JSON.stringify(getBody(ajaxSpy, '/bulk_copy/bulk/collectionobject/'))
+        ) as ReadonlyArray<{ readonly catalognumber: string }>
+      ).map(({ catalognumber: value }) => value)
+    ).toEqual(['000000011', '000000012'])
+  );
+  expect(
+    ajaxSpy.mock.calls.filter(
+      ([url]) => url === '/series/series_autonumber_range/'
+    )
+  ).toHaveLength(1);
+  expect(
+    ajaxSpy.mock.calls.filter(
+      ([url]) => url === '/bulk_copy/bulk/collectionobject/'
+    )
+  ).toHaveLength(1);
+});
