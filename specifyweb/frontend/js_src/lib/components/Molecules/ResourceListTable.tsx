@@ -9,7 +9,7 @@ import { TableIcon } from './TableIcon';
 
 export const resourceListClassNames = {
   cell: 'px-2 py-0.5',
-  date: 'truncate px-2 py-0.5 text-gray-600 dark:text-neutral-400',
+  date: 'break-words px-2 py-0.5 text-gray-600 dark:text-neutral-400',
   nameLink: 'min-h-6 min-w-0 max-w-full rounded-sm py-0.5 hover:underline',
   actions: 'whitespace-nowrap py-0.5 pr-1.5 text-right leading-none',
   action:
@@ -63,7 +63,7 @@ export function ResourceListTable<FIELD extends string>({
       className={`min-h-0 min-w-0 overflow-auto rounded-md border border-gray-200 [contain:inline-size] dark:border-neutral-700 ${className}`}
     >
       <table
-        className={`w-full table-fixed border-separate border-spacing-0 text-sm ${tableClassName}`}
+        className={`w-full table-fixed border-separate border-spacing-0 ${tableClassName}`}
       >
         <thead className="sticky top-0 z-10 bg-gray-50 dark:bg-neutral-800">
           <tr>
@@ -76,7 +76,7 @@ export function ResourceListTable<FIELD extends string>({
                       : 'descending'
                     : undefined
                 }
-                className={`border-b border-gray-200 px-2 py-1.5 text-left text-sm font-semibold dark:border-neutral-700 ${className}`}
+                className={`border-b border-gray-200 px-2 py-1.5 text-left font-semibold dark:border-neutral-700 ${className}`}
                 key={field ?? label}
                 scope="col"
               >

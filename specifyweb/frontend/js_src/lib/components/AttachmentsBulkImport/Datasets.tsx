@@ -185,7 +185,7 @@ export function AttachmentsImportOverlay(): JSX.Element | null {
                   />
                 </Link.Default>
                 {attachmentDataSet.matchingmode === 'mappingFile' && (
-                  <div className="pl-[calc(theme(spacing.table-icon)_+_theme(spacing.2))] text-xs text-gray-600 dark:text-neutral-400">
+                  <div className="pl-[calc(theme(spacing.table-icon)_+_theme(spacing.2))] text-gray-600 dark:text-neutral-400">
                     {attachmentsText.matchByMappingFile()}
                   </div>
                 )}
