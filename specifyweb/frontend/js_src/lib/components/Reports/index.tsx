@@ -235,7 +235,7 @@ function ReportRow({
             </Button.LikeLink>
           </td>
           <td className={resourceListClassNames.date}>
-            <DateElement date={entry.appResource.timestampCreated} />
+            <DateElement compact date={entry.appResource.timestampCreated} />
           </td>
           <td className={`${resourceListClassNames.cell} break-words`}>
             <ReadOnlyContext.Provider value>

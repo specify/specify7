@@ -154,8 +154,17 @@ const relativeDate = new Intl.RelativeTimeFormat(LANGUAGE, {
   style: 'long',
 });
 
+const shortRelativeDate = new Intl.RelativeTimeFormat(LANGUAGE, {
+  numeric: 'auto',
+  style: 'short',
+});
+
 /** Does not support future dates */
-export function getRelativeDate(date: Readonly<Date>): LocalizedString {
+export function getRelativeDate(
+  date: Readonly<Date>,
+  compact = false
+): LocalizedString {
+  const formatter = compact ? shortRelativeDate : relativeDate;
   const timePassed = Date.now() - date.getTime();
   if (timePassed < 0) {
     /*
@@ -167,20 +176,20 @@ export function getRelativeDate(date: Readonly<Date>): LocalizedString {
      * future
      */
     // Throw new Error('Future dates are not supported'), removed console.log in issue #4051;
-    return relativeDate.format(0, 'second');
+    return formatter.format(0, 'second');
   } else if (timePassed <= MINUTE)
-    return relativeDate.format(-Math.round(timePassed / SECOND), 'second');
+    return formatter.format(-Math.round(timePassed / SECOND), 'second');
   else if (timePassed <= HOUR)
-    return relativeDate.format(-Math.round(timePassed / MINUTE), 'minute');
+    return formatter.format(-Math.round(timePassed / MINUTE), 'minute');
   else if (timePassed <= DAY)
-    return relativeDate.format(-Math.round(timePassed / HOUR), 'hour');
+    return formatter.format(-Math.round(timePassed / HOUR), 'hour');
   else if (timePassed <= WEEK)
-    return relativeDate.format(-Math.round(timePassed / DAY), 'day');
+    return formatter.format(-Math.round(timePassed / DAY), 'day');
   else if (timePassed <= MONTH)
-    return relativeDate.format(-Math.round(timePassed / WEEK), 'week');
+    return formatter.format(-Math.round(timePassed / WEEK), 'week');
   else if (timePassed <= YEAR)
-    return relativeDate.format(-Math.round(timePassed / MONTH), 'month');
-  else return relativeDate.format(-Math.round(timePassed / YEAR), 'year');
+    return formatter.format(-Math.round(timePassed / MONTH), 'month');
+  else return formatter.format(-Math.round(timePassed / YEAR), 'year');
 }
 
 export const compareStrings = new Intl.Collator(

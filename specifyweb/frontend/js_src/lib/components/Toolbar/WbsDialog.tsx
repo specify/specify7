@@ -261,10 +261,11 @@ export function GenericDataSetsDialog({
                 </Link.Default>
               </td>
               <td className={resourceListClassNames.date}>
-                <DateElement date={dataset.timestampcreated} />
+                <DateElement compact date={dataset.timestampcreated} />
               </td>
               <td className={resourceListClassNames.date}>
                 <DateElement
+                  compact
                   date={
                     dataset.uploadresult?.success === true
                       ? dataset.uploadresult?.timestamp

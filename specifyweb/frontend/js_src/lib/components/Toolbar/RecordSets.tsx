@@ -315,7 +315,7 @@ function Row({
         </Link.Default>
       </td>
       <td className={resourceListClassNames.date}>
-        <DateElement date={recordSet.timestampCreated} />
+        <DateElement compact date={recordSet.timestampCreated} />
       </td>
       <td
         className={`${resourceListClassNames.cell} whitespace-nowrap text-right tabular-nums`}

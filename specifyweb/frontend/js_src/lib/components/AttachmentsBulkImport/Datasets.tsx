@@ -220,11 +220,17 @@ export function AttachmentsImportOverlay(): JSX.Element | null {
                 )}
               </td>
               <td className={resourceListClassNames.date}>
-                <DateElement date={attachmentDataSet.timestampcreated} />
+                <DateElement
+                  compact
+                  date={attachmentDataSet.timestampcreated}
+                />
               </td>
               <td className={resourceListClassNames.date}>
                 {typeof attachmentDataSet.timestampmodified === 'string' ? (
-                  <DateElement date={attachmentDataSet.timestampmodified} />
+                  <DateElement
+                    compact
+                    date={attachmentDataSet.timestampmodified}
+                  />
                 ) : null}
               </td>
               <td className={resourceListClassNames.actions}>

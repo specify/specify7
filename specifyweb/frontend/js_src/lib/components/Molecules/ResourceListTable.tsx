@@ -11,7 +11,7 @@ import { TableIcon } from './TableIcon';
 
 export const resourceListClassNames = {
   cell: 'px-2 py-0.5',
-  date: 'break-words px-2 py-0.5 text-gray-600 dark:text-neutral-400',
+  date: 'truncate px-2 py-0.5 text-gray-600 dark:text-neutral-400',
   nameLink: 'min-h-6 min-w-0 max-w-full rounded-sm py-0.5 hover:underline',
   actions: 'whitespace-nowrap py-0.5 pr-1.5 text-right leading-none',
   action:

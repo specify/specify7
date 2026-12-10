@@ -124,11 +124,11 @@ export function QueryList({
           </div>
         </td>
         <td className={resourceListClassNames.date}>
-          <DateElement date={query.timestampCreated} />
+          <DateElement compact date={query.timestampCreated} />
         </td>
         <td className={resourceListClassNames.date}>
           {typeof query.timestampModified === 'string' && (
-            <DateElement date={query.timestampModified} />
+            <DateElement compact date={query.timestampModified} />
           )}
         </td>
         <td className={resourceListClassNames.actions}>
