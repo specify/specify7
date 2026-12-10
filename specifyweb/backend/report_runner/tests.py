@@ -67,14 +67,14 @@ class TestReportListingQueryAccess(ApiTests):
                     [item['report']['id'] for item in data['objects']], expected
                 )
 
-    def test_listing_tracks_query_grants_and_revocation(self):
-        self._assert_listed_reports([self.owned_report.id])
+    def test_listing_does_not_depend_on_query_grants(self):
+        self._assert_listed_reports([self.owned_report.id, self.private_report.id])
         grant = SpqueryShare.objects.create(
             query=self.private_query, recipient=self.specifyuser
         )
         self._assert_listed_reports([self.owned_report.id, self.private_report.id])
         grant.delete()
-        self._assert_listed_reports([self.owned_report.id])
+        self._assert_listed_reports([self.owned_report.id, self.private_report.id])
 
 
 class TestRunReport(ApiTests):

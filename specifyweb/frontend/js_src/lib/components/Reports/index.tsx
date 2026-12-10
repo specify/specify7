@@ -25,7 +25,7 @@ import { tables } from '../DataModel/tables';
 import type { SpAppResource, SpQuery, SpReport } from '../DataModel/types';
 import { ErrorBoundary } from '../Errors/ErrorBoundary';
 import { DateElement } from '../Molecules/DateElement';
-import { Dialog } from '../Molecules/Dialog';
+import { Dialog, dialogClassNames } from '../Molecules/Dialog';
 import { FormattedResourceUrl } from '../Molecules/FormattedResource';
 import {
   resourceListClassNames,
@@ -143,7 +143,10 @@ export function ReportsView({
     ) : (
       <Dialog
         buttons={commonText.cancel()}
-        className={{ content: 'flex min-h-0 flex-col gap-4' }}
+        className={{
+          container: `${dialogClassNames.normalContainer} w-[min(44rem,90vw)]`,
+          content: 'flex min-h-0 flex-col gap-4',
+        }}
         header={reportsText.reports()}
         icon={icons.documentReport}
         onClose={handleClose}
