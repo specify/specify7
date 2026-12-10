@@ -190,6 +190,9 @@ export function QueryListDialog({
     Readonly<Record<number, CloneState>>
   >({});
   const [folders, setFolders] = React.useState<RA<QueryFolder> | undefined>();
+  const [queryFolders, setQueryFolders] = React.useState<
+    Readonly<Record<string, number>>
+  >({});
   const [foldersLoading, setFoldersLoading] = React.useState(true);
   const [folderReloadError, setFolderReloadError] = React.useState<string>();
   const folderRevision = React.useRef(0);
@@ -236,7 +239,9 @@ export function QueryListDialog({
             : showFavorites
               ? { query_favorites: 'true' }
               : {
-                  query_folder_section: section,
+                  ...(section === 'personal' && selectedFolderId === null
+                    ? {}
+                    : { query_folder_section: section }),
                   ...(selectedFolderId === null
                     ? {}
                     : { query_folder_id: selectedFolderId }),
@@ -351,17 +356,30 @@ export function QueryListDialog({
     let isCurrent = true;
     const revision = folderRevision.current;
     setFoldersLoading(true);
-    void ajax<{ readonly folders: RA<QueryFolder> }>('/stored_query/folders/', {
+    void ajax<{
+      readonly folders: RA<QueryFolder>;
+      readonly queryFolders?: Readonly<Record<string, number>>;
+    }>('/stored_query/folders/', {
       headers: { Accept: 'application/json' },
       waitForPendingGet: moveConflictRevision > 0 || folderRefreshToken > 0,
     })
-      .then(({ data: { folders: fetchedFolders } }) => {
-        if (isCurrent) {
-          if (revision === folderRevision.current) setFolders(fetchedFolders);
-          setFoldersLoading(false);
-          setFolderReloadError(undefined);
+      .then(
+        ({
+          data: {
+            folders: fetchedFolders,
+            queryFolders: fetchedQueryFolders = {},
+          },
+        }) => {
+          if (isCurrent) {
+            if (revision === folderRevision.current) {
+              setFolders(fetchedFolders);
+              setQueryFolders(fetchedQueryFolders);
+            }
+            setFoldersLoading(false);
+            setFolderReloadError(undefined);
+          }
         }
-      })
+      )
       .catch((error: unknown) => {
         if (!isCurrent) return;
         setFoldersLoading(false);
@@ -391,6 +409,10 @@ export function QueryListDialog({
 
   const isReadOnly = React.useContext(ReadOnlyContext);
   const loading = React.useContext(LoadingContext);
+  const foldersById = React.useMemo(
+    () => new Map(folders?.map((folder) => [folder.id, folder] as const)),
+    [folders]
+  );
   const folderTree = React.useMemo(
     () =>
       organizeQueryFolders(
@@ -408,7 +430,12 @@ export function QueryListDialog({
   );
   const moveSource =
     moveSourceId === undefined
-      ? selectedSharingFolder
+      ? sharingAncestor(
+          folders ?? [],
+          movingQuery === undefined
+            ? selectedFolderId
+            : (queryFolders[`${section}:${movingQuery.id}`] ?? selectedFolderId)
+        )
       : folders?.find((folder) => folder.id === moveSourceId);
   const selectedFolderSharing =
     selectedSharingFolder === undefined
@@ -512,6 +539,14 @@ export function QueryListDialog({
             setMoveSharingConflict(true);
             return;
           }
+          folderRevision.current += 1;
+          setQueryFolders((current) => {
+            const updated = { ...current };
+            if (folderId === null)
+              delete updated[`${section}:${movingQuery.id}`];
+            else updated[`${section}:${movingQuery.id}`] = folderId;
+            return updated;
+          });
           setMovingQuery(undefined);
           setData(undefined);
           setRefreshToken((token) => token + 1);
@@ -877,6 +912,15 @@ export function QueryListDialog({
           >
             {data?.records.map((query) => (
               <QueryList
+                darkMode={darkMode}
+                folder={
+                  section === 'personal' &&
+                  selectedFolderId === null &&
+                  !showFavorites &&
+                  !showArchive
+                    ? foldersById.get(queryFolders[`personal:${query.id}`])
+                    : undefined
+                }
                 getQuerySelectCallback={getQuerySelectCallback}
                 isReadOnly={
                   isReadOnly ||
@@ -1040,6 +1084,11 @@ export function QueryListDialog({
           overwriteRequested={queryOverwriteRevision !== undefined}
           isShared={sharedOwnedIds?.includes(movingQuery.id) === true}
           isPersonal={section === 'personal'}
+          currentFolder={foldersById.get(
+            queryFolders[`${section}:${movingQuery.id}`] ??
+              selectedFolderId ??
+              0
+          )}
           currentSharingFolder={moveSource}
           onClose={(): void => setMovingQuery(undefined)}
           onMove={handleMoveQuery}

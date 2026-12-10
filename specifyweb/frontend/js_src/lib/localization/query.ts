@@ -156,6 +156,9 @@ export const queryText = createDictionary({
   chooseFolder: {
     'en-us': 'Choose a folder',
   },
+  queryCurrentLocation: {
+    'en-us': 'Current location: {location:string}',
+  },
   moveQuery: {
     'en-us': 'Move',
   },

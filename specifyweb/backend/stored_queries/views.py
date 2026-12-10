@@ -95,6 +95,12 @@ def query_folders(request: HttpRequest) -> JsonResponse | HttpResponseBadRequest
         scope_names = sharing_scope_names(folders)
         return JsonResponse(
             {
+                'queryFolders': {
+                    f'{section}:{query_id}': folder_id
+                    for section, query_id, folder_id in models.QueryFolderMembership.objects.filter(
+                        owner=request.specify_user
+                    ).values_list('section', 'query_id', 'folder_id')
+                },
                 'folders': [
                     {
                         **folder_json(folder),

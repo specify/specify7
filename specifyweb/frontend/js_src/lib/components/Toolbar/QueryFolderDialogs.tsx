@@ -7,7 +7,7 @@ import { colorChoices } from '../../utils/colors';
 import type { RA } from '../../utils/types';
 import { Button } from '../Atoms/Button';
 import { critterIcons } from '../Atoms/CritterIcons';
-import { Input, Label } from '../Atoms/Form';
+import { Input, Label, Select } from '../Atoms/Form';
 import { icons } from '../Atoms/Icons';
 import { fetchCollection } from '../DataModel/collection';
 import { tables } from '../DataModel/tables';
@@ -235,6 +235,7 @@ export function MoveQueryToFolderDialog({
   overwriteRequested = false,
   isShared,
   isPersonal,
+  currentFolder,
   currentSharingFolder,
   onClose,
   onMove,
@@ -247,6 +248,7 @@ export function MoveQueryToFolderDialog({
   readonly overwriteRequested?: boolean;
   readonly isShared: boolean;
   readonly isPersonal: boolean;
+  readonly currentFolder?: QueryFolder;
   readonly currentSharingFolder: QueryFolder | undefined;
   readonly onClose: () => void;
   readonly onMove: (folderId: number | null, overwrite: boolean) => void;
@@ -338,6 +340,17 @@ export function MoveQueryToFolderDialog({
         </>
       }
     >
+      {!pending && (
+        <p>
+          {queryText.queryCurrentLocation({
+            location:
+              currentFolder?.name ??
+              (isPersonal
+                ? queryText.yourQueries()
+                : queryText.sharedQueries()),
+          })}
+        </p>
+      )}
       {sharingConflict && <p role="alert">{queryText.queryMoveConflict()}</p>}
       {confirmSharing ? (
         <div role="alert">
@@ -353,11 +366,10 @@ export function MoveQueryToFolderDialog({
         <>
           <Label.Block>
             {queryText.folders()}
-            <select
-              className="w-full rounded border border-gray-300 bg-white p-2 dark:border-neutral-600 dark:bg-neutral-800"
+            <Select
               value={folderId}
               disabled={pending}
-              onChange={(event): void => setFolderId(event.target.value)}
+              onValueChange={setFolderId}
             >
               <option value="">{queryText.chooseFolder()}</option>
               {!isPersonal && (
@@ -372,7 +384,7 @@ export function MoveQueryToFolderDialog({
                   {`${'-- '.repeat(depth)}${folder.name}`}
                 </option>
               ))}
-            </select>
+            </Select>
           </Label.Block>
           {folderId !== '' && <p>{destinationAudience}</p>}
         </>
@@ -487,9 +499,7 @@ export function CreateQueryFolderDialog({
         isDescendant(destination) ||
         (subtreeHasSharedFolder && newSharingId !== null)));
   const reviewRequired = sharingChanges || conflictCount > 0;
-  const filterIconOptions = (
-    options: ReadonlyArray<FolderIconOption>
-  ) =>
+  const filterIconOptions = (options: ReadonlyArray<FolderIconOption>) =>
     options.filter(({ name: iconName }) =>
       iconName.toLowerCase().includes(search.trim().toLowerCase())
     );
@@ -614,11 +624,10 @@ export function CreateQueryFolderDialog({
           </Label.Block>
           <Label.Block>
             {queryText.parentFolder()}
-            <select
+            <Select
               aria-label={queryText.parentFolder()}
-              className="w-full rounded border border-gray-300 bg-white p-2 dark:border-neutral-600 dark:bg-neutral-800"
               value={parentId}
-              onChange={(event): void => setParentId(event.target.value)}
+              onValueChange={setParentId}
             >
               <option disabled={isDestinationDisabled(null)} value="">
                 {queryText.topLevelFolder()}
@@ -637,7 +646,7 @@ export function CreateQueryFolderDialog({
                   {`${'-- '.repeat(depth)}${optionFolder.name}`}
                 </option>
               ))}
-            </select>
+            </Select>
           </Label.Block>
           <Label.Block>
             {queryText.searchFolderIcons()}
@@ -648,9 +657,7 @@ export function CreateQueryFolderDialog({
             <div className="mt-1 flex max-h-48 flex-col gap-2 overflow-auto">
               {systemIconOptions.length > 0 && (
                 <fieldset>
-                  <legend className="text-sm">
-                    {queryText.systemIcons()}
-                  </legend>
+                  <legend className="text-sm">{queryText.systemIcons()}</legend>
                   {renderIconOptions(systemIconOptions)}
                 </fieldset>
               )}

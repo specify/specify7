@@ -3,6 +3,7 @@ import React from 'react';
 import { commonText } from '../../localization/common';
 import { interactionsText } from '../../localization/interactions';
 import { queryText } from '../../localization/query';
+import { localized } from '../../utils/types';
 import { Button } from '../Atoms/Button';
 import { DataEntry } from '../Atoms/DataEntry';
 import { icons } from '../Atoms/Icons';
@@ -23,6 +24,9 @@ import { QueryEditButton } from '../QueryBuilder/Edit';
 import { cloneSharedQuery } from '../QueryBuilder/Save';
 import { useQueryRefresh } from '../QueryBuilder/useQueryRefresh';
 
+import { QueryFolderIcon } from './QueryFolderIcon';
+import { folderIconDisplayColor, type QueryFolder } from './QueryFolderTree';
+
 export type CloneState = {
   readonly confirmClone: boolean;
   readonly clonePending: boolean;
@@ -30,6 +34,8 @@ export type CloneState = {
 
 export function QueryList({
   query,
+  folder,
+  darkMode = false,
   getQuerySelectCallback,
   isReadOnly,
   canClone = false,
@@ -46,6 +52,8 @@ export function QueryList({
   isShared = false,
   onSharingChange,
 }: {
+  readonly folder?: QueryFolder;
+  readonly darkMode?: boolean;
   readonly query: SerializedResource<SpQuery>;
   readonly getQuerySelectCallback?: (
     query: SerializedResource<SpQuery>
@@ -145,12 +153,34 @@ export function QueryList({
               }}
             />
           )}
-          <Button.Icon
-            className={resourceListClassNames.action}
-            icon="folder"
-            title={queryText.moveQueryToFolder({ queryName: query.name })}
-            onClick={onMoveToFolder}
-          />
+          {folder === undefined ? (
+            <Button.Icon
+              className={resourceListClassNames.action}
+              icon="folder"
+              title={queryText.moveQueryToFolder({ queryName: query.name })}
+              onClick={onMoveToFolder}
+            />
+          ) : (
+            <Button.LikeLink
+              aria-label={queryText.moveQueryToFolder({
+                queryName: query.name,
+              })}
+              className={`icon rounded ${resourceListClassNames.action}`}
+              title={localized(folder.name)}
+              onClick={onMoveToFolder}
+            >
+              <span className="h-4 w-4 shrink-0">
+                <QueryFolderIcon
+                  icon={folder.icon}
+                  color={
+                    folder.iconColor === undefined
+                      ? undefined
+                      : folderIconDisplayColor(folder.iconColor, darkMode, true)
+                  }
+                />
+              </span>
+            </Button.LikeLink>
+          )}
           <Button.Icon
             aria-pressed={isFavorite}
             className={`${resourceListClassNames.action} aria-handled ${
