@@ -74,8 +74,6 @@ class BuildQueryProps(NamedTuple):
     FIXME: Remove these or add descriptions
     implicit_or
     formatter_props
-
-    count_only
     selection
     """
     recordsetid: int | None = None
