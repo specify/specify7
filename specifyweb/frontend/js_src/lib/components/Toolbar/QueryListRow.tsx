@@ -131,10 +131,10 @@ export function QueryList({
             )}
           </div>
         </td>
-        <td className={resourceListClassNames.date}>
+        <td className={`hidden sm:table-cell ${resourceListClassNames.date}`}>
           <DateElement compact date={query.timestampCreated} />
         </td>
-        <td className={resourceListClassNames.date}>
+        <td className={`hidden sm:table-cell ${resourceListClassNames.date}`}>
           {typeof query.timestampModified === 'string' && (
             <DateElement compact date={query.timestampModified} />
           )}

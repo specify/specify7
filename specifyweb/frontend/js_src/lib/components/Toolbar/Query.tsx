@@ -706,12 +706,12 @@ export function QueryListDialog({
     {
       field: 'timestampCreated',
       label: commonText.createdDate(),
-      className: 'w-28',
+      className: 'hidden w-28 sm:table-cell',
     },
     {
       field: 'timestampModified',
       label: commonText.modifiedDate(),
-      className: 'w-28',
+      className: 'hidden w-28 sm:table-cell',
     },
   ] as const;
 
@@ -907,7 +907,7 @@ export function QueryListDialog({
               },
             }}
             sortConfig={sortConfig}
-            tableClassName="min-w-[28rem]"
+            tableClassName="sm:min-w-[28rem]"
             onSort={handleSort}
           >
             {data?.records.map((query) => (
