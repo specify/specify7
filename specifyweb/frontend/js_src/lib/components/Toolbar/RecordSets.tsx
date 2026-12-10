@@ -24,7 +24,7 @@ import type { RecordSet } from '../DataModel/types';
 import { userInformation } from '../InitialContext/userInformation';
 import { loadingGif } from '../Molecules';
 import { DateElement } from '../Molecules/DateElement';
-import { Dialog, LoadingScreen } from '../Molecules/Dialog';
+import { Dialog, dialogClassNames, LoadingScreen } from '../Molecules/Dialog';
 import { usePaginator } from '../Molecules/Paginator';
 import {
   resourceListClassNames,
@@ -158,9 +158,9 @@ export function RecordSetsDialog({
             {
               field: 'timestampCreated',
               label: commonText.createdDate(),
-              className: 'w-28',
+              className: 'w-24',
             },
-            { label: commonText.size(), className: 'w-32 !text-right' },
+            { label: commonText.size(), className: 'w-28 !text-right' },
           ]}
           empty={recordSets?.length === 0}
           footer={
@@ -230,6 +230,9 @@ export function RecordSetsDialog({
               {buttons}
             </>
           }
+          className={{
+            container: `${dialogClassNames.normalContainer} w-[min(44rem,90vw)]`,
+          }}
           dimensionsKey="RecordSets"
           header={commonText.countLine({
             resource: commonText.recordSets(),
