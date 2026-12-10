@@ -196,7 +196,6 @@ function EditQueryDialog({
         idFromUrl(formResource.get('specifyUser')) === userInformation.id &&
         queryResource.id !== undefined && (
           <QuerySharingActions
-            canShare={userInformation.isadmin}
             queryId={queryResource.id}
             onVersionChange={onVersionChange}
           />

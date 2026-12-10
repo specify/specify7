@@ -113,6 +113,9 @@ class SharedQueryFixture:
 
 
 class SharedQueryApiTests(SharedQueryFixture, ApiTests):
+    def setUp(self):
+        super().setUp()
+        self._grant_recipient(CollectionAccessPT.resource, CollectionAccessPT.access.action())
 
     def test_table_rows_rejects_query_projections_from_other_roots(self):
         for root, fields in (
@@ -295,54 +298,52 @@ class SharedQueryApiTests(SharedQueryFixture, ApiTests):
         )
         self.assertEqual(response.status_code, 404)
 
-    def test_non_admin_owner_can_only_revoke_query_shares(self):
-        create_response = self.client.put(
-            self.url,
-            data=json.dumps(
-                {"recipientIds": [self.recipient.id], "version": self.query.version}
-            ),
-            content_type="application/json",
-        )
-        self.assertEqual(create_response.status_code, 200, create_response.content)
-
+    def test_collection_policy_allows_sharing_and_owner_retains_revocation(self):
         UserPolicy.objects.filter(
-            specifyuser=self.specifyuser,
-            collection=None,
-            resource="%",
-            action="%",
+            specifyuser=self.specifyuser, collection=None, resource="%", action="%"
         ).delete()
         self.assertFalse(self.specifyuser.is_admin())
-        UserPolicy.objects.create(
-            collection=self.collection,
-            specifyuser=self.specifyuser,
-            resource=CollectionAccessPT.resource,
-            action=CollectionAccessPT.access.action(),
-        )
-
-        get_response = self.client.get(self.url)
-        self.assertEqual(get_response.status_code, 200, get_response.content)
-        self.assertEqual(get_response.json()["recipientIds"], [self.recipient.id])
-        self.assertNotIn("collections", get_response.json())
-        self.assertNotIn("usersWithoutCollection", get_response.json())
-
-        update_response = self.client.put(
-            self.url,
-            data=json.dumps(
-                {"recipientIds": [], "version": get_response.json()["version"]}
-            ),
-            content_type="application/json",
-        )
-        self.assertEqual(update_response.status_code, 403, update_response.content)
-        self.assertTrue(
-            SpqueryShare.objects.filter(
-                query=self.query, recipient=self.recipient
+        for resource, action in (
+            (CollectionAccessPT.resource, CollectionAccessPT.access.action()),
+            ("/querybuilder/query", "share"),
+        ):
+            UserPolicy.objects.get_or_create(
+                collection=self.collection,
+                specifyuser=self.specifyuser,
+                resource=resource,
+                action=action,
+            )
+        payload = {"recipientIds": [self.recipient.id], "version": self.query.version}
+        response = self.client.put(self.url, data=payload, content_type="application/json")
+        self.assertEqual(response.status_code, 200, response.content)
+        grant = SpqueryShare.objects.get(query=self.query, recipient=self.recipient)
+        self.assertEqual(grant.collection_id, self.collection.id)
+        ensure_query_access(self.query.id, self.recipient.id, self.collection.id)
+        self.assertFalse(
+            filter_queries_for_user(
+                models.Spquery.objects.filter(pk=self.query.id), self.recipient.id
             ).exists()
         )
 
-        response = self.client.delete(self.url)
+        UserPolicy.objects.filter(
+            specifyuser=self.specifyuser, resource="/querybuilder/query", action="share"
+        ).delete()
+        current = self.client.get(self.url).json()
+        self.assertEqual(current["recipientIds"], [self.recipient.id])
+        self.assertNotIn("collections", current)
+        response = self.client.put(
+            self.url,
+            data={"recipientIds": [], "version": current["version"]},
+            content_type="application/json",
+        )
         self.assertEqual(response.status_code, 200, response.content)
-        self.assertEqual(response.json()["recipientIds"], [])
-        self.assertFalse(SpqueryShare.objects.filter(query=self.query).exists())
+        self.assertFalse(SpqueryShare.objects.filter(pk=grant.pk).exists())
+        response = self.client.put(
+            self.url,
+            data={**payload, "version": response.json()["version"]},
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 403, response.content)
 
     def test_non_owner_administrator_cannot_manage_query_shares(self):
         other_admin = models.Specifyuser.objects.create(
@@ -391,7 +392,7 @@ class SharedQueryApiTests(SharedQueryFixture, ApiTests):
         )
 
         self.assertEqual(response.status_code, 400)
-        self.assertIn(b"recipientIds contains a user that does not exist.", response.content)
+        self.assertIn(b"New recipients must have access to this collection.", response.content)
         self.assertFalse(SpqueryShare.objects.filter(query=self.query).exists())
 
     def test_stale_share_save_preserves_current_grants_and_can_retry_after_reload(self):
@@ -450,49 +451,28 @@ class SharedQueryApiTests(SharedQueryFixture, ApiTests):
         self.assertEqual(response.status_code, 409, response.content)
         self.assertFalse(SpqueryShare.objects.filter(query=self.query).exists())
 
-    def test_share_recipient_list_is_grouped_by_collection_and_discipline(self):
+    def test_recipient_list_only_includes_users_with_collection_access(self):
         unassigned = models.Specifyuser.objects.create(
             name=f"unassigned{self.collection.id}",
             password="unusable",
             isloggedin=False,
             isloggedinreport=False,
         )
-        UserPolicy.objects.create(
-            collection=self.collection,
-            specifyuser=self.recipient,
-            resource=CollectionAccessPT.resource,
-            action=CollectionAccessPT.access.action(),
-        )
-
         response = self.client.get(self.url)
 
         self.assertEqual(response.status_code, 200)
         data = response.json()
-        collection = next(
-            collection
-            for collection in data["collections"]
-            if collection["id"] == self.collection.id
-        )
-        self.assertEqual(collection["name"], self.collection.collectionname)
         self.assertEqual(
-            collection["discipline"],
-            {
-                "id": self.discipline.id,
-                "name": self.discipline.name,
-                "division": {
-                    "id": self.discipline.division_id,
-                    "name": self.discipline.division.name,
-                },
-            },
-        )
-        self.assertEqual(
-            {user["id"] for user in collection["users"]},
+            {user["id"] for group in data["collections"] for user in group["users"]},
             {self.specifyuser.id, self.recipient.id},
         )
-        self.assertIn(
-            {"id": unassigned.id, "name": unassigned.name},
-            data["usersWithoutCollection"],
+        self.assertEqual(data["usersWithoutCollection"], [])
+        response = self.client.put(
+            self.url,
+            data={"recipientIds": [unassigned.id], "version": self.query.version},
+            content_type="application/json",
         )
+        self.assertEqual(response.status_code, 400, response.content)
 
     def test_only_owners_and_granted_recipients_can_access_queries(self):
         other_query = models.Spquery.objects.create(
@@ -1502,6 +1482,7 @@ class SharedQueryExecutionTests(SharedQueryFixture, SQLAlchemySetup):
                     self.assertNotIn("Unshared result query", result_content)
 
     def test_direct_links_fail_after_access_is_revoked(self):
+        recipient = self._recipient_client()
         self._add_catalog_number_field()
         self._grant_recipient("/querybuilder/query", "execute")
         self._grant_recipient("/table/collectionobject", "read")
@@ -1510,7 +1491,6 @@ class SharedQueryExecutionTests(SharedQueryFixture, SQLAlchemySetup):
             data=json.dumps({"recipientIds": [self.recipient.id], "version": self.query.version}),
             content_type="application/json",
         )
-        recipient = self._recipient_client()
         resource_url = f"/api/specify/spquery/{self.query.id}/"
         run_url = f"/stored_query/query/{self.query.id}/"
 

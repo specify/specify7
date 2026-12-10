@@ -202,6 +202,6 @@ def extract_query(request, query_id):
     """Return an XML snippet for creating a DwCA definition based on the
     query <query_id>.
     """
-    ensure_query_access(query_id, request.specify_user.id)
+    ensure_query_access(query_id, request.specify_user.id, request.specify_collection.id)
     query = Spquery.objects.get(id=query_id)
     return HttpResponse(extract(query), 'text/xml')

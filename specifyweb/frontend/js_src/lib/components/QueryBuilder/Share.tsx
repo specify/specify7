@@ -28,7 +28,7 @@ type QuerySharesResponse = QuerySharesUpdate &
 
 function hasRecipientOptions(
   shares: QuerySharesResponse | undefined
-): shares is QueryShares {
+): shares is QueryShares & QuerySharesResponse {
   return (
     shares?.collections !== undefined &&
     shares.usersWithoutCollection !== undefined
@@ -97,11 +97,9 @@ function QueryShareUserCheckbox({
 }
 
 export function QuerySharingActions({
-  canShare,
   queryId,
   onVersionChange,
 }: {
-  readonly canShare: boolean;
   readonly queryId: number;
   readonly onVersionChange: (version: number) => void;
 }): JSX.Element {
@@ -123,9 +121,8 @@ export function QuerySharingActions({
       {shares?.folderSharing === true && (
         <p>{queryText.folderSharingManaged()}</p>
       )}
-      {canShare && shares?.folderSharing !== true && (
+      {hasRecipientOptions(shares) && shares.folderSharing !== true && (
         <Button.LikeLink
-          disabled={shares === undefined}
           onClick={(): void => setMode('share')}
         >
           {queryText.shareQuery()}
@@ -138,7 +135,7 @@ export function QuerySharingActions({
             {queryText.revokeQuerySharing()}
           </Button.LikeLink>
         )}
-      {mode === 'share' && canShare && hasRecipientOptions(shares) && (
+      {mode === 'share' && hasRecipientOptions(shares) && (
         <QueryShareDialog
           initialRecipients={shares.recipientIds}
           queryId={queryId}

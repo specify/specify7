@@ -58,11 +58,11 @@ def resource_dispatch(request, model, id) -> HttpResponse:
     if request.method == 'GET':
         source = model
         if model.lower() == 'spquery':
-            ensure_query_access(id, request.specify_user.id)
+            ensure_query_access(id, request.specify_user.id, request.specify_collection.id)
         elif model.lower() == 'spqueryfield':
             from specifyweb.specify.models import Spquery, Spqueryfield
 
-            visible_queries = filter_queries_for_user(Spquery.objects.all(), request.specify_user.id)
+            visible_queries = filter_queries_for_user(Spquery.objects.all(), request.specify_user.id, request.specify_collection.id)
             source = Spqueryfield.objects.filter(query__in=visible_queries)
         data = get_resource(source, id, checker, request.GET.get('recordsetid', None))
         resp = HttpResponse(toJson(data), content_type='application/json')
@@ -152,6 +152,7 @@ def collection_dispatch(request, model) -> HttpResponse:
                 control_params.cleaned_data,
                 request.GET,
                 query_user_id=request.specify_user.id,
+                query_collection_id=request.specify_collection.id,
             )
         except (FilterError, OrderByError) as e:
             return HttpResponseBadRequest(e)

@@ -63,6 +63,7 @@ export const operationPolicies = {
   ],
   '/querybuilder/query': [
     'execute',
+    'share',
     'export_csv',
     'export_kml',
     'export_to_web_portal',

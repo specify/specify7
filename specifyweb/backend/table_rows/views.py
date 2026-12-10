@@ -27,13 +27,13 @@ def rows(request, model: str) -> HttpResponse:
     if model.lower() == 'spquery':
         from specifyweb.backend.stored_queries.access import filter_queries_for_user
 
-        query = filter_queries_for_user(query, request.specify_user.id)
+        query = filter_queries_for_user(query, request.specify_user.id, request.specify_collection.id)
     elif model.lower() == 'spqueryfield':
         from specifyweb.backend.stored_queries.access import filter_queries_for_user
         from specifyweb.specify.models import Spquery
 
         visible_queries = filter_queries_for_user(
-            Spquery.objects.all(), request.specify_user.id
+            Spquery.objects.all(), request.specify_user.id, request.specify_collection.id
         )
         query = query.filter(query__in=visible_queries)
 

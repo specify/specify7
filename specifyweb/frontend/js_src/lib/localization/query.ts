@@ -191,7 +191,7 @@ export const queryText = createDictionary({
   },
   querySharingDescription: {
     'en-us':
-      'Select users who can run this query. The original remains read-only for recipients, and their existing data permissions still apply.',
+      'Select users who can run this query in the current collection. The original remains read-only for recipients, and their existing data permissions still apply.',
   },
   confirmQuerySharingDescription: {
     'en-us':
@@ -199,7 +199,7 @@ export const queryText = createDictionary({
   },
   revokeQuerySharingDescription: {
     'en-us':
-      'Revoke access for all recipients? The original query and existing personal copies will not be deleted.',
+      'Revoke the access shown for this collection? The original query and existing personal copies will not be deleted.',
   },
   noQueryRecipients: {
     'en-us': 'No recipients selected. Saving will revoke all sharing.',

@@ -63,7 +63,7 @@ def user_sharing_scopes(user_id: int) -> dict[str, set[int]]:
 
 
 def filter_queries_for_user(
-    queries: QuerySet[QueryModel], user_id: int
+    queries: QuerySet[QueryModel], user_id: int, collection_id: int | None = None
 ) -> QuerySet[QueryModel]:
     from specifyweb.backend.permissions.models import UserPolicy
     from specifyweb.backend.stored_queries.models import QueryFolderMembership
@@ -89,25 +89,28 @@ def filter_queries_for_user(
         membership_filter,
         owner_id=F('query__specifyuser_id'),
     ).values('query_id')
+    direct_scope = Q(share_grants__collection__isnull=True)
+    if collection_id is not None:
+        direct_scope |= Q(share_grants__collection_id=collection_id)
     return queries.filter(
-        Q(specifyuser_id=user_id) | Q(share_grants__recipient_id=user_id)
+        Q(specifyuser_id=user_id) | (Q(share_grants__recipient_id=user_id) & direct_scope)
         | Q(pk__in=group_queries)
     ).distinct()
 
 
-def ensure_query_access(query_id: int, user_id: int) -> None:
+def ensure_query_access(query_id: int, user_id: int, collection_id: int | None = None) -> None:
     query_model = apps.get_model("specify", "Spquery")
     if not filter_queries_for_user(
-        query_model.objects.filter(pk=query_id), user_id
+        query_model.objects.filter(pk=query_id), user_id, collection_id
     ).exists():
         raise Http404("Query not found.")
 
 
-def visible_query_ids(user_id: int) -> tuple[list[int], list[int]]:
+def visible_query_ids(user_id: int, collection_id: int | None = None) -> tuple[list[int], list[int]]:
     query_model = apps.get_model("specify", "Spquery")
     field_model = apps.get_model("specify", "Spqueryfield")
     query_ids = list(
-        filter_queries_for_user(query_model.objects.all(), user_id).values_list(
+        filter_queries_for_user(query_model.objects.all(), user_id, collection_id).values_list(
             "pk", flat=True
         )
     )

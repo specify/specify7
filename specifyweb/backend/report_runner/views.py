@@ -244,7 +244,7 @@ def get_reports_by_table(request, table_id):
 @login_maybe_required
 def create(request):
     check_table_permissions(request.specify_collection, request.specify_user, Spreport, "create")
-    ensure_query_access(int(request.POST['queryid']), request.specify_user.id)
+    ensure_query_access(int(request.POST['queryid']), request.specify_user.id, request.specify_collection.id)
     report = create_report(
         request.specify_user.id,
         request.specify_collection.discipline.id,

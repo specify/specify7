@@ -95,11 +95,12 @@ class QueryConstruct(
         if table_name not in {"spquery", "spqueryfield"}:
             return None
 
-        cache_key = ("query_visibility_ids", self.query_user_id)
+        collection_id = getattr(self.collection, "id", None)
+        cache_key = ("query_visibility_ids", self.query_user_id, collection_id)
         if cache_key not in self.join_cache:
             from specifyweb.backend.stored_queries.access import visible_query_ids
 
-            query_ids, field_ids = visible_query_ids(self.query_user_id)
+            query_ids, field_ids = visible_query_ids(self.query_user_id, collection_id)
             self.join_cache[cache_key] = (query_ids, field_ids)
 
         query_ids, field_ids = self.join_cache[cache_key]

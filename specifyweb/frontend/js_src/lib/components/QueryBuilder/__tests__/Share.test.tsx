@@ -75,8 +75,7 @@ afterEach(() => jest.restoreAllMocks());
 
 async function renderActions(
   queryId = 10,
-  onVersionChange: (version: number) => void = jest.fn(),
-  canShare = true
+  onVersionChange: (version: number) => void = jest.fn()
 ): Promise<void> {
   await act(async () => {
     render(
@@ -87,7 +86,6 @@ async function renderActions(
       >
         <UnloadProtectsContext.Provider value={[]}>
           <QuerySharingActions
-            canShare={canShare}
             queryId={queryId}
             onVersionChange={onVersionChange}
           />
@@ -135,7 +133,7 @@ test('non-admin owners can revoke existing grants but cannot change them', async
       response: {} as Response,
     });
   const onVersionChange = jest.fn();
-  await renderActions(12, onVersionChange, false);
+  await renderActions(12, onVersionChange);
 
   expect(
     screen.queryByRole('button', { name: queryText.shareQuery() })

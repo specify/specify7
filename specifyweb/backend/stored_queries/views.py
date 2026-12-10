@@ -74,6 +74,7 @@ def folder_json(folder):
 class QueryBuilderPt(PermissionTarget):
     resource = "/querybuilder/query"
     execute = PermissionTargetAction()
+    share = PermissionTargetAction()
     export_csv = PermissionTargetAction()
     export_kml = PermissionTargetAction()
     export_to_web_portal = PermissionTargetAction()
@@ -313,7 +314,7 @@ def move_query_to_folder(request: HttpRequest, id: int) -> HttpResponse:
     check_table_permissions(
         request.specify_collection, request.specify_user_agent, Spquery, 'read'
     )
-    ensure_query_access(id, request.specify_user.id)
+    ensure_query_access(id, request.specify_user.id, request.specify_collection.id)
     try:
         data = json.loads(request.body)
     except ValueError:
@@ -334,7 +335,7 @@ def move_query_to_folder(request: HttpRequest, id: int) -> HttpResponse:
             locked_query = get_object_or_404(
                 Spquery.objects.select_for_update(), pk=id
             )
-            ensure_query_access(id, request.specify_user.id)
+            ensure_query_access(id, request.specify_user.id, request.specify_collection.id)
             if locked_query.specifyuser_id == request.specify_user.id:
                 return HttpResponseBadRequest(
                     'The query does not belong to this query section.'
@@ -369,7 +370,7 @@ def move_query_to_folder(request: HttpRequest, id: int) -> HttpResponse:
         is_owner = locked_query.specifyuser_id == request.specify_user.id
         if folder.section == models.QueryFolder.Section.SHARED:
             # The owner may have changed the grants while this move waited for the query lock.
-            ensure_query_access(id, request.specify_user.id)
+            ensure_query_access(id, request.specify_user.id, request.specify_collection.id)
             eligible = not is_owner
         else:
             eligible = is_owner
@@ -446,7 +447,7 @@ def query_favorites(request: HttpRequest) -> JsonResponse:
         request.specify_collection, request.specify_user_agent, Spquery, 'read'
     )
     visible_queries = filter_queries_for_user(
-        Spquery.objects.all(), request.specify_user.id
+        Spquery.objects.all(), request.specify_user.id, request.specify_collection.id
     )
     query_ids = models.QueryFavorite.objects.filter(
         owner=request.specify_user, query__in=visible_queries
@@ -462,10 +463,10 @@ def favorite_query(request: HttpRequest, id: int) -> JsonResponse | HttpResponse
     check_table_permissions(
         request.specify_collection, request.specify_user_agent, Spquery, 'read'
     )
-    ensure_query_access(id, request.specify_user.id)
+    ensure_query_access(id, request.specify_user.id, request.specify_collection.id)
     with transaction.atomic():
         query = get_object_or_404(Spquery.objects.select_for_update(), pk=id)
-        ensure_query_access(id, request.specify_user.id)
+        ensure_query_access(id, request.specify_user.id, request.specify_collection.id)
         if models.QueryArchive.objects.filter(
             owner=request.specify_user, query=query
         ).exists():
@@ -484,7 +485,7 @@ def unfavorite_query(request: HttpRequest, id: int) -> JsonResponse:
     check_table_permissions(
         request.specify_collection, request.specify_user_agent, Spquery, 'read'
     )
-    ensure_query_access(id, request.specify_user.id)
+    ensure_query_access(id, request.specify_user.id, request.specify_collection.id)
     with transaction.atomic():
         query = get_object_or_404(Spquery.objects.select_for_update(), pk=id)
         models.QueryFavorite.objects.filter(
@@ -501,7 +502,7 @@ def archive_query(request: HttpRequest, id: int) -> JsonResponse | HttpResponseB
     check_table_permissions(
         request.specify_collection, request.specify_user_agent, Spquery, 'read'
     )
-    ensure_query_access(id, request.specify_user.id)
+    ensure_query_access(id, request.specify_user.id, request.specify_collection.id)
     with transaction.atomic():
         query = get_object_or_404(Spquery.objects.select_for_update(), pk=id)
         ensure_query_write_access(query, request.specify_user.id)
@@ -524,7 +525,7 @@ def restore_query(request: HttpRequest, id: int) -> JsonResponse | HttpResponseB
     check_table_permissions(
         request.specify_collection, request.specify_user_agent, Spquery, 'read'
     )
-    ensure_query_access(id, request.specify_user.id)
+    ensure_query_access(id, request.specify_user.id, request.specify_collection.id)
     with transaction.atomic():
         query = get_object_or_404(Spquery.objects.select_for_update(), pk=id)
         ensure_query_write_access(query, request.specify_user.id)
@@ -621,7 +622,7 @@ def query(request, id):
     """Executes and returns the results of query with id <id>.
     'limit' and 'offset' may be provided as GET parameters.
     """
-    ensure_query_access(id, request.specify_user.id)
+    ensure_query_access(id, request.specify_user.id, request.specify_collection.id)
     check_permission_targets(request.specify_collection.id, request.specify_user.id, [QueryBuilderPt.execute])
     limit = int(request.GET.get('limit', 20))
     offset = int(request.GET.get('offset', 0))

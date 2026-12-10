@@ -1,4 +1,5 @@
 from django.db import models
+from django.db.models.functions import Coalesce
 from functools import partialmethod
 from specifyweb.specify.models import Collection, Specifyuser, datamodel, custom_save
 
@@ -89,11 +90,19 @@ class SpqueryShare(models.Model):
         related_name='shared_query_grants',
     )
 
+    collection = models.ForeignKey(Collection, on_delete=models.CASCADE, null=True)
+    # Use a non-null key so legacy grants also enforce uniqueness in MariaDB.
+    collection_key = models.GeneratedField(
+        expression=Coalesce('collection', 0),
+        output_field=models.IntegerField(),
+        db_persist=True,
+    )
+
     class Meta:
         db_table = 'spqueryshare'
         constraints = [
             models.UniqueConstraint(
-                fields=('query', 'recipient'),
-                name='unique_spqueryshare_query_recipient',
+                fields=('query', 'recipient', 'collection_key'),
+                name='unique_spqueryshare_recipient_scope',
             ),
         ]

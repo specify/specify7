@@ -1,6 +1,7 @@
 import json
 
 from django.db import connection, transaction
+from django.db.models import Q
 from django.http import (
     HttpRequest,
     HttpResponse,
@@ -12,34 +13,23 @@ from django.shortcuts import get_object_or_404
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods
 
-from specifyweb.backend.permissions.permissions import CollectionAccessPT
+from specifyweb.backend.permissions.permissions import CollectionAccessPT, query_pt
 from specifyweb.specify.api.crud import bump_version
 from specifyweb.specify.api.exceptions import MissingVersionException, StaleObjectException
 from specifyweb.specify.models import Collection, Spquery, Specifyuser
 from specifyweb.specify.views import HttpResponseConflict, login_maybe_required
 
 
-def get_query_share_recipients() -> dict[str, object]:
-    users = list(Specifyuser.objects.order_by("name"))
-    collections = list(
-        Collection.objects.select_related("discipline__division").order_by(
-            "collectionname", "id"
-        )
-    )
-    users_by_collection = {collection.id: [] for collection in collections}
-    users_by_id = {user.id: {"id": user.id, "name": user.name} for user in users}
-    users_with_collection = set()
-
+def eligible_recipient_ids(collection_id: int) -> set[int]:
     with connection.cursor() as cursor:
         cursor.execute(
             """
-            SELECT DISTINCT collection.usergroupscopeid, specifyuser.specifyuserid
-            FROM collection
-            CROSS JOIN specifyuser
+            SELECT specifyuser.specifyuserid
+            FROM specifyuser
             WHERE EXISTS (
                 SELECT 1
                 FROM spuserpolicy
-                WHERE (spuserpolicy.collection_id = collection.usergroupscopeid
+                WHERE (spuserpolicy.collection_id = %(collection_id)s
                        OR spuserpolicy.collection_id IS NULL)
                   AND (spuserpolicy.specifyuser_id = specifyuser.specifyuserid
                        OR spuserpolicy.specifyuser_id IS NULL)
@@ -52,46 +42,27 @@ def get_query_share_recipients() -> dict[str, object]:
                 JOIN sprole ON sprole.id = spuserrole.role_id
                 JOIN sprolepolicy ON sprolepolicy.role_id = sprole.id
                 WHERE spuserrole.specifyuser_id = specifyuser.specifyuserid
-                  AND sprole.collection_id = collection.usergroupscopeid
+                  AND sprole.collection_id = %(collection_id)s
                   AND %(resource)s LIKE sprolepolicy.resource
                   AND %(action)s LIKE sprolepolicy.action
             )
-            ORDER BY collection.usergroupscopeid, specifyuser.specifyuserid
             """,
             {
+                "collection_id": collection_id,
                 "resource": CollectionAccessPT.resource,
                 "action": CollectionAccessPT.access.action(),
             },
         )
-        for collection_id, user_id in cursor.fetchall():
-            users_by_collection[collection_id].append(users_by_id[user_id])
-            users_with_collection.add(user_id)
+        return {user_id for (user_id,) in cursor.fetchall()}
 
-    users_without_collection = [
-        users_by_id[user.id]
-        for user in users
-        if user.id not in users_with_collection
-    ]
 
+def get_query_share_recipients(collection: Collection, current_ids: set[int]) -> dict:
+    users = Specifyuser.objects.filter(
+        id__in=eligible_recipient_ids(collection.id) | current_ids
+    ).order_by("name", "id")
     return {
-        "collections": [
-            {
-                "id": collection.id,
-                "name": collection.collectionname or "",
-                "discipline": {
-                    "id": collection.discipline_id,
-                    "name": collection.discipline.name or "",
-                    "division": {
-                        "id": collection.discipline.division_id,
-                        "name": collection.discipline.division.name or "",
-                    },
-                },
-                "users": users_by_collection[collection.id],
-            }
-            for collection in collections
-            if users_by_collection[collection.id]
-        ],
-        "usersWithoutCollection": users_without_collection,
+        "collections": [{"users": list(users.values("id", "name"))}],
+        "usersWithoutCollection": [],
     }
 
 
@@ -101,6 +72,7 @@ def get_query_share_recipients() -> dict[str, object]:
 def manage_query_shares(request: HttpRequest, id: int) -> HttpResponse:
     from specifyweb.backend.permissions.models import SpqueryShare
     from specifyweb.backend.stored_queries.models import QueryArchive, QueryFolderMembership
+    from specifyweb.backend.stored_queries.views import QueryBuilderPt
 
     with transaction.atomic():
         if request.method != "GET":
@@ -112,19 +84,24 @@ def manage_query_shares(request: HttpRequest, id: int) -> HttpResponse:
                 "Only the query owner can manage query sharing."
             )
 
+        collection = request.specify_collection
+        grants = query.share_grants.filter(
+            Q(collection_id=collection.id) | Q(collection__isnull=True)
+        )
+        current_ids = set(grants.values_list("recipient_id", flat=True))
+        can_share = query_pt(collection.id, user.id, QueryBuilderPt.share).allowed and (
+            query_pt(collection.id, user.id, CollectionAccessPT.access).allowed
+        )
+
         if request.method == "GET":
-            recipient_ids = list(
-                query.share_grants.order_by("recipient_id").values_list(
-                    "recipient_id", flat=True
-                )
-            )
+            recipient_ids = sorted(current_ids)
             response = {"recipientIds": recipient_ids, "version": query.version}
             if QueryFolderMembership.objects.filter(
                 query=query, owner=user, sharing_folder__sharing_group__isnull=False,
             ).exists():
                 response["folderSharing"] = True
-            if user.is_admin():
-                response.update(get_query_share_recipients())
+            if can_share:
+                response.update(get_query_share_recipients(collection, current_ids))
             return JsonResponse(response)
 
         if QueryFolderMembership.objects.filter(
@@ -136,13 +113,8 @@ def manage_query_shares(request: HttpRequest, id: int) -> HttpResponse:
 
         if request.method == "DELETE":
             bump_version(query, query.version)
-            query.share_grants.all().delete()
+            grants.delete()
             return JsonResponse({"recipientIds": [], "version": query.version})
-
-        if not user.is_admin():
-            return HttpResponseForbidden(
-                "Only a Specify Administrator can change query sharing."
-            )
 
         try:
             data = json.loads(request.body)
@@ -165,15 +137,14 @@ def manage_query_shares(request: HttpRequest, id: int) -> HttpResponse:
         if recipient_ids and QueryArchive.objects.filter(owner=user, query=query).exists():
             return HttpResponseBadRequest("Restore this query before sharing it.")
 
-        existing_ids = set(
-            Specifyuser.objects.filter(id__in=recipient_ids).values_list(
-                "id", flat=True
-            )
-        )
-        if existing_ids != set(recipient_ids):
-            return HttpResponseBadRequest(
-                "recipientIds contains a user that does not exist."
-            )
+        added_ids = set(recipient_ids) - current_ids
+        if added_ids:
+            if not can_share:
+                return HttpResponseForbidden("You cannot share queries in this collection.")
+            if not added_ids <= eligible_recipient_ids(collection.id):
+                return HttpResponseBadRequest(
+                    "New recipients must have access to this collection."
+                )
 
         # Use the query's optimistic locking version while holding its row lock.
         # A stale save must leave the current grants untouched.
@@ -188,11 +159,11 @@ def manage_query_shares(request: HttpRequest, id: int) -> HttpResponse:
                 "The query was modified by another request. Please reload and try again."
             )
 
-        query.share_grants.all().delete()
+        grants.exclude(recipient_id__in=recipient_ids).delete()
         SpqueryShare.objects.bulk_create(
             [
-                SpqueryShare(query=query, recipient_id=recipient_id)
-                for recipient_id in recipient_ids
+                SpqueryShare(query=query, recipient_id=recipient_id, collection_id=collection.id)
+                for recipient_id in sorted(added_ids)
             ]
         )
 

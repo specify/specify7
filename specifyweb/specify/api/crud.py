@@ -534,6 +534,7 @@ def get_collection(
     control_params=GetCollectionForm.defaults,
     params={},
     query_user_id: int | None = None,
+    query_collection_id: int | None = None,
 ) -> CollectionPayload:
     """Return filtered, paginated resources.
 
@@ -611,12 +612,12 @@ def get_collection(
     if query_user_id is not None and model._meta.model_name == 'spqueryfield':
         from specifyweb.backend.stored_queries.access import filter_queries_for_user
 
-        visible_queries = filter_queries_for_user(models.Spquery.objects.all(), query_user_id)
+        visible_queries = filter_queries_for_user(models.Spquery.objects.all(), query_user_id, query_collection_id)
         objs = objs.filter(query__in=visible_queries)
     elif query_user_id is not None and model._meta.model_name == 'spquery':
         from specifyweb.backend.stored_queries.access import filter_queries_for_user
 
-        visible_queries = filter_queries_for_user(models.Spquery.objects.all(), query_user_id)
+        visible_queries = filter_queries_for_user(models.Spquery.objects.all(), query_user_id, query_collection_id)
         objs = objs.filter(id__in=visible_queries).distinct()
 
     if sharing is not None:
