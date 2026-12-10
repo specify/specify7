@@ -15,7 +15,7 @@ export const resourceListClassNames = {
   nameLink: 'min-h-6 min-w-0 max-w-full rounded-sm py-0.5 hover:underline',
   actions: 'whitespace-nowrap py-0.5 pr-1.5 text-right leading-none',
   action:
-    'inline-flex h-6 w-6 items-center justify-center align-middle text-gray-600 focus-visible:-outline-offset-2 dark:text-neutral-400 [&:not(:disabled):hover]:bg-gray-200 [&:not(:disabled):hover]:text-gray-900 dark:[&:not(:disabled):hover]:bg-neutral-700 dark:[&:not(:disabled):hover]:text-white [&>svg]:h-3.5 [&>svg]:w-3.5',
+    'inline-flex h-6 w-6 items-center justify-center align-middle text-gray-600 focus-visible:-outline-offset-2 dark:text-neutral-400 [&:not(:disabled):hover]:bg-gray-200 [&:not(:disabled):hover]:text-gray-900 dark:[&:not(:disabled):hover]:bg-neutral-700 dark:[&:not(:disabled):hover]:text-white [&>svg]:h-4 [&>svg]:w-4',
 } as const;
 
 export function ResourceListName({
