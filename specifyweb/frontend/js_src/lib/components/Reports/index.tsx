@@ -10,7 +10,6 @@ import type { RA } from '../../utils/types';
 import { localized } from '../../utils/types';
 import { split } from '../../utils/utils';
 import { Button } from '../Atoms/Button';
-import { className } from '../Atoms/className';
 import { icons } from '../Atoms/Icons';
 import { Link } from '../Atoms/Link';
 import { attachmentSettingsPromise } from '../Attachments/attachments';
@@ -28,8 +27,12 @@ import { ErrorBoundary } from '../Errors/ErrorBoundary';
 import { DateElement } from '../Molecules/DateElement';
 import { Dialog } from '../Molecules/Dialog';
 import { FormattedResourceUrl } from '../Molecules/FormattedResource';
-import { SortIndicator, useSortConfig } from '../Molecules/Sorting';
-import { TableIcon } from '../Molecules/TableIcon';
+import {
+  resourceListClassNames,
+  ResourceListName,
+  ResourceListTable,
+} from '../Molecules/ResourceListTable';
+import { useSortConfig } from '../Molecules/Sorting';
 import { ProtectedAction } from '../Permissions/PermissionDenied';
 import { formatUrl } from '../Router/queryString';
 import { OverlayContext } from '../Router/Router';
@@ -200,71 +203,59 @@ function ReportRow({
   return resources.length === 0 ? (
     <p>{commonText.noResults()}</p>
   ) : (
-    // BUG: replace 1fr with minmax(0,1fr) everywhere where necessary
-    <table className="grid-table grid-cols-[1fr_auto_auto_min-content] gap-2">
-      <thead>
-        <tr>
-          <th>
-            <Button.LikeLink onClick={(): void => handleSort('name')}>
-              {getField(tables.SpReport, 'name').label}
-              <SortIndicator fieldName="name" sortConfig={sortConfig} />
-            </Button.LikeLink>
-          </th>
-          <th>
+    <ResourceListTable
+      actionsClassName="w-10"
+      columns={[
+        { field: 'name', label: getField(tables.SpReport, 'name').label },
+        {
+          field: 'timestampCreated',
+          label: commonText.createdDate(),
+          className: 'w-28',
+        },
+        {
+          label: getField(tables.SpReport, 'specifyUser').label,
+          className: 'w-32',
+        },
+      ]}
+      sortConfig={sortConfig}
+      tableClassName="min-w-[25rem]"
+      onSort={handleSort}
+    >
+      {resources.map((entry) => (
+        <tr key={entry.appResource.id}>
+          <td className={resourceListClassNames.cell}>
             <Button.LikeLink
-              onClick={(): void => handleSort('timestampCreated')}
+              className={resourceListClassNames.nameLink}
+              title={localized(entry.appResource.description) ?? undefined}
+              onClick={(): void => handleClick(entry)}
             >
-              {getField(tables.SpReport, 'timestampCreated').label}
-              <SortIndicator
-                fieldName="timestampCreated"
-                sortConfig={sortConfig}
+              <ResourceListName
+                name={entry.appResource.name}
+                tableName={entry.query?.contextName ?? fallbackIcon}
               />
             </Button.LikeLink>
-          </th>
-          <th className={`${className.link} pointer-events-none`}>
-            {getField(tables.SpReport, 'specifyUser').label}
-          </th>
-          <td />
-        </tr>
-      </thead>
-      <tbody>
-        {resources.map((entry) => (
-          <tr key={entry.appResource.id}>
-            <td>
-              <Button.LikeLink
-                className="flex-1"
-                title={localized(entry.appResource.description) ?? undefined}
-                onClick={(): void => handleClick(entry)}
-              >
-                <TableIcon
-                  label
-                  name={entry.query?.contextName ?? fallbackIcon}
-                />
-                {localized(entry.appResource.name)}
-              </Button.LikeLink>
-            </td>
-            <td>
-              <DateElement date={entry.appResource.timestampCreated} />
-            </td>
-            <td>
-              <ReadOnlyContext.Provider value>
-                <FormattedResourceUrl
-                  resourceUrl={entry.appResource.specifyUser}
-                />
-              </ReadOnlyContext.Provider>
-            </td>
-            <td>
-              <Link.Icon
-                aria-label={commonText.edit()}
-                className={className.dataEntryEdit}
-                href={`/specify/resources/app-resource/${entry.appResource.id}/`}
-                icon="pencil"
-                title={commonText.edit()}
+          </td>
+          <td className={resourceListClassNames.date}>
+            <DateElement date={entry.appResource.timestampCreated} />
+          </td>
+          <td className={`${resourceListClassNames.cell} break-words`}>
+            <ReadOnlyContext.Provider value>
+              <FormattedResourceUrl
+                resourceUrl={entry.appResource.specifyUser}
               />
-            </td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+            </ReadOnlyContext.Provider>
+          </td>
+          <td className={resourceListClassNames.actions}>
+            <Link.Icon
+              aria-label={commonText.edit()}
+              className={`${resourceListClassNames.action} print:hidden`}
+              href={`/specify/resources/app-resource/${entry.appResource.id}/`}
+              icon="pencil"
+              title={commonText.edit()}
+            />
+          </td>
+        </tr>
+      ))}
+    </ResourceListTable>
   );
 }

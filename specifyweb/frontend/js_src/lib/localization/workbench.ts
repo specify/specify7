@@ -1539,17 +1539,6 @@ export const wbText = createDictionary({
     'hr-hr': 'Skup podataka',
     nb: 'Datasett',
   },
-  dataSetTimestampUploaded: {
-    'en-us': 'Timestamp Uploaded',
-    'de-ch': 'Zeitstempel Hochgeladen',
-    'es-es': 'Marca de tiempo de subida',
-    'fr-fr': 'Horodatage de la mise en ligne',
-    'ru-ru': 'Отметка времени Загружено',
-    'uk-ua': 'Позначка часу завантаження',
-    'pt-br': 'Carimbo de data/hora enviado',
-    'hr-hr': 'Vremenska oznaka prenesena',
-    nb: 'Tidsstempel lastet opp',
-  },
   dataSetUploadedLabel: {
     'en-us': '(Uploaded, Read-Only)',
     'ru-ru': '(Загружено, только для чтения)',

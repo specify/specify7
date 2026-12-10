@@ -9,28 +9,6 @@ import { createDictionary } from './utils';
 // Refer to "Guidelines for Programmers" in ./README.md before editing this file
 
 export const queryText = createDictionary({
-  createdDate: {
-    'en-us': 'Created',
-    'ru-ru': 'Создано',
-    'es-es': 'Creación',
-    'fr-fr': 'Création',
-    'uk-ua': 'Створено',
-    'de-ch': 'Erstellt',
-    'pt-br': 'Criação',
-    'hr-hr': 'Izrađeno',
-    nb: 'Opprettet',
-  },
-  modifiedDate: {
-    'en-us': 'Modified',
-    'ru-ru': 'Изменено',
-    'es-es': 'Modificación',
-    'fr-fr': 'Modification',
-    'uk-ua': 'Змінено',
-    'de-ch': 'Geändert',
-    'pt-br': 'Alteração',
-    'hr-hr': 'Izmijenjeno',
-    nb: 'Endret',
-  },
   queryRefreshConflict: {
     'en-us':
       'The query changed on the server while you were editing it. Choose which value to keep for each conflicting field. Other changes will be combined.',

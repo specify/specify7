@@ -16,7 +16,6 @@ import { wbText } from '../../localization/workbench';
 import { ajax } from '../../utils/ajax';
 import type { RA } from '../../utils/types';
 import { Button } from '../Atoms/Button';
-import { className } from '../Atoms/className';
 import { icons } from '../Atoms/Icons';
 import { Link } from '../Atoms/Link';
 import type { AttachmentDataSet } from '../AttachmentsBulkImport/types';
@@ -25,9 +24,12 @@ import { getField } from '../DataModel/helpers';
 import { tables } from '../DataModel/tables';
 import { DateElement } from '../Molecules/DateElement';
 import { Dialog, dialogClassNames } from '../Molecules/Dialog';
-import type { SortConfig } from '../Molecules/Sorting';
-import { SortIndicator, useSortConfig } from '../Molecules/Sorting';
-import { TableIcon } from '../Molecules/TableIcon';
+import {
+  resourceListClassNames,
+  ResourceListName,
+  ResourceListTable,
+} from '../Molecules/ResourceListTable';
+import { useSortConfig } from '../Molecules/Sorting';
 import { formatUrl } from '../Router/queryString';
 import { OverlayContext } from '../Router/Router';
 import { uniquifyDataSetName } from '../WbImport/helpers';
@@ -88,45 +90,6 @@ export function DataSetMetaOverlay(): JSX.Element | null {
       onDeleted={handleClose}
     />
   ) : null;
-}
-
-function TableHeader({
-  sortConfig,
-  onSort: handleSort,
-}: {
-  readonly sortConfig:
-    | SortConfig<'dateCreated' | 'dateUploaded' | 'name'>
-    | undefined;
-  readonly onSort: (sortField: 'dateCreated' | 'dateUploaded' | 'name') => void;
-}): JSX.Element {
-  return (
-    <thead>
-      <tr>
-        <th
-          className="pl-[calc(theme(spacing.table-icon)_+_theme(spacing.2))]"
-          scope="col"
-        >
-          <Button.LikeLink onClick={(): void => handleSort('name')}>
-            {getField(tables.Workbench, 'name').label}
-            <SortIndicator fieldName="name" sortConfig={sortConfig} />
-          </Button.LikeLink>
-        </th>
-        <th scope="col">
-          <Button.LikeLink onClick={(): void => handleSort('dateCreated')}>
-            {getField(tables.Workbench, 'timestampCreated').label}
-            <SortIndicator fieldName="dateCreated" sortConfig={sortConfig} />
-          </Button.LikeLink>
-        </th>
-        <th scope="col">
-          <Button.LikeLink onClick={(): void => handleSort('dateUploaded')}>
-            {wbText.dataSetTimestampUploaded()}
-            <SortIndicator fieldName="dateUploaded" sortConfig={sortConfig} />
-          </Button.LikeLink>
-        </th>
-        <td />
-      </tr>
-    </thead>
-  );
 }
 
 type WB_VARIANT = keyof Omit<typeof datasetVariants, 'bulkAttachment'>;
@@ -228,60 +191,72 @@ export function GenericDataSetsDialog({
           </Link.NewTab>
         </div>
       ) : (
-        <nav>
-          <table className="grid-table grid-cols-[1fr_auto_auto_auto] gap-2">
-            <TableHeader sortConfig={sortConfig} onSort={handleSort} />
-            <tbody>
-              {datasets.map((dataset, index) => (
-                <tr key={index}>
-                  <td className="min-w-[theme(spacing.40)] overflow-x-auto">
-                    <Link.Default
-                      className="font-bold"
-                      href={route(dataset.id)}
-                      onClick={
-                        handleDataSetSelect
-                          ? (event): void => {
-                              event.preventDefault();
-                              handleDataSetSelect(dataset.id);
-                            }
-                          : undefined
-                      }
-                    >
-                      <TableIcon
-                        label
-                        name={dataset.uploadplan?.baseTableName ?? 'Workbench'}
-                      />
-                      {dataset.name}
-                    </Link.Default>
-                  </td>
-                  <td>
-                    <DateElement date={dataset.timestampcreated} />
-                  </td>
-                  <td>
-                    <DateElement
-                      date={
-                        dataset.uploadresult?.success === true
-                          ? dataset.uploadresult?.timestamp
-                          : undefined
-                      }
-                    />
-                  </td>
-                  <td>
-                    {canEdit() && (
-                      <Link.Icon
-                        aria-label={commonText.edit()}
-                        className={className.dataEntryEdit}
-                        href={metaRoute(dataset.id)}
-                        icon="pencil"
-                        title={commonText.edit()}
-                      />
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </nav>
+        <ResourceListTable
+          actionsClassName="w-10"
+          columns={[
+            { field: 'name', label: getField(tables.Workbench, 'name').label },
+            {
+              field: 'dateCreated',
+              label: commonText.createdDate(),
+              className: 'w-28',
+            },
+            {
+              field: 'dateUploaded',
+              label: commonText.uploaded(),
+              className: 'w-28',
+            },
+          ]}
+          sortConfig={sortConfig}
+          tableClassName="min-w-[24rem]"
+          onSort={handleSort}
+        >
+          {datasets.map((dataset) => (
+            <tr key={dataset.id}>
+              <td className={resourceListClassNames.cell}>
+                <Link.Default
+                  className={resourceListClassNames.nameLink}
+                  href={route(dataset.id)}
+                  onClick={
+                    handleDataSetSelect
+                      ? (event): void => {
+                          event.preventDefault();
+                          handleDataSetSelect(dataset.id);
+                        }
+                      : undefined
+                  }
+                >
+                  <ResourceListName
+                    name={dataset.name}
+                    tableName={dataset.uploadplan?.baseTableName ?? 'Workbench'}
+                  />
+                </Link.Default>
+              </td>
+              <td className={resourceListClassNames.date}>
+                <DateElement date={dataset.timestampcreated} />
+              </td>
+              <td className={resourceListClassNames.date}>
+                <DateElement
+                  date={
+                    dataset.uploadresult?.success === true
+                      ? dataset.uploadresult?.timestamp
+                      : undefined
+                  }
+                />
+              </td>
+              <td className={resourceListClassNames.actions}>
+                {canEdit() && (
+                  <Link.Icon
+                    aria-label={commonText.edit()}
+                    className={`${resourceListClassNames.action} print:hidden`}
+                    href={metaRoute(dataset.id)}
+                    icon="pencil"
+                    title={commonText.edit()}
+                  />
+                )}
+              </td>
+            </tr>
+          ))}
+        </ResourceListTable>
       )}
     </Dialog>
   ) : null;

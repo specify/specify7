@@ -13,7 +13,6 @@ import { Link } from '../Atoms/Link';
 import { ReadOnlyContext } from '../Core/Contexts';
 import { FormsDialog } from '../DataEntryTables';
 import { fetchCollection } from '../DataModel/collection';
-import { getField } from '../DataModel/helpers';
 import type { SerializedResource } from '../DataModel/helperTypes';
 import type { SpecifyResource } from '../DataModel/legacyTypes';
 import { schema } from '../DataModel/schema';
@@ -26,8 +25,12 @@ import { loadingGif } from '../Molecules';
 import { DateElement } from '../Molecules/DateElement';
 import { Dialog, LoadingScreen } from '../Molecules/Dialog';
 import { usePaginator } from '../Molecules/Paginator';
-import { SortIndicator, useSortConfig } from '../Molecules/Sorting';
-import { TableIcon } from '../Molecules/TableIcon';
+import {
+  resourceListClassNames,
+  ResourceListName,
+  ResourceListTable,
+} from '../Molecules/ResourceListTable';
+import { useSortConfig } from '../Molecules/Sorting';
 import { hasToolPermission } from '../Permissions/helpers';
 import { OverlayContext } from '../Router/Router';
 import { DialogListSkeleton } from '../SkeletonLoaders/DialogList';
@@ -149,59 +152,52 @@ export function RecordSetsDialog({
       records: data?.records,
       children: (
         <>
-          <table className="grid-table grid-cols-[1fr_auto_min-content_min-content] gap-2">
-            <thead>
-              <tr>
-                <th scope="col">
-                  <Button.LikeLink onClick={(): void => handleSort('name')}>
-                    {tables.RecordSet.label}
-                    <SortIndicator fieldName="name" sortConfig={sortConfig} />
-                  </Button.LikeLink>
-                </th>
-                <th scope="col">
-                  <Button.LikeLink
-                    onClick={(): void => handleSort('timestampCreated')}
-                  >
-                    {getField(tables.RecordSet, 'timestampCreated').label}
-                    <SortIndicator
-                      fieldName="timestampCreated"
-                      sortConfig={sortConfig}
-                    />
-                  </Button.LikeLink>
-                </th>
-                <th scope="col">{commonText.size()}</th>
-                <td />
-              </tr>
-            </thead>
-            <tbody>
-              {RSToUse?.map((recordSet) => (
-                <Row
-                  key={recordSet.id}
-                  recordSet={recordSet}
-                  onConfigure={handleConfigure?.bind(undefined, recordSet)}
-                  onEdit={
-                    isReadOnly
-                      ? undefined
-                      : (): void =>
-                          setState({
-                            type: 'EditState',
-                            recordSet: deserializeResource(recordSet),
-                          })
-                  }
-                  onSelect={
-                    typeof handleSelect === 'function'
-                      ? (): void => handleSelect(recordSet)
-                      : undefined
-                  }
-                />
-              ))}
-            </tbody>
-          </table>
+          <ResourceListTable
+            actionsClassName="w-14"
+            columns={[
+              { field: 'name', label: tables.RecordSet.label },
+              {
+                field: 'timestampCreated',
+                label: commonText.createdDate(),
+                className: 'w-28',
+              },
+              { label: commonText.size(), className: 'w-20 !text-right' },
+            ]}
+            empty={RSToUse?.length === 0}
+            loading={data === undefined}
+            sortConfig={sortConfig}
+            tableClassName="min-w-[22rem]"
+            onSort={handleSort}
+          >
+            {RSToUse?.map((recordSet) => (
+              <Row
+                key={recordSet.id}
+                recordSet={recordSet}
+                onConfigure={handleConfigure?.bind(undefined, recordSet)}
+                onEdit={
+                  isReadOnly
+                    ? undefined
+                    : (): void =>
+                        setState({
+                          type: 'EditState',
+                          recordSet: deserializeResource(recordSet),
+                        })
+                }
+                onSelect={
+                  typeof handleSelect === 'function'
+                    ? (): void => handleSelect(recordSet)
+                    : undefined
+                }
+              />
+            ))}
+          </ResourceListTable>
           <span className="-mt-2 flex-1" />
           {data === undefined && loadingGif}
-          {data !== undefined && data.records.length > 0
-            ? paginator(data?.totalCount)
-            : null}
+          {data !== undefined && data.records.length > 0 && (
+            <div className="flex shrink-0 justify-end">
+              {paginator(data.totalCount, { hideSinglePageNavigation: true })}
+            </div>
+          )}
         </>
       ),
       dialog: (children, buttons) => (
@@ -290,8 +286,9 @@ function Row({
 
   return (
     <tr key={recordSet.id}>
-      <td>
+      <td className={resourceListClassNames.cell}>
         <Link.Default
+          className={resourceListClassNames.nameLink}
           href={`/specify/record-set/${recordSet.id}/`}
           title={localized(recordSet.remarks) ?? undefined}
           onClick={
@@ -303,22 +300,31 @@ function Row({
               : undefined
           }
         >
-          <TableIcon label name={getTableById(recordSet.dbTableId).name} />
-          {localized(recordSet.name)}
+          <ResourceListName
+            name={recordSet.name}
+            tableName={getTableById(recordSet.dbTableId).name}
+          />
         </Link.Default>
       </td>
-      <td>
+      <td className={resourceListClassNames.date}>
         <DateElement date={recordSet.timestampCreated} />
       </td>
-      <td className="justify-end tabular-nums" title={commonText.recordCount()}>
+      <td
+        className={`${resourceListClassNames.cell} text-right tabular-nums`}
+        title={commonText.recordCount()}
+      >
         {typeof count === 'number' ? `(${formatNumber(count)})` : undefined}
       </td>
-      <td>
+      <td className={resourceListClassNames.actions}>
         {typeof handleEdit === 'function' && (
-          <DataEntry.Edit onClick={handleEdit} />
+          <DataEntry.Edit
+            className={`${resourceListClassNames.action} print:hidden`}
+            onClick={handleEdit}
+          />
         )}
         {typeof handleConfigure === 'function' && (
           <Button.Icon
+            className={resourceListClassNames.action}
             icon="cog"
             title={commonText.edit()}
             onClick={handleConfigure}

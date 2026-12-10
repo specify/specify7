@@ -28,7 +28,8 @@ import { userInformation } from '../InitialContext/userInformation';
 import { loadingGif } from '../Molecules';
 import { Dialog, dialogClassNames } from '../Molecules/Dialog';
 import { usePaginator } from '../Molecules/Paginator';
-import { SortIndicator, useSortConfig } from '../Molecules/Sorting';
+import { ResourceListTable } from '../Molecules/ResourceListTable';
+import { useSortConfig } from '../Molecules/Sorting';
 import {
   hasPermission,
   hasTablePermission,
@@ -669,8 +670,16 @@ export function QueryListDialog({
   const selectedFolder = folders?.find(({ id }) => id === selectedFolderId);
   const queryColumns = [
     { field: 'name', label: getField(tables.SpQuery, 'name').label },
-    { field: 'timestampCreated', label: queryText.createdDate() },
-    { field: 'timestampModified', label: queryText.modifiedDate() },
+    {
+      field: 'timestampCreated',
+      label: commonText.createdDate(),
+      className: 'w-28',
+    },
+    {
+      field: 'timestampModified',
+      label: commonText.modifiedDate(),
+      className: 'w-28',
+    },
   ] as const;
 
   const content = children({
@@ -781,7 +790,10 @@ export function QueryListDialog({
                 }}
               >
                 {icons.star}
-                <span className="min-w-0 truncate" title={queryText.favorites()}>
+                <span
+                  className="min-w-0 truncate"
+                  title={queryText.favorites()}
+                >
                   {queryText.favorites()}
                 </span>
               </Button.LikeLink>
@@ -858,151 +870,106 @@ export function QueryListDialog({
               )}
             </div>
           )}
-          <div
-            aria-busy={data === undefined}
-            className="min-h-0 flex-1 overflow-auto rounded-md border border-gray-200 dark:border-neutral-700"
+          <ResourceListTable
+            actionsClassName="w-[6.5rem]"
+            className="flex-1"
+            columns={queryColumns}
+            empty={data?.records.length === 0}
+            loading={data === undefined}
+            sortConfig={sortConfig}
+            tableClassName="min-w-[28rem]"
+            onSort={handleSort}
           >
-            <table className="w-full min-w-[28rem] table-fixed border-separate border-spacing-0 text-sm">
-              <thead className="sticky top-0 z-10 bg-gray-50 dark:bg-neutral-800">
-                <tr>
-                  {queryColumns.map(({ field, label }) => (
-                    <th
-                      aria-sort={
-                        sortConfig.sortField === field
-                          ? sortConfig.ascending
-                            ? 'ascending'
-                            : 'descending'
-                          : undefined
+            {data?.records.map((query) => (
+              <QueryList
+                getQuerySelectCallback={getQuerySelectCallback}
+                isReadOnly={
+                  isReadOnly ||
+                  idFromUrl(query.specifyUser) !== userInformation.id
+                }
+                canClone={
+                  !showArchive &&
+                  (showFavorites
+                    ? idFromUrl(query.specifyUser) !== userInformation.id
+                    : section === 'shared') &&
+                  !isReadOnly &&
+                  hasToolPermission('queryBuilder', 'create')
+                }
+                key={query.id}
+                query={query}
+                isShared={sharedOwnedIds?.includes(query.id) === true}
+                onSharingChange={(): void =>
+                  setSharingRefreshToken((token) => token + 1)
+                }
+                cloneState={cloneStates[query.id] ?? defaultCloneState}
+                onCloneStateChange={(state): void =>
+                  setCloneStates((states) => ({
+                    ...states,
+                    [query.id]: {
+                      ...(states[query.id] ?? defaultCloneState),
+                      ...state,
+                    },
+                  }))
+                }
+                onMoveToFolder={
+                  showArchive ||
+                  showFavorites ||
+                  isReadOnly ||
+                  (section === 'personal' && sharedOwnedIds === undefined) ||
+                  foldersLoading ||
+                  folders === undefined
+                    ? undefined
+                    : (): void => {
+                        setMoveSourceId(undefined);
+                        setQueryOverwriteRevision(undefined);
+                        setMoveSharingConflict(false);
+                        setMovingQuery(query);
                       }
-                      className={`border-b border-gray-200 px-2 py-1.5 text-left dark:border-neutral-700 ${
-                        field === 'name' ? '' : 'w-28'
-                      }`}
-                      key={field}
-                      scope="col"
-                    >
-                      <Button.LikeLink
-                        className="w-full gap-1 text-xs font-semibold [&_svg]:h-4 [&_svg]:w-4"
-                        onClick={(): void => handleSort(field)}
-                      >
-                        {label}
-                        <SortIndicator
-                          fieldName={field}
-                          sortConfig={sortConfig}
-                        />
-                      </Button.LikeLink>
-                    </th>
-                  ))}
-                  <th
-                    className="w-[6.5rem] border-b border-gray-200 dark:border-neutral-700"
-                    scope="col"
-                  >
-                    <span className="sr-only">{commonText.actions()}</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {data?.records.length === 0 && (
-                  <tr>
-                    <td
-                      className="px-3 py-8 text-center text-gray-600 dark:text-neutral-400"
-                      colSpan={queryColumns.length + 1}
-                    >
-                      {commonText.noResults()}
-                    </td>
-                  </tr>
-                )}
-                {data?.records.map((query) => (
-                  <QueryList
-                    getQuerySelectCallback={getQuerySelectCallback}
-                    isReadOnly={
-                      isReadOnly ||
-                      idFromUrl(query.specifyUser) !== userInformation.id
-                    }
-                    canClone={
-                      !showArchive &&
-                      (showFavorites
-                        ? idFromUrl(query.specifyUser) !== userInformation.id
-                        : section === 'shared') &&
-                      !isReadOnly &&
-                      hasToolPermission('queryBuilder', 'create')
-                    }
-                    key={query.id}
-                    query={query}
-                    isShared={sharedOwnedIds?.includes(query.id) === true}
-                    onSharingChange={(): void =>
-                      setSharingRefreshToken((token) => token + 1)
-                    }
-                    cloneState={cloneStates[query.id] ?? defaultCloneState}
-                    onCloneStateChange={(state): void =>
-                      setCloneStates((states) => ({
-                        ...states,
-                        [query.id]: {
-                          ...(states[query.id] ?? defaultCloneState),
-                          ...state,
-                        },
-                      }))
-                    }
-                    onMoveToFolder={
-                      showArchive ||
-                      showFavorites ||
-                      isReadOnly ||
-                      (section === 'personal' &&
-                        sharedOwnedIds === undefined) ||
-                      foldersLoading ||
-                      folders === undefined
-                        ? undefined
-                        : (): void => {
-                            setMoveSourceId(undefined);
-                            setQueryOverwriteRevision(undefined);
-                            setMoveSharingConflict(false);
-                            setMovingQuery(query);
-                          }
-                    }
-                    isFavorite={
-                      showFavorites ||
-                      (!showArchive && favoriteIds?.includes(query.id) === true)
-                    }
-                    canRemoveFavorite={showFavorites}
-                    favoritePending={favoritePendingIds.includes(query.id)}
-                    onFavorite={
-                      showArchive ||
-                      isReadOnly ||
-                      favoriteIds === undefined ||
-                      archivePendingIds.includes(query.id)
-                        ? undefined
-                        : (): void =>
-                            handleFavoriteQuery(
-                              query.id,
-                              showFavorites ? 'unfavorite' : 'favorite'
-                            )
-                    }
-                    archivePending={
-                      archivePendingIds.includes(query.id) ||
-                      favoritePendingIds.includes(query.id)
-                    }
-                    onArchive={
-                      isReadOnly ||
-                      (!showArchive &&
-                        (sharedOwnedIds === undefined ||
-                          sharedOwnedIds.includes(query.id))) ||
-                      (!showArchive &&
-                        (showFavorites || section !== 'personal')) ||
-                      idFromUrl(query.specifyUser) !== userInformation.id
-                        ? undefined
-                        : (): void =>
-                            handleArchiveAction(
-                              query.id,
-                              showArchive ? 'restore' : 'archive'
-                            )
-                    }
-                    isArchived={showArchive}
-                  />
-                ))}
-              </tbody>
-            </table>
-          </div>
+                }
+                isFavorite={
+                  showFavorites ||
+                  (!showArchive && favoriteIds?.includes(query.id) === true)
+                }
+                canRemoveFavorite={showFavorites}
+                favoritePending={favoritePendingIds.includes(query.id)}
+                onFavorite={
+                  showArchive ||
+                  isReadOnly ||
+                  favoriteIds === undefined ||
+                  archivePendingIds.includes(query.id)
+                    ? undefined
+                    : (): void =>
+                        handleFavoriteQuery(
+                          query.id,
+                          showFavorites ? 'unfavorite' : 'favorite'
+                        )
+                }
+                archivePending={
+                  archivePendingIds.includes(query.id) ||
+                  favoritePendingIds.includes(query.id)
+                }
+                onArchive={
+                  isReadOnly ||
+                  (!showArchive &&
+                    (sharedOwnedIds === undefined ||
+                      sharedOwnedIds.includes(query.id))) ||
+                  (!showArchive && (showFavorites || section !== 'personal')) ||
+                  idFromUrl(query.specifyUser) !== userInformation.id
+                    ? undefined
+                    : (): void =>
+                        handleArchiveAction(
+                          query.id,
+                          showArchive ? 'restore' : 'archive'
+                        )
+                }
+                isArchived={showArchive}
+              />
+            ))}
+          </ResourceListTable>
           {data === undefined ? (
-            <div className="flex shrink-0 justify-center pt-2">{loadingGif}</div>
+            <div className="flex shrink-0 justify-center pt-2">
+              {loadingGif}
+            </div>
           ) : data.records.length > 0 ? (
             <div className="flex shrink-0 justify-end pt-1.5">
               {paginator(data.totalCount, { hideSinglePageNavigation: true })}
@@ -1026,7 +993,7 @@ export function QueryListDialog({
           buttonContainer:
             'justify-end border-t border-gray-200 pt-2 dark:border-neutral-700',
           container: `${dialogClassNames.normalContainer}
-            h-[min(42rem,90dvh)] w-[min(60rem,90vw)]`,
+            h-[min(42rem,90dvh)] w-[min(55rem,90vw)]`,
         }}
         header={
           totalCount === undefined
@@ -1037,7 +1004,7 @@ export function QueryListDialog({
               })
         }
         icon={icons.documentSearch}
-        specialMode="noGradient"
+        specialMode="opaque"
         onClose={handleClose}
       >
         {children}

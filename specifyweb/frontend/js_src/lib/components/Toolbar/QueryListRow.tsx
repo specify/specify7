@@ -15,7 +15,10 @@ import { getTableById } from '../DataModel/tables';
 import type { SpQuery } from '../DataModel/types';
 import { DateElement } from '../Molecules/DateElement';
 import { Dialog } from '../Molecules/Dialog';
-import { TableIcon } from '../Molecules/TableIcon';
+import {
+  resourceListClassNames,
+  ResourceListName,
+} from '../Molecules/ResourceListTable';
 import { QueryEditButton } from '../QueryBuilder/Edit';
 import { cloneSharedQuery } from '../QueryBuilder/Save';
 import { useQueryRefresh } from '../QueryBuilder/useQueryRefresh';
@@ -24,9 +27,6 @@ export type CloneState = {
   readonly confirmClone: boolean;
   readonly clonePending: boolean;
 };
-
-const rowActionClassName =
-  'inline-flex h-6 w-6 items-center justify-center align-middle text-gray-600 enabled:hover:bg-gray-200 enabled:hover:text-gray-900 focus-visible:-outline-offset-2 dark:text-neutral-400 dark:enabled:hover:bg-neutral-700 dark:enabled:hover:text-white [&>svg]:h-3.5 [&>svg]:w-3.5';
 
 export function QueryList({
   query,
@@ -77,28 +77,26 @@ export function QueryList({
   const callBack =
     getQuerySelectCallback?.(query) ?? `/specify/query/${query.id}/`;
   const queryName = (
-    <>
-      <TableIcon label name={getTableById(query.contextTableId).name} />
-      <span className="min-w-0 break-words">{query.name}</span>
-    </>
+    <ResourceListName
+      name={query.name}
+      tableName={getTableById(query.contextTableId).name}
+    />
   );
-  const queryLinkClassName =
-    'min-h-6 min-w-0 rounded-sm py-0.5 hover:underline';
   return (
     <>
-      <tr
-        className="hover:bg-gray-50 focus-within:bg-gray-50 dark:hover:bg-neutral-800/80 dark:focus-within:bg-neutral-800/80 [&>td]:border-b [&>td]:border-gray-100 dark:[&>td]:border-neutral-800 last:[&>td]:border-b-0"
-        title={query.remarks ?? undefined}
-      >
-        <td className="px-2 py-0.5">
+      <tr title={query.remarks ?? undefined}>
+        <td className={resourceListClassNames.cell}>
           <div className="flex min-w-0 items-center gap-1">
             {typeof callBack === 'string' ? (
-              <Link.Default className={queryLinkClassName} href={callBack}>
+              <Link.Default
+                className={resourceListClassNames.nameLink}
+                href={callBack}
+              >
                 {queryName}
               </Link.Default>
             ) : (
               <Button.LikeLink
-                className={queryLinkClassName}
+                className={resourceListClassNames.nameLink}
                 onClick={callBack}
               >
                 {queryName}
@@ -117,7 +115,7 @@ export function QueryList({
             {canClone && (
               <DataEntry.Clone
                 aria-label={queryText.cloneSharedQuery()}
-                className={`${rowActionClassName} shrink-0 print:hidden`}
+                className={`${resourceListClassNames.action} shrink-0 print:hidden`}
                 onClick={(): void =>
                   handleCloneStateChange({ confirmClone: true })
                 }
@@ -125,18 +123,18 @@ export function QueryList({
             )}
           </div>
         </td>
-        <td className="truncate px-2 py-0.5 text-gray-600 dark:text-neutral-400">
+        <td className={resourceListClassNames.date}>
           <DateElement date={query.timestampCreated} />
         </td>
-        <td className="truncate px-2 py-0.5 text-gray-600 dark:text-neutral-400">
+        <td className={resourceListClassNames.date}>
           {typeof query.timestampModified === 'string' && (
             <DateElement date={query.timestampModified} />
           )}
         </td>
-        <td className="whitespace-nowrap py-0.5 pr-1.5 text-right leading-none">
+        <td className={resourceListClassNames.actions}>
           {!isReadOnly && (
             <QueryEditButton
-              className={`${rowActionClassName} print:hidden`}
+              className={`${resourceListClassNames.action} print:hidden`}
               queryResource={queryResource}
               onOpenChange={(isOpen): void =>
                 setEditingResource(isOpen ? queryResource : undefined)
@@ -148,14 +146,14 @@ export function QueryList({
             />
           )}
           <Button.Icon
-            className={rowActionClassName}
+            className={resourceListClassNames.action}
             icon="folder"
             title={queryText.moveQueryToFolder({ queryName: query.name })}
             onClick={onMoveToFolder}
           />
           <Button.Icon
             aria-pressed={isFavorite}
-            className={`${rowActionClassName} aria-handled ${
+            className={`${resourceListClassNames.action} aria-handled ${
               isFavorite
                 ? '!text-amber-700 enabled:hover:!text-amber-700 disabled:!text-amber-700 dark:!text-yellow-300 dark:enabled:hover:!text-yellow-300 dark:disabled:!text-yellow-300'
                 : ''
@@ -172,7 +170,7 @@ export function QueryList({
             onClick={onFavorite}
           />
           <Button.Icon
-            className={rowActionClassName}
+            className={resourceListClassNames.action}
             disabled={archivePending}
             icon={isArchived ? 'restore' : 'archive'}
             title={
