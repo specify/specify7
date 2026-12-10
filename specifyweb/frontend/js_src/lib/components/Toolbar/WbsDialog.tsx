@@ -116,6 +116,7 @@ export function GenericDataSetsDialog({
     canImport,
     documentationUrl,
   } = datasetVariants[wbVariant];
+  const { title, showCount, empty } = localization.datasetsDialog;
   const [unsortedDatasets] = useAsyncState(
     React.useCallback(
       async () =>
@@ -132,9 +133,13 @@ export function GenericDataSetsDialog({
     false
   );
 
+  const [search, setSearch] = React.useState('');
+  const searchFilter = search.trim().toLowerCase();
   const datasets = Array.isArray(unsortedDatasets)
     ? applySortConfig(
-        unsortedDatasets,
+        unsortedDatasets.filter(({ name }) =>
+          name.toLowerCase().includes(searchFilter)
+        ),
         ({ name, timestampcreated, uploadresult }) =>
           sortConfig.sortField === 'name'
             ? name
@@ -179,13 +184,17 @@ export function GenericDataSetsDialog({
         container: dialogClassNames.wideContainer,
       }}
       dimensionsKey="DataSetsDialog"
-      header={localization.datasetsDialog.header(datasets.length)}
+      header={
+        showCount
+          ? commonText.countLine({ resource: title, count: datasets.length })
+          : title
+      }
       icon={wbVariant === 'batchEdit' ? icons.batchEdit : icons.table}
       onClose={handleClose}
     >
-      {datasets.length === 0 ? (
+      {unsortedDatasets?.length === 0 ? (
         <div className="flex h-full flex-col items-center justify-center gap-3">
-          <p>{localization.datasetsDialog.empty()}</p>
+          <p>{empty()}</p>
           <Link.NewTab href={documentationUrl}>
             {headerText.documentation()}
           </Link.NewTab>
@@ -206,6 +215,12 @@ export function GenericDataSetsDialog({
               className: 'w-28',
             },
           ]}
+          empty={datasets.length === 0}
+          search={{
+            label: commonText.searchFor({ resource: title }),
+            value: search,
+            onChange: setSearch,
+          }}
           sortConfig={sortConfig}
           tableClassName="min-w-[24rem]"
           onSort={handleSort}

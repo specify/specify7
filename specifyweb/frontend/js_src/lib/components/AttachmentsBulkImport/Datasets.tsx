@@ -107,24 +107,31 @@ const createEmpty = async (name: LocalizedString) =>
 
 export function AttachmentsImportOverlay(): JSX.Element | null {
   const handleClose = React.useContext(OverlayContext);
+  const title = attachmentsText.attachmentImportDatasets();
   const attachmentDataSetsPromise = React.useMemo(fetchAttachmentMappings, []);
   const [unsortedDatasets] = usePromise(attachmentDataSetsPromise, true);
   const [sortConfig, handleSort, applySortConfig] = useSortConfig(
     'attachmentDatasets',
     'timestampCreated'
   );
+  const [search, setSearch] = React.useState('');
+  const searchFilter = search.trim().toLowerCase();
   const sortedDatasets = React.useMemo(
     () =>
       unsortedDatasets === undefined
         ? undefined
-        : applySortConfig(unsortedDatasets, (dataset) =>
-            sortConfig.sortField === 'timestampCreated'
-              ? dataset.timestampcreated
-              : sortConfig.sortField === 'timestampModified'
-                ? dataset.timestampmodified
-                : dataset.name
+        : applySortConfig(
+            unsortedDatasets.filter(({ name }) =>
+              name.toLowerCase().includes(searchFilter)
+            ),
+            (dataset) =>
+              sortConfig.sortField === 'timestampCreated'
+                ? dataset.timestampcreated
+                : sortConfig.sortField === 'timestampModified'
+                  ? dataset.timestampmodified
+                  : dataset.name
           ),
-    [unsortedDatasets, applySortConfig, sortConfig]
+    [unsortedDatasets, applySortConfig, sortConfig, searchFilter]
   );
   const [editing, setEditing] = React.useState<number | undefined>(undefined);
 
@@ -140,7 +147,8 @@ export function AttachmentsImportOverlay(): JSX.Element | null {
             <NewDataSet />
           </>
         }
-        header={attachmentsText.attachmentImportDatasetsCount({
+        header={commonText.countLine({
+          resource: title,
           count: sortedDatasets.length,
         })}
         icon={blueTable}
@@ -162,6 +170,11 @@ export function AttachmentsImportOverlay(): JSX.Element | null {
             },
           ]}
           empty={sortedDatasets.length === 0}
+          search={{
+            label: commonText.searchFor({ resource: title }),
+            value: search,
+            onChange: setSearch,
+          }}
           sortConfig={sortConfig}
           tableClassName="min-w-[24rem]"
           onSort={handleSort}

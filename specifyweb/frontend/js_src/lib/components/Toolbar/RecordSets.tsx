@@ -13,6 +13,7 @@ import { Link } from '../Atoms/Link';
 import { ReadOnlyContext } from '../Core/Contexts';
 import { FormsDialog } from '../DataEntryTables';
 import { fetchCollection } from '../DataModel/collection';
+import { backendFilter } from '../DataModel/helpers';
 import type { SerializedResource } from '../DataModel/helperTypes';
 import type { SpecifyResource } from '../DataModel/legacyTypes';
 import { schema } from '../DataModel/schema';
@@ -78,68 +79,67 @@ export function RecordSetsDialog({
 
   const [sortConfig, handleSort] = useSortConfig('listOfRecordSets', 'name');
 
-  const { paginator, limit, offset } = usePaginator('recordSets');
+  const { paginator, limit, offset, currentPage } = usePaginator('recordSets');
+  const [search, setSearch] = React.useState('');
+  const searchFilter = search.trim();
+  const tableId = table?.tableId;
 
   const orderBy = `${sortConfig.ascending ? '' : '-'}${
     sortConfig.sortField
   }` as const;
 
-  const [data] = useAsyncState(
-    React.useCallback(
-      /**
-       * DomainFilter does filter for tables that are
-       * scoped using the collectionMemberId field
-       */
-      async () =>
-        fetchCollection('RecordSet', {
-          specifyUser: userInformation.id,
-          type: 0,
-          limit,
-          domainFilter: true,
-          orderBy,
-          offset,
-          dbTableId: table?.tableId,
-          collectionMemberId: schema.domainLevelIds.collection,
-        }),
-      [table, limit, offset, orderBy]
-    ),
+  const [results] = useAsyncState(
+    React.useCallback(async () => {
+      const nameFilter =
+        searchFilter === ''
+          ? undefined
+          : backendFilter('name').caseInsensitiveContains(searchFilter);
+      const fetchRecordSets = async (dbTableId: number | undefined) =>
+        fetchCollection(
+          'RecordSet',
+          {
+            specifyUser: userInformation.id,
+            type: 0,
+            limit,
+            domainFilter: true,
+            orderBy,
+            offset,
+            dbTableId,
+            collectionMemberId: schema.domainLevelIds.collection,
+          },
+          nameFilter
+        );
+      return Promise.all([
+        fetchRecordSets(tableId),
+        collectionObjectGroupResourceTableId === undefined
+          ? undefined
+          : fetchRecordSets(collectionObjectGroupResourceTableId),
+      ]);
+    }, [
+      tableId,
+      collectionObjectGroupResourceTableId,
+      limit,
+      offset,
+      orderBy,
+      searchFilter,
+    ]),
     false
   );
 
-  const [collectionObjectGroupData] = useAsyncState(
-    React.useCallback(
-      /**
-       * DomainFilter does filter for tables that are
-       * scoped using the collectionMemberId field
-       */
-      async () =>
-        fetchCollection('RecordSet', {
-          specifyUser: userInformation.id,
-          type: 0,
-          limit,
-          domainFilter: true,
-          orderBy,
-          offset,
-          dbTableId: collectionObjectGroupResourceTableId,
-          collectionMemberId: schema.domainLevelIds.collection,
-        }),
-      [collectionObjectGroupResourceTableId, limit, offset, orderBy]
-    ),
-    false
+  const [data, groupData] = results ?? [];
+  const recordSets =
+    groupData === undefined
+      ? data?.records
+      : [...(data?.records ?? []), ...groupData.records];
+  // Both table queries use the same offset. The longer list determines the page count.
+  const paginationCount = Math.max(
+    data?.totalCount ?? 0,
+    groupData?.totalCount ?? 0
   );
-
-  const concatenatedRecordSets = [
-    ...(data?.records ?? []),
-    ...(collectionObjectGroupData?.records ?? []),
-  ];
-
-  const RSToUse =
-    typeof collectionObjectGroupResourceTableId === 'number'
-      ? concatenatedRecordSets
-      : data?.records;
 
   const totalCountRef = React.useRef<number | undefined>(undefined);
-  totalCountRef.current = data?.totalCount ?? totalCountRef.current;
+  if (data !== undefined)
+    totalCountRef.current = data.totalCount + (groupData?.totalCount ?? 0);
   const totalCount = totalCountRef.current;
 
   const isReadOnly = React.useContext(ReadOnlyContext);
@@ -163,13 +163,23 @@ export function RecordSetsDialog({
               },
               { label: commonText.size(), className: 'w-32 !text-right' },
             ]}
-            empty={RSToUse?.length === 0}
+            empty={recordSets?.length === 0}
             loading={data === undefined}
+            search={{
+              label: commonText.searchFor({
+                resource: commonText.recordSets(),
+              }),
+              value: search,
+              onChange: (value): void => {
+                setSearch(value);
+                currentPage[1](0);
+              },
+            }}
             sortConfig={sortConfig}
             tableClassName="min-w-[25rem]"
             onSort={handleSort}
           >
-            {RSToUse?.map((recordSet) => (
+            {recordSets?.map((recordSet) => (
               <Row
                 key={recordSet.id}
                 recordSet={recordSet}
@@ -193,9 +203,9 @@ export function RecordSetsDialog({
           </ResourceListTable>
           <span className="-mt-2 flex-1" />
           {data === undefined && loadingGif}
-          {data !== undefined && data.records.length > 0 && (
+          {recordSets !== undefined && recordSets.length > 0 && (
             <div className="flex shrink-0 justify-end">
-              {paginator(data.totalCount, { hideSinglePageNavigation: true })}
+              {paginator(paginationCount, { hideSinglePageNavigation: true })}
             </div>
           )}
         </>
