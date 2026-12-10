@@ -151,64 +151,62 @@ export function RecordSetsDialog({
       totalCount,
       records: data?.records,
       children: (
-        <>
-          <ResourceListTable
-            actionsClassName="w-14"
-            columns={[
-              { field: 'name', label: tables.RecordSet.label },
-              {
-                field: 'timestampCreated',
-                label: commonText.createdDate(),
-                className: 'w-28',
-              },
-              { label: commonText.size(), className: 'w-32 !text-right' },
-            ]}
-            empty={recordSets?.length === 0}
-            loading={data === undefined}
-            search={{
-              label: commonText.searchFor({
-                resource: commonText.recordSets(),
-              }),
-              value: search,
-              onChange: (value): void => {
-                setSearch(value);
-                currentPage[1](0);
-              },
-            }}
-            sortConfig={sortConfig}
-            tableClassName="min-w-[25rem]"
-            onSort={handleSort}
-          >
-            {recordSets?.map((recordSet) => (
-              <Row
-                key={recordSet.id}
-                recordSet={recordSet}
-                onConfigure={handleConfigure?.bind(undefined, recordSet)}
-                onEdit={
-                  isReadOnly
-                    ? undefined
-                    : (): void =>
-                        setState({
-                          type: 'EditState',
-                          recordSet: deserializeResource(recordSet),
-                        })
-                }
-                onSelect={
-                  typeof handleSelect === 'function'
-                    ? (): void => handleSelect(recordSet)
-                    : undefined
-                }
-              />
-            ))}
-          </ResourceListTable>
-          <span className="-mt-2 flex-1" />
-          {data === undefined && loadingGif}
-          {recordSets !== undefined && recordSets.length > 0 && (
-            <div className="flex shrink-0 justify-end">
-              {paginator(paginationCount, { hideSinglePageNavigation: true })}
-            </div>
-          )}
-        </>
+        <ResourceListTable
+          actionsClassName="w-14"
+          columns={[
+            { field: 'name', label: tables.RecordSet.label },
+            {
+              field: 'timestampCreated',
+              label: commonText.createdDate(),
+              className: 'w-28',
+            },
+            { label: commonText.size(), className: 'w-32 !text-right' },
+          ]}
+          empty={recordSets?.length === 0}
+          footer={
+            data === undefined ? (
+              <div className="mx-auto">{loadingGif}</div>
+            ) : recordSets !== undefined && recordSets.length > 0 ? (
+              paginator(paginationCount, { hideSinglePageNavigation: true })
+            ) : undefined
+          }
+          loading={data === undefined}
+          search={{
+            label: commonText.searchFor({
+              resource: commonText.recordSets(),
+            }),
+            value: search,
+            onChange: (value): void => {
+              setSearch(value);
+              currentPage[1](0);
+            },
+          }}
+          sortConfig={sortConfig}
+          tableClassName="min-w-[25rem]"
+          onSort={handleSort}
+        >
+          {recordSets?.map((recordSet) => (
+            <Row
+              key={recordSet.id}
+              recordSet={recordSet}
+              onConfigure={handleConfigure?.bind(undefined, recordSet)}
+              onEdit={
+                isReadOnly
+                  ? undefined
+                  : (): void =>
+                      setState({
+                        type: 'EditState',
+                        recordSet: deserializeResource(recordSet),
+                      })
+              }
+              onSelect={
+                typeof handleSelect === 'function'
+                  ? (): void => handleSelect(recordSet)
+                  : undefined
+              }
+            />
+          ))}
+        </ResourceListTable>
       ),
       dialog: (children, buttons) => (
         <Dialog

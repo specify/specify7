@@ -39,6 +39,7 @@ export function ResourceListTable<FIELD extends string>({
   className = '',
   columns,
   empty = false,
+  footer,
   loading = false,
   onSort,
   search,
@@ -54,6 +55,7 @@ export function ResourceListTable<FIELD extends string>({
     readonly className?: string;
   }>;
   readonly empty?: boolean;
+  readonly footer?: React.ReactNode;
   readonly loading?: boolean;
   readonly onSort: (field: FIELD) => void;
   readonly search?: {
@@ -64,77 +66,16 @@ export function ResourceListTable<FIELD extends string>({
   readonly sortConfig: SortConfig<FIELD>;
   readonly tableClassName?: string;
 }): JSX.Element {
-  const table = (
+  return (
     // Fit the dialog's width and scroll wide columns within the list.
     <div
-      aria-busy={loading}
-      className={`min-h-0 min-w-0 overflow-auto rounded-md border border-gray-200 [contain:inline-size] dark:border-neutral-700 ${className}`}
+      className={`flex min-h-0 min-w-0 flex-col overflow-hidden rounded-md border border-gray-200 [contain:inline-size] dark:border-neutral-700 ${className}`}
     >
-      <table
-        className={`w-full table-fixed border-separate border-spacing-0 ${tableClassName}`}
-      >
-        <thead className="sticky top-0 z-10 bg-gray-50 dark:bg-neutral-800">
-          <tr>
-            {columns.map(({ className = '', field, label }) => (
-              <th
-                aria-sort={
-                  field === sortConfig.sortField
-                    ? sortConfig.ascending
-                      ? 'ascending'
-                      : 'descending'
-                    : undefined
-                }
-                className={`border-b border-gray-200 px-2 py-1.5 text-left font-semibold dark:border-neutral-700 ${className}`}
-                key={field ?? label}
-                scope="col"
-              >
-                {field === undefined ? (
-                  label
-                ) : (
-                  <Button.LikeLink
-                    className="w-full gap-1 [&_svg]:h-4 [&_svg]:w-4"
-                    onClick={(): void => onSort(field)}
-                  >
-                    {label}
-                    <SortIndicator fieldName={field} sortConfig={sortConfig} />
-                  </Button.LikeLink>
-                )}
-              </th>
-            ))}
-            <th
-              className={`border-b border-gray-200 dark:border-neutral-700 ${actionsClassName}`}
-              scope="col"
-            >
-              <span className="sr-only">{commonText.actions()}</span>
-            </th>
-          </tr>
-        </thead>
-        <tbody className="[&>tr:hover]:bg-gray-50 [&>tr:focus-within]:bg-gray-50 dark:[&>tr:hover]:bg-neutral-800/80 dark:[&>tr:focus-within]:bg-neutral-800/80 [&>tr:not(:last-child)>td]:border-b [&>tr>td]:border-gray-100 dark:[&>tr>td]:border-neutral-800">
-          {empty ? (
-            <tr>
-              <td
-                className="px-3 py-8 text-center text-gray-600 dark:text-neutral-400"
-                colSpan={columns.length + 1}
-              >
-                {commonText.noResults()}
-              </td>
-            </tr>
-          ) : (
-            children
-          )}
-        </tbody>
-      </table>
-    </div>
-  );
-  return search === undefined ? (
-    table
-  ) : (
-    <>
-      <div className="shrink-0 px-1 pb-2">
-        <div className="relative max-w-xs">
+      {search !== undefined && (
+        <div className="relative m-1 shrink-0">
           <Input.Text
             aria-label={search.label}
-            className="min-h-[2rem] pl-8"
+            className="min-h-9 rounded bg-transparent pl-8 pr-3 shadow-none ring-0 focus:ring-2 focus:ring-inset focus:ring-brand-300 dark:focus:ring-2 dark:focus:ring-brand-400"
             placeholder={search.label}
             value={search.value}
             onValueChange={search.onChange}
@@ -143,8 +84,74 @@ export function ResourceListTable<FIELD extends string>({
             {icons.search}
           </span>
         </div>
+      )}
+      <div
+        aria-busy={loading}
+        className={`min-h-0 overflow-auto ${search === undefined ? '' : 'border-t border-gray-200 dark:border-neutral-700'}`}
+      >
+        <table
+          className={`w-full table-fixed border-separate border-spacing-0 ${tableClassName}`}
+        >
+          <thead className="sticky top-0 z-10 bg-gray-50 dark:bg-neutral-800">
+            <tr>
+              {columns.map(({ className = '', field, label }) => (
+                <th
+                  aria-sort={
+                    field === sortConfig.sortField
+                      ? sortConfig.ascending
+                        ? 'ascending'
+                        : 'descending'
+                      : undefined
+                  }
+                  className={`border-b border-gray-200 px-2 py-1.5 text-left font-semibold dark:border-neutral-700 ${className}`}
+                  key={field ?? label}
+                  scope="col"
+                >
+                  {field === undefined ? (
+                    label
+                  ) : (
+                    <Button.LikeLink
+                      className="w-full gap-1 [&_svg]:h-4 [&_svg]:w-4"
+                      onClick={(): void => onSort(field)}
+                    >
+                      {label}
+                      <SortIndicator
+                        fieldName={field}
+                        sortConfig={sortConfig}
+                      />
+                    </Button.LikeLink>
+                  )}
+                </th>
+              ))}
+              <th
+                className={`border-b border-gray-200 dark:border-neutral-700 ${actionsClassName}`}
+                scope="col"
+              >
+                <span className="sr-only">{commonText.actions()}</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody className="[&>tr:hover]:bg-gray-50 [&>tr:focus-within]:bg-gray-50 dark:[&>tr:hover]:bg-neutral-800/80 dark:[&>tr:focus-within]:bg-neutral-800/80 [&>tr:not(:last-child)>td]:border-b [&>tr>td]:border-gray-100 dark:[&>tr>td]:border-neutral-800">
+            {empty ? (
+              <tr>
+                <td
+                  className="px-3 py-8 text-center text-gray-600 dark:text-neutral-400"
+                  colSpan={columns.length + 1}
+                >
+                  {commonText.noResults()}
+                </td>
+              </tr>
+            ) : (
+              children
+            )}
+          </tbody>
+        </table>
       </div>
-      {table}
-    </>
+      {footer !== undefined && footer !== null && (
+        <div className="flex shrink-0 justify-end overflow-x-auto border-t border-gray-200 bg-gray-50 p-2 dark:border-neutral-700 dark:bg-neutral-800 [&>*]:min-w-0">
+          {footer}
+        </div>
+      )}
+    </div>
   );
 }

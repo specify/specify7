@@ -853,9 +853,15 @@ export function QueryListDialog({
           )}
           <ResourceListTable
             actionsClassName="w-[6.5rem]"
-            className="flex-1"
             columns={queryColumns}
             empty={data?.records.length === 0}
+            footer={
+              data === undefined ? (
+                <div className="mx-auto">{loadingGif}</div>
+              ) : data.records.length > 0 ? (
+                paginator(data.totalCount, { hideSinglePageNavigation: true })
+              ) : undefined
+            }
             loading={data === undefined}
             search={{
               label: commonText.searchFor({ resource: queryText.queries() }),
@@ -955,15 +961,6 @@ export function QueryListDialog({
               />
             ))}
           </ResourceListTable>
-          {data === undefined ? (
-            <div className="flex shrink-0 justify-center pt-2">
-              {loadingGif}
-            </div>
-          ) : data.records.length > 0 ? (
-            <div className="flex shrink-0 justify-end pt-1.5">
-              {paginator(data.totalCount, { hideSinglePageNavigation: true })}
-            </div>
-          ) : null}
         </div>
       </ResizableQueryList>
     ),
