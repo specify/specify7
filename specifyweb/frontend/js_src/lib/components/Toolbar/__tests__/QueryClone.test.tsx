@@ -34,7 +34,10 @@ import {
   CreateQueryFolderDialog,
   MoveQueryToFolderDialog,
 } from '../QueryFolderDialogs';
-import type { QueryFolder } from '../QueryFolderTree';
+import {
+  folderIconDisplayColor,
+  type QueryFolder,
+} from '../QueryFolderTree';
 
 jest.mock('../../QueryBuilder/Save', () => ({
   ...jest.requireActual('../../QueryBuilder/Save'),
@@ -2918,15 +2921,19 @@ test('selects and colors a discipline icon for a new folder', () => {
       name: queryText.selectFolderIcon({ iconName: 'Bird' }),
     })
   );
-  fireEvent.change(screen.getByLabelText(queryText.folderIconColor()), {
-    target: { value: '#abcdef' },
-  });
+  fireEvent.click(
+    screen.getByRole('button', {
+      name: queryText.selectFolderIconColor({
+        colorName: commonText.blue(),
+      }),
+    })
+  );
   fireEvent.click(screen.getByRole('button', { name: commonText.save() }));
   expect(onSave).toHaveBeenCalledWith({
     name: 'Birds',
     parentId: null,
     icon: 'image:discipline:bird.png',
-    iconColor: '#abcdef',
+    iconColor: '#007bff',
   });
 });
 
@@ -2950,7 +2957,11 @@ test('disables folder fields while saving and re-enables them after failure', ()
         iconName: queryText.defaultFolderIcon(),
       }),
     }),
-    screen.getByLabelText(queryText.folderIconColor()),
+    screen.getByRole('button', {
+      name: queryText.selectFolderIconColor({
+        colorName: commonText.blue(),
+      }),
+    }),
   ];
   rerender(
     <UnloadProtectsContext.Provider value={[]}>
@@ -3059,7 +3070,7 @@ overrideAjax(
     parentId: 11,
     section: 'personal',
     icon: 'svg:star',
-    iconColor: '#123456',
+    iconColor: '#007bff',
   },
   {
     method: 'PUT',
@@ -3067,7 +3078,7 @@ overrideAjax(
       name: 'Renamed',
       parentId: 11,
       icon: 'svg:star',
-      iconColor: '#123456',
+      iconColor: '#007bff',
       confirmSharing: true,
       previousSharingId: null,
       newSharingId: null,
@@ -3148,9 +3159,13 @@ test('preserves folder edits and requires a fresh audience review after a move c
         name: queryText.selectFolderIcon({ iconName: 'star' }),
       })
     );
-    fireEvent.change(screen.getByLabelText(queryText.folderIconColor()), {
-      target: { value: '#123456' },
-    });
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: queryText.selectFolderIconColor({
+          colorName: commonText.blue(),
+        }),
+      })
+    );
     fireEvent.click(screen.getByRole('button', { name: commonText.save() }));
     expect(screen.getByRole('alert')).toHaveTextContent(
       queryText.folderMoveSharingWarning()
@@ -3232,7 +3247,11 @@ test('preserves folder edits and requires a fresh audience review after a move c
     });
     const renamed = await screen.findByRole('button', { name: 'Renamed' });
     expect(renamed.querySelector('svg')?.parentElement).toHaveStyle({
-      color: '#123456',
+      color: folderIconDisplayColor(
+        '#007bff',
+        document.body.classList.contains('dark'),
+        true
+      ),
     });
     expect(ajax).toHaveBeenCalledWith(
       '/stored_query/folders/9/',
@@ -3241,7 +3260,7 @@ test('preserves folder edits and requires a fresh audience review after a move c
         body: expect.objectContaining({
           name: 'Renamed',
           icon: 'svg:star',
-          iconColor: '#123456',
+          iconColor: '#007bff',
           parentId: 11,
           confirmSharing: true,
           previousSharingId: null,

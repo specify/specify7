@@ -101,6 +101,9 @@ export const queryText = createDictionary({
   selectFolderIcon: { 'en-us': 'Select icon: {iconName:string}' },
   searchFolderIcons: { 'en-us': 'Search icons' },
   folderIconColor: { 'en-us': 'Icon color' },
+  selectFolderIconColor: {
+    'en-us': 'Select icon color: {colorName:string}',
+  },
   defaultFolderIcon: { 'en-us': 'Default folder' },
   unknownFolderIcon: { 'en-us': 'Unknown folder icon' },
   folderMoveSharingWarning: {

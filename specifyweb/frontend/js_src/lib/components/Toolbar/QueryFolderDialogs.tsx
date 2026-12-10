@@ -4,6 +4,7 @@ import { useAsyncState } from '../../hooks/useAsyncState';
 import { commonText } from '../../localization/common';
 import { queryText } from '../../localization/query';
 import type { RA } from '../../utils/types';
+import { colorChoices, nearestColorChoice } from '../../utils/colors';
 import { Button } from '../Atoms/Button';
 import { Input, Label } from '../Atoms/Form';
 import { icons } from '../Atoms/Icons';
@@ -402,7 +403,9 @@ export function CreateQueryFolderDialog({
   );
   const [icon, setIcon] = React.useState<string | undefined>(folder?.icon);
   const [color, setColor] = React.useState<string | undefined>(
-    folder?.iconColor
+    folder?.iconColor === undefined
+      ? undefined
+      : nearestColorChoice(folder.iconColor)
   );
   const [search, setSearch] = React.useState('');
   const [confirmSharing, setConfirmSharing] = React.useState(false);
@@ -486,7 +489,6 @@ export function CreateQueryFolderDialog({
   ].filter(({ name: iconName }) =>
     iconName.toLowerCase().includes(search.trim().toLowerCase())
   );
-
   return (
     <Dialog
       buttons={
@@ -622,21 +624,54 @@ export function CreateQueryFolderDialog({
                 >
                   <QueryFolderIcon
                     icon={option.id}
-                    color={icon === option.id ? color : undefined}
+                    color={
+                      icon !== option.id
+                        ? undefined
+                        : color ??
+                          (option.id?.startsWith('image:')
+                            ? 'currentColor'
+                            : undefined)
+                    }
                   />
                 </button>
               ))}
             </div>
           </fieldset>
-          <Label.Block>
-            {queryText.folderIconColor()}
-            <input
-              className="h-9 w-16 cursor-pointer"
-              type="color"
-              value={color ?? '#000000'}
-              onChange={(event): void => setColor(event.target.value)}
-            />
-          </Label.Block>
+          <fieldset>
+            <legend>{queryText.folderIconColor()}</legend>
+            <div className="mt-1 flex flex-wrap gap-1">
+              {colorChoices.map(({ name, value }) => (
+                <button
+                  aria-label={queryText.selectFolderIconColor({
+                    colorName: name,
+                  })}
+                  aria-pressed={(color?.toLowerCase() ?? null) === value}
+                  className="flex h-6 w-6 items-center justify-center rounded-full outline-offset-1 aria-pressed:outline aria-pressed:outline-2 aria-pressed:outline-brand-500"
+                  key={value ?? 'untinted'}
+                  title={name}
+                  type="button"
+                  onClick={(): void => setColor(value ?? undefined)}
+                >
+                  <span
+                    aria-hidden
+                    className={`h-5 w-5 rounded-full border border-black/10 ${
+                      value === null
+                        ? 'bg-white text-gray-700 dark:bg-neutral-800 dark:text-neutral-300'
+                        : ''
+                    }`}
+                    style={
+                      value === null
+                        ? {
+                            backgroundImage:
+                              'linear-gradient(135deg, transparent 47%, currentColor 48%, currentColor 52%, transparent 53%)',
+                          }
+                        : { backgroundColor: value }
+                    }
+                  />
+                </button>
+              ))}
+            </div>
+          </fieldset>
         </fieldset>
       )}
     </Dialog>

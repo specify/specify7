@@ -18,6 +18,68 @@ export type QuerySharingGroup =
 export const selectedQueryNavigationClassName =
   'aria-handled bg-gray-800 font-semibold text-white enabled:hover:text-white dark:bg-gray-200 dark:text-gray-900 dark:enabled:hover:text-gray-900';
 
+const relativeLuminance = (color: readonly number[]): number => {
+  const [red, green, blue] = color.map((channel) => {
+    const value = channel / 255;
+    return value <= 0.04045
+      ? value / 12.92
+      : ((value + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+};
+
+const contrastRatio = (
+  first: readonly number[],
+  second: readonly number[]
+): number => {
+  const luminance = [relativeLuminance(first), relativeLuminance(second)].sort(
+    (left, right) => right - left
+  );
+  return (luminance[0] + 0.05) / (luminance[1] + 0.05);
+};
+
+/** Adjust a folder's custom tint to retain 3:1 contrast with its row. */
+export function folderIconDisplayColor(
+  color: string,
+  darkMode: boolean,
+  selected: boolean
+): string {
+  if (!/^#[0-9a-f]{6}$/i.test(color)) return color;
+  const channels = color
+    .slice(1)
+    .match(/.{2}/g)
+    ?.map((channel) => Number.parseInt(channel, 16));
+  if (channels === undefined || channels.length !== 3) return color;
+
+  const background = darkMode
+    ? selected
+      ? [229, 231, 235]
+      : [23, 23, 23]
+    : selected
+      ? [31, 41, 55]
+      : [255, 255, 255];
+  if (contrastRatio(channels, background) >= 3) return color;
+
+  const target = darkMode === selected ? [0, 0, 0] : [255, 255, 255];
+  let low = 0;
+  let high = 1;
+  for (let iteration = 0; iteration < 24; iteration += 1) {
+    const amount = (low + high) / 2;
+    const adjusted = channels.map((channel, index) =>
+      Math.round(channel + (target[index] - channel) * amount)
+    );
+    if (contrastRatio(adjusted, background) >= 3) high = amount;
+    else low = amount;
+  }
+  return `#${channels
+    .map((channel, index) =>
+      Math.round(channel + (target[index] - channel) * high)
+        .toString(16)
+        .padStart(2, '0')
+    )
+    .join('')}`;
+}
+
 export type QueryFolder = {
   readonly id: number;
   readonly name: string;
@@ -124,6 +186,8 @@ export function QueryFolderTree({
     []
   );
   const id = React.useId();
+  const darkMode =
+    typeof document !== 'undefined' && document.body.classList.contains('dark');
 
   return folders.length === 0 ? (
     <p className="py-2 text-sm text-gray-500">{queryText.noFolders()}</p>
@@ -183,7 +247,17 @@ export function QueryFolderTree({
                 <span className="flex h-4 w-4 shrink-0 items-center justify-center">
                   <QueryFolderIcon
                     icon={folder.icon}
-                    color={folder.iconColor}
+                    color={
+                      folder.iconColor !== undefined
+                        ? folderIconDisplayColor(
+                            folder.iconColor,
+                            darkMode,
+                            selectedFolderId === folder.id
+                          )
+                        : folder.icon?.startsWith('image:')
+                          ? 'currentColor'
+                          : undefined
+                    }
                   />
                 </span>
                 <span className="min-w-0 truncate" title={folder.name}>
