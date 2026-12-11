@@ -73,11 +73,43 @@ export function ShareQueryFolderDialog({
       onShare(selection.group, selection.scope);
   };
   const name = React.useId();
-  const scopes = [
-    ['division', tables.Division.label],
-    ['discipline', tables.Discipline.label],
-    ['collection', tables.Collection.label],
-  ] as const;
+  const currentSharing = folderSharing(folder);
+  const sections = [
+    {
+      label: tables.Collection.label,
+      options: (sharingPermissions?.scopes.collection ?? []).map((scope) => ({
+        group: 'collection' as const,
+        scope,
+        label: queryText.shareWithScope({ scopeName: scope.name }),
+      })),
+    },
+    ...(['discipline', 'division'] as const).map((group) => ({
+      label:
+        group === 'discipline'
+          ? tables.Discipline.label
+          : tables.Division.label,
+      options: (sharingPermissions?.scopes[group] ?? []).map((scope) => ({
+        group,
+        scope,
+        label: queryText.shareWithScope({ scopeName: scope.name }),
+      })),
+    })),
+    {
+      label: tables.Institution.label,
+      options: [
+        {
+          group: 'everyone' as const,
+          scope: undefined,
+          label: queryText.shareWithEveryone(),
+        },
+        {
+          group: 'admins' as const,
+          scope: undefined,
+          label: queryText.shareWithAdmins(),
+        },
+      ].filter(({ group }) => canShareFolderWith(sharingPermissions, group)),
+    },
+  ].filter(({ options }) => options.length > 0);
   const canSave = canShareFolderWith(
     sharingPermissions,
     selection.group,
@@ -85,6 +117,14 @@ export function ShareQueryFolderDialog({
   );
   return (
     <Dialog
+      className={{
+        container:
+          'w-[32rem] max-w-[calc(100%_-_2rem)] max-h-[90dvh] rounded-lg shadow-xl',
+        content: 'flex flex-col gap-4',
+        buttonContainer: 'flex-wrap items-center justify-end',
+      }}
+      dimensionsKey={false}
+      icon={confirmRevoke || reviewWarning ? 'warning' : icons.share}
       header={
         confirmRevoke
           ? queryText.revokeQuerySharing()
@@ -97,6 +137,15 @@ export function ShareQueryFolderDialog({
       }}
       buttons={
         <>
+          {isShared && !confirmRevoke && !reviewWarning && (
+            <Button.LikeLink
+              className="mr-auto text-red-700 dark:text-red-400"
+              disabled={pending}
+              onClick={(): void => setConfirmRevoke(true)}
+            >
+              {queryText.revokeQuerySharing()}
+            </Button.LikeLink>
+          )}
           <Button.DialogClose disabled={pending}>
             {commonText.cancel()}
           </Button.DialogClose>
@@ -106,7 +155,7 @@ export function ShareQueryFolderDialog({
             </Button.Danger>
           ) : reviewWarning ? (
             <Button.Warning
-              disabled={pending}
+              disabled={pending || (isShared && !canSave)}
               onClick={(): void =>
                 isShared ? submitSharing() : setReviewWarning(false)
               }
@@ -114,80 +163,86 @@ export function ShareQueryFolderDialog({
               {commonText.proceed()}
             </Button.Warning>
           ) : (
-            <>
-              {isShared && (
-                <Button.Danger
-                  disabled={pending}
-                  onClick={(): void => setConfirmRevoke(true)}
-                >
-                  {queryText.revokeQuerySharing()}
-                </Button.Danger>
-              )}
-              <Button.Success
-                disabled={pending || !canSave}
-                onClick={(): void => {
-                  if (selection.group === undefined) return;
-                  if (isShared && warning) setReviewWarning(true);
-                  else submitSharing();
-                }}
-              >
-                {commonText.save()}
-              </Button.Success>
-            </>
+            <Button.Success
+              disabled={pending || !canSave}
+              onClick={(): void => {
+                if (selection.group === undefined) return;
+                if (isShared && warning) setReviewWarning(true);
+                else submitSharing();
+              }}
+            >
+              {commonText.save()}
+            </Button.Success>
           )}
         </>
       }
     >
-      {conflict && <p role="status">{queryText.folderSharingConflict()}</p>}
+      <div className="flex min-w-0 items-center gap-3 rounded-md bg-gray-100 p-3 dark:bg-neutral-800">
+        <span className="shrink-0">{icons.folder}</span>
+        <div className="min-w-0">
+          <p className="break-words font-semibold">{folder.name}</p>
+          <p className="text-sm">
+            {currentSharing === undefined
+              ? queryText.privateQueryFolder()
+              : sharingTitle(currentSharing)}
+          </p>
+        </div>
+      </div>
+      {conflict && (
+        <p
+          className="rounded-md bg-amber-50 p-3 dark:bg-amber-950"
+          role="status"
+        >
+          {queryText.folderSharingConflict()}
+        </p>
+      )}
       {confirmRevoke ? (
         <p>{queryText.revokeFolderSharingDescription()}</p>
       ) : reviewWarning ? (
-        <p role="alert">{queryText.folderSharingWarning()}</p>
+        <p
+          className="rounded-md bg-amber-50 p-3 dark:bg-amber-950"
+          role="alert"
+        >
+          {queryText.folderSharingWarning()}
+        </p>
+      ) : sections.length === 0 ? (
+        <p>{queryText.noFolderSharingAudiences()}</p>
       ) : (
-        <div className="flex flex-col gap-2">
-          <p>{queryText.folderSharingDescription()}</p>
-          <Label.Inline>
-            <Input.Radio
-              name={name}
-              disabled={!canShareFolderWith(sharingPermissions, 'everyone')}
-              checked={selection.group === 'everyone'}
-              onChange={(): void => setSelection({ group: 'everyone' })}
-            />
-            {queryText.shareWithEveryone()}
-          </Label.Inline>
-          <Label.Inline>
-            <Input.Radio
-              name={name}
-              disabled={!canShareFolderWith(sharingPermissions, 'admins')}
-              checked={selection.group === 'admins'}
-              onChange={(): void => setSelection({ group: 'admins' })}
-            />
-            {queryText.shareWithAdmins()}
-          </Label.Inline>
-          {scopes.map(([group, label]) => {
-            const options = sharingPermissions?.scopes[group] ?? [];
-            return options.length === 0 ? undefined : (
-              <section className="flex flex-col gap-2" key={group}>
-                <h3 className="font-semibold">{label}</h3>
-                {options.map((option) => (
-                  <Label.Inline key={option.id}>
-                    <Input.Radio
-                      name={name}
-                      checked={
-                        selection.group === group &&
-                        selection.scope?.id === option.id
-                      }
-                      onChange={(): void =>
-                        setSelection({ group, scope: option })
-                      }
-                    />
-                    {queryText.shareWithScope({ scopeName: option.name })}
-                  </Label.Inline>
-                ))}
-              </section>
-            );
-          })}
-        </div>
+        <>
+          <p className="text-sm">{queryText.folderSharingDescription()}</p>
+          <fieldset className="flex min-w-0 flex-col gap-3" disabled={pending}>
+            <legend className="mb-2 font-semibold">
+              {queryText.folderSharingAudience()}
+            </legend>
+            {sections.map(({ label, options }) => (
+              <div className="flex flex-col gap-1" key={label}>
+                <p className="text-sm font-medium">{label}</p>
+                {options.map(({ group, scope, label: optionLabel }) => {
+                  const checked =
+                    selection.group === group &&
+                    selection.scope?.id === scope?.id;
+                  return (
+                    <Label.Inline
+                      className={`cursor-pointer items-center gap-2 rounded-md border px-3 py-2 ${
+                        checked
+                          ? 'border-brand-400 bg-brand-100 dark:bg-neutral-700'
+                          : 'border-gray-200 hover:bg-gray-50 dark:border-neutral-700 dark:hover:bg-neutral-800'
+                      }`}
+                      key={scope?.id ?? group}
+                    >
+                      <Input.Radio
+                        name={name}
+                        checked={checked}
+                        onChange={(): void => setSelection({ group, scope })}
+                      />
+                      {optionLabel}
+                    </Label.Inline>
+                  );
+                })}
+              </div>
+            ))}
+          </fieldset>
+        </>
       )}
     </Dialog>
   );
