@@ -162,7 +162,7 @@ export function ShareQueryFolderDialog({
             >
               {commonText.proceed()}
             </Button.Warning>
-          ) : (
+          ) : sections.length > 0 ? (
             <Button.Success
               disabled={pending || !canSave}
               onClick={(): void => {
@@ -173,7 +173,7 @@ export function ShareQueryFolderDialog({
             >
               {commonText.save()}
             </Button.Success>
-          )}
+          ) : null}
         </>
       }
     >

@@ -286,29 +286,27 @@ export function QueryFolderTree({
                   {folder.name}
                 </span>
               </Button.LikeLink>
-              {onShare !== undefined && (
-                <Button.Icon
-                  className={`${folderActionClassName} h-6 w-6 ${
-                    folder.sharingGroup !== undefined ||
-                    inheritedSharing !== undefined
-                      ? 'text-red-600 dark:text-red-400'
-                      : mutedFolderActionClassName
-                  }`}
-                  disabled={
-                    (shareDisabled && folder.sharingGroup === undefined) ||
-                    sharingOverlap
-                  }
-                  icon="share"
-                  title={
-                    sharingOverlap
-                      ? queryText.folderSharingOverlap()
-                      : folder.sharingGroup === undefined
-                        ? queryText.shareFolder()
-                        : queryText.manageFolderSharing()
-                  }
-                  onClick={(): void => onShare(folder)}
-                />
-              )}
+              {onShare !== undefined &&
+                (!shareDisabled || folder.sharingGroup !== undefined) && (
+                  <Button.Icon
+                    className={`${folderActionClassName} h-6 w-6 ${
+                      folder.sharingGroup !== undefined ||
+                      inheritedSharing !== undefined
+                        ? 'text-red-600 dark:text-red-400'
+                        : mutedFolderActionClassName
+                    }`}
+                    disabled={sharingOverlap}
+                    icon="share"
+                    title={
+                      sharingOverlap
+                        ? queryText.folderSharingOverlap()
+                        : folder.sharingGroup === undefined
+                          ? queryText.shareFolder()
+                          : queryText.manageFolderSharing()
+                    }
+                    onClick={(): void => onShare(folder)}
+                  />
+                )}
             </div>
             {folder.children.length > 0 && (
               <div
