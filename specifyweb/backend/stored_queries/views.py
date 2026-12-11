@@ -86,7 +86,10 @@ class QueryBuilderPt(PermissionTarget):
 def query_folders(request: HttpRequest) -> JsonResponse | HttpResponseBadRequest:
     """List the user's folders or create one; omitted sections default to personal."""
     check_table_permissions(
-        request.specify_collection, request.specify_user_agent, Spquery, 'read'
+        request.specify_collection,
+        request.specify_user_agent,
+        Spquery,
+        'read' if request.method == 'GET' else 'create',
     )
     if request.method == 'GET':
         from .folder_sharing import QueryFolderOwnershipPT, folder_sharing_permissions, sharing_scope_names
