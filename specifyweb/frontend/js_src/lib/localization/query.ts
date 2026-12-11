@@ -37,6 +37,7 @@ export const queryText = createDictionary({
   resizeQueryNavigation: { 'en-us': 'Resize Query Navigation' },
   shareFolder: { 'en-us': 'Share Folder' },
   transferFolderOwnership: { 'en-us': 'Transfer Folder Ownership' },
+  transferFolderOwnershipShort: { 'en-us': 'Transfer' },
   folderOwnershipTransferSummary: {
     'en-us': 'The folder moves to the new owner’s top level. They’ll also own its subfolders and queries. Existing folder sharing is preserved.',
   },

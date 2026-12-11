@@ -660,26 +660,32 @@ export function CreateQueryFolderDialog({
         </div>
       ) : (
         <fieldset className="flex flex-col gap-4" disabled={pending}>
-          {folder !== undefined && ownerName !== undefined && (
-            <div className="flex flex-wrap items-center gap-2 text-sm">
-              <span>{queryText.folderOwner({ ownerName })}</span>
-              {onTransferOwnership !== undefined && (
-                <Button.LikeLink onClick={onTransferOwnership}>
-                  {queryText.transferFolderOwnership()}
-                </Button.LikeLink>
-              )}
-            </div>
-          )}
-          <Label.Block>
-            {queryText.folderName()}
-            <Input.Text
-              autoFocus
-              maxLength={256}
-              required
-              value={name}
-              onValueChange={setName}
-            />
-          </Label.Block>
+          <div className="flex flex-col gap-1">
+            {folder !== undefined && ownerName !== undefined && (
+              <div className="flex flex-wrap items-center gap-2 text-sm">
+                <span>{queryText.folderOwner({ ownerName })}</span>
+                {onTransferOwnership !== undefined && (
+                  <Button.LikeLink
+                    aria-label={queryText.transferFolderOwnership()}
+                    className="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium enabled:hover:bg-gray-200 dark:bg-neutral-700 dark:enabled:hover:bg-neutral-600"
+                    onClick={onTransferOwnership}
+                  >
+                    {queryText.transferFolderOwnershipShort()}
+                  </Button.LikeLink>
+                )}
+              </div>
+            )}
+            <Label.Block>
+              {queryText.folderName()}
+              <Input.Text
+                autoFocus
+                maxLength={256}
+                required
+                value={name}
+                onValueChange={setName}
+              />
+            </Label.Block>
+          </div>
           {!folder?.isReceived && (
             <Label.Block>
               {queryText.parentFolder()}
