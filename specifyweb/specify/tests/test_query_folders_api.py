@@ -348,48 +348,34 @@ class QueryFolderMoveTests(SharedQueryFixture, ApiTests):
         self.assertEqual(response.status_code, 200, response.content)
         self.assertIn(self.query.id, [query["id"] for query in response.json()["objects"]])
 
-    def test_shared_query_organization_is_private_and_respects_revoked_access(self):
+    def test_only_owner_can_organize_a_shared_query(self):
         grant = SpqueryShare.objects.create(query=self.query, recipient=self.recipient)
         owner_folder = stored_query_models.QueryFolder.objects.create(
-            name="Owner folder", owner=self.specifyuser, section="sharing"
+            name="Owner folder", owner=self.specifyuser, section="personal"
         )
         recipient_folder = stored_query_models.QueryFolder.objects.create(
-            name="Recipient folder", owner=self.recipient, section="shared"
+            name="Recipient folder", owner=self.recipient, section="personal"
         )
         recipient_client = self._recipient_client()
         version = self.query.version
+
         response = self._move(recipient_client, recipient_folder)
+        self.assertEqual(response.status_code, 403, response.content)
+        self.assertFalse(stored_query_models.QueryFolderMembership.objects.exists())
+
+        response = self._move(self.client, owner_folder)
         self.assertEqual(response.status_code, 200, response.content)
-        self.assertEqual(
-            self._list_queries(recipient_client, "shared", share_grants__recipient=self.recipient.id)["objects"],
-            [],
-        )
-        self.assertEqual(
-            [query["id"] for query in self._list_queries(
-                self.client, "sharing", specifyuser=self.specifyuser.id,
-                share_grants__isnull="false",
-            )["objects"]],
-            [self.query.id],
-        )
-        self.assertEqual(self._move(self.client, owner_folder).status_code, 200)
-        self.assertEqual(
-            [query["id"] for query in self._list_queries(
-                recipient_client, "shared", recipient_folder
-            )["objects"]],
-            [self.query.id],
-        )
+        membership = stored_query_models.QueryFolderMembership.objects.get(query=self.query)
+        self.assertEqual(membership.folder_id, owner_folder.id)
+        self.assertIsNone(membership.sharing_folder_id)
         self.query.refresh_from_db()
         self.assertEqual(self.query.version, version)
         self.assertTrue(SpqueryShare.objects.filter(pk=grant.id).exists())
-        self.assertEqual(stored_query_models.QueryFolderMembership.objects.count(), 2)
 
         grant.delete()
-        self.assertEqual(
-            self._list_queries(recipient_client, "shared", recipient_folder)["objects"], []
-        )
         self.assertEqual(self._move(recipient_client, recipient_folder).status_code, 404)
 
-    def test_move_to_shared_main_list_only_removes_recipient_membership(self):
+    def test_recipient_cannot_remove_existing_folder_membership(self):
         grant = SpqueryShare.objects.create(query=self.query, recipient=self.recipient)
         owner_folder = stored_query_models.QueryFolder.objects.create(
             name="Owner folder", owner=self.specifyuser, section="sharing"
@@ -441,14 +427,10 @@ class QueryFolderMoveTests(SharedQueryFixture, ApiTests):
             content_type="application/json",
         )
 
-        self.assertEqual(response.status_code, 200, response.content)
-        self.assertEqual(
-            response.json(),
-            {"queryId": self.query.id, "folderId": None, "section": "shared"},
-        )
-        self.assertFalse(
+        self.assertEqual(response.status_code, 403, response.content)
+        self.assertTrue(
             stored_query_models.QueryFolderMembership.objects.filter(
-                owner=self.recipient, query=self.query, section="shared"
+                owner=self.recipient, query=self.query, folder=recipient_folder
             ).exists()
         )
         self.assertTrue(
@@ -464,20 +446,6 @@ class QueryFolderMoveTests(SharedQueryFixture, ApiTests):
             second_recipient_membership.folder_id,
             second_recipient_folder.id,
         )
-        self.assertEqual(
-            [query["id"] for query in self._list_queries(
-                recipient_client,
-                "shared",
-                share_grants__recipient=self.recipient.id,
-            )["objects"]],
-            [self.query.id],
-        )
-        self.assertEqual(
-            self._list_queries(
-                recipient_client, "shared", recipient_folder
-            )["objects"],
-            [],
-        )
         self.query.refresh_from_db()
         self.assertEqual(self.query.name, original_name)
         self.assertEqual(self.query.version, original_version)
@@ -487,44 +455,20 @@ class QueryFolderMoveTests(SharedQueryFixture, ApiTests):
             [grant.pk, second_grant.pk],
         )
 
-    def test_shared_query_move_rechecks_access_after_locking(self):
-        recipient_client = self._recipient_client()
-        original_folder = stored_query_models.QueryFolder.objects.create(
-            name="Original", owner=self.recipient, section="shared"
-        )
+    def test_shared_query_move_rechecks_ownership_after_locking(self):
         destination = stored_query_models.QueryFolder.objects.create(
-            name="Destination", owner=self.recipient, section="shared"
-        )
-        membership = stored_query_models.QueryFolderMembership.objects.create(
-            owner=self.recipient, query=self.query, section="shared", folder=original_folder
+            name="Destination", owner=self.specifyuser, section="personal"
         )
         select_for_update = models.Spquery.objects.select_for_update
 
-        def revoke_before_lock():
-            self.query.share_grants.all().delete()
+        def transfer_before_lock():
+            models.Spquery.objects.filter(pk=self.query.pk).update(specifyuser=self.recipient)
             return select_for_update()
 
-        self.query.share_grants.create(recipient=self.recipient)
-        with patch.object(models.Spquery.objects, "select_for_update", side_effect=revoke_before_lock):
-            response = self._move(recipient_client, destination)
-        self.assertEqual(response.status_code, 404, response.content)
-        membership.refresh_from_db()
-        self.assertEqual(membership.folder_id, original_folder.id)
-
-        group = stored_query_models.QueryFolder.objects.create(
-            name="Shared by owner", owner=self.specifyuser, sharing_group="everyone"
-        )
-        stored_query_models.QueryFolderMembership.objects.create(
-            owner=self.specifyuser, query=self.query, section="personal",
-            folder=group, sharing_folder=group,
-        )
-        self.query.share_grants.get_or_create(recipient=self.recipient)
-        with patch.object(models.Spquery.objects, "select_for_update", side_effect=revoke_before_lock):
-            response = self._move(recipient_client, destination)
-        self.assertEqual(response.status_code, 200, response.content)
-        self.assertFalse(self.query.share_grants.exists())
-        membership.refresh_from_db()
-        self.assertEqual(membership.folder_id, destination.id)
+        with patch.object(models.Spquery.objects, "select_for_update", side_effect=transfer_before_lock):
+            response = self._move(self.client, destination)
+        self.assertEqual(response.status_code, 403, response.content)
+        self.assertFalse(stored_query_models.QueryFolderMembership.objects.exists())
 
     def test_rejects_foreign_folders_wrong_sections_and_invalid_input(self):
         foreign_folder = stored_query_models.QueryFolder.objects.create(
@@ -539,7 +483,6 @@ class QueryFolderMoveTests(SharedQueryFixture, ApiTests):
         for body in (
             "invalid JSON", "[]", "{}",
             *[json.dumps({"folderId": value}) for value in (None, True, 0, -1, "1", [])],
-            json.dumps({"folderId": None, "section": "personal"}),
             json.dumps({"folderId": None, "section": "sharing"}),
             json.dumps({"folderId": None, "section": "shared"}),
         ):
@@ -547,6 +490,13 @@ class QueryFolderMoveTests(SharedQueryFixture, ApiTests):
                 self.move_url, data=body, content_type="application/json"
             )
             self.assertEqual(response.status_code, 400, response.content)
+        response = self.client.post(
+            self.move_url,
+            data=json.dumps({"folderId": None, "section": "personal"}),
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 409, response.content)
+        self.assertEqual(response.headers["X-Source-Sharing-Id"], "null")
         self.assertFalse(stored_query_models.QueryFolderMembership.objects.exists())
 
         for params in (
