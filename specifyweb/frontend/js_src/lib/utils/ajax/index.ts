@@ -1,6 +1,6 @@
 import type { IR, R, RA } from '../types';
 import { setDevelopmentGlobal } from '../types';
-import { csrfToken } from './csrfToken';
+import { getCsrfToken } from './csrfToken';
 import { Http } from './definitions';
 import { csrfSafeMethod, extractAppResourceId, isExternalUrl } from './helpers';
 import { handleAjaxResponse } from './response';
@@ -147,7 +147,7 @@ export async function ajax<RESPONSE_TYPE = string>(
         : {}),
       ...(csrfSafeMethod.has(method) || isExternalUrl(url)
         ? {}
-        : { 'X-CSRFToken': csrfToken }),
+        : { 'X-CSRFToken': getCsrfToken() }),
       ...headers,
       ...(typeof accept === 'string' ? { Accept: accept } : {}),
     },
