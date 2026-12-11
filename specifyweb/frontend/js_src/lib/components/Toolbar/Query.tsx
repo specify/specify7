@@ -503,6 +503,9 @@ export function QueryListDialog({
                     ? {
                         ...item,
                         ...data,
+                        ...(item.isReceived
+                          ? { section: item.section, parentId: item.parentId }
+                          : {}),
                         icon: data.icon,
                         iconColor: data.iconColor,
                       }
@@ -887,7 +890,7 @@ export function QueryListDialog({
               <h2 className="min-w-0 truncate" title={selectedFolder.name}>
                 {selectedFolder.name}
               </h2>
-              {!selectedFolder.isReceived && (
+              {(!selectedFolder.isReceived || userInformation.isadmin) && (
                 <Button.Icon
                   aria-label={queryText.editFolder()}
                   className="flex h-6 w-6 shrink-0 justify-center text-gray-600 enabled:hover:bg-gray-100 dark:text-neutral-400 dark:enabled:hover:bg-neutral-700 [&>svg]:h-4 [&>svg]:w-4"
@@ -896,6 +899,13 @@ export function QueryListDialog({
                   title={queryText.editFolder()}
                   onClick={(): void => setEditingFolder(selectedFolder)}
                 />
+              )}
+              {selectedFolder.ownerName !== undefined && (
+                <span className="font-normal">
+                  {queryText.folderOwner({
+                    ownerName: selectedFolder.ownerName,
+                  })}
+                </span>
               )}
               {selectedFolderSharing !== undefined && (
                 <>

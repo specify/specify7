@@ -94,6 +94,12 @@ def query_folders(request: HttpRequest) -> JsonResponse | HttpResponseBadRequest
             owner=request.specify_user
         ).order_by('name', 'id'))
         received = received_query_folders(request.specify_user.id, request.specify_collection.id)
+        owner_names = {}
+        if received and request.specify_user.is_admin():
+            from specifyweb.specify.models import Specifyuser
+            owner_names = dict(Specifyuser.objects.filter(
+                pk__in={root.owner_id for _, root in received.values()}
+            ).values_list('pk', 'name'))
         scope_names = sharing_scope_names(folders + [folder for folder, _ in received.values()])
         return JsonResponse(
             {
@@ -126,6 +132,7 @@ def query_folders(request: HttpRequest) -> JsonResponse | HttpResponseBadRequest
                         'section': models.QueryFolder.Section.SHARED,
                         'parentId': None if folder.id == root.id else folder.parent_id,
                         'isReceived': True,
+                        **({'ownerName': owner_names[folder.owner_id]} if folder.owner_id in owner_names else {}),
                         **({
                             'sharingGroup': root.sharing_group,
                             'sharingScopeId': root.sharing_scope_id,
@@ -239,9 +246,22 @@ def edit_query_folder(request: HttpRequest, id: int) -> HttpResponse:
     if parent_id is not None and (type(parent_id) is not int or parent_id < 1):
         return HttpResponseBadRequest('parentId must be a positive integer or null.')
 
+    actor = request.specify_user
     with transaction.atomic():
-        Specifyuser.objects.select_for_update().get(pk=request.specify_user.id)
-        folder = get_object_or_404(models.QueryFolder, pk=id, owner=request.specify_user)
+        candidates = models.QueryFolder.objects.all()
+        if not actor.is_admin():
+            candidates = candidates.filter(owner=actor)
+        owner_id = get_object_or_404(candidates.only('owner_id'), pk=id).owner_id
+        Specifyuser.objects.select_for_update().get(pk=owner_id)
+        folder = get_object_or_404(candidates, pk=id, owner_id=owner_id)
+        if owner_id != actor.id:
+            if id not in received_query_folders(actor.id, request.specify_collection.id):
+                return HttpResponse(status=404)
+            folder.name = name.strip()
+            folder.icon, folder.icon_color = appearance
+            folder.save(update_fields=['name', 'icon', 'icon_color', 'timestampmodified'])
+            return JsonResponse(folder_json(folder))
+
         folders = list(models.QueryFolder.objects.filter(
             owner=request.specify_user, section=folder.section
         ))

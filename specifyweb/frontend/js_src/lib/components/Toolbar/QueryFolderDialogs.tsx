@@ -538,11 +538,12 @@ export function CreateQueryFolderDialog({
   );
   const destination = byId(selectedParentId);
   const invalidDestination =
-    isDestinationDisabled(selectedParentId) ||
-    (selectedParentId !== null &&
-      (destination === undefined ||
-        isDescendant(destination) ||
-        (subtreeHasSharedFolder && newSharingId !== null)));
+    !folder?.isReceived &&
+    (isDestinationDisabled(selectedParentId) ||
+      (selectedParentId !== null &&
+        (destination === undefined ||
+          isDescendant(destination) ||
+          (subtreeHasSharedFolder && newSharingId !== null))));
   const reviewRequired = sharingChanges || conflictCount > 0;
   const systemIconOptions = [
     { id: undefined, name: queryText.defaultFolderIcon() },
@@ -655,7 +656,9 @@ export function CreateQueryFolderDialog({
         <fieldset className="flex flex-col gap-4" disabled={pending}>
           {folder !== undefined && (
             <p className="text-sm">
-              {queryText.folderOwner({ ownerName: userInformation.name })}
+              {queryText.folderOwner({
+                ownerName: folder.ownerName ?? userInformation.name,
+              })}
             </p>
           )}
           <Label.Block>
@@ -668,32 +671,34 @@ export function CreateQueryFolderDialog({
               onValueChange={setName}
             />
           </Label.Block>
-          <Label.Block>
-            {queryText.parentFolder()}
-            <Select
-              aria-label={queryText.parentFolder()}
-              value={parentId}
-              onValueChange={setParentId}
-            >
-              <option disabled={isDestinationDisabled(null)} value="">
-                {queryText.topLevelFolder()}
-              </option>
-              {folders.map(({ folder: optionFolder, depth }) => (
-                <option
-                  disabled={
-                    isDescendant(optionFolder) ||
-                    (subtreeHasSharedFolder &&
-                      sharingAncestorId(optionFolder.id) !== null) ||
-                    isDestinationDisabled(optionFolder.id)
-                  }
-                  key={optionFolder.id}
-                  value={optionFolder.id}
-                >
-                  {`${'-- '.repeat(depth)}${optionFolder.name}`}
+          {!folder?.isReceived && (
+            <Label.Block>
+              {queryText.parentFolder()}
+              <Select
+                aria-label={queryText.parentFolder()}
+                value={parentId}
+                onValueChange={setParentId}
+              >
+                <option disabled={isDestinationDisabled(null)} value="">
+                  {queryText.topLevelFolder()}
                 </option>
-              ))}
-            </Select>
-          </Label.Block>
+                {folders.map(({ folder: optionFolder, depth }) => (
+                  <option
+                    disabled={
+                      isDescendant(optionFolder) ||
+                      (subtreeHasSharedFolder &&
+                        sharingAncestorId(optionFolder.id) !== null) ||
+                      isDestinationDisabled(optionFolder.id)
+                    }
+                    key={optionFolder.id}
+                    value={optionFolder.id}
+                  >
+                    {`${'-- '.repeat(depth)}${optionFolder.name}`}
+                  </option>
+                ))}
+              </Select>
+            </Label.Block>
+          )}
           <fieldset>
             <legend>{queryText.folderIcon()}</legend>
             <div className="mt-1 flex max-h-48 flex-col gap-2 overflow-auto">
