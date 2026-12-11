@@ -314,12 +314,17 @@ export function QueryListDialog({
       setRefreshToken((token) => token + 1);
       setFolderRefreshToken((token) => token + 1);
     };
-    let lastReturnRefresh = Number.NEGATIVE_INFINITY;
-    const refreshOnReturn = (): void => {
-      const now = performance.now();
-      if (document.visibilityState !== 'visible' || now - lastReturnRefresh < 100)
+    let lastReturnRefresh: { type: string; time: number } | undefined;
+    const refreshOnReturn = (event: Event): void => {
+      if (document.visibilityState !== 'visible') return;
+      const time = performance.now();
+      if (
+        lastReturnRefresh !== undefined &&
+        lastReturnRefresh.type !== event.type &&
+        time - lastReturnRefresh.time < 100
+      )
         return;
-      lastReturnRefresh = now;
+      lastReturnRefresh = { type: event.type, time };
       refreshList();
     };
     window.addEventListener('focus', refreshOnReturn);
