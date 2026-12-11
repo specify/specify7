@@ -1,4 +1,3 @@
-import { queryFiltersFitInSavedQuery } from './Components';
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 
@@ -22,7 +21,11 @@ import {
   hasTablePermission,
   hasToolPermission,
 } from '../Permissions/helpers';
-import { SaveQueryButtons, ToggleMappingViewButton } from './Components';
+import {
+  queryFiltersFitInSavedQuery,
+  SaveQueryButtons,
+  ToggleMappingViewButton,
+} from './Components';
 import { useQueryViewPref } from './Context';
 import { QueryEditButton } from './Edit';
 import { QueryLoanReturn } from './LoanReturn';

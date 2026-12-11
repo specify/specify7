@@ -1,7 +1,10 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 
+import { commonText } from '../../localization/common';
+import { queryText } from '../../localization/query';
 import { type RA, localized } from '../../utils/types';
+import { Button } from '../Atoms/Button';
 import { BatchEditFromQuery } from '../BatchEdit';
 import type { SerializedResource } from '../DataModel/helperTypes';
 import type { SpecifyResource } from '../DataModel/legacyTypes';
@@ -10,9 +13,11 @@ import type { RecordSet, SpQuery, SpQueryField } from '../DataModel/types';
 import { deserializeResource } from '../DataModel/serializers';
 import { idFromUrl } from '../DataModel/resource';
 import { userInformation } from '../InitialContext/userInformation';
+import { Dialog } from '../Molecules/Dialog';
 import { formatUrl } from '../Router/queryString';
 import { QuerySaveDialog } from './Save';
 import { hasPermission, hasToolPermission } from '../Permissions/helpers';
+import { mappingPathIsComplete } from '../WbPlanView/helpers';
 import { datasetVariants } from '../WbUtils/datasetVariants';
 import { MakeRecordSetButton, queryFiltersFitInSavedQuery } from './Components';
 import { QueryExportButtons } from './Export';
@@ -93,6 +98,7 @@ export function QueryBuilderResults({
     React.useState<QuerySelection>(emptySelection);
   const navigate = useNavigate();
   const [copyDraft, setCopyDraft] = React.useState<SpecifyResource<SpQuery>>();
+  const [confirmCopy, setConfirmCopy] = React.useState(false);
   function openCopyDraft(): void {
     setCopyDraft(
       deserializeResource({
@@ -109,7 +115,14 @@ export function QueryBuilderResults({
     hasToolPermission('queryBuilder', 'create')
       ? (): void => {
           onTriedToSave();
-          if (queryFiltersFitInSavedQuery(state.fields)) openCopyDraft();
+          if (!queryFiltersFitInSavedQuery(state.fields)) return;
+          if (
+            state.fields.some(
+              ({ mappingPath }) => !mappingPathIsComplete(mappingPath)
+            )
+          )
+            setConfirmCopy(true);
+          else openCopyDraft();
         }
       : undefined;
   const explicitSelection = enableBulkSelection;
@@ -284,6 +297,27 @@ export function QueryBuilderResults({
   return (
     <>
       {results}
+      {confirmCopy && (
+        <Dialog
+          header={queryText.queryDeleteIncomplete()}
+          buttons={
+            <>
+              <Button.Warning
+                onClick={(): void => {
+                  setConfirmCopy(false);
+                  openCopyDraft();
+                }}
+              >
+                {commonText.remove()}
+              </Button.Warning>
+              <Button.DialogClose>{commonText.cancel()}</Button.DialogClose>
+            </>
+          }
+          onClose={(): void => setConfirmCopy(false)}
+        >
+          {queryText.queryDeleteIncompleteDescription()}
+        </Dialog>
+      )}
       {copyDraft !== undefined && (
         <QuerySaveDialog
           isSaveAs
