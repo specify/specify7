@@ -336,6 +336,7 @@ export function Dialog({
   );
 
   const isFullScreen = containerClassName.includes(dialogClassNames.fullScreen);
+  useDialogSizeFloor(container, isOpen && !isFullScreen);
 
   const draggableContainer: Props['contentElement'] = React.useCallback(
     (props: React.ComponentPropsWithRef<'div'>, children: React.ReactNode) => (
@@ -589,6 +590,44 @@ export function Dialog({
       </DialogContext.Provider>
     </Modal>
   );
+}
+
+function useDialogSizeFloor(
+  container: HTMLElement | null,
+  enabled: boolean
+): void {
+  React.useLayoutEffect(() => {
+    if (!enabled || container === null) return undefined;
+
+    let width = 0;
+    let height = 0;
+    const rememberSize = (): void => {
+      const { maxWidth, maxHeight } = getComputedStyle(container);
+      // Keep automatic growth for this opening, subject to viewport limits.
+      // Explicit sizes from the resize handle or saved preferences take priority.
+      if (container.style.width === '') {
+        width = Math.max(width, container.offsetWidth);
+        container.style.minWidth =
+          maxWidth === 'none' ? `${width}px` : `min(${width}px, ${maxWidth})`;
+      } else container.style.minWidth = '';
+      if (container.style.height === '') {
+        height = Math.max(height, container.offsetHeight);
+        container.style.minHeight =
+          maxHeight === 'none' ? `${height}px` : `min(${height}px, ${maxHeight})`;
+      } else container.style.minHeight = '';
+    };
+
+    rememberSize();
+    const observer = new ResizeObserver(rememberSize);
+    observer.observe(container, { box: 'border-box' });
+    window.addEventListener('resize', rememberSize);
+    return (): void => {
+      observer.disconnect();
+      window.removeEventListener('resize', rememberSize);
+      container.style.minWidth = '';
+      container.style.minHeight = '';
+    };
+  }, [container, enabled]);
 }
 
 function useDialogSize(
