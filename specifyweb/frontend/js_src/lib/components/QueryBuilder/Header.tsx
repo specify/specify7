@@ -119,13 +119,6 @@ export function QueryHeader({
                 value: query.name,
               })}
         </H2>
-        {!queryResource.isNew() && (
-          <QueryEditButton
-            savedDefinition={savedDefinition}
-            queryResource={queryResource}
-            onRefresh={onRefresh}
-          />
-        )}
         {isShared && (
           <span
             className="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-700 dark:bg-neutral-700 dark:text-neutral-200"
@@ -133,6 +126,13 @@ export function QueryHeader({
           >
             {queryText.sharedQueryBadge()}
           </span>
+        )}
+        {!queryResource.isNew() && (
+          <QueryEditButton
+            savedDefinition={savedDefinition}
+            queryResource={queryResource}
+            onRefresh={onRefresh}
+          />
         )}
         {!isScrolledTop && (
           <Button.Icon

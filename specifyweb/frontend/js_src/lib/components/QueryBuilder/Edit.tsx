@@ -62,13 +62,21 @@ export function QueryEditButton({
     },
     onVersionChange: onRefresh,
   };
-  const ViewButton = isOwner ? DataEntry.Edit : DataEntry.View;
   return (
     <>
-      <ViewButton
-        {...(className === undefined ? {} : { className })}
-        onClick={open}
-      />
+      {isOwner ? (
+        <DataEntry.Edit
+          {...(className === undefined ? {} : { className })}
+          onClick={open}
+        />
+      ) : (
+        <Button.Icon
+          className={`print:hidden ${className ?? ''}`}
+          icon="eye"
+          title={commonText.view()}
+          onClick={open}
+        />
+      )}
       {isOpen &&
         (savedDefinition === undefined || !isOwner ? (
           <EditQueryDialog {...dialogProps} />
