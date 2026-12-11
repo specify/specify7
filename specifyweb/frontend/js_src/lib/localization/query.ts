@@ -169,6 +169,10 @@ export const queryText = createDictionary({
     'en-us': 'Top Level',
   },
   noFolder: { 'en-us': 'No Folder' },
+  savedQueryFolderError: {
+    'en-us':
+      'The query was saved, but it could not be moved. Choose a folder or select No Folder and save again.',
+  },
   removeQueryFromFolder: { 'en-us': 'Remove From Folder' },
   noFolders: {
     'en-us': 'No folders yet',
