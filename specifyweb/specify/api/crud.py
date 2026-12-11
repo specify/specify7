@@ -543,6 +543,7 @@ def get_collection(
     query_favorites=true shows all visible favorites belonging to the current user.
     query_archive=true shows owned archived queries; false excludes personal archives.
     query_sharing=owned includes all owned queries regardless of sharing state.
+    query_sharing=all_shared includes owned shares and shares visible to the recipient.
     Without these parameters, existing collection behavior is unchanged.
     """
     from specifyweb.specify.api.serializers import _obj_to_data
@@ -558,7 +559,7 @@ def get_collection(
     sharing = None
     if model._meta.model_name == 'spquery' and 'query_sharing' in params:
         sharing = params.get('query_sharing')
-        if query_user_id is None or sharing not in ('personal', 'sharing', 'shared', 'owned'):
+        if query_user_id is None or sharing not in ('personal', 'sharing', 'shared', 'owned', 'all_shared'):
             raise FilterError('query_sharing requires a valid section and current user.')
         params = {key: value for key, value in params.items() if key != 'query_sharing'}
     if model._meta.model_name == 'spquery' and 'query_archive' in params:
@@ -636,6 +637,8 @@ def get_collection(
             )
         elif sharing == 'sharing':
             objs = objs.filter(specifyuser_id=query_user_id).filter(shared)
+        elif sharing == 'all_shared':
+            objs = objs.filter(shared)
         else:
             objs = objs.exclude(specifyuser_id=query_user_id)
 

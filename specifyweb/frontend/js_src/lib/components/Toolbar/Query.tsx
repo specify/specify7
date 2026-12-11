@@ -242,13 +242,14 @@ export function QueryListDialog({
             : showFavorites
               ? { query_favorites: 'true' }
               : {
-                  ...(section === 'personal' && selectedFolderId === null
+                  ...(selectedFolderId === null
                     ? {}
                     : { query_folder_section: section }),
                   ...(selectedFolderId === null
                     ? {}
                     : { query_folder_id: selectedFolderId }),
-                  query_sharing: section === 'personal' ? 'owned' : 'shared',
+                  query_sharing:
+                    section === 'personal' ? 'owned' : 'all_shared',
                 }),
           ...(searchFilter === ''
             ? {}
@@ -434,14 +435,19 @@ export function QueryListDialog({
     () => sharingAncestor(folders ?? [], selectedFolderId),
     [folders, selectedFolderId]
   );
+  const movingSection =
+    movingQuery !== undefined &&
+    idFromUrl(movingQuery.specifyUser) === userInformation.id
+      ? 'personal'
+      : 'shared';
+  const movingFolderId =
+    movingQuery === undefined
+      ? null
+      : (queryFolders[`${movingSection}:${movingQuery.id}`] ??
+        (movingSection === section ? selectedFolderId : null));
   const moveSource =
     moveSourceId === undefined
-      ? sharingAncestor(
-          folders ?? [],
-          movingQuery === undefined
-            ? selectedFolderId
-            : (queryFolders[`${section}:${movingQuery.id}`] ?? selectedFolderId)
-        )
+      ? sharingAncestor(folders ?? [], movingFolderId)
       : folders?.find((folder) => folder.id === moveSourceId);
   const selectedFolderSharing =
     selectedSharingFolder === undefined
@@ -517,7 +523,7 @@ export function QueryListDialog({
         body: {
           folderId,
           ...(folderId === null ? { section: 'shared' } : {}),
-          ...(section === 'personal' && folderId !== null
+          ...(movingSection === 'personal' && folderId !== null
             ? {
                 sourceSharing: moveSharingState(moveSource),
                 destinationSharing: moveSharingState(
@@ -549,8 +555,8 @@ export function QueryListDialog({
           setQueryFolders((current) => {
             const updated = { ...current };
             if (folderId === null)
-              delete updated[`${section}:${movingQuery.id}`];
-            else updated[`${section}:${movingQuery.id}`] = folderId;
+              delete updated[`${movingSection}:${movingQuery.id}`];
+            else updated[`${movingSection}:${movingQuery.id}`] = folderId;
             return updated;
           });
           setMovingQuery(undefined);
@@ -940,18 +946,19 @@ export function QueryListDialog({
                 }
                 canClone={
                   !showArchive &&
-                  (showFavorites
-                    ? idFromUrl(query.specifyUser) !== userInformation.id
-                    : section === 'shared') &&
+                  (showFavorites || section === 'shared') &&
+                  idFromUrl(query.specifyUser) !== userInformation.id &&
                   !isReadOnly &&
                   hasToolPermission('queryBuilder', 'create')
                 }
                 key={query.id}
                 query={query}
                 isShared={sharedOwnedIds?.includes(query.id) === true}
-                onSharingChange={(): void =>
-                  setSharingRefreshToken((token) => token + 1)
-                }
+                onSharingChange={(): void => {
+                  setSharingRefreshToken((token) => token + 1);
+                  if (section === 'shared')
+                    setRefreshToken((token) => token + 1);
+                }}
                 cloneState={cloneStates[query.id] ?? defaultCloneState}
                 onCloneStateChange={(state): void =>
                   setCloneStates((states) => ({
@@ -1085,7 +1092,17 @@ export function QueryListDialog({
         <MoveQueryToFolderDialog
           sharingPermissions={sharingPermissions}
           key={moveConflictRevision}
-          folders={folderOptions}
+          folders={
+            movingSection === section
+              ? folderOptions
+              : flattenQueryFolders(
+                  organizeQueryFolders(
+                    (folders ?? []).filter(
+                      ({ section }) => section === movingSection
+                    )
+                  )
+                )
+          }
           queryName={movingQuery.name}
           pending={
             movePending ||
@@ -1097,12 +1114,12 @@ export function QueryListDialog({
           sharingConflict={moveSharingConflict}
           overwriteRequested={queryOverwriteRevision !== undefined}
           isShared={sharedOwnedIds?.includes(movingQuery.id) === true}
-          isPersonal={section === 'personal'}
-          currentFolder={foldersById.get(
-            queryFolders[`${section}:${movingQuery.id}`] ??
-              selectedFolderId ??
-              0
-          )}
+          isPersonal={movingSection === 'personal'}
+          currentFolder={
+            movingFolderId === null
+              ? undefined
+              : foldersById.get(movingFolderId)
+          }
           currentSharingFolder={moveSource}
           onClose={(): void => setMovingQuery(undefined)}
           onMove={handleMoveQuery}

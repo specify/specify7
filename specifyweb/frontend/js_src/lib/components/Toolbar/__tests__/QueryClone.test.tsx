@@ -577,7 +577,7 @@ describe.each([
     }
   );
 
-  test('moves out of the main list and persists in the selected folder', async () => {
+  test('stays in the main list and appears in the selected folder', async () => {
     moved = false;
     const queryName = 'Query to organize';
     const query = serializeResource(
@@ -593,10 +593,10 @@ describe.each([
       .spyOn(collection, 'fetchCollection')
       .mockImplementation(async (_table, _filters, advancedFilters) => {
         const visible =
-          (advancedFilters?.query_folder_section ?? 'personal') === section &&
-          (advancedFilters?.query_folder_id === folderId
-            ? moved
-            : advancedFilters?.query_folder_id === undefined && !moved);
+          advancedFilters?.query_sharing ===
+            (section === 'personal' ? 'owned' : 'all_shared') &&
+          (advancedFilters.query_folder_id === undefined ||
+            (advancedFilters.query_folder_id === folderId && moved));
         return { records: visible ? [query] : [], totalCount: visible ? 1 : 0 };
       });
     const handleError = jest.fn();
@@ -646,13 +646,10 @@ describe.each([
     }
     fireEvent.change(select, { target: { value: String(folderId) } });
     fireEvent.click(move);
-    await waitFor(() =>
-      expect(
-        screen.queryByRole('link', {
-          name: new RegExp(queryName),
-        })
-      ).not.toBeInTheDocument()
-    );
+    await waitFor(() => expect(moved).toBe(true));
+    expect(
+      await screen.findByRole('link', { name: new RegExp(queryName) })
+    ).toBeVisible();
     expect(handleError).not.toHaveBeenCalled();
 
     const navigation = screen.getByRole('navigation', {
@@ -679,8 +676,8 @@ describe.each([
       fireEvent.click(screen.getByRole('button', { name: label }));
     });
     expect(
-      screen.queryByRole('link', { name: new RegExp(queryName) })
-    ).not.toBeInTheDocument();
+      await screen.findByRole('link', { name: new RegExp(queryName) })
+    ).toBeVisible();
 
     unmount();
     render(view);
@@ -730,9 +727,9 @@ describe('moving shared queries to the main list', () => {
           advancedFilters?.query_folder_section === 'shared' &&
           advancedFilters.query_folder_id === 21;
         const inMain =
-          advancedFilters?.query_folder_section === 'shared' &&
+          advancedFilters?.query_sharing === 'all_shared' &&
           advancedFilters.query_folder_id === undefined;
-        const visible = (inFolder && !inMainList) || (inMain && inMainList);
+        const visible = (inFolder && !inMainList) || inMain;
         return { records: visible ? [query] : [], totalCount: visible ? 1 : 0 };
       });
     const ajax = jest.spyOn(ajaxUtils, 'ajax');
@@ -815,8 +812,7 @@ describe('moving shared queries to the main list', () => {
     expect(lastFetch[2]).toEqual(
       expect.objectContaining({
         query_archive: 'false',
-        query_folder_section: 'shared',
-        query_sharing: 'shared',
+        query_sharing: 'all_shared',
       })
     );
     expect(lastFetch[2]).not.toHaveProperty('query_folder_id');
