@@ -1,3 +1,4 @@
+import { getField } from '../DataModel/helpers';
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 
@@ -35,6 +36,14 @@ import { QuerySaveDialog } from './Save';
 import type { SelectedQuery } from './selection';
 import { effectiveSelection, selectionPayload } from './selection';
 import { keysToLowerCase } from '../../utils/utils';
+
+export function queryFiltersFitInSavedQuery(fields: RA<QueryField>): boolean {
+  const limit = getField(tables.SpQueryField, 'startValue').length ??
+    Number.POSITIVE_INFINITY;
+  return fields.every(({ filters }) =>
+    filters.every(({ startValue }) => startValue.length <= limit)
+  );
+}
 
 export function SaveQueryButtons({
   fields,

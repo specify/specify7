@@ -882,6 +882,8 @@ function Wrapped({
                 splitViewRef={splitViewRef}
                 state={state}
                 table={table}
+                onTriedToSave={handleTriedToSave}
+                unsetUnloadProtect={unsetUnloadProtect}
                 onReRun={(): void => dispatch({ type: 'RunQueryAction' })}
                 onResults={handleSplitViewResults}
                 onSelected={(ids): void => {

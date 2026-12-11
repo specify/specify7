@@ -1,3 +1,4 @@
+import { queryFiltersFitInSavedQuery } from './Components';
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 
@@ -9,7 +10,6 @@ import { smoothScroll } from '../../utils/dom';
 import type { RA } from '../../utils/types';
 import { H2 } from '../Atoms';
 import { Button } from '../Atoms/Button';
-import { getField } from '../DataModel/helpers';
 import type { SerializedResource } from '../DataModel/helperTypes';
 import type { SpecifyResource } from '../DataModel/legacyTypes';
 import { resourceEvents } from '../DataModel/resource';
@@ -190,14 +190,7 @@ export function QueryHeader({
             onSaved={handleSaved}
             onTriedToSave={(): boolean => {
               handleTriedToSave();
-              const fieldLengthLimit =
-                getField(tables.SpQueryField, 'startValue').length ??
-                Number.POSITIVE_INFINITY;
-              return state.fields.every((field) =>
-                field.filters.every(
-                  ({ startValue }) => startValue.length <= fieldLengthLimit
-                )
-              );
+              return queryFiltersFitInSavedQuery(state.fields);
             }}
           />
         ) : null}

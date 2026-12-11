@@ -14,7 +14,7 @@ import { formatUrl } from '../Router/queryString';
 import { QuerySaveDialog } from './Save';
 import { hasPermission, hasToolPermission } from '../Permissions/helpers';
 import { datasetVariants } from '../WbUtils/datasetVariants';
-import { MakeRecordSetButton } from './Components';
+import { MakeRecordSetButton, queryFiltersFitInSavedQuery } from './Components';
 import { QueryExportButtons } from './Export';
 import type { QueryField } from './helpers';
 import type { MainState } from './reducer';
@@ -47,6 +47,8 @@ export function QueryBuilderResults({
   isHorizontal,
   maximumPrimaryPaneWidth,
   splitViewRef,
+  onTriedToSave,
+  unsetUnloadProtect,
   onReRun: handleReRun,
   onResults: handleResults,
   onSelected: handleSelected,
@@ -79,6 +81,8 @@ export function QueryBuilderResults({
   readonly isHorizontal: boolean;
   readonly maximumPrimaryPaneWidth: number;
   readonly splitViewRef: React.RefCallback<HTMLDivElement>;
+  readonly onTriedToSave: () => void;
+  readonly unsetUnloadProtect: () => void;
   readonly onReRun: () => void;
   readonly onResults?: (results: RA<QueryResultRow | undefined>) => void;
   readonly onSelected: (ids: RA<number>) => void;
@@ -89,19 +93,24 @@ export function QueryBuilderResults({
     React.useState<QuerySelection>(emptySelection);
   const navigate = useNavigate();
   const [copyDraft, setCopyDraft] = React.useState<SpecifyResource<SpQuery>>();
+  function openCopyDraft(): void {
+    setCopyDraft(
+      deserializeResource({
+        ...query,
+        fields: getQueryFieldRecords?.() ?? query.fields,
+      })
+    );
+  }
   const requestSaveCopy =
     !isReadOnly &&
     saveRequired &&
     !queryResource.isNew() &&
     idFromUrl(query.specifyUser) !== userInformation.id &&
     hasToolPermission('queryBuilder', 'create')
-      ? (): void =>
-          setCopyDraft(
-            deserializeResource({
-              ...query,
-              fields: getQueryFieldRecords?.() ?? query.fields,
-            })
-          )
+      ? (): void => {
+          onTriedToSave();
+          if (queryFiltersFitInSavedQuery(state.fields)) openCopyDraft();
+        }
       : undefined;
   const explicitSelection = enableBulkSelection;
   React.useEffect(() => setSelectedIndex(0), [selection, setSelectedIndex]);
@@ -282,6 +291,7 @@ export function QueryBuilderResults({
           onClose={(): void => setCopyDraft(undefined)}
           onSaved={(id): void => {
             setCopyDraft(undefined);
+            unsetUnloadProtect();
             navigate(
               formatUrl(
                 `/specify/query/${id}/`,
