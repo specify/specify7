@@ -23,7 +23,6 @@ import type { SpecifyTable } from '../DataModel/specifyTable';
 import { getTableById, tables } from '../DataModel/tables';
 import type { RecordSet } from '../DataModel/types';
 import { userInformation } from '../InitialContext/userInformation';
-import { loadingGif } from '../Molecules';
 import { DateElement } from '../Molecules/DateElement';
 import { Dialog, dialogClassNames, LoadingScreen } from '../Molecules/Dialog';
 import { usePaginator } from '../Molecules/Paginator';
@@ -167,17 +166,10 @@ export function RecordSetsDialog({
             { label: commonText.size(), className: 'w-28 !text-right' },
           ]}
           empty={recordSets?.length === 0}
-          footer={
-            <>
-              {data === undefined && (
-                <div className="mr-auto">{loadingGif}</div>
-              )}
-              {paginator(paginationCount.current, {
-                hideSinglePageNavigation: true,
-                capUnlimited: true,
-              })}
-            </>
-          }
+          footer={paginator(paginationCount.current, {
+            hideSinglePageNavigation: true,
+            capUnlimited: true,
+          })}
           loading={data === undefined}
           search={{
             label: commonText.searchFor({

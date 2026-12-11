@@ -24,7 +24,6 @@ import { idFromUrl, resourceEvents } from '../DataModel/resource';
 import { tables } from '../DataModel/tables';
 import type { SpQuery } from '../DataModel/types';
 import { userInformation } from '../InitialContext/userInformation';
-import { loadingGif } from '../Molecules';
 import { Dialog, dialogClassNames } from '../Molecules/Dialog';
 import { usePaginator } from '../Molecules/Paginator';
 import { ResourceListTable } from '../Molecules/ResourceListTable';
@@ -944,17 +943,10 @@ export function QueryListDialog({
             actionsClassName="w-[6.5rem]"
             columns={queryColumns}
             empty={data?.records.length === 0}
-            footer={
-              <>
-                {data === undefined && (
-                  <div className="mr-auto">{loadingGif}</div>
-                )}
-                {paginator(totalCount, {
-                  hideSinglePageNavigation: true,
-                  capUnlimited: true,
-                })}
-              </>
-            }
+            footer={paginator(totalCount, {
+              hideSinglePageNavigation: true,
+              capUnlimited: true,
+            })}
             loading={data === undefined}
             search={{
               label: commonText.searchFor({ resource: queryText.queries() }),

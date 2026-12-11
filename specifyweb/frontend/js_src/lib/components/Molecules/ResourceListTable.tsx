@@ -6,6 +6,7 @@ import type { RA } from '../../utils/types';
 import { Button } from '../Atoms/Button';
 import { Input } from '../Atoms/Form';
 import { icons } from '../Atoms/Icons';
+import { loadingGif } from './index';
 import { SortIndicator, type SortConfig } from './Sorting';
 import { TableIcon } from './TableIcon';
 
@@ -132,7 +133,13 @@ export function ResourceListTable<FIELD extends string>({
             </tr>
           </thead>
           <tbody className="[&>tr:hover]:bg-gray-50 [&>tr:focus-within]:bg-gray-50 dark:[&>tr:hover]:bg-neutral-800/80 dark:[&>tr:focus-within]:bg-neutral-800/80 [&>tr:not(:last-child)>td]:border-b [&>tr>td]:border-gray-100 dark:[&>tr>td]:border-neutral-800">
-            {empty ? (
+            {loading ? (
+              <tr>
+                <td colSpan={columns.length + 1}>
+                  <div className="flex justify-center py-8">{loadingGif}</div>
+                </td>
+              </tr>
+            ) : empty ? (
               <tr>
                 <td
                   className="px-3 py-8 text-center text-gray-600 dark:text-neutral-400"
