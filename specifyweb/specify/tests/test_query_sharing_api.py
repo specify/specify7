@@ -296,7 +296,7 @@ class SharedQueryApiTests(SharedQueryFixture, ApiTests):
         response = self._recipient_client().get(
             f"/api/specify/spquery/{self.query.id}/"
         )
-        self.assertEqual(response.status_code, 404)
+        self.assertEqual(response.status_code, 200)
 
     def test_collection_policy_allows_sharing_and_owner_retains_revocation(self):
         UserPolicy.objects.filter(
@@ -500,7 +500,7 @@ class SharedQueryApiTests(SharedQueryFixture, ApiTests):
         )
         self.assertIn(other_query.id, visible_ids)
 
-    def test_direct_query_resource_requires_owner_or_share_grant(self):
+    def test_direct_query_resource_can_be_read_without_share_grant(self):
         private_query = models.Spquery.objects.create(
             name=f"Private query {self.collection.id}",
             contextname="Collectionobject",
@@ -510,11 +510,11 @@ class SharedQueryApiTests(SharedQueryFixture, ApiTests):
         url = f"/api/specify/spquery/{private_query.id}/"
 
         response = self.client.get(url)
-        self.assertEqual(response.status_code, 404)
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(response.json()["name"], private_query.name)
 
-        SpqueryShare.objects.create(collection=self.collection, query=private_query, recipient=self.specifyuser)
-        response = self.client.get(url)
-        self.assertEqual(response.status_code, 200)
+        query_models.QueryArchive.objects.create(owner=self.recipient, query=private_query)
+        self.assertEqual(self.client.get(url).status_code, 404)
 
     def test_query_collection_only_lists_owned_or_shared_queries(self):
         private_query = models.Spquery.objects.create(
@@ -1489,7 +1489,7 @@ class SharedQueryExecutionTests(SharedQueryFixture, SQLAlchemySetup):
                     self.assertIn("Owned result query", result_content)
                     self.assertNotIn("Unshared result query", result_content)
 
-    def test_direct_links_fail_after_access_is_revoked(self):
+    def test_revocation_preserves_direct_view_but_blocks_saved_execution(self):
         recipient = self._recipient_client()
         self._add_catalog_number_field()
         self._grant_recipient("/querybuilder/query", "execute")
@@ -1508,7 +1508,7 @@ class SharedQueryExecutionTests(SharedQueryFixture, SQLAlchemySetup):
         response = self.client.delete(self.url)
         self.assertEqual(response.status_code, 200)
 
-        self.assertEqual(recipient.get(resource_url).status_code, 404)
+        self.assertEqual(recipient.get(resource_url).status_code, 200)
         self.assertEqual(recipient.get(run_url).status_code, 404)
 
     def test_shared_query_execution_respects_recipient_permissions(self):

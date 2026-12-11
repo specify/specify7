@@ -11,7 +11,7 @@ from django.core.exceptions import FieldError
 
 from specifyweb.backend.businessrules.exceptions import BusinessRuleException
 from specifyweb.backend.permissions.permissions import enforce, table_permissions_checker
-from specifyweb.backend.stored_queries.access import ensure_query_access, filter_queries_for_user
+from specifyweb.backend.stored_queries.access import filter_queries_for_user
 from specifyweb.specify.api.crud import apply_filters, delete_resource, get_collection, get_model_or_404, get_resource, post_resource, put_resource
 from specifyweb.specify.api.exceptions import FilterError, OrderByError
 from specifyweb.specify.api.filter_by_col import filter_by_collection
@@ -58,7 +58,15 @@ def resource_dispatch(request, model, id) -> HttpResponse:
     if request.method == 'GET':
         source = model
         if model.lower() == 'spquery':
-            ensure_query_access(id, request.specify_user.id, request.specify_collection.id)
+            from specifyweb.backend.stored_queries.models import QueryArchive
+            from specifyweb.specify.models import Spquery
+
+            # A direct link uses ordinary table read permissions. Sharing still
+            # controls discovery, and someone else's archived queries stay private.
+            archived = QueryArchive.objects.exclude(
+                owner_id=request.specify_user.id
+            ).values('query_id')
+            source = Spquery.objects.exclude(pk__in=archived)
         elif model.lower() == 'spqueryfield':
             from specifyweb.specify.models import Spquery, Spqueryfield
 

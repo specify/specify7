@@ -998,7 +998,7 @@ class QueryFolderSharingTests(SharedQueryFixture, ApiTests):
         self.assertFalse(visible())
         self.assertEqual(
             recipient_client.get(f"/api/specify/spquery/{self.query.id}/").status_code,
-            404,
+            200,
         )
         self.membership.refresh_from_db()
         self.assertEqual(self.membership.sharing_folder_id, self.parent.id)
