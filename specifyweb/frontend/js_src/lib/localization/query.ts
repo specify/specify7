@@ -233,7 +233,10 @@ export const queryText = createDictionary({
     'en-us': 'Collection: {collectionName:string}',
   },
   queryPeopleWithAccess: { 'en-us': 'People with access' },
-  searchQueryRecipients: { 'en-us': 'Search users to add' },
+  addQueryRecipient: { 'en-us': 'Add a person' },
+  selectQueryRecipient: { 'en-us': 'Select a user' },
+  querySharingFolderTab: { 'en-us': 'Folder' },
+  querySharingPeopleTab: { 'en-us': 'People' },
   removeQueryRecipient: { 'en-us': 'Remove access for {name:string}' },
   saveQuerySharing: { 'en-us': 'Save Sharing' },
   manageQueryFolderAndSharing: {

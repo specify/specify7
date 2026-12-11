@@ -282,6 +282,7 @@ export function MoveQueryToFolderDialog({
   readonly sharing?: JSX.Element;
   readonly onMove: (folderId: number | null, overwrite: boolean) => void;
 }): JSX.Element {
+  const [view, setView] = React.useState<'folder' | 'people'>('folder');
   const [folderId, setFolderId] = React.useState('');
   const [confirmSharing, setConfirmSharing] = React.useState(false);
   const allFolders = folders.map(({ folder }) => folder);
@@ -369,7 +370,7 @@ export function MoveQueryToFolderDialog({
           <Button.DialogClose disabled={submitting}>
             {commonText.cancel()}
           </Button.DialogClose>
-          {confirmSharing ? (
+          {view === 'people' ? null : confirmSharing ? (
             <Button.Warning
               disabled={pending || cannotMove}
               onClick={(): void =>
@@ -392,62 +393,88 @@ export function MoveQueryToFolderDialog({
         </>
       }
     >
-      {!pending && (
-        <p>
-          {queryText.queryCurrentLocation({
-            location:
-              currentFolder?.name ??
-              (isPersonal
-                ? queryText.yourQueries()
-                : queryText.sharedQueries()),
-          })}
-        </p>
-      )}
-      {sharingConflict && <p role="alert">{queryText.queryMoveConflict()}</p>}
-      {confirmSharing ? (
-        <div role="alert">
-          <p>{queryText.queryMoveAudienceWarning()}</p>
-          <p>{destinationAudience}</p>
-          {overwrite && <p>{queryText.folderSharingWarning()}</p>}
+      {sharing !== undefined && !confirmSharing && (
+        <div className="flex gap-1 border-b border-gray-200 pb-2 dark:border-neutral-700">
+          <Button.LikeLink
+            aria-pressed={view === 'folder'}
+            className="rounded px-3 py-1 aria-pressed:bg-gray-100 aria-pressed:font-semibold dark:aria-pressed:bg-neutral-800"
+            disabled={submitting}
+            onClick={(): void => setView('folder')}
+          >
+            {queryText.querySharingFolderTab()}
+          </Button.LikeLink>
+          <Button.LikeLink
+            aria-pressed={view === 'people'}
+            className="rounded px-3 py-1 aria-pressed:bg-gray-100 aria-pressed:font-semibold dark:aria-pressed:bg-neutral-800"
+            disabled={submitting}
+            onClick={(): void => setView('people')}
+          >
+            {queryText.querySharingPeopleTab()}
+          </Button.LikeLink>
         </div>
-      ) : pending && folders.length === 0 ? (
-        loadingGif
-      ) : folders.length === 0 && isPersonal ? (
-        <p>{queryText.noFolders()}</p>
-      ) : (
-        <>
-          <Label.Block>
-            {queryText.folders()}
-            <Select
-              value={folderId}
-              disabled={pending}
-              onValueChange={setFolderId}
-            >
-              <option value="">{queryText.chooseFolder()}</option>
-              {!isPersonal && (
-                <option value="shared-main">{queryText.sharedQueries()}</option>
-              )}
-              {folders.map(({ folder, depth }) => (
-                <option
-                  disabled={isDestinationDisabled(folder.id)}
-                  key={folder.id}
-                  value={folder.id}
-                >
-                  {`${'-- '.repeat(depth)}${folder.name}`}
-                </option>
-              ))}
-            </Select>
-          </Label.Block>
-          {folderId !== '' && <p>{destinationAudience}</p>}
-        </>
       )}
-      {!confirmSharing && sharing !== undefined && (
+      {view === 'folder' && (
         <>
-          {currentSharing !== undefined && (
+          {!pending && (
+            <p>
+              {queryText.queryCurrentLocation({
+                location:
+                  currentFolder?.name ??
+                  (isPersonal
+                    ? queryText.yourQueries()
+                    : queryText.sharedQueries()),
+              })}
+            </p>
+          )}
+          {sharingConflict && (
+            <p role="alert">{queryText.queryMoveConflict()}</p>
+          )}
+          {confirmSharing ? (
+            <div role="alert">
+              <p>{queryText.queryMoveAudienceWarning()}</p>
+              <p>{destinationAudience}</p>
+              {overwrite && <p>{queryText.folderSharingWarning()}</p>}
+            </div>
+          ) : pending && folders.length === 0 ? (
+            loadingGif
+          ) : folders.length === 0 && isPersonal ? (
+            <p>{queryText.noFolders()}</p>
+          ) : (
+            <>
+              <Label.Block>
+                {queryText.folders()}
+                <Select
+                  value={folderId}
+                  disabled={pending}
+                  onValueChange={setFolderId}
+                >
+                  <option value="">{queryText.chooseFolder()}</option>
+                  {!isPersonal && (
+                    <option value="shared-main">
+                      {queryText.sharedQueries()}
+                    </option>
+                  )}
+                  {folders.map(({ folder, depth }) => (
+                    <option
+                      disabled={isDestinationDisabled(folder.id)}
+                      key={folder.id}
+                      value={folder.id}
+                    >
+                      {`${'-- '.repeat(depth)}${folder.name}`}
+                    </option>
+                  ))}
+                </Select>
+              </Label.Block>
+              {folderId !== '' && <p>{destinationAudience}</p>}
+            </>
+          )}
+          {currentSharing !== undefined && !confirmSharing && (
             <p>{sharingTitle(currentSharing)}</p>
           )}
-          {sharing}
         </>
+      )}
+      {sharing !== undefined && !confirmSharing && (
+        <div hidden={view !== 'people'}>{sharing}</div>
       )}
     </Dialog>
   );

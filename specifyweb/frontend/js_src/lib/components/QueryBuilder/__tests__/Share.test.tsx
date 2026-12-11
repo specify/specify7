@@ -48,31 +48,34 @@ function renderSharing(queryId: number, onVersionChange = jest.fn()): void {
   );
 }
 
-test('shows existing recipients and can replace one through search', async () => {
+test('shows existing recipients and can replace one through the user select', async () => {
   const onVersionChange = jest.fn();
   renderSharing(10, onVersionChange);
-  expect(await screen.findByRole('listitem')).toHaveTextContent('Bob');
-  expect(screen.queryByText('Alice')).toBeNull();
+  expect(await screen.findByRole('cell', { name: 'Bob' })).toHaveTextContent(
+    'Bob'
+  );
+  expect(screen.queryByRole('cell', { name: 'Alice' })).toBeNull();
   fireEvent.click(
     screen.getByRole('button', {
       name: queryText.removeQueryRecipient({ name: 'Bob' }),
     })
   );
   fireEvent.change(
-    screen.getByRole('textbox', { name: queryText.searchQueryRecipients() }),
+    screen.getByRole('combobox', { name: queryText.addQueryRecipient() }),
     {
-      target: { value: 'ali' },
+      target: { value: '1' },
     }
   );
-  fireEvent.click(screen.getByRole('button', { name: 'Alice' }));
   await act(async () => {
     fireEvent.click(
       screen.getByRole('button', { name: queryText.saveQuerySharing() })
     );
   });
   expect(onVersionChange).toHaveBeenCalledWith(1);
-  expect(screen.queryByText('Bob')).toBeNull();
-  expect(screen.getByRole('listitem')).toHaveTextContent('Alice');
+  expect(screen.queryByRole('cell', { name: 'Bob' })).toBeNull();
+  expect(screen.getByRole('cell', { name: 'Alice' })).toHaveTextContent(
+    'Alice'
+  );
 });
 
 test('explains inherited sharing in place of the recipient picker', async () => {
@@ -81,6 +84,6 @@ test('explains inherited sharing in place of the recipient picker', async () => 
     await screen.findByText(queryText.folderSharingManaged())
   ).toBeVisible();
   expect(
-    screen.queryByRole('textbox', { name: queryText.searchQueryRecipients() })
+    screen.queryByRole('combobox', { name: queryText.addQueryRecipient() })
   ).toBeNull();
 });
