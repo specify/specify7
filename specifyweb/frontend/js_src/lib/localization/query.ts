@@ -62,8 +62,8 @@ export const queryText = createDictionary({
     'en-us':
       'Remove sharing from the related folder before sharing this folder.',
   },
-  shareWithEveryone: { 'en-us': 'Share with all users' },
-  shareWithAdmins: { 'en-us': 'Share with Admins' },
+  shareWithEveryone: { 'en-us': 'Share with everyone in this institution' },
+  shareWithAdmins: { 'en-us': 'Share with institution administrators' },
   shareWithScope: { 'en-us': 'Share with all users in "{scopeName:string}"' },
   sharingBadgeAdmins: { 'en-us': 'Admins' },
   sharedWithEveryone: { 'en-us': 'Shared with everyone' },
@@ -188,6 +188,14 @@ export const queryText = createDictionary({
   },
   confirmQuerySharing: {
     'en-us': 'Confirm query sharing',
+  },
+  manageQuerySharing: { 'en-us': 'Manage query sharing' },
+  allCollectionsShare: { 'en-us': 'All collections (legacy)' },
+  querySharingCollection: {
+    'en-us': 'Collection: {collectionName:string}',
+  },
+  revokeLegacyQuerySharingDescription: {
+    'en-us': 'Removing a legacy share revokes that grant in all collections.',
   },
   querySharingDescription: {
     'en-us':

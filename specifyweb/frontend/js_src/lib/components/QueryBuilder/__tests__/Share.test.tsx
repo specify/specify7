@@ -114,11 +114,19 @@ test('prevents individual sharing changes for folder-managed queries', async () 
   ).toBeNull();
 });
 
-test('non-admin owners can revoke existing grants but cannot change them', async () => {
+test('owners without sharing permission can manage and revoke legacy grants', async () => {
   const ajax = jest.spyOn(ajaxModule, 'ajax');
   ajax
     .mockResolvedValueOnce({
-      data: { recipientIds: [2], version: 5 },
+      data: {
+        recipientIds: [2],
+        version: 5,
+        canAddRecipients: false,
+        collectionName: 'Plants',
+        legacyRecipientIds: [2],
+        collections: [{ users: [{ id: 2, name: 'Recipient' }] }],
+        usersWithoutCollection: [],
+      },
       status: 200,
       response: {} as Response,
     })
@@ -138,9 +146,20 @@ test('non-admin owners can revoke existing grants but cannot change them', async
   expect(
     screen.queryByRole('button', { name: queryText.shareQuery() })
   ).not.toBeInTheDocument();
+  expect(
+    screen.getByRole('button', { name: queryText.manageQuerySharing() })
+  ).toBeEnabled();
   await user.click(
     await screen.findByRole('button', { name: queryText.revokeQuerySharing() })
   );
+  expect(
+    screen.getByText(
+      queryText.querySharingCollection({ collectionName: 'Plants' })
+    )
+  ).toBeVisible();
+  expect(
+    screen.getByText(queryText.revokeLegacyQuerySharingDescription())
+  ).toBeVisible();
   const buttons = screen.getAllByRole('button', {
     name: queryText.revokeQuerySharing(),
   });

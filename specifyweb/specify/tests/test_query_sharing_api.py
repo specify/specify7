@@ -330,7 +330,7 @@ class SharedQueryApiTests(SharedQueryFixture, ApiTests):
         ).delete()
         current = self.client.get(self.url).json()
         self.assertEqual(current["recipientIds"], [self.recipient.id])
-        self.assertNotIn("collections", current)
+        self.assertFalse(current["canAddRecipients"])
         response = self.client.put(
             self.url,
             data={"recipientIds": [], "version": current["version"]},

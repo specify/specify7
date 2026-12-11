@@ -16,7 +16,7 @@ from django.views.decorators.http import require_http_methods
 from specifyweb.backend.permissions.permissions import CollectionAccessPT, query_pt
 from specifyweb.specify.api.crud import bump_version
 from specifyweb.specify.api.exceptions import MissingVersionException, StaleObjectException
-from specifyweb.specify.models import Collection, Spquery, Specifyuser
+from specifyweb.specify.models import Spquery, Specifyuser
 from specifyweb.specify.views import HttpResponseConflict, login_maybe_required
 
 
@@ -56,10 +56,8 @@ def eligible_recipient_ids(collection_id: int) -> set[int]:
         return {user_id for (user_id,) in cursor.fetchall()}
 
 
-def get_query_share_recipients(collection: Collection, current_ids: set[int]) -> dict:
-    users = Specifyuser.objects.filter(
-        id__in=eligible_recipient_ids(collection.id) | current_ids
-    ).order_by("name", "id")
+def get_query_share_recipients(recipient_ids: set[int]) -> dict:
+    users = Specifyuser.objects.filter(id__in=recipient_ids).order_by("name", "id")
     return {
         "collections": [{"users": list(users.values("id", "name"))}],
         "usersWithoutCollection": [],
@@ -95,13 +93,25 @@ def manage_query_shares(request: HttpRequest, id: int) -> HttpResponse:
 
         if request.method == "GET":
             recipient_ids = sorted(current_ids)
-            response = {"recipientIds": recipient_ids, "version": query.version}
+            response = {
+                "recipientIds": recipient_ids,
+                "version": query.version,
+                "collectionName": collection.collectionname or "",
+                "legacyRecipientIds": list(
+                    grants.filter(collection__isnull=True)
+                    .order_by("recipient_id").values_list("recipient_id", flat=True)
+                ),
+                "canAddRecipients": can_share,
+            }
             if QueryFolderMembership.objects.filter(
                 query=query, owner=user, sharing_folder__sharing_group__isnull=False,
             ).exists():
                 response["folderSharing"] = True
-            if can_share:
-                response.update(get_query_share_recipients(collection, current_ids))
+            if can_share or current_ids:
+                available_ids = current_ids
+                if can_share:
+                    available_ids = current_ids | eligible_recipient_ids(collection.id)
+                response.update(get_query_share_recipients(available_ids))
             return JsonResponse(response)
 
         if QueryFolderMembership.objects.filter(

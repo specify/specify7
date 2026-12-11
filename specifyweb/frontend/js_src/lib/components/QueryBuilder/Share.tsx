@@ -19,10 +19,22 @@ type QueryShares = {
   readonly version: number;
   readonly collections: RA<{ readonly users: RA<QueryShareUser> }>;
   readonly usersWithoutCollection: RA<QueryShareUser>;
+  readonly collectionName?: string;
+  readonly legacyRecipientIds?: RA<number>;
+  readonly canAddRecipients?: boolean;
 };
 type QuerySharesUpdate = Pick<QueryShares, 'recipientIds' | 'version'>;
 type QuerySharesResponse = QuerySharesUpdate &
-  Partial<Pick<QueryShares, 'collections' | 'usersWithoutCollection'>> & {
+  Partial<
+    Pick<
+      QueryShares,
+      | 'collections'
+      | 'usersWithoutCollection'
+      | 'collectionName'
+      | 'legacyRecipientIds'
+      | 'canAddRecipients'
+    >
+  > & {
     readonly folderSharing?: boolean;
   };
 
@@ -40,8 +52,10 @@ function QueryShareUserCheckbox({
   selected,
   setSelected,
   anchor,
+  isLegacy,
 }: {
   readonly user: QueryShareUser;
+  readonly isLegacy: boolean;
   readonly selected: RA<number>;
   readonly setSelected: React.Dispatch<React.SetStateAction<RA<number>>>;
   readonly anchor: React.MutableRefObject<HTMLInputElement | undefined>;
@@ -92,6 +106,7 @@ function QueryShareUserCheckbox({
         }}
       />
       {name}
+      {isLegacy && <> · {queryText.allCollectionsShare()}</>}
     </Label.Inline>
   );
 }
@@ -121,13 +136,16 @@ export function QuerySharingActions({
       {shares?.folderSharing === true && (
         <p>{queryText.folderSharingManaged()}</p>
       )}
-      {hasRecipientOptions(shares) && shares.folderSharing !== true && (
-        <Button.LikeLink
-          onClick={(): void => setMode('share')}
-        >
-          {queryText.shareQuery()}
-        </Button.LikeLink>
-      )}
+      {hasRecipientOptions(shares) &&
+        shares.folderSharing !== true &&
+        (shares.canAddRecipients !== false ||
+          shares.recipientIds.length > 0) && (
+          <Button.LikeLink onClick={(): void => setMode('share')}>
+            {shares.canAddRecipients === false
+              ? queryText.manageQuerySharing()
+              : queryText.shareQuery()}
+          </Button.LikeLink>
+        )}
       {shares !== undefined &&
         shares.folderSharing !== true &&
         shares.recipientIds.length > 0 && (
@@ -143,7 +161,22 @@ export function QuerySharingActions({
           onClose={(): void => setMode(undefined)}
           onReload={setShares}
           onSaved={(updated): void => {
-            setShares({ ...shares, ...updated });
+            setShares({
+              ...shares,
+              ...updated,
+              legacyRecipientIds: shares.legacyRecipientIds?.filter((id) =>
+                updated.recipientIds.includes(id)
+              ),
+              ...(shares.canAddRecipients === false
+                ? {
+                    collections: shares.collections.map(({ users }) => ({
+                      users: users.filter(({ id }) =>
+                        updated.recipientIds.includes(id)
+                      ),
+                    })),
+                  }
+                : {}),
+            });
             onVersionChange(updated.version);
             setMode(undefined);
           }}
@@ -188,6 +221,16 @@ export function QuerySharingActions({
           onClose={(): void => setMode(undefined)}
         >
           <p>{queryText.revokeQuerySharingDescription()}</p>
+          {shares?.collectionName && (
+            <p>
+              {queryText.querySharingCollection({
+                collectionName: shares.collectionName,
+              })}
+            </p>
+          )}
+          {(shares?.legacyRecipientIds?.length ?? 0) > 0 && (
+            <p>{queryText.revokeLegacyQuerySharingDescription()}</p>
+          )}
         </Dialog>
       )}
     </>
@@ -279,9 +322,26 @@ function QueryShareDialog({
         </>
       }
       dimensionsKey="QueryShareDialog"
-      header={review ? queryText.confirmQuerySharing() : queryText.shareQuery()}
+      header={
+        review
+          ? queryText.confirmQuerySharing()
+          : recipients.canAddRecipients === false
+            ? queryText.manageQuerySharing()
+            : queryText.shareQuery()
+      }
       onClose={review ? (): void => setReview(false) : onClose}
     >
+      {recipients.collectionName && (
+        <p>
+          {queryText.querySharingCollection({
+            collectionName: recipients.collectionName,
+          })}
+        </p>
+      )}
+      {review &&
+        recipients.legacyRecipientIds?.some((id) => !selected.includes(id)) && (
+          <p>{queryText.revokeLegacyQuerySharingDescription()}</p>
+        )}
       {conflict && <p role="alert">{formsText.saveConflict()}</p>}
       <p>
         {review
@@ -319,6 +379,9 @@ function QueryShareDialog({
             {allUsers.map((user) => (
               <QueryShareUserCheckbox
                 anchor={anchor}
+                isLegacy={
+                  recipients.legacyRecipientIds?.includes(user.id) === true
+                }
                 key={user.id}
                 selected={selected}
                 setSelected={setSelected}
