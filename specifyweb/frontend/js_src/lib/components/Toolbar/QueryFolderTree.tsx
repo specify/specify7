@@ -299,11 +299,13 @@ export function QueryFolderTree({
                     disabled={sharingOverlap}
                     icon="share"
                     title={
-                      sharingOverlap
-                        ? queryText.folderSharingOverlap()
-                        : folder.sharingGroup === undefined
-                          ? queryText.shareFolder()
-                          : queryText.manageFolderSharing()
+                      inheritedSharing !== undefined
+                        ? queryText.folderSharingInherited()
+                        : sharingOverlap
+                          ? queryText.folderSharingContainsSharedFolder()
+                          : folder.sharingGroup === undefined
+                            ? queryText.shareFolder()
+                            : queryText.manageFolderSharing()
                     }
                     onClick={(): void => onShare(folder)}
                   />

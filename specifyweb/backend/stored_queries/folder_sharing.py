@@ -217,11 +217,13 @@ def manage_folder_sharing(request, id):
         if not can_share_folder(request.specify_user.id, group, scope_id):
             return HttpResponseForbidden('You cannot share query folders with this audience.')
         parent = next((item for item in folders if item.id == folder.parent_id), None)
-        if sharing_ancestor(folders, parent) is not None or any(
+        if sharing_ancestor(folders, parent) is not None:
+            return HttpResponseConflict('This folder is already shared through a folder above it.')
+        if any(
             item.id != folder.id and item.id in folder_ids and item.sharing_group is not None
             for item in folders
         ):
-            return HttpResponseConflict('An ancestor or descendant folder is already shared.')
+            return HttpResponseConflict('This folder cannot be shared while one of its subfolders is shared.')
         # Lock first so an archive cannot race the sharing decision.
         list(Spquery.objects.filter(
             pk__in=memberships.values('query_id')

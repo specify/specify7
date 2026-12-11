@@ -65,9 +65,11 @@ export const queryText = createDictionary({
     'en-us':
       'Sharing is managed by a shared folder. Remove folder sharing before changing individual sharing.',
   },
-  folderSharingOverlap: {
-    'en-us':
-      'Remove sharing from the related folder before sharing this folder.',
+  folderSharingInherited: {
+    'en-us': 'This folder is already shared through a folder above it.',
+  },
+  folderSharingContainsSharedFolder: {
+    'en-us': 'This folder can’t be shared while one of its subfolders is shared.',
   },
   shareWithEveryone: { 'en-us': 'Share with everyone in this institution' },
   shareWithAdmins: { 'en-us': 'Share with institution administrators' },
