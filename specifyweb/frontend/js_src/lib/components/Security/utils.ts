@@ -145,9 +145,9 @@ export const queryOperationsResource = '/querybuilder/query';
 // These paths exist only in the policy picker.
 export const querySharingCategory = 'query_sharing';
 export const individualQuerySharingResource =
-  '/query_sharing/individual_queries';
-export const queryFolderSharingResource = '/query_sharing/collection_folders';
-export const queryFolderAudienceResource = '/query_sharing/wider_folders';
+  '/querybuilder/query_sharing/individual_queries';
+export const queryFolderSharingResource = '/querybuilder/query_sharing/collection_folders';
+export const queryFolderAudienceResource = '/querybuilder/query_sharing/wider_folders';
 
 const sharingPolicyResources: IR<string> = {
   [individualQuerySharingResource]: queryOperationsResource,
@@ -196,16 +196,16 @@ export const actionToLabel = (
 
 export function operationResourceLabels(resource: string): RA<LocalizedString> {
   return resourceNameToParts(resource).map((part, index) => {
-    if (index === 0 && part === querySharingCategory)
+    if (index === 1 && part === querySharingCategory)
       return queryText.querySharingPermissionGroup();
     if (index === 0 && part === 'querybuilder') return queryText.queryBuilder();
     if (index === 1 && resource === queryOperationsResource)
       return queryText.queryOperationsPermissionResource();
-    if (index === 1 && resource === individualQuerySharingResource)
+    if (index === 2 && resource === individualQuerySharingResource)
       return queryText.individualQuerySharingPermissionResource();
-    if (index === 1 && resource === queryFolderSharingResource)
+    if (index === 2 && resource === queryFolderSharingResource)
       return queryText.queryFolderPermissionResource();
-    if (index === 1 && resource === queryFolderAudienceResource)
+    if (index === 2 && resource === queryFolderAudienceResource)
       return queryText.queryFolderAudiencePermissionResource();
     return lowerToHuman(part);
   });
