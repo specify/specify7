@@ -29,9 +29,10 @@ from specifyweb.specify.api.serializers import toJson, uri_for_model
 from specifyweb.specify.datamodel import datamodel
 from . import models
 from .execution import execute, run_ephemeral_query, do_export, recordset
+from .permissions import QueryBuilderPt
 from .queryfield import QueryField, fields_from_json
 from .selection import parse_selection
-from specifyweb.backend.permissions.permissions import PermissionTarget, PermissionTargetAction, \
+from specifyweb.backend.permissions.permissions import \
     check_permission_targets, check_table_permissions, query_pt
 from specifyweb.specify.models import Collection, Recordset, Recordsetitem, \
     Loanreturnpreparation, Loanpreparation, Loan, Specifyuser, Spquery
@@ -70,15 +71,6 @@ def folder_json(folder):
         **({'iconColor': folder.icon_color} if folder.icon_color is not None else {}),
     }
 
-
-class QueryBuilderPt(PermissionTarget):
-    resource = "/querybuilder/query"
-    execute = PermissionTargetAction()
-    share = PermissionTargetAction()
-    export_csv = PermissionTargetAction()
-    export_kml = PermissionTargetAction()
-    export_to_web_portal = PermissionTargetAction()
-    create_recordset = PermissionTargetAction()
 
 @require_http_methods(['GET', 'POST'])
 @login_maybe_required

@@ -18,6 +18,8 @@ from specifyweb.specify.api.exceptions import MissingVersionException, StaleObje
 from specifyweb.specify.models import Spquery, Specifyuser
 from specifyweb.specify.views import HttpResponseConflict, login_maybe_required
 
+from .permissions import QueryBuilderPt
+
 
 def eligible_recipient_ids(collection_id: int) -> set[int]:
     with connection.cursor() as cursor:
@@ -61,7 +63,6 @@ def eligible_recipient_ids(collection_id: int) -> set[int]:
 def manage_query_shares(request: HttpRequest, id: int) -> HttpResponse:
     from specifyweb.backend.permissions.models import SpqueryShare
     from specifyweb.backend.stored_queries.models import QueryArchive, QueryFolderMembership
-    from specifyweb.backend.stored_queries.views import QueryBuilderPt
 
     with transaction.atomic():
         if request.method != "GET":
