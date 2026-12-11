@@ -56,7 +56,7 @@ export function usePaginator(
           {showPageNavigation && (
             <div>
               <Slider
-                count={pageCount ?? 0}
+                count={currentPage > 0 ? Math.max(1, pageCount) : pageCount}
                 enableKeyboardShortcuts
                 value={currentPage}
                 onChange={setCurrentPage}
