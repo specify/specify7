@@ -189,6 +189,23 @@ export const queryText = createDictionary({
   confirmQuerySharing: {
     'en-us': 'Confirm query sharing',
   },
+  queryFolderPermissionResource: { 'en-us': 'Query folders' },
+  queryFolderAudiencePermissionResource: { 'en-us': 'Wider folder sharing' },
+  shareOwnQueriesPermission: {
+    'en-us': 'Share own queries with people in this collection',
+  },
+  shareFoldersWithCollectionPermission: {
+    'en-us': 'Share own folders with a collection',
+  },
+  shareFoldersWithDisciplinePermission: {
+    'en-us': 'Share own folders with a discipline',
+  },
+  shareFoldersWithDivisionPermission: {
+    'en-us': 'Share own folders with a division',
+  },
+  shareFoldersWithInstitutionPermission: {
+    'en-us': 'Share own folders across the institution',
+  },
   manageQuerySharing: { 'en-us': 'Manage query sharing' },
   allCollectionsShare: { 'en-us': 'All collections (legacy)' },
   querySharingCollection: {

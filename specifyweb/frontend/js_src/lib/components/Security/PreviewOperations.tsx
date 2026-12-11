@@ -93,7 +93,7 @@ function TreeView({
                       <summary>
                         <Label.Inline className="pointer-events-none">
                           <Input.Checkbox checked={rest.allowed} disabled />
-                          {actionToLabel(action)}
+                          {actionToLabel(action, resource)}
                         </Label.Inline>
                       </summary>
                       <PermissionExplanation

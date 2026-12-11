@@ -22,6 +22,7 @@ import {
   actionToLabel,
   anyResource,
   getAllActions,
+  operationResourceLabels,
   partsToResourceName,
   resourceNameToParts,
   tableNameToResourceName,
@@ -89,7 +90,7 @@ const buildRegistry = f.store((): IR<Registry> => {
     })),
     ...Object.entries(operationPolicies).map(([resource, actions]) => ({
       resource,
-      localized: resourceNameToParts(resource).map(lowerToHuman),
+      localized: operationResourceLabels(resource),
       actions,
       groupName: localized(''),
     })),
@@ -160,7 +161,8 @@ export function policiesToTsv(): string {
   const iterate = (
     data: IR<Registry>,
     path: RA<string> = [],
-    isInstitutional = false
+    isInstitutional = false,
+    resourceParts: RA<string> = []
   ): RA<RA<string>> =>
     Object.entries(data).flatMap(([key, entry]) =>
       key === '%'
@@ -169,11 +171,15 @@ export function policiesToTsv(): string {
           ? iterate(
               entry.children,
               [...path, entry.label],
-              isInstitutional || entry.isInstitutional
+              isInstitutional || entry.isInstitutional,
+              [...resourceParts, key]
             )
           : entry.actions.map((action) => [
               [...path, entry.label].join(' > '),
-              actionToLabel(action),
+              actionToLabel(
+                action,
+                partsToResourceName([...resourceParts, key])
+              ),
               isInstitutional || entry.isInstitutional
                 ? 'Institution'
                 : 'Collection',

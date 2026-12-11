@@ -92,7 +92,7 @@ export function FormatPermissionError({
           {error.map(({ collectionid, userid, resource, action }, index) => (
             <tr key={index}>
               {[
-                actionToLabel(action),
+                actionToLabel(action, resource),
                 resourceNameToLongLabel(resource),
                 <CollectionName
                   collectionId={

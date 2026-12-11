@@ -1,5 +1,6 @@
 import type { LocalizedString } from 'typesafe-i18n';
 
+import { queryText } from '../../localization/query';
 import { userText } from '../../localization/user';
 import { ajax } from '../../utils/ajax';
 import { Http } from '../../utils/ajax/definitions';
@@ -140,8 +141,39 @@ export function getCollectionRegistriesFromPath(resourceParts: RA<string>) {
 /**
  * Localize action name
  */
-export const actionToLabel = (action: string): LocalizedString =>
-  action === anyAction ? userText.allActions() : lowerToHuman(action);
+const querySharingActionLabels: IR<IR<() => LocalizedString>> = {
+  '/querybuilder/query': { share: queryText.shareOwnQueriesPermission },
+  '/querybuilder/folder': {
+    share_collection: queryText.shareFoldersWithCollectionPermission,
+  },
+  '/querybuilder/folder_audience': {
+    share_discipline: queryText.shareFoldersWithDisciplinePermission,
+    share_division: queryText.shareFoldersWithDivisionPermission,
+    share_institution: queryText.shareFoldersWithInstitutionPermission,
+  },
+};
+
+export const actionToLabel = (
+  action: string,
+  resource?: string
+): LocalizedString =>
+  action === anyAction
+    ? userText.allActions()
+    : ((resource === undefined
+        ? undefined
+        : querySharingActionLabels[resource]?.[action]?.()) ??
+      lowerToHuman(action));
+
+export function operationResourceLabels(resource: string): RA<LocalizedString> {
+  return resourceNameToParts(resource).map((part, index) => {
+    if (index === 0 && part === 'querybuilder') return queryText.queryBuilder();
+    if (index === 1 && resource === '/querybuilder/folder')
+      return queryText.queryFolderPermissionResource();
+    if (index === 1 && resource === '/querybuilder/folder_audience')
+      return queryText.queryFolderAudiencePermissionResource();
+    return lowerToHuman(part);
+  });
+}
 
 export const toolPermissionPrefix = 'tools';
 export const anyAction = '%';
