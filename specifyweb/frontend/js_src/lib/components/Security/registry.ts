@@ -22,8 +22,10 @@ import {
   actionToLabel,
   anyResource,
   getAllActions,
+  individualQuerySharingResource,
   operationResourceLabels,
   partsToResourceName,
+  queryOperationsResource,
   resourceNameToParts,
   tableNameToResourceName,
   tablePermissionsPrefix,
@@ -92,8 +94,18 @@ const buildRegistry = f.store((): IR<Registry> => {
       resource,
       localized: operationResourceLabels(resource),
       actions,
-      groupName: localized(''),
+      groupName:
+        resource === '/querybuilder/folder' ||
+        resource === '/querybuilder/folder_audience'
+          ? queryText.querySharingPermissionGroup()
+          : localized(''),
     })),
+    {
+      resource: individualQuerySharingResource,
+      localized: operationResourceLabels(individualQuerySharingResource),
+      actions: ['share'],
+      groupName: queryText.querySharingPermissionGroup(),
+    },
     ...Object.entries(frontEndPermissions).map(([resource, actions]) => ({
       resource,
       localized: resourceNameToParts(resource).map(lowerToHuman),
@@ -102,7 +114,7 @@ const buildRegistry = f.store((): IR<Registry> => {
     })),
   ];
   return rules.reduce<R<WritableRegistry>>(
-    (registry, { resource, localized: localizedItems, groupName }) => {
+    (registry, { resource, localized: localizedItems, groupName, actions }) => {
       const resourceParts = resourceNameToParts(resource);
       resourceParts.reduce<R<WritableRegistry>>(
         (place, part, index, { length }) => {
@@ -127,9 +139,11 @@ const buildRegistry = f.store((): IR<Registry> => {
             groupName: localized(index + 1 === length ? groupName : ''),
             actions:
               index + 1 === length
-                ? getAllActions(
-                    partsToResourceName(resourceParts.slice(0, index + 1))
-                  )
+                ? resource === queryOperationsResource
+                  ? actions.filter((action) => action !== 'share')
+                  : resource === individualQuerySharingResource
+                    ? actions
+                    : getAllActions(resource)
                 : [],
             isInstitutional: true,
           };

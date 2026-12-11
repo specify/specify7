@@ -15,7 +15,12 @@ import { icons } from '../Atoms/Icons';
 import { ReadOnlyContext } from '../Core/Contexts';
 import type { Policy, PolicyScope } from './Policy';
 import { hasTableActions, SecurityPolicy } from './Policy';
-import { getAllActions, permissionSeparator } from './utils';
+import {
+  getAllActions,
+  individualQuerySharingResource,
+  permissionSeparator,
+  queryOperationsResource,
+} from './utils';
 
 export function SecurityPoliciesWrapper({
   policies,
@@ -192,7 +197,13 @@ export function SecurityPolicies({
 }
 
 function mutatePolicy(policy: Policy): Policy {
-  const possibleActions = getAllActions(policy.resource);
+  const possibleActions =
+    policy.resource === individualQuerySharingResource
+      ? ['share']
+      : getAllActions(policy.resource).filter(
+          (action) =>
+            policy.resource !== queryOperationsResource || action !== 'share'
+        );
   // Filter out non-existing actions
   const selectedActions = policy.actions.filter((action) =>
     possibleActions.includes(action)

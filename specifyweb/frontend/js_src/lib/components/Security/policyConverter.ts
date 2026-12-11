@@ -11,7 +11,10 @@ import {
   basicPermissions,
   fieldPolicy,
   getAllActions,
+  individualQuerySharingResource,
   partsToResourceName,
+  permissionDisplayResource,
+  queryOperationsResource,
   resourceNameToParts,
   resourceNameToTable,
   tableNameToResourceName,
@@ -39,7 +42,10 @@ export const processPolicies = (policies: IR<RA<string>>): RA<Policy> =>
             }))
           )
       )
-    ).map(({ resource, action }) => [resource, action])
+    ).map(({ resource, action }) => [
+      permissionDisplayResource(resource, action),
+      action,
+    ])
   ).map(([resource, actions]) => ({ resource, actions }));
 
 /**
@@ -51,9 +57,17 @@ export const processPolicies = (policies: IR<RA<string>>): RA<Policy> =>
 export function decompressPolicies(rawPolicies: RA<Policy>): IR<RA<string>> {
   // Merge actions for duplicate resources
   const policies = group(
-    rawPolicies.map(({ resource, actions }) => [resource, actions])
+    rawPolicies.map(({ resource, actions }) => [
+      resource === individualQuerySharingResource
+        ? queryOperationsResource
+        : resource,
+      actions,
+    ])
   )
-    .map(([resource, actions]) => ({ resource, actions: actions.flat() }))
+    .map(([resource, actions]) => ({
+      resource,
+      actions: f.unique(actions.flat()),
+    }))
     .flatMap((policy) =>
       // Separate out tool permissions into tables
       resourceNameToParts(policy.resource)[0] === toolPermissionPrefix

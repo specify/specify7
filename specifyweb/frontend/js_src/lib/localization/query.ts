@@ -189,6 +189,11 @@ export const queryText = createDictionary({
   confirmQuerySharing: {
     'en-us': 'Confirm query sharing',
   },
+  queryOperationsPermissionResource: { 'en-us': 'Run and export queries' },
+  querySharingPermissionGroup: { 'en-us': 'Sharing' },
+  individualQuerySharingPermissionResource: {
+    'en-us': 'Individual query sharing',
+  },
   queryFolderPermissionResource: { 'en-us': 'Query folders' },
   queryFolderAudiencePermissionResource: { 'en-us': 'Wider folder sharing' },
   shareOwnQueriesPermission: {

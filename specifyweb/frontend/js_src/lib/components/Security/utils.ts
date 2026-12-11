@@ -141,6 +141,19 @@ export function getCollectionRegistriesFromPath(resourceParts: RA<string>) {
 /**
  * Localize action name
  */
+export const queryOperationsResource = '/querybuilder/query';
+// This resource exists only in the policy editor. Store its action on /querybuilder/query.
+export const individualQuerySharingResource =
+  '/querybuilder/individual_sharing';
+
+export const permissionDisplayResource = (
+  resource: string,
+  action: string
+): string =>
+  resource === queryOperationsResource && action === 'share'
+    ? individualQuerySharingResource
+    : resource;
+
 const querySharingActionLabels: IR<IR<() => LocalizedString>> = {
   '/querybuilder/query': { share: queryText.shareOwnQueriesPermission },
   '/querybuilder/folder': {
@@ -161,12 +174,19 @@ export const actionToLabel = (
     ? userText.allActions()
     : ((resource === undefined
         ? undefined
-        : querySharingActionLabels[resource]?.[action]?.()) ??
-      lowerToHuman(action));
+        : querySharingActionLabels[
+            resource === individualQuerySharingResource
+              ? queryOperationsResource
+              : resource
+          ]?.[action]?.()) ?? lowerToHuman(action));
 
 export function operationResourceLabels(resource: string): RA<LocalizedString> {
   return resourceNameToParts(resource).map((part, index) => {
     if (index === 0 && part === 'querybuilder') return queryText.queryBuilder();
+    if (index === 1 && resource === queryOperationsResource)
+      return queryText.queryOperationsPermissionResource();
+    if (index === 1 && resource === individualQuerySharingResource)
+      return queryText.individualQuerySharingPermissionResource();
     if (index === 1 && resource === '/querybuilder/folder')
       return queryText.queryFolderPermissionResource();
     if (index === 1 && resource === '/querybuilder/folder_audience')

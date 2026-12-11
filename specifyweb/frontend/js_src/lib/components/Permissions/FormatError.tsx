@@ -16,7 +16,11 @@ import type { SpecifyUser } from '../DataModel/types';
 import { toSafeObject } from '../Errors/interceptLogs';
 import { format } from '../Formatters/formatters';
 import { userInformation } from '../InitialContext/userInformation';
-import { actionToLabel, resourceNameToLongLabel } from '../Security/utils';
+import {
+  actionToLabel,
+  permissionDisplayResource,
+  resourceNameToLongLabel,
+} from '../Security/utils';
 import { institutionPermissions } from './definitions';
 import type { PermissionErrorSchema } from './PermissionDenied';
 
@@ -93,7 +97,9 @@ export function FormatPermissionError({
             <tr key={index}>
               {[
                 actionToLabel(action, resource),
-                resourceNameToLongLabel(resource),
+                resourceNameToLongLabel(
+                  permissionDisplayResource(resource, action)
+                ),
                 <CollectionName
                   collectionId={
                     institutionPermissions.has(resource)
