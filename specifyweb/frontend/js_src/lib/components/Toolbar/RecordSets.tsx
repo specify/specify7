@@ -3,6 +3,7 @@ import type { State } from 'typesafe-reducer';
 
 import { useAsyncState } from '../../hooks/useAsyncState';
 import { commonText } from '../../localization/common';
+import { queryText } from '../../localization/query';
 import type { RA } from '../../utils/types';
 import { localized } from '../../utils/types';
 import { Button } from '../Atoms/Button';
@@ -36,7 +37,7 @@ import { hasToolPermission } from '../Permissions/helpers';
 import { OverlayContext } from '../Router/Router';
 import { DialogListSkeleton } from '../SkeletonLoaders/DialogList';
 import { MergeRecordSets } from './MergeRecordSets';
-import { EditRecordSet } from './RecordSetEdit';
+import { EditRecordSet, QueryRecordSet } from './RecordSetEdit';
 
 export function RecordSetsOverlay(): JSX.Element {
   const handleClose = React.useContext(OverlayContext);
@@ -74,6 +75,7 @@ export function RecordSetsDialog({
   const [state, setState] = React.useState<
     | State<'CreateState'>
     | State<'EditState', { readonly recordSet: SpecifyResource<RecordSet> }>
+    | State<'QueryState', { readonly recordSet: SpecifyResource<RecordSet> }>
     | State<'MainState'>
   >({ type: 'MainState' });
 
@@ -199,6 +201,17 @@ export function RecordSetsDialog({
                         recordSet: deserializeResource(recordSet),
                       })
               }
+              onQuery={
+                handleSelect === undefined &&
+                handleConfigure === undefined &&
+                hasToolPermission('queryBuilder', 'read')
+                  ? (): void =>
+                      setState({
+                        type: 'QueryState',
+                        recordSet: deserializeResource(recordSet),
+                      })
+                  : undefined
+              }
               onSelect={
                 typeof handleSelect === 'function'
                   ? (): void => handleSelect(recordSet)
@@ -257,6 +270,11 @@ export function RecordSetsDialog({
         })
       }
     />
+  ) : state.type === 'QueryState' ? (
+    <QueryRecordSet
+      recordSet={state.recordSet}
+      onClose={(): void => setState({ type: 'MainState' })}
+    />
   ) : state.type === 'EditState' ? (
     <EditRecordSet recordSet={state.recordSet} onClose={handleClose} />
   ) : (
@@ -276,11 +294,13 @@ function Row({
   onSelect: handleSelect,
   onConfigure: handleConfigure,
   onEdit: handleEdit,
+  onQuery: handleQuery,
 }: {
   readonly recordSet: SerializedResource<RecordSet>;
   readonly onSelect?: () => void;
   readonly onConfigure?: () => void;
   readonly onEdit?: () => void;
+  readonly onQuery?: () => void;
 }): JSX.Element | null {
   const [count] = useAsyncState(
     React.useCallback(
@@ -331,6 +351,16 @@ function Row({
           <DataEntry.Edit
             className={`${resourceListClassNames.action} print:hidden`}
             onClick={handleEdit}
+          />
+        )}
+        {handleQuery !== undefined && (
+          <Button.Icon
+            className={`${resourceListClassNames.action} print:hidden`}
+            icon="documentSearch"
+            title={queryText.queryRecordSetAction({
+              recordSetName: recordSet.name,
+            })}
+            onClick={handleQuery}
           />
         )}
         {typeof handleConfigure === 'function' && (

@@ -598,6 +598,9 @@ export const queryText = createDictionary({
     'hr-hr': '{value:string} (trenutna, nevažeća vrijednost)',
     nb: '{value:string} (gjeldende, ugyldig verdi)',
   },
+  queryRecordSetAction: {
+    'en-us': 'Run a query on "{recordSetName:string}"',
+  },
   queryRecordSetTitle: {
     comment: 'Used in query builder header when querying on record set',
     'en-us':
