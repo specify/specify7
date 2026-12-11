@@ -428,6 +428,18 @@ export function QueryListDialog({
     const lastPage = Math.max(0, Math.ceil(data.totalCount / limit) - 1);
     if (currentPage[0] > lastPage) currentPage[1](lastPage);
   }, [data, limit, currentPage]);
+  React.useEffect(() => {
+    if (
+      selectedFolderId !== null &&
+      folders !== undefined &&
+      !folders.some(({ id, section: folderSection }) =>
+        id === selectedFolderId && folderSection === section
+      )
+    ) {
+      setSelectedFolderId(null);
+      currentPage[1](0);
+    }
+  }, [currentPage, folders, section, selectedFolderId]);
   const totalCountRef = React.useRef<number | undefined>(undefined);
   totalCountRef.current = data?.totalCount ?? totalCountRef.current;
   const totalCount = totalCountRef.current;
