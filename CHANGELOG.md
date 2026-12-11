@@ -4,7 +4,7 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
-## [7.12.2](https://github.com/specify/specify7/compare/v7.12.1.2...v7.12.2) (October 29 2026)
+## [7.12.2](https://github.com/specify/specify7/compare/v7.12.1.2...v7.12.2) (29 October 2026)
 
 ### Added
 
