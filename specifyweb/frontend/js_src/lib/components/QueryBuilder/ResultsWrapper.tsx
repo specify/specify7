@@ -62,7 +62,10 @@ export function QueryResultsWrapper({
   readonly splitPrimaryPaneMaxWidth?: string;
   readonly isSplit?: boolean;
   readonly onReRun: () => void;
-  readonly renderActions?: (query: ExecutedQuery) =>
+  readonly renderActions?: (
+    query: ExecutedQuery,
+    sourceFields: RA<QueryField>
+  ) =>
     | {
         readonly createRecordSet: JSX.Element | undefined;
         readonly extraButtons: JSX.Element | undefined;
@@ -76,11 +79,11 @@ export function QueryResultsWrapper({
     return props.queryRunCount === 0 ? null : (
       <div className="flex-1 snap-start">{loadingGif}</div>
     );
-  const { isLoading, ...newProps } = wrappedProps;
+  const { isLoading, sourceFields, ...newProps } = wrappedProps;
   const actions =
     newProps.executedQuery === undefined
       ? undefined
-      : renderActions?.(newProps.executedQuery);
+      : renderActions?.(newProps.executedQuery, sourceFields);
 
   const queryResults = (
     <div
@@ -237,13 +240,21 @@ export function useQueryResultsWrapper({
   scrollRef,
   restoreScrollTopRef,
   resultsRef,
-}: ResultsProps): (PartialProps & { readonly isLoading: boolean }) | undefined {
+}: ResultsProps):
+  | (PartialProps & {
+      readonly isLoading: boolean;
+      readonly sourceFields: RA<QueryField>;
+    })
+  | undefined {
   /*
    * Need to store all props in a state so that query field edits do not affect
    * the query results until query is reRun
    */
   const [props, setProps] = React.useState<
-    Omit<PartialProps, 'resultsRef' | 'selectedRows' | 'totalCount'> | undefined
+    | (Omit<PartialProps, 'resultsRef' | 'selectedRows' | 'totalCount'> & {
+        readonly sourceFields: RA<QueryField>;
+      })
+    | undefined
   >(undefined);
 
   const [isLoading, setIsLoading] = React.useState(false);
@@ -270,11 +281,10 @@ export function useQueryResultsWrapper({
     setTotalCount(undefined);
 
     const isDistinct = queryResource.get('selectDistinct') === true;
-    const allFields = augmentQueryFields(
-      table.name,
-      fields.filter(({ mappingPath }) => mappingPathIsComplete(mappingPath)),
-      isDistinct
+    const sourceFields = fields.filter(({ mappingPath }) =>
+      mappingPathIsComplete(mappingPath)
     );
+    const allFields = augmentQueryFields(table.name, sourceFields, isDistinct);
 
     const fetchPayload = {
       collectionId: forceCollection,
@@ -320,6 +330,7 @@ export function useQueryResultsWrapper({
       .then((initialData) => {
         if (generation !== requestGeneration.current) return;
         setProps({
+          sourceFields,
           executedQuery: {
             ...query,
             collectionId: forceCollection,
