@@ -282,8 +282,10 @@ export function MoveQueryToFolderDialog({
   readonly sharing?: JSX.Element;
   readonly onMove: (folderId: number | null, overwrite: boolean) => void;
 }): JSX.Element {
+  const individuallyShared =
+    isPersonal && isShared && currentSharingFolder === undefined;
   const [view, setView] = React.useState<'folder' | 'people'>(() =>
-    sharing !== undefined && isShared && currentSharingFolder === undefined
+    sharing !== undefined && individuallyShared
       ? 'people'
       : 'folder'
   );
@@ -312,16 +314,16 @@ export function MoveQueryToFolderDialog({
     (folder) => folder.id.toString() === folderId
   );
   const cannotMove =
-    isUnfiled
+    individuallyShared ||
+    (isUnfiled
       ? currentFolder === undefined
       : selectedFolder === undefined ||
         selectedFolder.id === currentFolder?.id ||
-        isDestinationDisabled(selectedFolder.id);
+        isDestinationDisabled(selectedFolder.id));
   const destination =
     selectedFolder === undefined
       ? undefined
       : sharingFolderFor(selectedFolder.id);
-  const individuallyShared = isShared && currentSharingFolder === undefined;
   const overwrite =
     isPersonal &&
     (individuallyShared || overwriteRequested) &&
@@ -401,6 +403,7 @@ export function MoveQueryToFolderDialog({
             <label className="flex items-center gap-2" key={method}>
               <input
                 checked={view === method}
+                disabled={method === 'folder' && individuallyShared}
                 type="radio"
                 onChange={(): void => setView(method)}
               />
@@ -411,6 +414,7 @@ export function MoveQueryToFolderDialog({
           ))}
         </fieldset>
       )}
+      {individuallyShared && <p>{queryText.removeRecipientsBeforeMoving()}</p>}
       {view === 'folder' && (
         <>
           {!pending && (
