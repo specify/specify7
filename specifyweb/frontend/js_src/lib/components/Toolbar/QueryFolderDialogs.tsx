@@ -292,7 +292,7 @@ export function MoveQueryToFolderDialog({
   const [folderId, setFolderId] = React.useState('');
   const [confirmSharing, setConfirmSharing] = React.useState(false);
   const allFolders = folders.map(({ folder }) => folder);
-  const isSharedMainList = !isPersonal && folderId === 'shared-main';
+  const isUnfiled = folderId === 'unfiled';
   const sharingFolderFor = (id: number): QueryFolder | undefined =>
     sharingAncestor(allFolders, id);
   const isDestinationDisabled = (id: number): boolean => {
@@ -312,8 +312,11 @@ export function MoveQueryToFolderDialog({
     (folder) => folder.id.toString() === folderId
   );
   const cannotMove =
-    !isSharedMainList &&
-    (selectedFolder === undefined || isDestinationDisabled(selectedFolder.id));
+    isUnfiled
+      ? currentFolder === undefined
+      : selectedFolder === undefined ||
+        selectedFolder.id === currentFolder?.id ||
+        isDestinationDisabled(selectedFolder.id);
   const destination =
     selectedFolder === undefined
       ? undefined
@@ -372,7 +375,7 @@ export function MoveQueryToFolderDialog({
             <Button.Warning
               disabled={pending || cannotMove}
               onClick={(): void =>
-                onMove(isSharedMainList ? null : Number(folderId), overwrite)
+                onMove(isUnfiled ? null : Number(folderId), overwrite)
               }
             >
               {commonText.proceed()}
@@ -382,10 +385,10 @@ export function MoveQueryToFolderDialog({
               disabled={cannotMove || pending}
               onClick={(): void => {
                 if (sharingChanges) setConfirmSharing(true);
-                else onMove(isSharedMainList ? null : Number(folderId), false);
+                else onMove(isUnfiled ? null : Number(folderId), false);
               }}
             >
-              {queryText.moveQuery()}
+              {isUnfiled ? queryText.removeQueryFromFolder() : queryText.moveQuery()}
             </Button.Info>
           )}
         </>
@@ -432,7 +435,7 @@ export function MoveQueryToFolderDialog({
             </div>
           ) : pending && folders.length === 0 ? (
             loadingGif
-          ) : folders.length === 0 && isPersonal ? (
+          ) : folders.length === 0 && currentFolder === undefined && isPersonal ? (
             <p>{queryText.noFolders()}</p>
           ) : (
             <>
@@ -444,10 +447,8 @@ export function MoveQueryToFolderDialog({
                   onValueChange={setFolderId}
                 >
                   <option value="">{queryText.chooseFolder()}</option>
-                  {!isPersonal && (
-                    <option value="shared-main">
-                      {queryText.sharedQueries()}
-                    </option>
+                  {currentFolder !== undefined && (
+                    <option value="unfiled">{queryText.noFolder()}</option>
                   )}
                   {folders.map(({ folder, depth }) => (
                     <option

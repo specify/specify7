@@ -168,6 +168,8 @@ export const queryText = createDictionary({
   topLevelFolder: {
     'en-us': 'Top Level',
   },
+  noFolder: { 'en-us': 'No Folder' },
+  removeQueryFromFolder: { 'en-us': 'Remove From Folder' },
   noFolders: {
     'en-us': 'No folders yet',
   },

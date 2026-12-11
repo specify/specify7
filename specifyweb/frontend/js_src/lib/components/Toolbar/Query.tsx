@@ -541,12 +541,14 @@ export function QueryListDialog({
         expectedErrors: [Http.CONFLICT],
         body: {
           folderId,
-          ...(folderId === null ? { section: 'shared' } : {}),
-          ...(movingSection === 'personal' && folderId !== null
+          ...(folderId === null ? { section: movingSection } : {}),
+          ...(movingSection === 'personal'
             ? {
                 sourceSharing: moveSharingState(moveSource),
                 destinationSharing: moveSharingState(
-                  sharingAncestor(folders ?? [], folderId)
+                  folderId === null
+                    ? undefined
+                    : sharingAncestor(folders ?? [], folderId)
                 ),
               }
             : {}),

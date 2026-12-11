@@ -498,32 +498,33 @@ def move_query_to_folder(request: HttpRequest, id: int) -> HttpResponse:
     if not isinstance(data, dict):
         return HttpResponseBadRequest('Request body must be a JSON object.')
     folder_id = data.get('folderId')
-    shared_main_list = (
-        'folderId' in data
-        and folder_id is None
-        and data.get('section') == models.QueryFolder.Section.SHARED
-    )
-    if shared_main_list:
+    from django.db.models import F
+
+    section = data.get('section')
+    if 'folderId' in data and folder_id is None:
+        if section not in (models.QueryFolder.Section.PERSONAL, models.QueryFolder.Section.SHARED):
+            return HttpResponseBadRequest('Invalid query section.')
         with transaction.atomic():
             Specifyuser.objects.select_for_update().get(pk=request.specify_user.id)
-            locked_query = get_object_or_404(
-                Spquery.objects.select_for_update(), pk=id
-            )
+            locked_query = get_object_or_404(Spquery.objects.select_for_update(), pk=id)
             ensure_query_access(id, request.specify_user.id, request.specify_collection.id)
-            if locked_query.specifyuser_id == request.specify_user.id:
-                return HttpResponseBadRequest(
-                    'The query does not belong to this query section.'
-                )
-            models.QueryFolderMembership.objects.filter(
-                owner=request.specify_user,
-                query_id=id,
-                section=models.QueryFolder.Section.SHARED,
-            ).delete()
-        return JsonResponse({
-            'queryId': id,
-            'folderId': None,
-            'section': models.QueryFolder.Section.SHARED,
-        })
+            is_owner = locked_query.specifyuser_id == request.specify_user.id
+            if is_owner != (section == models.QueryFolder.Section.PERSONAL):
+                return HttpResponseBadRequest('The query does not belong to this query section.')
+            memberships = models.QueryFolderMembership.objects.filter(
+                owner=request.specify_user, query_id=id, section=section
+            )
+            if is_owner:
+                membership = memberships.select_related('sharing_folder').first()
+                source = membership.sharing_folder if membership else None
+                if not matches_move_sharing(data, 'sourceSharing', source):
+                    response = HttpResponseConflict('Review the current source sharing.')
+                    response['X-Source-Sharing-Id'] = json.dumps(source.id if source else None)
+                    return response
+                if source is not None:
+                    Spquery.objects.filter(pk=id).update(version=F('version') + 1)
+            memberships.delete()
+        return JsonResponse({'queryId': id, 'folderId': None, 'section': section})
 
     if type(folder_id) is not int or folder_id < 1:
         return HttpResponseBadRequest('folderId must be a positive integer.')
@@ -535,7 +536,6 @@ def move_query_to_folder(request: HttpRequest, id: int) -> HttpResponse:
             'folderId must reference a folder belonging to the current user.'
         )
     from .folder_sharing import can_share_folder, sharing_ancestor
-    from django.db.models import F
 
     with transaction.atomic():
         Specifyuser.objects.select_for_update().get(pk=request.specify_user.id)
