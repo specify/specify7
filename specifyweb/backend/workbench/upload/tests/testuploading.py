@@ -827,6 +827,56 @@ class UploadTests(UploadTestsBase):
             ).exists()
         )
 
+    def test_upload_autoincrements_catalog_numbers(self) -> None:
+        collection_object_model = get_table("Collectionobject")
+        collection_object_model.objects.create(
+            collection=self.collection,
+            catalognumber="000000041",
+        )
+
+        plan_json = {
+            "baseTableName": "Collectionobject",
+            "uploadable": {
+                "uploadTable": {
+                    "wbcols": {"catalognumber": "Catalog Number"},
+                    "static": {},
+                    "toOne": {},
+                    "toMany": {},
+                }
+            },
+        }
+        validate(plan_json, schema)
+
+        results = do_upload(
+            self.collection,
+            [
+                {"Catalog Number": "#########"},
+                {"Catalog Number": "#########"},
+                {"Catalog Number": "#########"},
+            ],
+            parse_plan(plan_json),
+            self.agent.id,
+        )
+
+        self.assertEqual(len(results), 3)
+        for result in results:
+            self.assertIsInstance(result.record_result, Uploaded)
+
+        self.assertEqual(
+            [
+                collection_object_model.objects.get(
+                    id=result.get_id()
+                ).catalognumber
+                for result in results
+            ],
+            ["000000042", "000000043", "000000044"],
+        )
+        self.assertFalse(
+            collection_object_model.objects.filter(
+                catalognumber="#########"
+            ).exists()
+        )
+
     def test_determination_default_iscurrent(self) -> None:
         plan_json = {
             "baseTableName": "collectionobject",
