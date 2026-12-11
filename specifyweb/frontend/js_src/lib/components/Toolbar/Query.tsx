@@ -985,6 +985,14 @@ export function QueryListDialog({
                 key={query.id}
                 query={query}
                 isShared={sharedOwnedIds?.includes(query.id) === true}
+                isSharedWithPeople={
+                  folders !== undefined &&
+                  sharedOwnedIds?.includes(query.id) === true &&
+                  sharingAncestor(
+                    folders,
+                    queryFolders[`personal:${query.id}`] ?? null
+                  ) === undefined
+                }
                 onSharingChange={(): void => {
                   setSharingRefreshToken((token) => token + 1);
                   if (section === 'shared')

@@ -52,6 +52,7 @@ export function QueryList({
   onArchive,
   isArchived = false,
   isShared = false,
+  isSharedWithPeople = false,
   onSharingChange,
 }: {
   readonly folder?: QueryFolder;
@@ -73,6 +74,7 @@ export function QueryList({
   readonly onArchive?: () => void;
   readonly isArchived?: boolean;
   readonly isShared?: boolean;
+  readonly isSharedWithPeople?: boolean;
   readonly onSharingChange?: () => void;
 }): JSX.Element {
   const loading = React.useContext(LoadingContext);
@@ -121,13 +123,10 @@ export function QueryList({
               <span
                 role="img"
                 aria-label={queryText.queryIsShared()}
-                className="flex shrink-0 items-center gap-1 text-xs text-gray-600 dark:text-neutral-400 [&>svg]:h-4 [&>svg]:w-4"
+                className="shrink-0 text-gray-600 dark:text-neutral-400 [&>svg]:h-4 [&>svg]:w-4"
                 title={queryText.queryIsShared()}
               >
                 {icons.share}
-                <span className="hidden lg:inline">
-                  {queryText.queryIsShared()}
-                </span>
               </span>
             )}
             {canClone && (
@@ -163,11 +162,11 @@ export function QueryList({
               }}
             />
           )}
-          {folder === undefined ? (
+          {folder === undefined || isSharedWithPeople ? (
             <Button.Icon
               aria-label={folderActionLabel}
               className={resourceListClassNames.action}
-              icon="folder"
+              icon={isSharedWithPeople ? 'users' : 'folder'}
               title={folderActionLabel}
               onClick={onMoveToFolder}
             />
