@@ -447,7 +447,11 @@ export function QueryListDialog({
     movingQuery === undefined
       ? null
       : (queryFolders[`${movingSection}:${movingQuery.id}`] ??
-        (movingSection === section ? selectedFolderId : null));
+        (movingSection === section &&
+        (selectedFolderId === null ||
+          !foldersById.get(selectedFolderId)?.isReceived)
+          ? selectedFolderId
+          : null));
   const moveSource =
     moveSourceId === undefined
       ? sharingAncestor(folders ?? [], movingFolderId)
@@ -1103,7 +1107,8 @@ export function QueryListDialog({
               : flattenQueryFolders(
                   organizeQueryFolders(
                     (folders ?? []).filter(
-                      ({ section }) => section === movingSection
+                      ({ section, isReceived }) =>
+                        section === movingSection && !isReceived
                     )
                   )
                 )
