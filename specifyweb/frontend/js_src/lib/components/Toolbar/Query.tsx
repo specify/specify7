@@ -942,11 +942,15 @@ export function QueryListDialog({
             columns={queryColumns}
             empty={data?.records.length === 0}
             footer={
-              data === undefined ? (
-                <div className="mx-auto">{loadingGif}</div>
-              ) : data.records.length > 0 ? (
-                paginator(data.totalCount, { hideSinglePageNavigation: true })
-              ) : undefined
+              <>
+                {data === undefined && (
+                  <div className="mr-auto">{loadingGif}</div>
+                )}
+                {paginator(data?.totalCount, {
+                  hideSinglePageNavigation: true,
+                  capUnlimited: true,
+                })}
+              </>
             }
             loading={data === undefined}
             search={{

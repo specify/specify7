@@ -166,11 +166,15 @@ export function RecordSetsDialog({
           ]}
           empty={recordSets?.length === 0}
           footer={
-            data === undefined ? (
-              <div className="mx-auto">{loadingGif}</div>
-            ) : recordSets !== undefined && recordSets.length > 0 ? (
-              paginator(paginationCount, { hideSinglePageNavigation: true })
-            ) : undefined
+            <>
+              {data === undefined && (
+                <div className="mr-auto">{loadingGif}</div>
+              )}
+              {paginator(data === undefined ? undefined : paginationCount, {
+                hideSinglePageNavigation: true,
+                capUnlimited: true,
+              })}
+            </>
           }
           loading={data === undefined}
           search={{

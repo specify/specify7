@@ -21,6 +21,7 @@ export type Paginators =
 
 type PaginatorOptions = {
   readonly hideSinglePageNavigation?: boolean;
+  readonly capUnlimited?: boolean;
 };
 
 export function usePaginator(
@@ -44,12 +45,13 @@ export function usePaginator(
   return {
     paginator(
       totalCount,
-      { hideSinglePageNavigation = false } = {}
+      { hideSinglePageNavigation = false, capUnlimited = false } = {}
     ): JSX.Element {
       const pageCount =
         totalCount === undefined ? 0 : Math.ceil(totalCount / pageSize);
       const showPageNavigation =
-        pageSize !== infinity && (!hideSinglePageNavigation || pageCount > 1);
+        (capUnlimited || pageSize !== infinity) &&
+        (!hideSinglePageNavigation || pageCount > 1);
       return (
         <div className="flex flex-wrap gap-2">
           <span className="flex-1" />
@@ -66,20 +68,19 @@ export function usePaginator(
           <div className="flex flex-1 justify-end">
             <Select
               aria-label={commonText.resultsPerPage()}
-              className={pageSize === infinity ? '!w-auto' : '!w-16'}
+              className={
+                pageSize === infinity && !capUnlimited ? '!w-auto' : '!w-16'
+              }
               title={commonText.resultsPerPage()}
               value={pageSize}
               onValueChange={(rawNewPageSize): void => {
-                const newPageSize = Number.parseInt(rawNewPageSize);
-                const currentIndex =
-                  pageSize === infinity ? 0 : currentPage * pageSize;
-                setPageSize(newPageSize);
-                setCurrentPage(Math.floor(currentIndex / newPageSize));
+                setPageSize(Number(rawNewPageSize));
+                setCurrentPage(0);
               }}
             >
               {pageSizes.map((size) => (
                 <option key={size} value={size}>
-                  {size === infinity
+                  {size === infinity && !capUnlimited
                     ? commonText.unlimited()
                     : formatNumber(size)}
                 </option>
