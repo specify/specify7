@@ -232,9 +232,16 @@ export const queryText = createDictionary({
   querySharingCollection: {
     'en-us': 'Collection: {collectionName:string}',
   },
+  queryPeopleWithAccess: { 'en-us': 'People with access' },
+  searchQueryRecipients: { 'en-us': 'Search users to add' },
+  removeQueryRecipient: { 'en-us': 'Remove access for {name:string}' },
+  saveQuerySharing: { 'en-us': 'Save Sharing' },
+  manageQueryFolderAndSharing: {
+    'en-us': 'Folder and Sharing · {queryName:string}',
+  },
   querySharingDescription: {
     'en-us':
-      'Select users who can run this query in the current collection. The original remains read-only for recipients, and their existing data permissions still apply.',
+      'Recipients can run this query with their existing data permissions. Only you can edit the original.',
   },
   confirmQuerySharingDescription: {
     'en-us':

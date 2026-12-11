@@ -35,6 +35,7 @@ import {
   hasToolPermission,
 } from '../Permissions/helpers';
 import { useDarkMode } from '../Preferences/Hooks';
+import { QuerySharingActions } from '../QueryBuilder/Share';
 import { OverlayContext } from '../Router/Router';
 import { SafeOutlet } from '../Router/RouterUtils';
 import { DialogListSkeleton } from '../SkeletonLoaders/DialogList';
@@ -1156,6 +1157,16 @@ export function QueryListDialog({
                 )
           }
           queryName={movingQuery.name}
+          sharing={
+            movingSection === 'personal' ? (
+              <QuerySharingActions
+                queryId={movingQuery.id}
+                onVersionChange={(): void =>
+                  setSharingRefreshToken((token) => token + 1)
+                }
+              />
+            ) : undefined
+          }
           pending={
             movePending ||
             sharedOwnedIds === undefined ||

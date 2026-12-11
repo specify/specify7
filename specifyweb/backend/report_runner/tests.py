@@ -70,7 +70,6 @@ class TestReportListingQueryAccess(ApiTests):
     def test_listing_does_not_depend_on_query_grants(self):
         self._assert_listed_reports([self.owned_report.id, self.private_report.id])
         grant = SpqueryShare.objects.create(
-            collection=self.collection,
             query=self.private_query, recipient=self.specifyuser
         )
         self._assert_listed_reports([self.owned_report.id, self.private_report.id])

@@ -93,15 +93,11 @@ class SpqueryShare(TimestampedModel):
         db_column='SpecifyUserID',
     )
 
-    collection = models.ForeignKey(
-        Collection, on_delete=models.CASCADE, db_column='CollectionID'
-    )
-
     class Meta:
         db_table = 'spqueryshare'
         constraints = [
             models.UniqueConstraint(
-                fields=('query', 'recipient', 'collection'),
+                fields=('query', 'recipient'),
                 name='SpQueryShareUniqueIDX',
             ),
         ]

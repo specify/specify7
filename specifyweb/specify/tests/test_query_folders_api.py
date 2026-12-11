@@ -348,7 +348,7 @@ class QueryFolderMoveTests(SharedQueryFixture, ApiTests):
         self.assertIn(self.query.id, [query["id"] for query in response.json()["objects"]])
 
     def test_shared_query_organization_is_private_and_respects_revoked_access(self):
-        grant = SpqueryShare.objects.create(collection=self.collection, query=self.query, recipient=self.recipient)
+        grant = SpqueryShare.objects.create(query=self.query, recipient=self.recipient)
         owner_folder = stored_query_models.QueryFolder.objects.create(
             name="Owner folder", owner=self.specifyuser, section="sharing"
         )
@@ -389,7 +389,7 @@ class QueryFolderMoveTests(SharedQueryFixture, ApiTests):
         self.assertEqual(self._move(recipient_client, recipient_folder).status_code, 404)
 
     def test_move_to_shared_main_list_only_removes_recipient_membership(self):
-        grant = SpqueryShare.objects.create(collection=self.collection, query=self.query, recipient=self.recipient)
+        grant = SpqueryShare.objects.create(query=self.query, recipient=self.recipient)
         owner_folder = stored_query_models.QueryFolder.objects.create(
             name="Owner folder", owner=self.specifyuser, section="sharing"
         )
@@ -415,7 +415,6 @@ class QueryFolderMoveTests(SharedQueryFixture, ApiTests):
             isloggedinreport=False,
         )
         second_grant = SpqueryShare.objects.create(
-            collection=self.collection,
             query=self.query, recipient=second_recipient
         )
         second_recipient_folder = stored_query_models.QueryFolder.objects.create(
@@ -504,7 +503,7 @@ class QueryFolderMoveTests(SharedQueryFixture, ApiTests):
             self.query.share_grants.all().delete()
             return select_for_update()
 
-        self.query.share_grants.create(collection=self.collection, recipient=self.recipient)
+        self.query.share_grants.create(recipient=self.recipient)
         with patch.object(models.Spquery.objects, "select_for_update", side_effect=revoke_before_lock):
             response = self._move(recipient_client, destination)
         self.assertEqual(response.status_code, 404, response.content)
@@ -518,7 +517,7 @@ class QueryFolderMoveTests(SharedQueryFixture, ApiTests):
             owner=self.specifyuser, query=self.query, section="personal",
             folder=group, sharing_folder=group,
         )
-        self.query.share_grants.get_or_create(collection=self.collection, recipient=self.recipient)
+        self.query.share_grants.get_or_create(recipient=self.recipient)
         with patch.object(models.Spquery.objects, "select_for_update", side_effect=revoke_before_lock):
             response = self._move(recipient_client, destination)
         self.assertEqual(response.status_code, 200, response.content)
@@ -584,7 +583,7 @@ class UnifiedOwnedQueriesTests(SharedQueryFixture, ApiTests):
         stored_query_models.QueryFolderMembership.objects.create(
             owner=self.specifyuser, query=self.query, section="sharing", folder=self.old_folder,
         )
-        self.grant = SpqueryShare.objects.create(collection=self.collection, query=self.query, recipient=self.recipient)
+        self.grant = SpqueryShare.objects.create(query=self.query, recipient=self.recipient)
 
     def _owned(self, folder=None):
         params = {
@@ -602,7 +601,7 @@ class UnifiedOwnedQueriesTests(SharedQueryFixture, ApiTests):
             name="Received", contextname=self.query.contextname,
             contexttableid=self.query.contexttableid, specifyuser=self.recipient,
         )
-        SpqueryShare.objects.create(collection=self.collection, query=received, recipient=self.specifyuser)
+        SpqueryShare.objects.create(query=received, recipient=self.specifyuser)
         self.assertEqual(self._owned(), {self.query.id})
         self.assertEqual(self._owned(self.group), {self.group_query.id})
         response = self.client.get("/stored_query/shared-owned/")
@@ -629,7 +628,7 @@ class UnifiedOwnedQueriesTests(SharedQueryFixture, ApiTests):
         self.assertEqual(self._owned(self.personal), {self.query.id})
         review = move(self.group, overwrite=True)
         self.assertEqual(review.status_code, 409)
-        self.query.share_grants.create(collection=self.collection, recipient=self.specifyuser)
+        self.query.share_grants.create(recipient=self.specifyuser)
         refreshed = move(self.group, overwrite=True, overwriteRevision=review["X-Overwrite-Revision"])
         self.assertEqual(refreshed.status_code, 409)
         self.assertTrue(SpqueryShare.objects.filter(pk=self.grant.id).exists())
@@ -795,7 +794,7 @@ class QueryFolderSharingTests(SharedQueryFixture, ApiTests):
         self.assertEqual(self.query.version, version)
 
         self.assertEqual(self._revoke(expected=edited).status_code, 200)
-        grant = SpqueryShare.objects.create(collection=self.collection, query=self.query, recipient=self.recipient)
+        grant = SpqueryShare.objects.create(query=self.query, recipient=self.recipient)
         for stale in (shared, edited):
             self.assertEqual(
                 self._share("admins", overwrite=True, expected=stale).status_code, 409
@@ -809,7 +808,7 @@ class QueryFolderSharingTests(SharedQueryFixture, ApiTests):
         )
 
     def test_overwrite_requires_confirmation_for_the_current_direct_grants(self):
-        original_grant = SpqueryShare.objects.create(collection=self.collection, query=self.query, recipient=self.recipient)
+        original_grant = SpqueryShare.objects.create(query=self.query, recipient=self.recipient)
         reviewed = self._expected_sharing(overwrite=True)
         self.assertIsNotNone(reviewed["overwriteRevision"])
         self.assertEqual(
@@ -817,7 +816,7 @@ class QueryFolderSharingTests(SharedQueryFixture, ApiTests):
             409,
         )
 
-        added_grant = SpqueryShare.objects.create(collection=self.collection, query=self.query, recipient=self.specifyuser)
+        added_grant = SpqueryShare.objects.create(query=self.query, recipient=self.specifyuser)
         self.assertEqual(self._share("everyone", overwrite=True, expected=reviewed).status_code, 409)
         self.assertCountEqual(
             self.query.share_grants.values_list("pk", flat=True),
@@ -831,7 +830,7 @@ class QueryFolderSharingTests(SharedQueryFixture, ApiTests):
 
         self.query.share_grants.all().delete()
         self.assertEqual(self._share("everyone", overwrite=True, expected=refreshed).status_code, 409)
-        SpqueryShare.objects.create(collection=self.collection, query=self.query, recipient=self.recipient)
+        SpqueryShare.objects.create(query=self.query, recipient=self.recipient)
         refreshed = self._expected_sharing(overwrite=True)
         self.assertEqual(self._share("everyone", overwrite=True, expected=refreshed).status_code, 200)
         self.assertFalse(self.query.share_grants.exists())
@@ -1081,7 +1080,7 @@ class QueryFolderSharingTests(SharedQueryFixture, ApiTests):
         child_url = f"/stored_query/folders/{self.child.id}/sharing/"
         self.assertEqual(self._share("admins", url=child_url).status_code, 409)
 
-        SpqueryShare.objects.create(collection=self.collection, query=self.query, recipient=self.recipient)
+        SpqueryShare.objects.create(query=self.query, recipient=self.recipient)
         self.assertEqual(self._share("admins").status_code, 409)
         self.parent.refresh_from_db()
         self.assertEqual(self.parent.sharing_group, "everyone")
@@ -1093,7 +1092,7 @@ class QueryFolderSharingTests(SharedQueryFixture, ApiTests):
         self.assertEqual(self._share("admins").status_code, 409)
 
     def test_nested_sharing_overwrites_grants_and_tracks_new_users_and_moves(self):
-        SpqueryShare.objects.create(collection=self.collection, query=self.query, recipient=self.recipient)
+        SpqueryShare.objects.create(query=self.query, recipient=self.recipient)
         self.assertTrue(self.client.get(self.folder_url).json()["hasSharedQueries"])
         self.assertEqual(self._share("everyone").status_code, 409)
         self.assertTrue(self.query.share_grants.exists())
@@ -1191,7 +1190,7 @@ class QueryFolderSharingTests(SharedQueryFixture, ApiTests):
     def test_move_folder_confirms_and_updates_inherited_sharing(self):
         from specifyweb.backend.stored_queries.access import filter_queries_for_user
 
-        SpqueryShare.objects.create(collection=self.collection, query=self.query, recipient=self.recipient)
+        SpqueryShare.objects.create(query=self.query, recipient=self.recipient)
         self.assertEqual(
             self._share("everyone", url=f"/stored_query/folders/{self.other.id}/sharing/").status_code,
             200,
@@ -1223,7 +1222,7 @@ class QueryFolderSharingTests(SharedQueryFixture, ApiTests):
         self.assertEqual(self.query.version, version)
         data["overwrite"] = True
         data["overwriteRevision"] = response["X-Overwrite-Revision"]
-        self.query.share_grants.create(collection=self.collection, recipient=self.specifyuser)
+        self.query.share_grants.create(recipient=self.specifyuser)
         response = self.client.put(url, data=data, content_type="application/json")
         self.assertEqual(response.status_code, 409)
         self.assertEqual(self.query.share_grants.count(), 2)
@@ -1437,7 +1436,7 @@ class QueryFavoriteApiTests(SharedQueryFixture, ApiTests):
             self.assertEqual(response.json()["objects"], [])
 
     def test_shared_favorites_are_private_and_respect_visibility(self):
-        grant = SpqueryShare.objects.create(collection=self.collection, query=self.query, recipient=self.recipient)
+        grant = SpqueryShare.objects.create(query=self.query, recipient=self.recipient)
         recipient_client = self._recipient_client()
         response = recipient_client.post(self.favorite_url)
         self.assertEqual(response.status_code, 200, response.content)
@@ -1482,7 +1481,7 @@ class QueryFavoriteApiTests(SharedQueryFixture, ApiTests):
 
     def test_favorite_rechecks_access_after_locking(self):
         recipient_client = self._recipient_client()
-        grant = SpqueryShare.objects.create(collection=self.collection, query=self.query, recipient=self.recipient)
+        grant = SpqueryShare.objects.create(query=self.query, recipient=self.recipient)
         select_for_update = models.Spquery.objects.select_for_update
 
         def revoke_before_lock():
@@ -1505,7 +1504,7 @@ class QueryFavoriteApiTests(SharedQueryFixture, ApiTests):
 
 
     def test_unfavorite_removes_only_the_current_users_bookmark(self):
-        grant = SpqueryShare.objects.create(collection=self.collection, query=self.query, recipient=self.recipient)
+        grant = SpqueryShare.objects.create(query=self.query, recipient=self.recipient)
         owner_favorite = stored_query_models.QueryFavorite.objects.create(
             owner=self.specifyuser, query=self.query
         )
@@ -1626,7 +1625,7 @@ class QueryArchiveApiTests(SharedQueryFixture, ApiTests):
         )
 
     def test_neither_owner_nor_recipient_can_archive_a_shared_query(self):
-        grant = SpqueryShare.objects.create(collection=self.collection, query=self.query, recipient=self.recipient)
+        grant = SpqueryShare.objects.create(query=self.query, recipient=self.recipient)
         stored_query_models.QueryFavorite.objects.create(owner=self.specifyuser, query=self.query)
         stored_query_models.QueryFavorite.objects.create(owner=self.recipient, query=self.query)
         recipient_client = self._recipient_client()
@@ -1681,7 +1680,7 @@ class QueryArchiveApiTests(SharedQueryFixture, ApiTests):
 
     def test_restore_requires_an_archived_personal_query_owned_by_the_user(self):
         self.assertEqual(self.client.post(self.archive_url).status_code, 200)
-        grant = SpqueryShare.objects.create(collection=self.collection, query=self.query, recipient=self.recipient)
+        grant = SpqueryShare.objects.create(query=self.query, recipient=self.recipient)
         restore_url = f"/stored_query/query/{self.query.id}/restore/"
         response = self._recipient_client().post(restore_url)
         self.assertEqual(response.status_code, 403, response.content)

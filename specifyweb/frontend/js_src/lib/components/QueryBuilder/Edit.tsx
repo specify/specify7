@@ -30,7 +30,6 @@ import { AutoGrowTextArea } from '../Molecules/AutoGrowTextArea';
 import { Dialog, dialogClassNames } from '../Molecules/Dialog';
 import { downloadFile } from '../Molecules/FilePicker';
 import { hasPermission } from '../Permissions/helpers';
-import { QuerySharingActions } from './Share';
 import { useQueryRefresh, type QueryRefreshEvent } from './useQueryRefresh';
 
 export function QueryEditButton({
@@ -131,7 +130,6 @@ function EditQueryDialog({
   queryResource,
   formResource = queryResource,
   onClose: handleClose,
-  onVersionChange,
   onSaved = () => globalThis.location.reload(),
 }: QueryDialogProps & {
   readonly formResource?: SpecifyResource<SpQuery>;
@@ -197,14 +195,6 @@ function EditQueryDialog({
   const actions = queryResource.isNew() ? undefined : (
     <div className="flex flex-col">
       <p>{commonText.actions()}</p>
-      {isOwner &&
-        idFromUrl(formResource.get('specifyUser')) === userInformation.id &&
-        queryResource.id !== undefined && (
-          <QuerySharingActions
-            queryId={queryResource.id}
-            onVersionChange={onVersionChange}
-          />
-        )}
       <Button.LikeLink onClick={(): void => setState('dwcaExport')}>
         {queryText.exportQueryForDwca()}
       </Button.LikeLink>

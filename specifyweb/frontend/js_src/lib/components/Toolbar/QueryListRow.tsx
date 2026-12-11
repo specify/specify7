@@ -11,9 +11,11 @@ import { Link } from '../Atoms/Link';
 import { LoadingContext } from '../Core/Contexts';
 import type { SerializedResource } from '../DataModel/helperTypes';
 import type { SpecifyResource } from '../DataModel/legacyTypes';
+import { idFromUrl } from '../DataModel/resource';
 import { deserializeResource } from '../DataModel/serializers';
 import { getTableById } from '../DataModel/tables';
 import type { SpQuery } from '../DataModel/types';
+import { userInformation } from '../InitialContext/userInformation';
 import { DateElement } from '../Molecules/DateElement';
 import { Dialog } from '../Molecules/Dialog';
 import {
@@ -90,6 +92,11 @@ export function QueryList({
       tableName={getTableById(query.contextTableId).name}
     />
   );
+  const folderActionLabel =
+    idFromUrl(query.specifyUser) === userInformation.id
+      ? queryText.manageQueryFolderAndSharing({ queryName: query.name })
+      : queryText.moveQueryToFolder({ queryName: query.name });
+
   return (
     <>
       <tr title={query.remarks ?? undefined}>
@@ -114,10 +121,13 @@ export function QueryList({
               <span
                 role="img"
                 aria-label={queryText.queryIsShared()}
-                className="shrink-0 text-gray-600 dark:text-neutral-400 [&>svg]:h-4 [&>svg]:w-4"
+                className="flex shrink-0 items-center gap-1 text-xs text-gray-600 dark:text-neutral-400 [&>svg]:h-4 [&>svg]:w-4"
                 title={queryText.queryIsShared()}
               >
                 {icons.share}
+                <span className="hidden lg:inline">
+                  {queryText.queryIsShared()}
+                </span>
               </span>
             )}
             {canClone && (
@@ -155,16 +165,15 @@ export function QueryList({
           )}
           {folder === undefined ? (
             <Button.Icon
+              aria-label={folderActionLabel}
               className={resourceListClassNames.action}
               icon="folder"
-              title={queryText.moveQueryToFolder({ queryName: query.name })}
+              title={folderActionLabel}
               onClick={onMoveToFolder}
             />
           ) : (
             <Button.LikeLink
-              aria-label={queryText.moveQueryToFolder({
-                queryName: query.name,
-              })}
+              aria-label={folderActionLabel}
               className={`icon rounded ${resourceListClassNames.action}`}
               title={localized(folder.name)}
               onClick={onMoveToFolder}

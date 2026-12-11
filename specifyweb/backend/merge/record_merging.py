@@ -280,7 +280,7 @@ def _record_merge(model_name: str, old_model_ids: list[int], new_model_id: int,
             except QueryWriteDenied:
                 continue
             _, created = SpqueryShare.objects.get_or_create(
-                query_id=grant.query_id, recipient_id=new_model_id, collection_id=grant.collection_id
+                query_id=grant.query_id, recipient_id=new_model_id
             )
             if created:
                 # The row lock on this query is already held from the ordered

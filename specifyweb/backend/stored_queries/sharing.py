@@ -55,14 +55,6 @@ def eligible_recipient_ids(collection_id: int) -> set[int]:
         return {user_id for (user_id,) in cursor.fetchall()}
 
 
-def get_query_share_recipients(recipient_ids: set[int]) -> dict:
-    users = Specifyuser.objects.filter(id__in=recipient_ids).order_by("name", "id")
-    return {
-        "collections": [{"users": list(users.values("id", "name"))}],
-        "usersWithoutCollection": [],
-    }
-
-
 @require_http_methods(["GET", "PUT", "DELETE"])
 @login_maybe_required
 @never_cache
@@ -82,7 +74,7 @@ def manage_query_shares(request: HttpRequest, id: int) -> HttpResponse:
             )
 
         collection = request.specify_collection
-        grants = query.share_grants.filter(collection_id=collection.id)
+        grants = query.share_grants.all()
         current_ids = set(grants.values_list("recipient_id", flat=True))
         can_share = query_pt(collection.id, user.id, QueryBuilderPt.share).allowed and (
             query_pt(collection.id, user.id, CollectionAccessPT.access).allowed
@@ -93,7 +85,6 @@ def manage_query_shares(request: HttpRequest, id: int) -> HttpResponse:
             response = {
                 "recipientIds": recipient_ids,
                 "version": query.version,
-                "collectionName": collection.collectionname or "",
                 "canAddRecipients": can_share,
             }
             if QueryFolderMembership.objects.filter(
@@ -101,10 +92,12 @@ def manage_query_shares(request: HttpRequest, id: int) -> HttpResponse:
             ).exists():
                 response["folderSharing"] = True
             if can_share or current_ids:
-                available_ids = current_ids
-                if can_share:
-                    available_ids = current_ids | eligible_recipient_ids(collection.id)
-                response.update(get_query_share_recipients(available_ids))
+                users = Specifyuser.objects.all()
+                if not can_share:
+                    users = users.filter(pk__in=current_ids)
+                elif user.pk not in current_ids:
+                    users = users.exclude(pk=user.pk)
+                response["users"] = list(users.order_by("name", "id").values("id", "name"))
             return JsonResponse(response)
 
         if QueryFolderMembership.objects.filter(
@@ -144,9 +137,10 @@ def manage_query_shares(request: HttpRequest, id: int) -> HttpResponse:
         if added_ids:
             if not can_share:
                 return HttpResponseForbidden("You cannot share queries in this collection.")
-            if not added_ids <= eligible_recipient_ids(collection.id):
+            existing_count = Specifyuser.objects.filter(pk__in=added_ids).exclude(pk=user.pk).count()
+            if existing_count != len(added_ids):
                 return HttpResponseBadRequest(
-                    "New recipients must have access to this collection."
+                    "Select existing users other than the query owner."
                 )
 
         # Use the query's optimistic locking version while holding its row lock.
@@ -165,7 +159,7 @@ def manage_query_shares(request: HttpRequest, id: int) -> HttpResponse:
         grants.exclude(recipient_id__in=recipient_ids).delete()
         SpqueryShare.objects.bulk_create(
             [
-                SpqueryShare(query=query, recipient_id=recipient_id, collection_id=collection.id)
+                SpqueryShare(query=query, recipient_id=recipient_id)
                 for recipient_id in sorted(added_ids)
             ]
         )

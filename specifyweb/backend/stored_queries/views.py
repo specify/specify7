@@ -206,8 +206,8 @@ def query_folders(request: HttpRequest) -> JsonResponse | HttpResponseBadRequest
 
 def move_overwrite_conflict(grants, data, destination, sharing_folder):
     """Compare the reviewed audience while the owner and affected queries are locked."""
-    recipients = list(grants.order_by('query_id', 'recipient_id', 'collection_id').values_list(
-        'query_id', 'recipient_id', 'collection_id'
+    recipients = list(grants.order_by('query_id', 'recipient_id').values_list(
+        'query_id', 'recipient_id'
     ))
     expected = data.get('overwriteRevision')
     if not recipients and expected is None:

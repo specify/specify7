@@ -265,6 +265,7 @@ export function MoveQueryToFolderDialog({
   currentSharingFolder,
   onClose,
   onMove,
+  sharing,
 }: {
   readonly sharingPermissions?: FolderSharingPermissions;
   readonly folders: RA<QueryFolderOption>;
@@ -278,6 +279,7 @@ export function MoveQueryToFolderDialog({
   readonly currentFolder?: QueryFolder;
   readonly currentSharingFolder: QueryFolder | undefined;
   readonly onClose: () => void;
+  readonly sharing?: JSX.Element;
   readonly onMove: (folderId: number | null, overwrite: boolean) => void;
 }): JSX.Element {
   const [folderId, setFolderId] = React.useState('');
@@ -331,6 +333,8 @@ export function MoveQueryToFolderDialog({
     overwrite,
   ]);
   const destinationSharing = destination && folderSharing(destination);
+  const currentSharing =
+    currentSharingFolder && folderSharing(currentSharingFolder);
   const audience = !isPersonal
     ? queryText.queryMoveUnchangedAudience()
     : destinationSharing !== undefined
@@ -343,8 +347,20 @@ export function MoveQueryToFolderDialog({
   });
   return (
     <Dialog
-      header={queryText.moveQueryToFolder({ queryName })}
+      header={
+        sharing === undefined
+          ? queryText.moveQueryToFolder({ queryName })
+          : queryText.manageQueryFolderAndSharing({ queryName })
+      }
       icon={icons.folder}
+      className={
+        sharing === undefined
+          ? undefined
+          : {
+              container: 'w-[min(36rem,90vw)]',
+              content: 'flex flex-col gap-3',
+            }
+      }
       onClose={(): void => {
         if (!submitting) onClose();
       }}
@@ -423,6 +439,14 @@ export function MoveQueryToFolderDialog({
             </Select>
           </Label.Block>
           {folderId !== '' && <p>{destinationAudience}</p>}
+        </>
+      )}
+      {!confirmSharing && sharing !== undefined && (
+        <>
+          {currentSharing !== undefined && (
+            <p>{sharingTitle(currentSharing)}</p>
+          )}
+          {sharing}
         </>
       )}
     </Dialog>

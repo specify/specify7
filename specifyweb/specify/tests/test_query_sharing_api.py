@@ -171,7 +171,7 @@ class SharedQueryApiTests(SharedQueryFixture, ApiTests):
             contexttableid=models.Collectionobject.specify_model.tableId,
             specifyuser=self.recipient,
         )
-        SpqueryShare.objects.create(collection=self.collection, query=self.query, recipient=self.recipient)
+        SpqueryShare.objects.create(query=self.query, recipient=self.recipient)
 
         visible_field = models.Spqueryfield.objects.create(
             query=self.query,
@@ -317,9 +317,8 @@ class SharedQueryApiTests(SharedQueryFixture, ApiTests):
         response = self.client.put(self.url, data=payload, content_type="application/json")
         self.assertEqual(response.status_code, 200, response.content)
         grant = SpqueryShare.objects.get(query=self.query, recipient=self.recipient)
-        self.assertEqual(grant.collection_id, self.collection.id)
         ensure_query_access(self.query.id, self.recipient.id, self.collection.id)
-        self.assertFalse(
+        self.assertTrue(
             filter_queries_for_user(
                 models.Spquery.objects.filter(pk=self.query.id), self.recipient.id
             ).exists()
@@ -360,7 +359,7 @@ class SharedQueryApiTests(SharedQueryFixture, ApiTests):
         )
         client = Client()
         client.force_login(other_admin)
-        SpqueryShare.objects.create(collection=self.collection, query=self.query, recipient=self.recipient)
+        SpqueryShare.objects.create(query=self.query, recipient=self.recipient)
 
         response = client.get(self.url)
 
@@ -392,7 +391,7 @@ class SharedQueryApiTests(SharedQueryFixture, ApiTests):
         )
 
         self.assertEqual(response.status_code, 400)
-        self.assertIn(b"New recipients must have access to this collection.", response.content)
+        self.assertIn(b"Select existing users other than the query owner.", response.content)
         self.assertFalse(SpqueryShare.objects.filter(query=self.query).exists())
 
     def test_stale_share_save_preserves_current_grants_and_can_retry_after_reload(self):
@@ -427,7 +426,7 @@ class SharedQueryApiTests(SharedQueryFixture, ApiTests):
         self.assertFalse(SpqueryShare.objects.filter(query=self.query).exists())
 
     def test_missing_or_invalid_version_preserves_grants(self):
-        grant = SpqueryShare.objects.create(collection=self.collection, query=self.query, recipient=self.recipient)
+        grant = SpqueryShare.objects.create(query=self.query, recipient=self.recipient)
         for version in (None, "invalid"):
             with self.subTest(version=version):
                 data = {"recipientIds": []}
@@ -439,7 +438,7 @@ class SharedQueryApiTests(SharedQueryFixture, ApiTests):
 
     def test_revoking_shares_invalidates_pending_save(self):
         version = self.client.get(self.url).json()["version"]
-        SpqueryShare.objects.create(collection=self.collection, query=self.query, recipient=self.recipient)
+        SpqueryShare.objects.create(query=self.query, recipient=self.recipient)
         response = self.client.delete(self.url)
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["version"], version + 1)
@@ -451,7 +450,7 @@ class SharedQueryApiTests(SharedQueryFixture, ApiTests):
         self.assertEqual(response.status_code, 409, response.content)
         self.assertFalse(SpqueryShare.objects.filter(query=self.query).exists())
 
-    def test_recipient_list_only_includes_users_with_collection_access(self):
+    def test_recipient_list_includes_users_without_collection_access(self):
         unassigned = models.Specifyuser.objects.create(
             name=f"unassigned{self.collection.id}",
             password="unusable",
@@ -463,16 +462,15 @@ class SharedQueryApiTests(SharedQueryFixture, ApiTests):
         self.assertEqual(response.status_code, 200)
         data = response.json()
         self.assertEqual(
-            {user["id"] for group in data["collections"] for user in group["users"]},
-            {self.specifyuser.id, self.recipient.id},
+            {user["id"] for user in data["users"]},
+            {unassigned.id, self.recipient.id},
         )
-        self.assertEqual(data["usersWithoutCollection"], [])
         response = self.client.put(
             self.url,
             data={"recipientIds": [unassigned.id], "version": self.query.version},
             content_type="application/json",
         )
-        self.assertEqual(response.status_code, 400, response.content)
+        self.assertEqual(response.status_code, 200, response.content)
 
     def test_only_owners_and_granted_recipients_can_access_queries(self):
         other_query = models.Spquery.objects.create(
@@ -490,7 +488,7 @@ class SharedQueryApiTests(SharedQueryFixture, ApiTests):
         self.assertIn(self.query.id, visible_ids)
         self.assertNotIn(other_query.id, visible_ids)
 
-        SpqueryShare.objects.create(collection=self.collection, query=other_query, recipient=self.specifyuser)
+        SpqueryShare.objects.create(query=other_query, recipient=self.specifyuser)
         ensure_query_access(other_query.id, self.specifyuser.id, self.collection.id)
 
         visible_ids = set(
@@ -531,13 +529,13 @@ class SharedQueryApiTests(SharedQueryFixture, ApiTests):
         self.assertIn(self.query.id, query_ids)
         self.assertNotIn(private_query.id, query_ids)
 
-        SpqueryShare.objects.create(collection=self.collection, query=private_query, recipient=self.specifyuser)
+        SpqueryShare.objects.create(query=private_query, recipient=self.specifyuser)
         response = self.client.get(url)
         query_ids = {query["id"] for query in response.json()["objects"]}
         self.assertIn(private_query.id, query_ids)
 
     def test_recipient_sees_owner_updates_to_shared_query(self):
-        SpqueryShare.objects.create(collection=self.collection, query=self.query, recipient=self.recipient)
+        SpqueryShare.objects.create(query=self.query, recipient=self.recipient)
         resource_url = f"/api/specify/spquery/{self.query.id}/"
 
         response = self.client.put(
@@ -555,9 +553,8 @@ class SharedQueryApiTests(SharedQueryFixture, ApiTests):
 class SharedQueryMergeApiTests(SharedQueryFixture, ApiTests):
     def test_user_merge_transfers_recipient_grants(self):
         original_version = self.query.version
-        SpqueryShare.objects.create(collection=self.collection, query=self.query, recipient=self.recipient)
+        SpqueryShare.objects.create(query=self.query, recipient=self.recipient)
         existing_grant = SpqueryShare.objects.create(
-            collection=self.collection,
             query=self.query, recipient=self.specifyuser
         )
         survivor = models.Specifyuser.objects.create(
@@ -605,7 +602,7 @@ class SharedQueryMergeApiTests(SharedQueryFixture, ApiTests):
             isloggedin=False,
             isloggedinreport=False,
         )
-        SpqueryShare.objects.create(collection=self.collection, query=self.query, recipient=source)
+        SpqueryShare.objects.create(query=self.query, recipient=source)
         self.assertFalse(self.recipient.is_admin())
 
         response = self.client.post(
@@ -633,12 +630,11 @@ class SharedQueryMergeApiTests(SharedQueryFixture, ApiTests):
             specifyuser=self.specifyuser,
         )
         existing_grant = SpqueryShare.objects.create(
-            collection=self.collection,
             query=self.query, recipient=self.specifyuser
         )
         for query in (self.query, other_query):
             for recipient in (self.recipient, other_recipient):
-                SpqueryShare.objects.create(collection=self.collection, query=query, recipient=recipient)
+                SpqueryShare.objects.create(query=query, recipient=recipient)
 
         original_version = self.query.version
         other_original_version = other_query.version
@@ -685,9 +681,8 @@ class SharedQueryMergeApiTests(SharedQueryFixture, ApiTests):
             contexttableid=models.Collectionobject.specify_model.tableId,
             specifyuser=query_owner,
         )
-        grant = SpqueryShare.objects.create(collection=self.collection, query=other_query, recipient=source)
+        grant = SpqueryShare.objects.create(query=other_query, recipient=source)
         authorized_grant = SpqueryShare.objects.create(
-            collection=self.collection,
             query=self.query, recipient=source
         )
         original_authorized_version = self.query.version
@@ -753,7 +748,7 @@ class SharedQueryMergeApiTests(SharedQueryFixture, ApiTests):
             contexttableid=models.Collectionobject.specify_model.tableId,
             specifyuser=query_owner,
         )
-        grant = SpqueryShare.objects.create(collection=self.collection, query=other_query, recipient=source)
+        grant = SpqueryShare.objects.create(query=other_query, recipient=source)
         original_version = other_query.version
         self.assertTrue(admin_survivor.is_admin())
 
@@ -802,14 +797,13 @@ class SharedQueryMergeApiTests(SharedQueryFixture, ApiTests):
             )
             for index in range(2)
         ]
-        SpqueryShare.objects.create(collection=self.collection, query=self.query, recipient=self.recipient)
+        SpqueryShare.objects.create(query=self.query, recipient=self.recipient)
         recipient_client = self._recipient_client()
         original_data = [obj_to_data(query) for query in [*sources, self.query]]
 
         for shared_source in sources:
             with self.subTest(shared_source=shared_source.id):
                 grant = SpqueryShare.objects.create(
-                    collection=self.collection,
                     query=shared_source, recipient=self.recipient
                 )
                 response = self.client.post(
@@ -841,7 +835,7 @@ class SharedQueryMergeApiTests(SharedQueryFixture, ApiTests):
             contexttableid=models.Collectionobject.specify_model.tableId,
             specifyuser=self.specifyuser,
         )
-        grant = SpqueryShare.objects.create(collection=self.collection, query=self.query, recipient=self.recipient)
+        grant = SpqueryShare.objects.create(query=self.query, recipient=self.recipient)
         response = self.client.post(
             f"/merge/spquery/replace/{self.query.id}/",
             data={"old_record_ids": [source.id], "background": False},
@@ -858,7 +852,6 @@ class SharedQueryMergeApiTests(SharedQueryFixture, ApiTests):
 
     def test_user_merge_cannot_transfer_another_users_queries(self):
         recipient_grant = SpqueryShare.objects.create(
-            collection=self.collection,
             query=self.query, recipient=self.recipient
         )
         for shared in (False, True):
@@ -870,7 +863,7 @@ class SharedQueryMergeApiTests(SharedQueryFixture, ApiTests):
                     specifyuser=self.recipient,
                 )
                 if shared:
-                    SpqueryShare.objects.create(collection=self.collection, query=query, recipient=self.specifyuser)
+                    SpqueryShare.objects.create(query=query, recipient=self.specifyuser)
 
                 response = self.client.post(
                     f"/merge/specifyuser/replace/{self.specifyuser.id}/",
@@ -1006,7 +999,6 @@ class SharedQueryMergeApiTests(SharedQueryFixture, ApiTests):
                         )
                         if not owned:
                             SpqueryShare.objects.create(
-                                collection=self.collection,
                                 query=query, recipient=self.specifyuser
                             )
                         record = query
@@ -1073,7 +1065,6 @@ class SharedQueryWriteApiTests(ApiTests):
             specifyuser=self.specifyuser,
         )
         SpqueryShare.objects.create(
-            collection=self.collection,
             query=self.shared_query, recipient=self.specifyuser
         )
         self.field = models.Spqueryfield.objects.create(
@@ -1307,7 +1298,7 @@ class SharedQueryExecutionTests(SharedQueryFixture, SQLAlchemySetup):
             name="Shared aggregation", contextname="Collectionobject",
             contexttableid=1, specifyuser=self.specifyuser,
         )
-        grant = SpqueryShare.objects.create(collection=self.collection, query=shared_query, recipient=self.recipient)
+        grant = SpqueryShare.objects.create(query=shared_query, recipient=self.recipient)
         for query, name in ((private_query, "Private field"), (shared_query, "Shared field")):
             models.Spqueryfield.objects.create(
                 query=query, fieldname=name, operstart=1, position=0, sorttype=0,
@@ -1382,7 +1373,6 @@ class SharedQueryExecutionTests(SharedQueryFixture, SQLAlchemySetup):
             specifyuser=self.recipient,
         )
         SpqueryShare.objects.create(
-            collection=self.collection,
             query=shared_result_query, recipient=self.recipient
         )
         for query, fieldname in (
@@ -1413,7 +1403,7 @@ class SharedQueryExecutionTests(SharedQueryFixture, SQLAlchemySetup):
                 contexttableid=root_table.tableId,
                 specifyuser=self.specifyuser,
             )
-            SpqueryShare.objects.create(collection=self.collection, query=query, recipient=self.recipient)
+            SpqueryShare.objects.create(query=query, recipient=self.recipient)
             models.Spqueryfield.objects.create(
                 query=query,
                 fieldname="name",
@@ -1513,7 +1503,7 @@ class SharedQueryExecutionTests(SharedQueryFixture, SQLAlchemySetup):
 
     def test_shared_query_execution_respects_recipient_permissions(self):
         self._add_catalog_number_field()
-        SpqueryShare.objects.create(collection=self.collection, query=self.query, recipient=self.recipient)
+        SpqueryShare.objects.create(query=self.query, recipient=self.recipient)
         recipient = self._recipient_client()
         run_url = f"/stored_query/query/{self.query.id}/"
 

@@ -62,6 +62,16 @@ beforeEach(() => {
   sharedParent = false;
   folderSharingSettings = {};
 });
+jest.mock('../../QueryBuilder/Share', () => ({
+  QuerySharingActions: () => null,
+}));
+
+const folderActionName =
+  (queryName: string) =>
+  (name: string): boolean =>
+    name === queryText.moveQueryToFolder({ queryName }) ||
+    name === queryText.manageQueryFolderAndSharing({ queryName });
+
 overrideAjax('/stored_query/shared-owned/', () => ({
   queryIds: [...sharedOwnedIds],
 }));
@@ -518,7 +528,7 @@ test.each([false, true])(
     const cells = screen.getAllByRole('cell');
     const actions = cells[cells.length - 1];
     const folderIcon = within(actions).getByRole('button', {
-      name: queryText.moveQueryToFolder({ queryName: query.get('name') }),
+      name: folderActionName(query.get('name')),
     });
     const favoriteIcon = within(actions).getByRole('button', {
       name: queryText.favoriteQuery({ queryName: query.get('name') }),
@@ -624,7 +634,7 @@ describe.each([
     await screen.findByRole('link', { name: new RegExp(queryName) });
     fireEvent.click(
       screen.getByRole('button', {
-        name: queryText.moveQueryToFolder({ queryName }),
+        name: folderActionName(queryName),
       })
     );
     const move = screen.getByRole('button', { name: queryText.moveQuery() });
@@ -769,7 +779,7 @@ describe('moving shared queries to the main list', () => {
     await screen.findByRole('link', { name: new RegExp(queryName) });
     fireEvent.click(
       screen.getByRole('button', {
-        name: queryText.moveQueryToFolder({ queryName }),
+        name: folderActionName(queryName),
       })
     );
     const select = screen.getByRole('combobox', {
@@ -851,7 +861,7 @@ test('a failed move keeps the query in its list and allows retrying', async () =
   await screen.findByRole('link', { name: new RegExp(queryName) });
   fireEvent.click(
     screen.getByRole('button', {
-      name: queryText.moveQueryToFolder({ queryName }),
+      name: folderActionName(queryName),
     })
   );
   fireEvent.change(
@@ -1024,7 +1034,7 @@ test('refreshes folder sharing on focus for the tree and move dialog', async () 
     expect.objectContaining({ waitForPendingGet: true })
   );
   const move = screen.getByRole('button', {
-    name: queryText.moveQueryToFolder({ queryName: query.name }),
+    name: folderActionName(query.name),
   });
   await waitFor(() => expect(move).toBeEnabled());
   fireEvent.click(move);
@@ -1642,7 +1652,7 @@ describe('moving an individually shared query into a shared folder', () => {
         </LoadingContext.Provider>
       );
       const moveButton = await screen.findByRole('button', {
-        name: queryText.moveQueryToFolder({ queryName: query.name }),
+        name: folderActionName(query.name),
       });
       await waitFor(() => expect(moveButton).toBeEnabled());
       fireEvent.click(moveButton);
@@ -1856,7 +1866,7 @@ describe('moving an individually shared query into a shared folder', () => {
       </LoadingContext.Provider>
     );
     const moveButton = await screen.findByRole('button', {
-      name: queryText.moveQueryToFolder({ queryName: query.name }),
+      name: folderActionName(query.name),
     });
     await waitFor(() => expect(moveButton).toBeEnabled());
     fireEvent.click(moveButton);
@@ -1932,7 +1942,7 @@ describe('moving an individually shared query into a shared folder', () => {
     await screen.findByRole('img', { name: queryText.queryIsShared() });
     fireEvent.click(
       screen.getByRole('button', {
-        name: queryText.moveQueryToFolder({ queryName: query.name }),
+        name: folderActionName(query.name),
       })
     );
     fireEvent.change(
@@ -2224,7 +2234,7 @@ test('uses the selected source folder when restricting moves for a non-admin', a
       await within(navigation).findByRole('button', { name: 'Nested' })
     );
     const move = await screen.findByRole('button', {
-      name: queryText.moveQueryToFolder({ queryName: query.name }),
+      name: folderActionName(query.name),
     });
     await waitFor(() => expect(move).toBeEnabled());
     fireEvent.click(move);

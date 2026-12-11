@@ -144,8 +144,7 @@ def filter_queries_for_user(
         owner_id=F('query__specifyuser_id'),
     ).values('query_id')
     visible = Q(specifyuser_id=user_id) | Q(pk__in=group_queries)
-    if collection_id is not None:
-        visible |= Q(share_grants__recipient_id=user_id, share_grants__collection_id=collection_id)
+    visible |= Q(share_grants__recipient_id=user_id)
     return queries.filter(visible).distinct()
 
 
