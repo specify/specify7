@@ -13,6 +13,7 @@ import { f } from '../../utils/functools';
 import { Button } from '../Atoms/Button';
 import { DataEntry } from '../Atoms/DataEntry';
 import { Form, Input } from '../Atoms/Form';
+import { icons } from '../Atoms/Icons';
 import { Submit } from '../Atoms/Submit';
 import { LoadingContext } from '../Core/Contexts';
 import { getField } from '../DataModel/helpers';
@@ -264,7 +265,9 @@ function EditQueryDialog({
           </>
         }
         header={queryText.queryActions()}
+        icon={icons.documentSearch}
         onClose={handleDialogClose}
+        icon="eye"
       >
         {actions}
       </Dialog>
