@@ -918,13 +918,6 @@ export function QueryListDialog({
                     {queryText.transferFolderOwnership()}
                   </Button.LikeLink>
                 )}
-              {selectedFolder.ownerName !== undefined && (
-                <span className="font-normal">
-                  {queryText.folderOwner({
-                    ownerName: selectedFolder.ownerName,
-                  })}
-                </span>
-              )}
               {selectedFolderSharing !== undefined && (
                 <>
                   <span
