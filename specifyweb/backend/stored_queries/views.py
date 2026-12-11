@@ -89,13 +89,14 @@ def query_folders(request: HttpRequest) -> JsonResponse | HttpResponseBadRequest
         check_table_permissions(
             request.specify_collection, request.specify_user_agent, Spquery, 'read'
         )
-        from .folder_sharing import sharing_scope_names
+        from .folder_sharing import folder_sharing_permissions, sharing_scope_names
         folders = list(models.QueryFolder.objects.filter(
             owner=request.specify_user
         ).order_by('name', 'id'))
         scope_names = sharing_scope_names(folders)
         return JsonResponse(
             {
+                'sharingPermissions': folder_sharing_permissions(request.specify_user.id),
                 'queryFolders': {
                     f'{section}:{query_id}': folder_id
                     for section, query_id, folder_id in models.QueryFolderMembership.objects.filter(
@@ -201,7 +202,7 @@ def edit_query_folder(request: HttpRequest, id: int) -> HttpResponse:
     from django.db.models import F
     from specifyweb.backend.permissions.models import SpqueryShare
     from specifyweb.specify.models import Specifyuser
-    from .folder_sharing import descendants, exclude_archived_memberships, sharing_ancestor
+    from .folder_sharing import can_share_folder, descendants, exclude_archived_memberships, sharing_ancestor
 
     check_table_permissions(
         request.specify_collection, request.specify_user_agent, Spquery, 'read'
@@ -247,8 +248,10 @@ def edit_query_folder(request: HttpRequest, id: int) -> HttpResponse:
             new_id = new_sharing.id if new_sharing else None
             sharing_changes = old_id != new_id
             confirmed = data.get('confirmSharing') is True
-            if sharing_changes and not request.specify_user.is_admin():
-                return HttpResponseForbidden('Only a Specify Administrator can change folder sharing.')
+            if sharing_changes and new_sharing is not None and not can_share_folder(
+                request.specify_user.id, new_sharing.sharing_group, new_sharing.sharing_scope_id
+            ):
+                return HttpResponseForbidden('You cannot share query folders with this audience.')
             if (sharing_changes or confirmed) and (
                 not confirmed
                 or data.get('previousSharingId') != old_id
@@ -360,7 +363,7 @@ def move_query_to_folder(request: HttpRequest, id: int) -> HttpResponse:
         return HttpResponseBadRequest(
             'folderId must reference a folder belonging to the current user.'
         )
-    from .folder_sharing import sharing_ancestor
+    from .folder_sharing import can_share_folder, sharing_ancestor
     from specifyweb.specify.models import Specifyuser
     from django.db.models import F
 
@@ -396,8 +399,10 @@ def move_query_to_folder(request: HttpRequest, id: int) -> HttpResponse:
                 response = HttpResponseConflict('Review the current source and destination sharing.')
                 response['X-Source-Sharing-Id'] = json.dumps(previous_sharing)
                 return response
-            if previous_sharing != new_sharing and not request.specify_user.is_admin():
-                return HttpResponseForbidden('Only a Specify Administrator can change folder sharing.')
+            if previous_sharing != new_sharing and shared_folder is not None and not can_share_folder(
+                request.specify_user.id, shared_folder.sharing_group, shared_folder.sharing_scope_id
+            ):
+                return HttpResponseForbidden('You cannot share query folders with this audience.')
             if shared_folder is not None:
                 if models.QueryArchive.objects.filter(
                     owner=request.specify_user, query=locked_query

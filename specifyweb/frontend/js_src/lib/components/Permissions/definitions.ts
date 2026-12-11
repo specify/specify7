@@ -69,6 +69,12 @@ export const operationPolicies = {
     'export_to_web_portal',
     'create_recordset',
   ],
+  '/querybuilder/folder': ['share_collection'],
+  '/querybuilder/folder_audience': [
+    'share_discipline',
+    'share_division',
+    'share_institution',
+  ],
   '/workbench/dataset': [
     'create',
     'update',
@@ -105,6 +111,7 @@ export const operationPolicies = {
  * be set on the institution level.
  */
 export const institutionPermissions = new Set([
+  '/querybuilder/folder_audience',
   '/admin/user/password',
   '/admin/user/agents',
   '/admin/user/sp6/is_admin',

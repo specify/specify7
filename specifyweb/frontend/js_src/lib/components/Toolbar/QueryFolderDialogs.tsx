@@ -1,6 +1,5 @@
 import React from 'react';
 
-import { useAsyncState } from '../../hooks/useAsyncState';
 import { commonText } from '../../localization/common';
 import { queryText } from '../../localization/query';
 import { colorChoices } from '../../utils/colors';
@@ -9,18 +8,18 @@ import { Button } from '../Atoms/Button';
 import { critterIcons } from '../Atoms/CritterIcons';
 import { Input, Label, Select } from '../Atoms/Form';
 import { icons } from '../Atoms/Icons';
-import { fetchCollection } from '../DataModel/collection';
 import { tables } from '../DataModel/tables';
-import { userInformation } from '../InitialContext/userInformation';
 import { loadingGif } from '../Molecules';
 import { Dialog } from '../Molecules/Dialog';
 import { QueryFolderIcon } from './QueryFolderIcon';
 import {
+  canShareFolderWith,
   folderSharing,
   sharingAncestor,
   sharingTitle,
 } from './QueryFolderTree';
 import type {
+  FolderSharingPermissions,
   QueryFolder,
   QueryFolderOption,
   QuerySharingGroup,
@@ -33,6 +32,7 @@ type FolderIconOption = {
 };
 
 export function ShareQueryFolderDialog({
+  sharingPermissions,
   folder,
   pending,
   warning,
@@ -41,6 +41,7 @@ export function ShareQueryFolderDialog({
   onRevoke,
   onShare,
 }: {
+  readonly sharingPermissions?: FolderSharingPermissions;
   readonly folder: QueryFolder;
   readonly pending: boolean;
   readonly warning: boolean;
@@ -72,50 +73,15 @@ export function ShareQueryFolderDialog({
       onShare(selection.group, selection.scope);
   };
   const name = React.useId();
-  const [scopes] = useAsyncState<
-    RA<
-      readonly [
-        Extract<QuerySharingGroup, 'collection' | 'discipline' | 'division'>,
-        string,
-        RA<SharingScopeOption>,
-      ]
-    >
-  >(
-    React.useCallback(
-      async () =>
-        Promise.all([
-          fetchCollection('Division', { limit: 0, domainFilter: false }),
-          fetchCollection('Discipline', { limit: 0, domainFilter: false }),
-          fetchCollection('Collection', { limit: 0, domainFilter: false }),
-        ]).then(([divisions, disciplines, collections]) => [
-          [
-            'division',
-            tables.Division.label,
-            divisions.records.map(({ id, name: divisionName }) => ({
-              id,
-              name: divisionName ?? '',
-            })),
-          ],
-          [
-            'discipline',
-            tables.Discipline.label,
-            disciplines.records.map(({ id, name: disciplineName }) => ({
-              id,
-              name: disciplineName ?? '',
-            })),
-          ],
-          [
-            'collection',
-            tables.Collection.label,
-            collections.records.map(({ id, collectionName }) => ({
-              id,
-              name: collectionName ?? '',
-            })),
-          ],
-        ]),
-      []
-    ),
-    false
+  const scopes = [
+    ['division', tables.Division.label],
+    ['discipline', tables.Discipline.label],
+    ['collection', tables.Collection.label],
+  ] as const;
+  const canSave = canShareFolderWith(
+    sharingPermissions,
+    selection.group,
+    selection.scope?.id
   );
   return (
     <Dialog
@@ -158,7 +124,7 @@ export function ShareQueryFolderDialog({
                 </Button.Danger>
               )}
               <Button.Success
-                disabled={pending || selection.group === undefined}
+                disabled={pending || !canSave}
                 onClick={(): void => {
                   if (selection.group === undefined) return;
                   if (isShared && warning) setReviewWarning(true);
@@ -183,6 +149,7 @@ export function ShareQueryFolderDialog({
           <Label.Inline>
             <Input.Radio
               name={name}
+              disabled={!canShareFolderWith(sharingPermissions, 'everyone')}
               checked={selection.group === 'everyone'}
               onChange={(): void => setSelection({ group: 'everyone' })}
             />
@@ -191,35 +158,35 @@ export function ShareQueryFolderDialog({
           <Label.Inline>
             <Input.Radio
               name={name}
+              disabled={!canShareFolderWith(sharingPermissions, 'admins')}
               checked={selection.group === 'admins'}
               onChange={(): void => setSelection({ group: 'admins' })}
             />
             {queryText.shareWithAdmins()}
           </Label.Inline>
-          {scopes === undefined
-            ? loadingGif
-            : scopes.map(([group, label, options]) =>
-                options.length === 0 ? undefined : (
-                  <section className="flex flex-col gap-2" key={group}>
-                    <h3 className="font-semibold">{label}</h3>
-                    {options.map((option) => (
-                      <Label.Inline key={option.id}>
-                        <Input.Radio
-                          name={name}
-                          checked={
-                            selection.group === group &&
-                            selection.scope?.id === option.id
-                          }
-                          onChange={(): void =>
-                            setSelection({ group, scope: option })
-                          }
-                        />
-                        {queryText.shareWithScope({ scopeName: option.name })}
-                      </Label.Inline>
-                    ))}
-                  </section>
-                )
-              )}
+          {scopes.map(([group, label]) => {
+            const options = sharingPermissions?.scopes[group] ?? [];
+            return options.length === 0 ? undefined : (
+              <section className="flex flex-col gap-2" key={group}>
+                <h3 className="font-semibold">{label}</h3>
+                {options.map((option) => (
+                  <Label.Inline key={option.id}>
+                    <Input.Radio
+                      name={name}
+                      checked={
+                        selection.group === group &&
+                        selection.scope?.id === option.id
+                      }
+                      onChange={(): void =>
+                        setSelection({ group, scope: option })
+                      }
+                    />
+                    {queryText.shareWithScope({ scopeName: option.name })}
+                  </Label.Inline>
+                ))}
+              </section>
+            );
+          })}
         </div>
       )}
     </Dialog>
@@ -227,6 +194,7 @@ export function ShareQueryFolderDialog({
 }
 
 export function MoveQueryToFolderDialog({
+  sharingPermissions,
   folders,
   queryName,
   pending,
@@ -240,6 +208,7 @@ export function MoveQueryToFolderDialog({
   onClose,
   onMove,
 }: {
+  readonly sharingPermissions?: FolderSharingPermissions;
   readonly folders: RA<QueryFolderOption>;
   readonly queryName: string;
   readonly pending: boolean;
@@ -259,10 +228,19 @@ export function MoveQueryToFolderDialog({
   const isSharedMainList = !isPersonal && folderId === 'shared-main';
   const sharingFolderFor = (id: number): QueryFolder | undefined =>
     sharingAncestor(allFolders, id);
-  const isDestinationDisabled = (id: number): boolean =>
-    isPersonal &&
-    !userInformation.isadmin &&
-    currentSharingFolder?.id !== sharingFolderFor(id)?.id;
+  const isDestinationDisabled = (id: number): boolean => {
+    const destination = sharingFolderFor(id);
+    return (
+      isPersonal &&
+      destination !== undefined &&
+      currentSharingFolder?.id !== destination.id &&
+      !canShareFolderWith(
+        sharingPermissions,
+        destination.sharingGroup,
+        destination.sharingScopeId
+      )
+    );
+  };
   const selectedFolder = allFolders.find(
     (folder) => folder.id.toString() === folderId
   );
@@ -394,6 +372,7 @@ export function MoveQueryToFolderDialog({
 }
 
 export function CreateQueryFolderDialog({
+  sharingPermissions,
   conflictCount = 0,
   overwriteConflict = false,
   folders,
@@ -404,6 +383,7 @@ export function CreateQueryFolderDialog({
   onSave,
   onRetryReload,
 }: {
+  readonly sharingPermissions?: FolderSharingPermissions;
   readonly folders: RA<QueryFolderOption>;
   readonly folder?: QueryFolder;
   readonly conflictCount?: number;
@@ -461,10 +441,19 @@ export function CreateQueryFolderDialog({
   };
   const previousSharingId =
     folder?.section === 'personal' ? sharingAncestorId(folder.parentId) : null;
-  const isDestinationDisabled = (id: number | null): boolean =>
-    folder?.section === 'personal' &&
-    !userInformation.isadmin &&
-    previousSharingId !== sharingAncestorId(id);
+  const isDestinationDisabled = (id: number | null): boolean => {
+    const destination = byId(sharingAncestorId(id));
+    return (
+      folder?.section === 'personal' &&
+      destination !== undefined &&
+      previousSharingId !== destination.id &&
+      !canShareFolderWith(
+        sharingPermissions,
+        destination.sharingGroup,
+        destination.sharingScopeId
+      )
+    );
+  };
   const selectedParentId = parentId === '' ? null : Number(parentId);
   const newSharingId =
     folder?.section === 'personal' ? sharingAncestorId(selectedParentId) : null;

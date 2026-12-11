@@ -79,7 +79,22 @@ def filter_queries_for_user(
         sharing_folder__sharing_group__in=scoped_groups,
         owner_id=F('query__specifyuser_id'),
     ).exists():
-        for group, scope_ids in user_sharing_scopes(user_id).items():
+        scopes = user_sharing_scopes(user_id)
+        if collection_id is not None:
+            from specifyweb.specify.models import Collection
+            active_scope = Collection.objects.filter(pk=collection_id).values_list(
+                'discipline_id', 'discipline__division_id'
+            ).first()
+            if active_scope is None or collection_id not in scopes['collection']:
+                scopes = {}
+            else:
+                discipline_id, division_id = active_scope
+                scopes = {
+                    'collection': {collection_id},
+                    'discipline': {discipline_id},
+                    'division': {division_id},
+                }
+        for group, scope_ids in scopes.items():
             if scope_ids:
                 membership_filter |= Q(
                     sharing_folder__sharing_group=group,

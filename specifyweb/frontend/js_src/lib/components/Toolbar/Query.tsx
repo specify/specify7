@@ -56,6 +56,7 @@ import {
   sharingTitle,
 } from './QueryFolderTree';
 import type {
+  FolderSharingPermissions,
   QueryFolder,
   QuerySharingGroup,
   SharingScopeOption,
@@ -189,6 +190,8 @@ export function QueryListDialog({
   const [cloneStates, setCloneStates] = React.useState<
     Readonly<Record<number, CloneState>>
   >({});
+  const [sharingPermissions, setSharingPermissions] =
+    React.useState<FolderSharingPermissions>();
   const [folders, setFolders] = React.useState<RA<QueryFolder> | undefined>();
   const [queryFolders, setQueryFolders] = React.useState<
     Readonly<Record<string, number>>
@@ -358,6 +361,7 @@ export function QueryListDialog({
     setFoldersLoading(true);
     void ajax<{
       readonly folders: RA<QueryFolder>;
+      readonly sharingPermissions?: FolderSharingPermissions;
       readonly queryFolders?: Readonly<Record<string, number>>;
     }>('/stored_query/folders/', {
       headers: { Accept: 'application/json' },
@@ -367,12 +371,14 @@ export function QueryListDialog({
         ({
           data: {
             folders: fetchedFolders,
+            sharingPermissions: fetchedSharingPermissions,
             queryFolders: fetchedQueryFolders = {},
           },
         }) => {
           if (isCurrent) {
             if (revision === folderRevision.current) {
               setFolders(fetchedFolders);
+              setSharingPermissions(fetchedSharingPermissions);
               setQueryFolders(fetchedQueryFolders);
             }
             setFoldersLoading(false);
@@ -790,9 +796,15 @@ export function QueryListDialog({
                   folders={folderTree}
                   selectedFolderId={selectedFolderId}
                   onShare={
-                    section === 'personal' ? handleFolderSharing : undefined
+                    section === 'personal' && !isReadOnly
+                      ? handleFolderSharing
+                      : undefined
                   }
-                  shareDisabled={isReadOnly || !userInformation.isadmin}
+                  shareDisabled={
+                    sharingPermissions === undefined ||
+                    (sharingPermissions.groups.length === 0 &&
+                      sharingPermissions.scopes.collection.length === 0)
+                  }
                   onSelect={(folderId): void => {
                     currentPage[1](0);
                     setSelectedFolderId(folderId);
@@ -1047,6 +1059,7 @@ export function QueryListDialog({
       {(isCreatingFolder || editingFolder !== undefined) &&
         folders !== undefined && (
           <CreateQueryFolderDialog
+            sharingPermissions={sharingPermissions}
             folders={folderOptions}
             folder={
               folders.find(({ id }) => id === editingFolder?.id) ??
@@ -1070,6 +1083,7 @@ export function QueryListDialog({
         )}
       {movingQuery !== undefined && (
         <MoveQueryToFolderDialog
+          sharingPermissions={sharingPermissions}
           key={moveConflictRevision}
           folders={folderOptions}
           queryName={movingQuery.name}
@@ -1096,6 +1110,7 @@ export function QueryListDialog({
       )}
       {sharingFolder !== undefined && (
         <ShareQueryFolderDialog
+          sharingPermissions={sharingPermissions}
           key={`${sharingFolder.folder.id}-${sharingFolder.conflictCount}`}
           folder={sharingFolder.folder}
           pending={folderSharingPending}

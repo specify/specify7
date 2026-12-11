@@ -8,7 +8,11 @@ from django.shortcuts import get_object_or_404
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods
 
+from specifyweb.backend.context.collection_access import users_collections_for_sp7
 from specifyweb.backend.permissions.models import SpqueryShare
+from specifyweb.backend.permissions.permissions import (
+    CollectionAccessPT, PermissionTarget, PermissionTargetAction, query_pt,
+)
 from specifyweb.specify.models import (
     Collection, Discipline, Division, Specifyuser, Spquery,
 )
@@ -21,6 +25,56 @@ SCOPED_SHARING_GROUPS = {
     'discipline': (Discipline, 'name'),
     'collection': (Collection, 'collectionname'),
 }
+
+
+class QueryFolderSharingPT(PermissionTarget):
+    resource = "/querybuilder/folder"
+    share_collection = PermissionTargetAction()
+
+
+class QueryWideFolderSharingPT(PermissionTarget):
+    resource = "/querybuilder/folder_audience"
+    share_discipline = PermissionTargetAction()
+    share_division = PermissionTargetAction()
+    share_institution = PermissionTargetAction()
+
+
+INSTITUTION_SHARING_ACTIONS = {
+    'everyone': QueryWideFolderSharingPT.share_institution,
+    'admins': QueryWideFolderSharingPT.share_institution,
+    'division': QueryWideFolderSharingPT.share_division,
+    'discipline': QueryWideFolderSharingPT.share_discipline,
+}
+
+
+def can_share_folder(user_id, group, scope_id):
+    if group == 'collection':
+        return (
+            query_pt(scope_id, user_id, CollectionAccessPT.access).allowed
+            and query_pt(scope_id, user_id, QueryFolderSharingPT.share_collection).allowed
+        )
+    return query_pt(None, user_id, INSTITUTION_SHARING_ACTIONS[group]).allowed
+
+
+def folder_sharing_permissions(user_id):
+    groups = [
+        group for group in INSTITUTION_SHARING_ACTIONS
+        if can_share_folder(user_id, group, None)
+    ]
+    scopes = {
+        'collection': [
+            {'id': collection.id, 'name': collection.collectionname or ''}
+            for collection in users_collections_for_sp7(user_id)
+            if can_share_folder(user_id, 'collection', collection.id)
+        ],
+    }
+    for group in ('discipline', 'division'):
+        model, field = SCOPED_SHARING_GROUPS[group]
+        scopes[group] = [
+            {'id': scope_id, 'name': name or ''}
+            for scope_id, name in model.objects.order_by(field, 'id').values_list('id', field)
+        ] if group in groups else []
+    return {'groups': groups, 'scopes': scopes}
 
 
 def sharing_scope_names(folders):
@@ -85,8 +139,6 @@ def overwrite_revision(folder_id, grants):
 @login_maybe_required
 @never_cache
 def manage_folder_sharing(request, id):
-    if not request.specify_user.is_admin():
-        return HttpResponseForbidden('Only a Specify Administrator can manage folder sharing.')
     with transaction.atomic():
         Specifyuser.objects.select_for_update().get(pk=request.specify_user.id)
         folders = list(QueryFolder.objects.filter(
@@ -159,6 +211,8 @@ def manage_folder_sharing(request, id):
                 return HttpResponseBadRequest(
                     'sharingScopeId must reference an existing scope.'
                 )
+        if not can_share_folder(request.specify_user.id, group, scope_id):
+            return HttpResponseForbidden('You cannot share query folders with this audience.')
         parent = next((item for item in folders if item.id == folder.parent_id), None)
         if sharing_ancestor(folders, parent) is not None or any(
             item.id != folder.id and item.id in folder_ids and item.sharing_group is not None

@@ -837,7 +837,7 @@ class QueryFolderSharingTests(SharedQueryFixture, ApiTests):
             200,
         )
 
-    def test_non_admin_can_move_query_within_same_shared_folder(self):
+    def test_owner_can_move_query_within_or_out_of_shared_folder(self):
         from specifyweb.backend.permissions.models import UserPolicy
 
         self.assertEqual(self._share("everyone").status_code, 200)
@@ -866,7 +866,7 @@ class QueryFolderSharingTests(SharedQueryFixture, ApiTests):
             data=json.dumps({"folderId": self.other.id, "sourceSharing": sharing_state(self.parent), "destinationSharing": None}),
             content_type="application/json",
         )
-        self.assertEqual(response.status_code, 403, response.content)
+        self.assertEqual(response.status_code, 200, response.content)
 
     def test_query_move_checks_both_audiences_before_writing(self):
         self.assertEqual(self._share("everyone").status_code, 200)
@@ -887,6 +887,36 @@ class QueryFolderSharingTests(SharedQueryFixture, ApiTests):
         self.assertEqual(response.status_code, 200, response.content)
         self.membership.refresh_from_db()
         self.assertEqual(self.membership.sharing_folder_id, self.other.id)
+
+    def test_delegated_permissions_are_checked_at_the_audience_scope(self):
+        from specifyweb.backend.permissions.models import UserPolicy
+
+        UserPolicy.objects.filter(
+            specifyuser=self.specifyuser, collection=None, resource="%", action="%"
+        ).delete()
+        for resource, action in (
+            ("/system/sp7/collection", "access"),
+            ("/querybuilder/folder", "share_collection"),
+            ("/querybuilder/folder_audience", "share_institution"),
+        ):
+            UserPolicy.objects.create(
+                specifyuser=self.specifyuser, collection=self.collection,
+                resource=resource, action=action,
+            )
+
+        self.assertEqual(self._share("everyone").status_code, 403)
+        self.assertEqual(self._share_scope("collection", self.collection.id).status_code, 200)
+        UserPolicy.objects.filter(
+            specifyuser=self.specifyuser, resource="/querybuilder/folder"
+        ).delete()
+        self.assertEqual(self._revoke().status_code, 200)
+
+        UserPolicy.objects.create(
+            specifyuser=self.specifyuser, collection=None,
+            resource="/querybuilder/folder_audience", action="share_institution",
+        )
+        self.assertEqual(self._share_scope("division", self.division.id).status_code, 403)
+        self.assertEqual(self._share("everyone").status_code, 200)
 
     def test_scoped_sharing_requires_an_existing_scope(self):
         self.assertEqual(self._share("collection").status_code, 400)
@@ -1072,7 +1102,7 @@ class QueryFolderSharingTests(SharedQueryFixture, ApiTests):
         self.membership.refresh_from_db()
         self.assertIsNone(self.membership.sharing_folder_id)
 
-    def test_non_admin_and_non_owner_cannot_share_folder(self):
+    def test_non_owner_cannot_share_folder(self):
         from specifyweb.backend.permissions.models import UserPolicy
 
         recipient_client = self._recipient_client()
@@ -1080,7 +1110,7 @@ class QueryFolderSharingTests(SharedQueryFixture, ApiTests):
             self.folder_url, data=json.dumps({"sharingGroup": "everyone"}),
             content_type="application/json",
         )
-        self.assertEqual(response.status_code, 403)
+        self.assertEqual(response.status_code, 404)
         UserPolicy.objects.create(
             specifyuser=self.recipient, collection=None, resource="%", action="%"
         )
@@ -1253,7 +1283,7 @@ class QueryFolderSharingTests(SharedQueryFixture, ApiTests):
         self.query.refresh_from_db()
         self.assertEqual(self.query.version, version)
 
-    def test_only_owner_can_edit_and_only_admin_can_change_inherited_access(self):
+    def test_owner_can_move_folder_out_of_shared_audience(self):
         from specifyweb.backend.permissions.models import UserPolicy
 
         self.assertEqual(self._share("everyone").status_code, 200)
@@ -1279,11 +1309,11 @@ class QueryFolderSharingTests(SharedQueryFixture, ApiTests):
         response = self.client.put(
             url, data=json.dumps(data), content_type="application/json",
         )
-        self.assertEqual(response.status_code, 403, response.content)
+        self.assertEqual(response.status_code, 200, response.content)
         self.child.refresh_from_db()
         self.membership.refresh_from_db()
-        self.assertEqual(self.child.parent_id, self.parent.id)
-        self.assertEqual(self.membership.sharing_folder_id, self.parent.id)
+        self.assertIsNone(self.child.parent_id)
+        self.assertIsNone(self.membership.sharing_folder_id)
 
 
 class QueryFavoriteApiTests(SharedQueryFixture, ApiTests):

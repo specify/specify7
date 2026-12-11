@@ -26,9 +26,7 @@ const mutedFolderActionClassName = 'text-gray-600 dark:text-neutral-400';
 const relativeLuminance = (color: readonly number[]): number => {
   const [red, green, blue] = color.map((channel) => {
     const value = channel / 255;
-    return value <= 0.04045
-      ? value / 12.92
-      : ((value + 0.055) / 1.055) ** 2.4;
+    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
   });
   return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
 };
@@ -97,6 +95,24 @@ export type QueryFolder = {
   readonly sharingScopeId?: number;
   readonly sharingScopeName?: string;
 };
+
+type ScopedSharingGroup = 'collection' | 'discipline' | 'division';
+
+export type FolderSharingPermissions = {
+  readonly groups: RA<QuerySharingGroup>;
+  readonly scopes: Readonly<Record<ScopedSharingGroup, RA<SharingScopeOption>>>;
+};
+
+export function canShareFolderWith(
+  permissions: FolderSharingPermissions | undefined,
+  group: QuerySharingGroup | undefined,
+  scopeId?: number
+): boolean {
+  if (group === undefined) return false;
+  if (group === 'everyone' || group === 'admins')
+    return permissions?.groups.includes(group) === true;
+  return permissions?.scopes[group].some(({ id }) => id === scopeId) === true;
+}
 
 type FolderSharing = {
   readonly group: QuerySharingGroup;
@@ -278,7 +294,10 @@ export function QueryFolderTree({
                       ? 'text-red-600 dark:text-red-400'
                       : mutedFolderActionClassName
                   }`}
-                  disabled={shareDisabled || sharingOverlap}
+                  disabled={
+                    (shareDisabled && folder.sharingGroup === undefined) ||
+                    sharingOverlap
+                  }
                   icon="share"
                   title={
                     sharingOverlap

@@ -35,10 +35,7 @@ import {
   CreateQueryFolderDialog,
   MoveQueryToFolderDialog,
 } from '../QueryFolderDialogs';
-import {
-  folderIconDisplayColor,
-  type QueryFolder,
-} from '../QueryFolderTree';
+import { folderIconDisplayColor, type QueryFolder } from '../QueryFolderTree';
 
 jest.mock('../../QueryBuilder/Save', () => ({
   ...jest.requireActual('../../QueryBuilder/Save'),
@@ -88,7 +85,19 @@ overrideAjax(
   { method: 'POST' }
 );
 
+const folderSharingPermissions = {
+  groups: ['everyone', 'admins', 'division', 'discipline'],
+  scopes: {
+    collection: [{ id: 44, name: 'Plants' }],
+    division: [],
+    discipline: [],
+  },
+} as const;
+
 overrideAjax('/stored_query/folders/', () => ({
+  sharingPermissions: userInformation.isadmin
+    ? folderSharingPermissions
+    : undefined,
   folders: [
     {
       id: 7,
@@ -2075,7 +2084,7 @@ describe('query move audience changes', () => {
 
   test.each([
     ['private owner', false, true, undefined, [3], [1, 2, 4, 5]],
-    ['shared-folder owner', false, true, everyone, [1, 2], [3, 4, 5]],
+    ['shared-folder owner', false, true, everyone, [1, 2, 3], [4, 5]],
     ['administrator', true, true, undefined, [1, 2, 3, 4, 5], []],
     ['shared query organizer', false, false, undefined, [1, 2, 3, 4, 5], []],
   ] as const)(
@@ -2101,6 +2110,9 @@ describe('query move audience changes', () => {
         render(
           <UnloadProtectsContext.Provider value={[]}>
             <MoveQueryToFolderDialog
+              sharingPermissions={
+                isAdmin ? folderSharingPermissions : undefined
+              }
               currentSharingFolder={currentSharingFolder}
               folders={folders.map((folder) => ({ folder, depth: 0 }))}
               isPersonal={isPersonal}
@@ -2222,7 +2234,7 @@ test('uses the selected source folder when restricting moves for a non-admin', a
     ).toBeEnabled();
     expect(
       within(select).getByRole('option', { name: /other parent/i })
-    ).toBeDisabled();
+    ).toBeEnabled();
   } finally {
     if (descriptor === undefined)
       Reflect.deleteProperty(userInformation, 'isadmin');
@@ -2864,7 +2876,12 @@ test('disables Proceed when the selected destination is no longer permitted', ()
     };
     const { rerender } = render(
       <UnloadProtectsContext.Provider value={[]}>
-        <CreateQueryFolderDialog {...props} />
+        <CreateQueryFolderDialog
+          {...props}
+          sharingPermissions={
+            userInformation.isadmin ? folderSharingPermissions : undefined
+          }
+        />
       </UnloadProtectsContext.Provider>
     );
     fireEvent.change(
@@ -2882,7 +2899,12 @@ test('disables Proceed when the selected destination is no longer permitted', ()
     });
     rerender(
       <UnloadProtectsContext.Provider value={[]}>
-        <CreateQueryFolderDialog {...props} />
+        <CreateQueryFolderDialog
+          {...props}
+          sharingPermissions={
+            userInformation.isadmin ? folderSharingPermissions : undefined
+          }
+        />
       </UnloadProtectsContext.Provider>
     );
 
