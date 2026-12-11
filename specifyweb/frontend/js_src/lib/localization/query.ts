@@ -1618,7 +1618,7 @@ export const queryText = createDictionary({
   saveQueryCopy: { 'en-us': 'Save a Copy' },
   saveQueryCopyForBatchEdit: {
     'en-us':
-      'Save a personal copy to keep your changes and use it for Batch Edit.',
+      'You can save a personal copy of this query to keep your changes and use it for Batch Edit.',
   },
   discardTemporarySort: {
     'en-us': 'Use Original Sort',

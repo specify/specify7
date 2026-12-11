@@ -264,6 +264,7 @@ export function BatchEditFromQuery({
           }
           header={queryText.unsavedChangesInQuery()}
           onClose={closeWarningDialog}
+          icon="warning"
         >
           {onSaveQueryCopy !== undefined
             ? queryText.saveQueryCopyForBatchEdit()
