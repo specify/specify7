@@ -563,7 +563,7 @@ test.each([false, true])(
 describe.each([
   ['personal', queryText.yourQueries(), 9, 'Nested'],
   ['shared', queryText.sharedQueries(), 9, 'Nested'],
-] as const)('moving queries in %s', (section, label, folderId, folderName) => {
+] as const)('moving queries in %s', (_section, label, folderId, folderName) => {
   let moved = false;
   overrideAjax(
     '/stored_query/query/33/folder/',
