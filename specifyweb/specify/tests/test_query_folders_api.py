@@ -4,6 +4,7 @@ from unittest.mock import patch
 from django.test import Client
 
 from specifyweb.backend.permissions.models import SpqueryShare, UserPolicy
+from specifyweb.backend.permissions.permissions import CollectionAccessPT
 from specifyweb.backend.stored_queries import models as stored_query_models
 from specifyweb.specify import models
 from specifyweb.specify.tests.test_api import ApiTests
@@ -668,14 +669,15 @@ class QueryFolderSharingTests(SharedQueryFixture, ApiTests):
             resource="/querybuilder/folder_ownership",
             action="transfer",
         )
-        self.assertEqual(self._recipient_client().get(url).json()["users"], [])
+        self.assertEqual(self.client.get(url).json()["users"], [])
 
         self._grant_recipient(CollectionAccessPT.resource, CollectionAccessPT.access.action())
-        users = self._recipient_client().get(url).json()["users"]
+        users = self.client.get(url).json()["users"]
         self.assertIn(self.recipient.id, {user["id"] for user in users})
 
         self.assertEqual(self._share("admins").status_code, 200)
-        self.assertEqual(self._recipient_client().get(url).json()["users"], [])
+        self.assertEqual(self.client.get(url).json()["users"], [])
+        self.assertEqual(self._recipient_client().get(url).status_code, 404)
 
     def test_received_folder_shows_owner_and_transfer_requires_its_own_permission(self):
         self.assertEqual(self._share("everyone").status_code, 200)
