@@ -401,6 +401,10 @@ def transfer_query_folder(request: HttpRequest, id: int) -> HttpResponse:
         ).order_by('pk').values_list('pk', flat=True))
         if memberships.exclude(query_id__in=query_ids).exists():
             return HttpResponseConflict('The folder contains queries owned by another user.')
+        if actor.id != old_owner_id and filter_queries_for_user(
+            Spquery.objects.filter(pk__in=query_ids), new_owner_id, collection_id,
+        ).count() != len(query_ids):
+            return HttpResponseForbidden('The new owner must be able to access all queries in the folder.')
 
         current_time = timezone.now()
         folder.parent_id = None
