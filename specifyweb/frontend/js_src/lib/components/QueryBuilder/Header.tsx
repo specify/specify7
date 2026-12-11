@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { commonText } from '../../localization/common';
 import { preferencesText } from '../../localization/preferences';
 import { queryText } from '../../localization/query';
+import { statsText } from '../../localization/stats';
 import { smoothScroll } from '../../utils/dom';
 import type { RA } from '../../utils/types';
 import { H2 } from '../Atoms';
@@ -124,7 +125,7 @@ export function QueryHeader({
             className="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-700 dark:bg-neutral-700 dark:text-neutral-200"
             title={queryText.sharedQueryBadgeDescription()}
           >
-            {queryText.sharedQueryBadge()}
+            {statsText.shared()}
           </span>
         )}
         {!queryResource.isNew() && (

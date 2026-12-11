@@ -9,6 +9,7 @@ import React, { useState as mockUseState } from 'react';
 import { MemoryRouter } from 'react-router-dom';
 
 import { queryText } from '../../../localization/query';
+import { statsText } from '../../../localization/stats';
 import { commonText } from '../../../localization/common';
 import { headerText } from '../../../localization/header';
 import { overrideAjax } from '../../../tests/ajax';
@@ -531,7 +532,7 @@ test('shared query notice remains visible when cloning is not permitted', async 
     </MemoryRouter>
   );
 
-  expect(await screen.findByText(queryText.sharedQueryBadge())).toBeVisible();
+  expect(await screen.findByText(statsText.shared())).toBeVisible();
   expect(
     screen.queryByRole('button', { name: queryText.saveAs() })
   ).not.toBeInTheDocument();
@@ -587,7 +588,7 @@ test('shared QueryBuilder enables Save As through the Header gate and saves a pe
     name: queryText.saveAs(),
   });
   expect(saveAs).toBeEnabled();
-  expect(screen.getByText(queryText.sharedQueryBadge())).toBeVisible();
+  expect(screen.getByText(statsText.shared())).toBeVisible();
   expect(
     screen.queryByRole('button', { name: queryText.saveQuery() })
   ).not.toBeInTheDocument();
