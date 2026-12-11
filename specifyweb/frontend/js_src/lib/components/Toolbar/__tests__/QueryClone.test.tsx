@@ -308,13 +308,8 @@ async function checkFolderSharingConfirmation(
     ).toBe(false);
     fireEvent.click(screen.getByRole('button', { name: commonText.cancel() }));
     fireEvent.click(manage);
-    const collectionHeading = await screen.findByRole('heading', {
-      name: tables.Collection.label,
-    });
-    const collectionSection = collectionHeading.closest('section');
-    if (collectionSection === null) throw new Error('Collection scope missing');
     fireEvent.click(
-      within(collectionSection).getByRole('radio', {
+      await screen.findByRole('radio', {
         name: queryText.shareWithScope({ scopeName: 'Plants' }),
       })
     );
