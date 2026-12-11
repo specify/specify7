@@ -59,6 +59,16 @@ class SpQueryAttrs(TypedDict):
     isrelfld: bool
 
 
+def query_field(table: Table, name: str) -> Field | Relationship | None:
+    field = table.get_field(name)
+    if field is not None:
+        return field
+    for alias in table.fieldAliases:
+        if alias['vname'].lower() == name.lower():
+            return table.get_field(alias['aname'])
+    return None
+
+
 def extract_date_part(fieldname: str) -> tuple[str, str | None]:
     match = DATE_PART_RE.match(fieldname)
     if match:
@@ -218,15 +228,13 @@ class QueryFieldSpec(
             except ValueError:
                 tableid, fieldname = elem, None
             table = datamodel.get_table_by_id(int(tableid))
-            field = (
-                node.get_field(fieldname) if fieldname else node.get_field(table.name)
-            )
+            field = query_field(node, fieldname or table.name)
             if (
                 is_relation
                 and idx == len(path_elems) - 1
                 and (fieldname is not None or table.name.lower() in TREE_TABLE_NAMES)
                 and isinstance(field, Relationship)
-                and field.name.lower() == extracted_fieldname.lower()
+                and field is query_field(node, extracted_fieldname)
             ):
                 break
             join_path.append(field)
@@ -243,7 +251,7 @@ class QueryFieldSpec(
                     relation = last_relation
 
             if relation is None:
-                relation = node.get_field(extracted_fieldname, strict=False)
+                relation = query_field(node, extracted_fieldname)
                 if isinstance(relation, Relationship):
                     join_path.append(relation)
                     node = datamodel.get_table(relation.relatedModelName, strict=True)
@@ -284,7 +292,7 @@ class QueryFieldSpec(
         field = (
             None
             if relation_already_in_path
-            else node.get_field(extracted_fieldname, strict=False)
+            else query_field(node, extracted_fieldname)
         )
 
         tree_rank_name = None

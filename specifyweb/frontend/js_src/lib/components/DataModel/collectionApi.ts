@@ -43,7 +43,11 @@ async function fakeFetch(rawOptions) {
 async function lazyFetch(options) {
   assert(this instanceof LazyCollection);
   const self = this;
-  if (this._fetch) return this._fetch;
+  if (this._fetch) {
+    if (options?.limit !== 0) return this._fetch;
+    await this._fetch;
+    return this.isComplete() ? this : lazyFetch.call(this, options);
+  }
   if (this.related?.isNew()) return fakeFetch.call(this, options);
 
   this._neverFetched = false;
@@ -212,8 +216,8 @@ export const IndependentCollection = LazyCollection.extend({
       function (resource: SpecifyResource<AnySchema>) {
         if (resource.isBeingInitialized()) return;
         if (
-          relationshipIsToMany(this.field) ||
-          this.field.type === 'one-to-one'
+          this.field.type !== 'many-to-many' &&
+          (relationshipIsToMany(this.field) || this.field.type === 'one-to-one')
         ) {
           const otherSideName = this.field.getReverse().name;
           this.related.set(otherSideName, resource);

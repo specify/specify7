@@ -69,6 +69,21 @@ class TestMergeFormatters(SimpleTestCase):
             inherited.find('aggregators/aggregator[@name="Collector Identifiers"]')
         )
 
+    def test_inherits_many_to_many_aggregators_without_overriding_custom_defaults(self):
+        custom = """<formatters>
+          <aggregators>
+            <aggregator class="edu.ku.brc.specify.datamodel.Project" name="Custom Project" default="true"/>
+          </aggregators>
+        </formatters>"""
+        backstop = (
+            Path(settings.SPECIFY_CONFIG_DIR) / 'backstop' / 'dataobj_formatters.xml'
+        ).read_text()
+        merged = ElementTree.fromstring(merge_formatters(custom, backstop))
+
+        self.assertIsNotNone(merged.find('aggregators/aggregator[@name="TreatmentEvent"]'))
+        self.assertIsNotNone(merged.find('aggregators/aggregator[@name="Custom Project"]'))
+        self.assertIsNone(merged.find('aggregators/aggregator[@name="Project"]'))
+
     def test_backstop_id_formats_survive_custom_formatters(self):
         custom = '''<formatters>
           <format class="edu.ku.brc.specify.datamodel.Collector" name="Collector" default="true"/>

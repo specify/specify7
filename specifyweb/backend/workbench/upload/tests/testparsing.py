@@ -25,6 +25,11 @@ from ..upload_table import UploadTable
 from django.conf import settings
 
 co = datamodel.get_table_strict('Collectionobject')
+# Generate the same date range with a single integer draw.
+workbench_dates = st.integers(
+    min_value=date(1000, 1, 1).toordinal(),
+    max_value=date.max.toordinal(),
+).map(date.fromordinal)
 
 class DateParsingTests(unittest.TestCase):
 
@@ -36,7 +41,7 @@ class DateParsingTests(unittest.TestCase):
         result = parse_date(co, 'catalogeddate', '%d/%m/%Y', '1978-7-24')
         self.assertEqual(ParseFailure(message='badDateFormat', payload={'value':'1978-7-24', 'format':'%d/%m/%Y'}), result)
 
-    @given(st.dates(min_value=date(1000,1,1)), st.sampled_from([f for f in LDLM_TO_MYSQL.values() if '%Y' in f]))
+    @given(workbench_dates, st.sampled_from([f for f in LDLM_TO_MYSQL.values() if '%Y' in f]))
     def test_full_date(self, date, format) -> None:
         datestr = date.strftime(format)
         result = parse_date(co, 'catalogeddate', format, datestr)

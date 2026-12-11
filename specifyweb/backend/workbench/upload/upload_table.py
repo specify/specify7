@@ -6,6 +6,7 @@ from django.db import transaction, IntegrityError
 
 from specifyweb.backend.businessrules.exceptions import BusinessRuleException
 from specifyweb.specify import models
+from specifyweb.specify.api.filter_by_col import filter_by_collection
 from specifyweb.specify.models_utils.model_extras import ModelWithTable
 from specifyweb.specify.utils.func import Func
 from specifyweb.specify.utils.field_change_info import FieldChangeInfo
@@ -25,6 +26,7 @@ from .column_options import ColumnOptions, ExtendedColumnOptions
 from .parsing import parse_many, ParseResult, WorkBenchParseFailure
 
 from .upload_result import (
+    CreatedLink,
     Deleted,
     MatchedAndChanged,
     NoChange,
@@ -446,6 +448,7 @@ class BoundUploadTable(NamedTuple):
                 for value in values
             ]
             for key, values in self.toMany.items()
+            if not model._meta.get_field(key).many_to_many
         }
 
         combined_filters = DjangoPredicates(
@@ -551,16 +554,35 @@ class BoundUploadTable(NamedTuple):
             reference_record,
         )
 
+    def _has_many_to_many_input(self) -> bool:
+        for record in self.toOne.values():
+            if (
+                isinstance(record, BoundUploadTable)
+                and not record.must_match()
+                and record._has_many_to_many_input()
+            ):
+                return True
+        for name, records in self.toMany.items():
+            is_many_to_many = self.django_model._meta.get_field(name).many_to_many
+            for record in records:
+                if is_many_to_many and not record.get_django_predicates(
+                    should_defer_match=True,
+                ).is_reducible():
+                    return True
+                if isinstance(record, BoundUploadTable) and record._has_many_to_many_input():
+                    return True
+        return False
+
     def _handle_row(self, skip_match: bool, allow_null: bool) -> UploadResult:
         model = self.django_model
         if self.disambiguation is not None:
-            if model.objects.filter(pk=self.disambiguation).exists():
-                return UploadResult(
+            selected = model.objects.filter(pk=self.disambiguation).first()
+            if selected is not None:
+                return self._matched_result(
                     Matched(
                         id=self.disambiguation, info=ReportInfo(self.name, [], None)
                     ),
-                    {},
-                    {},
+                    {} if self.must_match() else self._links_under_to_ones(selected),
                 )
 
         info = ReportInfo(
@@ -612,7 +634,9 @@ class BoundUploadTable(NamedTuple):
         }
 
         if (
-            all(v is None for v in attrs.values()) and not filter_predicate.filters
+            all(v is None for v in attrs.values())
+            and not filter_predicate.filters
+            and not self._has_many_to_many_input()
         ) and allow_null:
             # nothing to upload
             return UploadResult(NullRecord(info), to_one_results, {})
@@ -634,11 +658,43 @@ class BoundUploadTable(NamedTuple):
                     origin_is_editable=False
                 )
 
-            match = self._match(filter_predicate, info)
+            match = self._match(filter_predicate, info) if filter_predicate.filters else None
             if match:
-                return UploadResult(match, to_one_results, {})
+                return self._matched_result(match, to_one_results)
 
         return self._do_upload(model, to_one_results, info)
+
+    def _links_under_to_ones(self, parent) -> dict[str, UploadResult]:
+        results = {}
+        for name, record in Func.sort_by_key(self.toOne):
+            if not isinstance(record, BoundUploadTable) or record.must_match():
+                continue
+            field = parent._meta.get_field(name)
+            if not field.many_to_one:
+                continue
+            related = getattr(parent, name)
+            if related is None:
+                continue
+            to_ones = record._links_under_to_ones(related)
+            to_many = (
+                record._handle_to_many(False, related.pk, record.django_model, links_only=True)
+                if record._has_many_to_many_input()
+                else {}
+            )
+            if to_ones or to_many:
+                match = Matched(related.pk, ReportInfo(record.name, [], None))
+                results[name] = UploadResult(match, to_ones, to_many)
+        return results
+
+    def _matched_result(
+        self, match: Matched | MatchedMultiple, to_one_results: dict[str, UploadResult]
+    ) -> UploadResult:
+        links = (
+            self._handle_to_many(False, match.id, self.django_model, links_only=True)
+            if isinstance(match, Matched) and not self.must_match()
+            else {}
+        )
+        return UploadResult(match, to_one_results, links)
 
     def _process_to_ones(self) -> dict[str, UploadResult]:
         return {
@@ -787,7 +843,7 @@ class BoundUploadTable(NamedTuple):
         return UploadResult(record, to_one_results, to_many_results)
 
     def _handle_to_many(
-        self, update: bool, parent_id: int, model: ModelWithTable
+        self, update: bool, parent_id: int, model: ModelWithTable, *, links_only=False
     ):
         return {
             fieldname: _upload_to_manys(
@@ -798,8 +854,17 @@ class BoundUploadTable(NamedTuple):
                 records,
                 # we don't care about checking for dependents if we aren't going to delete them!
                 self.auditor.props.allow_delete_dependents and self._relationship_is_dependent(fieldname),
+                self.auditor,
+                links_only=links_only,
             )
             for fieldname, records in Func.sort_by_key(self.toMany)
+            if not links_only
+            or model._meta.get_field(fieldname).many_to_many
+            or any(
+                isinstance(record, BoundUploadTable)
+                and record._has_many_to_many_input()
+                for record in records
+            )
         }
 
     def _do_insert(self, model, attrs) -> Any:
@@ -927,15 +992,61 @@ class BoundMustMatchTable(BoundUploadTable):
 
 
 def _upload_to_manys(
-    parent_model, parent_id, parent_field, is_update, records, is_dependent
+    parent_model, parent_id, parent_field, is_update, records, is_dependent, auditor, *, links_only=False
 ) -> list[UploadResult]:
-    fk_field = parent_model._meta.get_field(parent_field).remote_field.attname
+    field = parent_model._meta.get_field(parent_field)
+    if field.many_to_many:
+        parent = parent_model.objects.get(pk=parent_id)
+        links = getattr(parent, parent_field)
+        results = []
+        for record in records:
+            if is_update and record.current_id is not None:
+                result = record.save_row(force=True)
+            else:
+                result = record.process_row()
+            related_id = result.get_id()
+            if isinstance(related_id, int):
+                auditor.pre_log(parent, 'update')
+                auditor.pre_log(field.related_model, 'read')
+                if not filter_by_collection(
+                    field.related_model.objects.filter(pk=related_id), auditor.collection,
+                ).exists():
+                    results.append(UploadResult(to_failed_business_rule(
+                        BusinessRuleException('The related record is outside the current collection.'),
+                        result.record_result.info,
+                    ), result.toOne, result.toMany))
+                    continue
+                link, created = links.through.objects.get_or_create(**{
+                    links.source_field_name + '_id': parent_id,
+                    links.target_field_name + '_id': related_id,
+                })
+                if created:
+                    result = result._replace(created_link=CreatedLink(
+                        parent_model._meta.model_name, parent_field, link.pk,
+                    ))
+            results.append(result)
+        return results
+
+    fk_field = field.remote_field.attname
     bound_tables = [
         record._replace(
             disambiguation=None, static={**record.static, fk_field: parent_id}
         )
         for record in records
     ]
+    if links_only:
+        results = []
+        for record in bound_tables:
+            if not isinstance(record, BoundUploadTable) or not record._has_many_to_many_input():
+                continue
+            result = record.match_row()
+            if isinstance(result.record_result, Matched):
+                result = result._replace(toMany=record._handle_to_many(
+                    False, result.record_result.id, record.django_model, links_only=True,
+                ))
+            results.append(result)
+        return results
+
     return [
         (
             record.force_upload_row()

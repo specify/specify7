@@ -271,8 +271,7 @@ expected_errors = {
             ]
         }
     },
-    "AutoNumberingScheme": {"not_found": ["collections", "disciplines", "divisions"]},
-    "Collection": {"not_found": ["numberingSchemes", "userGroups"]},
+    "Collection": {"not_found": ["userGroups"]},
     "CollectionObject": {
         "incorrect_direction": {"cojo": ["onetomany", "onetoone"]},
     },
@@ -281,8 +280,8 @@ expected_errors = {
             "attachments": ["dnasequencerunattachment", "dnasequencingrunattachment"]
         }
     },
-    "Discipline": {"not_found": ["numberingSchemes", "userGroups"]},
-    "Division": {"not_found": ["numberingSchemes", "userGroups"]},
+    "Discipline": {"not_found": ["userGroups"]},
+    "Division": {"not_found": ["userGroups"]},
     "Institution": {"not_found": ["userGroups"]},
     "InstitutionNetwork": {"not_found": ["collections", "contacts"]},
     "Locality": {
@@ -291,14 +290,10 @@ expected_errors = {
             "localityDetails": ["onetomany", "zerotoone"],
         }
     },
-    "SpExportSchema": {"not_found": ["spExportSchemaMappings"]},
-    "SpExportSchemaMapping": {"not_found": ["spExportSchemas"]},
-    "SpPermission": {"not_found": ["principals"]},
-    "SpPrincipal": {"not_found": ["permissions", "scope", "specifyUsers"]},
+    "SpPrincipal": {"not_found": ["scope"]},
     "SpReport": {
         "incorrect_direction": {"workbenchTemplate": ["manytoone", "onetoone"]}
     },
-    "SpecifyUser": {"not_found": ["spPrincipals"]},
     "TaxonTreeDef": {"incorrect_direction": {"discipline": ["onetomany", "onetoone"]}},
     "CollectionObjectGroupJoin": {
         "incorrect_direction": {
