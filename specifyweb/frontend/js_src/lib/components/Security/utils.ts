@@ -83,7 +83,7 @@ export const fetchUserRoles = async (
  * Convert a path like "/table/agent" into "Table > Agent"
  */
 export function resourceNameToLongLabel(resource: string): string {
-  const parts = resourceNameToParts(resource);
+  const parts = resourceNameToParts(permissionDisplayResource(resource));
   return parts
     .map((_, index) =>
       resourceNameToLabel(partsToResourceName(parts.slice(0, index + 1)))
@@ -105,7 +105,7 @@ export function resourceNameToLabel(resource: string): LocalizedString {
   )
     return resourceNameToTable(resource).label;
   else {
-    const parts = resourceNameToParts(resource);
+    const parts = resourceNameToParts(permissionDisplayResource(resource));
     return (
       getRegistriesFromPath(parts)[parts.length - 1]?.[parts.at(-1)!]?.label ??
       camelToHuman(resource)
@@ -142,17 +142,33 @@ export function getCollectionRegistriesFromPath(resourceParts: RA<string>) {
  * Localize action name
  */
 export const queryOperationsResource = '/querybuilder/query';
-// This resource exists only in the policy editor. Store its action on /querybuilder/query.
+// These paths exist only in the policy picker.
+export const querySharingCategory = 'query_sharing';
 export const individualQuerySharingResource =
-  '/querybuilder/individual_sharing';
+  '/query_sharing/individual_queries';
+export const queryFolderSharingResource = '/query_sharing/collection_folders';
+export const queryFolderAudienceResource = '/query_sharing/wider_folders';
 
-export const permissionDisplayResource = (
+const sharingPolicyResources: IR<string> = {
+  [individualQuerySharingResource]: queryOperationsResource,
+  [queryFolderSharingResource]: '/querybuilder/folder',
+  [queryFolderAudienceResource]: '/querybuilder/folder_audience',
+};
+
+export const storedPolicyResource = (resource: string): string =>
+  sharingPolicyResources[resource] ?? resource;
+
+export function permissionDisplayResource(
   resource: string,
-  action: string
-): string =>
-  resource === queryOperationsResource && action === 'share'
-    ? individualQuerySharingResource
-    : resource;
+  action?: string
+): string {
+  if (resource === queryOperationsResource && action === 'share')
+    return individualQuerySharingResource;
+  if (resource === '/querybuilder/folder') return queryFolderSharingResource;
+  if (resource === '/querybuilder/folder_audience')
+    return queryFolderAudienceResource;
+  return resource;
+}
 
 const querySharingActionLabels: IR<IR<() => LocalizedString>> = {
   '/querybuilder/query': { share: queryText.shareOwnQueriesPermission },
@@ -174,22 +190,22 @@ export const actionToLabel = (
     ? userText.allActions()
     : ((resource === undefined
         ? undefined
-        : querySharingActionLabels[
-            resource === individualQuerySharingResource
-              ? queryOperationsResource
-              : resource
-          ]?.[action]?.()) ?? lowerToHuman(action));
+        : querySharingActionLabels[storedPolicyResource(resource)]?.[
+            action
+          ]?.()) ?? lowerToHuman(action));
 
 export function operationResourceLabels(resource: string): RA<LocalizedString> {
   return resourceNameToParts(resource).map((part, index) => {
+    if (index === 0 && part === querySharingCategory)
+      return queryText.querySharingPermissionGroup();
     if (index === 0 && part === 'querybuilder') return queryText.queryBuilder();
     if (index === 1 && resource === queryOperationsResource)
       return queryText.queryOperationsPermissionResource();
     if (index === 1 && resource === individualQuerySharingResource)
       return queryText.individualQuerySharingPermissionResource();
-    if (index === 1 && resource === '/querybuilder/folder')
+    if (index === 1 && resource === queryFolderSharingResource)
       return queryText.queryFolderPermissionResource();
-    if (index === 1 && resource === '/querybuilder/folder_audience')
+    if (index === 1 && resource === queryFolderAudienceResource)
       return queryText.queryFolderAudiencePermissionResource();
     return lowerToHuman(part);
   });
@@ -245,6 +261,9 @@ export function getAllActions(rawPath: string): RA<string> {
     const path = partsToResourceName(
       parts.at(-1) === anyResource ? parts.slice(0, -1) : parts
     );
+    const descendants = path.endsWith(permissionSeparator)
+      ? path
+      : `${path}${permissionSeparator}`;
     return f.unique(
       [
         ...Object.entries(operationPolicies),
@@ -254,7 +273,7 @@ export function getAllActions(rawPath: string): RA<string> {
             [tableNameToResourceName(tableName), tableActions] as const
         ),
       ]
-        .filter(([key]) => key.startsWith(path))
+        .filter(([key]) => key === path || key.startsWith(descendants))
         .flatMap(([_key, actions]) => actions)
     );
   }

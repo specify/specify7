@@ -190,26 +190,28 @@ export const queryText = createDictionary({
     'en-us': 'Confirm query sharing',
   },
   queryOperationsPermissionResource: { 'en-us': 'Run and export queries' },
-  querySharingPermissionGroup: { 'en-us': 'Sharing' },
+  querySharingPermissionGroup: { 'en-us': 'Query Sharing' },
   individualQuerySharingPermissionResource: {
-    'en-us': 'Individual query sharing',
+    'en-us': 'Individual Queries',
   },
-  queryFolderPermissionResource: { 'en-us': 'Query folders' },
-  queryFolderAudiencePermissionResource: { 'en-us': 'Wider folder sharing' },
+  queryFolderPermissionResource: { 'en-us': 'Folders in a Collection' },
+  queryFolderAudiencePermissionResource: {
+    'en-us': 'Folders Across Collections',
+  },
   shareOwnQueriesPermission: {
-    'en-us': 'Share own queries with people in this collection',
+    'en-us': 'Share with People in This Collection',
   },
   shareFoldersWithCollectionPermission: {
-    'en-us': 'Share own folders with a collection',
+    'en-us': 'Share with Collection',
   },
   shareFoldersWithDisciplinePermission: {
-    'en-us': 'Share own folders with a discipline',
+    'en-us': 'Share with Discipline',
   },
   shareFoldersWithDivisionPermission: {
-    'en-us': 'Share own folders with a division',
+    'en-us': 'Share with Division',
   },
   shareFoldersWithInstitutionPermission: {
-    'en-us': 'Share own folders across the institution',
+    'en-us': 'Share with Institution',
   },
   manageQuerySharing: { 'en-us': 'Manage query sharing' },
   allCollectionsShare: { 'en-us': 'All collections (legacy)' },

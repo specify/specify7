@@ -20,6 +20,7 @@ import {
   individualQuerySharingResource,
   permissionSeparator,
   queryOperationsResource,
+  storedPolicyResource,
 } from './utils';
 
 export function SecurityPoliciesWrapper({
@@ -200,7 +201,7 @@ function mutatePolicy(policy: Policy): Policy {
   const possibleActions =
     policy.resource === individualQuerySharingResource
       ? ['share']
-      : getAllActions(policy.resource).filter(
+      : getAllActions(storedPolicyResource(policy.resource)).filter(
           (action) =>
             policy.resource !== queryOperationsResource || action !== 'share'
         );

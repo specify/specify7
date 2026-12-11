@@ -11,12 +11,11 @@ import {
   basicPermissions,
   fieldPolicy,
   getAllActions,
-  individualQuerySharingResource,
   partsToResourceName,
   permissionDisplayResource,
-  queryOperationsResource,
   resourceNameToParts,
   resourceNameToTable,
+  storedPolicyResource,
   tableNameToResourceName,
   tablePermissionsPrefix,
   toolPermissionPrefix,
@@ -58,9 +57,7 @@ export function decompressPolicies(rawPolicies: RA<Policy>): IR<RA<string>> {
   // Merge actions for duplicate resources
   const policies = group(
     rawPolicies.map(({ resource, actions }) => [
-      resource === individualQuerySharingResource
-        ? queryOperationsResource
-        : resource,
+      storedPolicyResource(resource),
       actions,
     ])
   )

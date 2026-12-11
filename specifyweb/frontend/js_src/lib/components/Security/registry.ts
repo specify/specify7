@@ -25,6 +25,9 @@ import {
   individualQuerySharingResource,
   operationResourceLabels,
   partsToResourceName,
+  permissionDisplayResource,
+  querySharingCategory,
+  storedPolicyResource,
   queryOperationsResource,
   resourceNameToParts,
   tableNameToResourceName,
@@ -90,21 +93,20 @@ const buildRegistry = f.store((): IR<Registry> => {
       actions: tableActions,
       groupName: localized(''),
     })),
-    ...Object.entries(operationPolicies).map(([resource, actions]) => ({
-      resource,
-      localized: operationResourceLabels(resource),
-      actions,
-      groupName:
-        resource === '/querybuilder/folder' ||
-        resource === '/querybuilder/folder_audience'
-          ? queryText.querySharingPermissionGroup()
-          : localized(''),
-    })),
+    ...Object.entries(operationPolicies).map(([storedResource, actions]) => {
+      const resource = permissionDisplayResource(storedResource);
+      return {
+        resource,
+        localized: operationResourceLabels(resource),
+        actions,
+        groupName: localized(''),
+      };
+    }),
     {
       resource: individualQuerySharingResource,
       localized: operationResourceLabels(individualQuerySharingResource),
       actions: ['share'],
-      groupName: queryText.querySharingPermissionGroup(),
+      groupName: localized(''),
     },
     ...Object.entries(frontEndPermissions).map(([resource, actions]) => ({
       resource,
@@ -121,7 +123,7 @@ const buildRegistry = f.store((): IR<Registry> => {
           place[part] ??= {
             label: localizedItems[index],
             children:
-              index + 1 === length
+              index + 1 === length || part === querySharingCategory
                 ? {}
                 : {
                     [anyResource]: {
@@ -141,13 +143,13 @@ const buildRegistry = f.store((): IR<Registry> => {
               index + 1 === length
                 ? resource === queryOperationsResource
                   ? actions.filter((action) => action !== 'share')
-                  : resource === individualQuerySharingResource
+                  : storedPolicyResource(resource) !== resource
                     ? actions
                     : getAllActions(resource)
                 : [],
             isInstitutional: true,
           };
-          if (!institutionPermissions.has(resource))
+          if (!institutionPermissions.has(storedPolicyResource(resource)))
             place[part].isInstitutional = false;
           return place[part].children;
         },

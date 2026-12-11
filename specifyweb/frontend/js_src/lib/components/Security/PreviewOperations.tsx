@@ -13,8 +13,7 @@ import {
   actionToLabel,
   partsToResourceName,
   permissionDisplayResource,
-  individualQuerySharingResource,
-  queryOperationsResource,
+  storedPolicyResource,
   resourceNameToLabel,
   resourceNameToParts,
 } from './utils';
@@ -66,9 +65,7 @@ export function PreviewOperations({
               resource:
                 index + 1 < length
                   ? partsToResourceName(resourceParts.slice(0, index + 1))
-                  : resource === individualQuerySharingResource
-                    ? queryOperationsResource
-                    : resource,
+                  : storedPolicyResource(resource),
               actions: index + 1 === length ? actions : [],
             };
             return place[part].children;
