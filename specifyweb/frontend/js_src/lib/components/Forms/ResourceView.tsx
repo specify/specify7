@@ -252,7 +252,7 @@ export function ResourceView<SCHEMA extends AnySchema>({
     </Button.Secondary>
   );
 
-  const saveButtonElement = hasOwnButton ? (
+  const saveButtonElement = hasOwnButton && !isReadOnly ? (
     temporaryReadOnly ? (
       editRecord
     ) : (
