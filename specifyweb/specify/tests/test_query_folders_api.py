@@ -1305,6 +1305,10 @@ class QueryFolderSharingTests(SharedQueryFixture, ApiTests):
             specifyuser=self.specifyuser, collection=self.collection,
             resource="/table/spquery", action="read",
         )
+        UserPolicy.objects.get_or_create(
+            specifyuser=self.specifyuser, collection=self.collection,
+            resource="/system/sp7/collection", action="access",
+        )
         self.assertFalse(self.specifyuser.is_admin())
         response = self.client.put(
             url, data=json.dumps(data), content_type="application/json",
@@ -1469,6 +1473,7 @@ class QueryArchiveApiTests(SharedQueryFixture, ApiTests):
         return response.json()
 
     def test_archived_query_cannot_be_shared_individually_or_by_move(self):
+        self._recipient_client()
         self.assertEqual(self.client.post(self.archive_url).status_code, 200)
         response = self.client.put(
             self.url,
