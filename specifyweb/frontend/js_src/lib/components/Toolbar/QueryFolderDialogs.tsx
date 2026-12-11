@@ -285,9 +285,7 @@ export function MoveQueryToFolderDialog({
   const individuallyShared =
     isPersonal && isShared && currentSharingFolder === undefined;
   const [view, setView] = React.useState<'folder' | 'people'>(() =>
-    sharing !== undefined && individuallyShared
-      ? 'people'
-      : 'folder'
+    sharing !== undefined && individuallyShared ? 'people' : 'folder'
   );
   const canChoosePeople =
     sharing !== undefined && currentSharingFolder === undefined;
@@ -313,13 +311,11 @@ export function MoveQueryToFolderDialog({
   const selectedFolder = allFolders.find(
     (folder) => folder.id.toString() === folderId
   );
-  const cannotMove =
-    individuallyShared ||
-    (isUnfiled
-      ? currentFolder === undefined
-      : selectedFolder === undefined ||
-        selectedFolder.id === currentFolder?.id ||
-        isDestinationDisabled(selectedFolder.id));
+  const cannotMove = isUnfiled
+    ? currentFolder === undefined
+    : selectedFolder === undefined ||
+      selectedFolder.id === currentFolder?.id ||
+      isDestinationDisabled(selectedFolder.id);
   const destination =
     selectedFolder === undefined
       ? undefined
@@ -390,7 +386,9 @@ export function MoveQueryToFolderDialog({
                 else onMove(isUnfiled ? null : Number(folderId), false);
               }}
             >
-              {isUnfiled ? queryText.removeQueryFromFolder() : queryText.moveQuery()}
+              {isUnfiled
+                ? queryText.removeQueryFromFolder()
+                : queryText.moveQuery()}
             </Button.Info>
           )}
         </>
@@ -403,7 +401,6 @@ export function MoveQueryToFolderDialog({
             <label className="flex items-center gap-2" key={method}>
               <input
                 checked={view === method}
-                disabled={method === 'folder' && individuallyShared}
                 type="radio"
                 onChange={(): void => setView(method)}
               />
@@ -414,7 +411,6 @@ export function MoveQueryToFolderDialog({
           ))}
         </fieldset>
       )}
-      {individuallyShared && <p>{queryText.removeRecipientsBeforeMoving()}</p>}
       {view === 'folder' && (
         <>
           {!pending && (
@@ -439,7 +435,9 @@ export function MoveQueryToFolderDialog({
             </div>
           ) : pending && folders.length === 0 ? (
             loadingGif
-          ) : folders.length === 0 && currentFolder === undefined && isPersonal ? (
+          ) : folders.length === 0 &&
+            currentFolder === undefined &&
+            isPersonal ? (
             <p>{queryText.noFolders()}</p>
           ) : (
             <>

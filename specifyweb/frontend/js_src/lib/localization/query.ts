@@ -169,9 +169,6 @@ export const queryText = createDictionary({
     'en-us': 'Top Level',
   },
   noFolder: { 'en-us': 'No Folder' },
-  removeRecipientsBeforeMoving: {
-    'en-us': 'Remove all recipients and save sharing before moving this query.',
-  },
   removeQueryFromFolder: { 'en-us': 'Remove From Folder' },
   noFolders: {
     'en-us': 'No folders yet',

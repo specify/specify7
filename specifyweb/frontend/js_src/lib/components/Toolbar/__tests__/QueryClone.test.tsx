@@ -1518,7 +1518,7 @@ describe('sharing and folder move conflicts', () => {
   );
 
   test.each([false, true])(
-    'blocks a move when individual sharing appears during conflict recovery (initial shared folder: %s)',
+    'requires confirmation when individual sharing appears during conflict recovery (initial shared folder: %s)',
     async (initiallySharedFolder) => {
       sharedParent = initiallySharedFolder;
       const query = serializeResource(
@@ -1648,12 +1648,10 @@ describe('sharing and folder move conflicts', () => {
         expect.objectContaining({ waitForPendingGet: true })
       );
       fireEvent.change(select, { target: { value: '9' } });
-      expect(
+      fireEvent.click(
         screen.getByRole('button', { name: queryText.moveQuery() })
-      ).toBeDisabled();
-      expect(
-        screen.getByText(queryText.removeRecipientsBeforeMoving())
-      ).toBeVisible();
+      );
+      expect(screen.getByText(queryText.folderSharingWarning())).toBeVisible();
       expect(moveCalls()).toHaveLength(1);
       expect(handleError).not.toHaveBeenCalled();
     }
@@ -1731,7 +1729,7 @@ describe('sharing and folder move conflicts', () => {
     );
   });
 
-  test('requires removing individual recipients before choosing a folder', async () => {
+  test('moves an individually shared query into a private folder without replacing recipients', async () => {
     sharedParent = true;
     sharedOwnedIds = [33];
     const query = serializeResource(
@@ -1773,19 +1771,27 @@ describe('sharing and folder move conflicts', () => {
     expect(
       screen.getByRole('radio', { name: queryText.querySharingPeopleTab() })
     ).toBeChecked();
-    expect(
+    fireEvent.click(
       screen.getByRole('radio', { name: queryText.querySharingFolderTab() })
-    ).toBeDisabled();
-    expect(
-      screen.getByText(queryText.removeRecipientsBeforeMoving())
-    ).toBeVisible();
-    expect(
-      screen.queryByRole('combobox', { name: queryText.folders() })
-    ).toBeNull();
-    expect(ajax.mock.calls).not.toContainEqual([
+    );
+    fireEvent.change(
+      screen.getByRole('combobox', { name: queryText.folders() }),
+      {
+        target: { value: '11' },
+      }
+    );
+    await act(async () => {
+      fireEvent.click(
+        screen.getByRole('button', { name: queryText.moveQuery() })
+      );
+    });
+    expect(ajax).toHaveBeenCalledWith(
       '/stored_query/query/33/folder/',
-      expect.objectContaining({ method: 'POST' }),
-    ]);
+      expect.objectContaining({
+        method: 'POST',
+        body: { folderId: 11, sourceSharing: null, destinationSharing: null },
+      })
+    );
   });
 });
 
