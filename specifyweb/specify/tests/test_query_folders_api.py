@@ -660,6 +660,24 @@ class QueryFolderSharingTests(SharedQueryFixture, ApiTests):
         )
         self.folder_url = f"/stored_query/folders/{self.parent.id}/sharing/"
 
+    def test_transfer_owner_list_matches_shared_folder_audience(self):
+        url = f"/stored_query/folders/{self.parent.id}/ownership/"
+        self.assertEqual(self._share("collection").status_code, 400)
+        self.assertEqual(self._share_scope("collection", self.collection.id).status_code, 200)
+        UserPolicy.objects.create(
+            specifyuser=self.recipient,
+            resource="/querybuilder/folder_ownership",
+            action="transfer",
+        )
+        self.assertEqual(self._recipient_client().get(url).json()["users"], [])
+
+        self._grant_recipient(CollectionAccessPT.resource, CollectionAccessPT.access.action())
+        users = self._recipient_client().get(url).json()["users"]
+        self.assertIn(self.recipient.id, {user["id"] for user in users})
+
+        self.assertEqual(self._share("admins").status_code, 200)
+        self.assertEqual(self._recipient_client().get(url).json()["users"], [])
+
     def test_received_folder_shows_owner_and_transfer_requires_its_own_permission(self):
         self.assertEqual(self._share("everyone").status_code, 200)
         recipient_client = self._recipient_client()

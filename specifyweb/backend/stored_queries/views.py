@@ -358,9 +358,7 @@ def transfer_query_folder(request: HttpRequest, id: int) -> HttpResponse:
 
     folder = get_folder()
     if request.method == 'GET':
-        recipients = Specifyuser.objects.filter(
-            pk__in=eligible_recipient_ids(collection_id)
-        ).exclude(pk=folder.owner_id).order_by('name', 'pk')
+        recipients = eligible_transfer_owners(folder, collection_id)
         return JsonResponse({
             'ownerId': folder.owner_id,
             'ownerName': folder.owner.name,
@@ -385,11 +383,13 @@ def transfer_query_folder(request: HttpRequest, id: int) -> HttpResponse:
         locked_users = set(Specifyuser.objects.select_for_update().filter(
             pk__in=[old_owner_id, new_owner_id]
         ).order_by('pk').values_list('pk', flat=True))
-        if new_owner_id not in locked_users or not has_collection_access(collection_id, new_owner_id):
-            return HttpResponseBadRequest('The new owner must have access to this collection.')
+        if new_owner_id not in locked_users:
+            return HttpResponseBadRequest('The new owner must have access to the folder audience.')
         folder = get_folder()
         if folder.owner_id != old_owner_id:
             return HttpResponseConflict('Folder ownership changed. Reopen the folder and try again.')
+        if not eligible_transfer_owners(folder, collection_id).filter(pk=new_owner_id).exists():
+            return HttpResponseBadRequest('The new owner must have access to the folder audience.')
 
         folders = list(models.QueryFolder.objects.filter(owner_id=old_owner_id, section=folder.section))
         folder_ids = descendants(folders, folder.id)
@@ -432,6 +432,38 @@ def transfer_query_folder(request: HttpRequest, id: int) -> HttpResponse:
             specifyuser_id=new_owner_id, version=F('version') + 1, timestampmodified=current_time,
         )
     return JsonResponse({'ownerId': new_owner_id})
+
+
+def eligible_transfer_owners(folder, collection_id):
+    from django.db.models import Q
+    from specifyweb.backend.permissions.models import UserPolicy
+    from specifyweb.backend.stored_queries.access import user_sharing_scopes
+    from .sharing import eligible_recipient_ids
+
+    ids = eligible_recipient_ids(collection_id)
+    if folder.sharing_group in ('everyone', 'admins'):
+        owners = Specifyuser.objects.filter(pk__in=ids)
+        if folder.sharing_group == 'admins':
+            admin_ids = UserPolicy.objects.filter(
+                collection__isnull=True, resource='%', action='%',
+            ).values('specifyuser_id')
+            owners = owners.filter(pk__in=admin_ids)
+    elif folder.sharing_group in ('collection', 'discipline', 'division'):
+        owners = Specifyuser.objects.filter(pk__in=users_in_folder_scope(
+            ids, folder.sharing_group, folder.sharing_scope_id,
+        ))
+    else:
+        owners = Specifyuser.objects.filter(pk__in=ids)
+    return owners.exclude(pk=folder.owner_id).order_by('name', 'pk')
+
+
+def users_in_folder_scope(user_ids, group, scope_id):
+    from specifyweb.backend.stored_queries.access import user_sharing_scopes
+
+    return {
+        user_id for user_id in user_ids
+        if scope_id in user_sharing_scopes(user_id)[group]
+    }
 
 
 def matches_move_sharing(data, key, folder):
