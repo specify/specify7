@@ -88,7 +88,11 @@ overrideAjax(
 const folderSharingPermissions = {
   groups: ['everyone', 'admins', 'division', 'discipline'],
   scopes: {
-    collection: [{ id: 44, name: 'Plants' }],
+    collection: [
+      { id: 44, name: 'Plants' },
+      { id: 10, name: 'First collection' },
+      { id: 11, name: 'Second collection' },
+    ],
     division: [],
     discipline: [],
   },
@@ -589,7 +593,7 @@ describe.each([
       .spyOn(collection, 'fetchCollection')
       .mockImplementation(async (_table, _filters, advancedFilters) => {
         const visible =
-          advancedFilters?.query_folder_section === section &&
+          (advancedFilters?.query_folder_section ?? 'personal') === section &&
           (advancedFilters?.query_folder_id === folderId
             ? moved
             : advancedFilters?.query_folder_id === undefined && !moved);
@@ -1359,7 +1363,7 @@ describe('archiving personal queries', () => {
             ? archived
             : !archived &&
               advanced?.query_folder_id === undefined &&
-              (advanced?.query_folder_section === section ||
+              ((advanced?.query_folder_section ?? 'personal') === section ||
                 advanced?.query_favorites === 'true');
         return { records: visible ? [query] : [], totalCount: visible ? 1 : 0 };
       });
@@ -2048,6 +2052,7 @@ describe('query move audience changes', () => {
       render(
         <UnloadProtectsContext.Provider value={[]}>
           <MoveQueryToFolderDialog
+            sharingPermissions={folderSharingPermissions}
             currentSharingFolder={currentSharingFolder}
             folders={folders.map((folder) => ({ folder, depth: 0 }))}
             isPersonal={isPersonal}
@@ -2136,7 +2141,7 @@ describe('query move audience changes', () => {
             within(select).getByRole('option', { name: folders[id - 1].name })
           ).toBeDisabled();
         if (!isAdmin && isPersonal) {
-          const allowed = enabled[enabled.length - 1];
+          const allowed = enabled[0];
           fireEvent.change(select, { target: { value: String(allowed) } });
           fireEvent.click(
             screen.getByRole('button', { name: queryText.moveQuery() })
@@ -2647,6 +2652,7 @@ test('confirms overwriting individual shares before moving a folder under sharin
     render(
       <UnloadProtectsContext.Provider value={[]}>
         <CreateQueryFolderDialog
+          sharingPermissions={folderSharingPermissions}
           folder={folder}
           folders={[folder, shared].map((item) => ({ folder: item, depth: 0 }))}
           pending={false}
