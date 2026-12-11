@@ -299,13 +299,13 @@ def edit_query_folder(request: HttpRequest, id: int) -> HttpResponse:
                     if conflict is not None:
                         return conflict
                     grants.delete()
-                memberships.update(sharing_folder=new_sharing)
+                memberships.update(sharing_folder=new_sharing, timestampmodified=timezone.now())
                 Spquery.objects.filter(pk__in=query_ids).update(version=F('version') + 1)
 
         folder.name = name.strip()
         folder.parent = parent
         folder.icon, folder.icon_color = appearance
-        folder.save(update_fields=['name', 'parent', 'icon', 'icon_color'])
+        folder.save(update_fields=['name', 'parent', 'icon', 'icon_color', 'timestampmodified'])
         return JsonResponse(folder_json(folder))
 
 

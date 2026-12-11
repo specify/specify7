@@ -1,7 +1,6 @@
 import json
 
 from django.db import connection, transaction
-from django.db.models import Q
 from django.http import (
     HttpRequest,
     HttpResponse,
@@ -83,9 +82,7 @@ def manage_query_shares(request: HttpRequest, id: int) -> HttpResponse:
             )
 
         collection = request.specify_collection
-        grants = query.share_grants.filter(
-            Q(collection_id=collection.id) | Q(collection__isnull=True)
-        )
+        grants = query.share_grants.filter(collection_id=collection.id)
         current_ids = set(grants.values_list("recipient_id", flat=True))
         can_share = query_pt(collection.id, user.id, QueryBuilderPt.share).allowed and (
             query_pt(collection.id, user.id, CollectionAccessPT.access).allowed
@@ -97,10 +94,6 @@ def manage_query_shares(request: HttpRequest, id: int) -> HttpResponse:
                 "recipientIds": recipient_ids,
                 "version": query.version,
                 "collectionName": collection.collectionname or "",
-                "legacyRecipientIds": list(
-                    grants.filter(collection__isnull=True)
-                    .order_by("recipient_id").values_list("recipient_id", flat=True)
-                ),
                 "canAddRecipients": can_share,
             }
             if QueryFolderMembership.objects.filter(

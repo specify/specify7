@@ -15,10 +15,10 @@ class SpqueryShareTests(ApiTests):
         )
 
         self.assertEqual(query.share_grants.count(), 0)
-        SpqueryShare.objects.create(query=query, recipient=self.specifyuser)
+        SpqueryShare.objects.create(collection=self.collection, query=query, recipient=self.specifyuser)
 
         with self.assertRaises(IntegrityError), transaction.atomic():
-            SpqueryShare.objects.create(query=query, recipient=self.specifyuser)
+            SpqueryShare.objects.create(collection=self.collection, query=query, recipient=self.specifyuser)
 
         self.assertEqual(query.share_grants.count(), 1)
 
@@ -28,5 +28,5 @@ class SpqueryShareTests(ApiTests):
             contexttableid=models.Collectionobject.specify_model.tableId,
             specifyuser=self.specifyuser,
         )
-        SpqueryShare.objects.create(query=other_query, recipient=self.specifyuser)
+        SpqueryShare.objects.create(collection=self.collection, query=other_query, recipient=self.specifyuser)
         self.assertEqual(self.specifyuser.shared_query_grants.count(), 2)

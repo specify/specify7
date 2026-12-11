@@ -423,7 +423,7 @@ class StatisticsIntegrationTests(ApiTransactionTests):
             name="Shared statistics result", contextname="Collectionobject",
             contexttableid=1, specifyuser=owner,
         )
-        grant = SpqueryShare.objects.create(query=shared, recipient=self.specifyuser)
+        grant = SpqueryShare.objects.create(collection=self.collection, query=shared, recipient=self.specifyuser)
         table = models.Spquery.specify_model
         query = self.ephemeral_query(count_only=False)
         query.update(contextname=table.name, contexttableid=table.tableId)
@@ -448,7 +448,7 @@ class StatisticsIntegrationTests(ApiTransactionTests):
             agenttype=0, lastname="Statistics formatter owner",
             specifyuser=owner, division=self.division,
         )
-        grant = SpqueryShare.objects.create(query=shared, recipient=self.specifyuser)
+        grant = SpqueryShare.objects.create(collection=self.collection, query=shared, recipient=self.specifyuser)
         agent_table = models.Agent.specify_model
         user_table = models.Specifyuser.specify_model
         query = self.ephemeral_query(count_only=False)

@@ -143,13 +143,10 @@ def filter_queries_for_user(
         section=QueryFolder.Section.PERSONAL,
         owner_id=F('query__specifyuser_id'),
     ).values('query_id')
-    direct_scope = Q(share_grants__collection__isnull=True)
+    visible = Q(specifyuser_id=user_id) | Q(pk__in=group_queries)
     if collection_id is not None:
-        direct_scope |= Q(share_grants__collection_id=collection_id)
-    return queries.filter(
-        Q(specifyuser_id=user_id) | (Q(share_grants__recipient_id=user_id) & direct_scope)
-        | Q(pk__in=group_queries)
-    ).distinct()
+        visible |= Q(share_grants__recipient_id=user_id, share_grants__collection_id=collection_id)
+    return queries.filter(visible).distinct()
 
 
 def ensure_query_access(query_id: int, user_id: int, collection_id: int | None = None) -> None:

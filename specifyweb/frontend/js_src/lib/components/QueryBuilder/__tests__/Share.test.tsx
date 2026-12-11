@@ -114,7 +114,7 @@ test('prevents individual sharing changes for folder-managed queries', async () 
   ).toBeNull();
 });
 
-test('owners without sharing permission can manage and revoke legacy grants', async () => {
+test('owners without sharing permission can manage and revoke existing grants', async () => {
   const ajax = jest.spyOn(ajaxModule, 'ajax');
   ajax
     .mockResolvedValueOnce({
@@ -123,7 +123,6 @@ test('owners without sharing permission can manage and revoke legacy grants', as
         version: 5,
         canAddRecipients: false,
         collectionName: 'Plants',
-        legacyRecipientIds: [2],
         collections: [{ users: [{ id: 2, name: 'Recipient' }] }],
         usersWithoutCollection: [],
       },
@@ -156,9 +155,6 @@ test('owners without sharing permission can manage and revoke legacy grants', as
     screen.getByText(
       queryText.querySharingCollection({ collectionName: 'Plants' })
     )
-  ).toBeVisible();
-  expect(
-    screen.getByText(queryText.revokeLegacyQuerySharingDescription())
   ).toBeVisible();
   const buttons = screen.getAllByRole('button', {
     name: queryText.revokeQuerySharing(),

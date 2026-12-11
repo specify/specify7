@@ -1,9 +1,10 @@
 from django.db import connection
 from django.db.migrations.executor import MigrationExecutor
-from django.test import TransactionTestCase
+
+from specifyweb.specify.tests.test_api import ApiTransactionTests
 
 
-class QueryMigrationRollbackTests(TransactionTestCase):
+class QueryMigrationRollbackTests(ApiTransactionTests):
     def test_rollback_preserves_owned_queries_and_removes_sharing(self):
         executor = MigrationExecutor(connection)
         latest = executor.loader.graph.leaf_nodes()
@@ -43,7 +44,9 @@ class QueryMigrationRollbackTests(TransactionTestCase):
         )
         Archive.objects.create(owner=owner, query=queries[0])
         Favorite.objects.create(owner=owner, query=queries[1])
-        Share.objects.create(query=queries[1], recipient=recipient)
+        Share.objects.create(
+            collection_id=self.collection.id, query=queries[1], recipient=recipient,
+        )
         recipient_folder = Folder.objects.create(
             name='received', owner=recipient, section='shared',
         )
@@ -70,8 +73,8 @@ class QueryMigrationRollbackTests(TransactionTestCase):
         ])
         table_names = connection.introspection.table_names()
         for table in (
-            'stored_query_folder', 'stored_query_folder_membership',
-            'stored_query_favorite', 'stored_query_archive', 'spqueryshare',
+            'spqueryuserfolder', 'spqueryuserfoldermembership',
+            'spqueryfavorite', 'spqueryarchive', 'spqueryshare',
         ):
             self.assertNotIn(table, table_names)
         self.assertEqual(

@@ -214,12 +214,8 @@ export const queryText = createDictionary({
     'en-us': 'Share with Institution',
   },
   manageQuerySharing: { 'en-us': 'Manage query sharing' },
-  allCollectionsShare: { 'en-us': 'All collections (legacy)' },
   querySharingCollection: {
     'en-us': 'Collection: {collectionName:string}',
-  },
-  revokeLegacyQuerySharingDescription: {
-    'en-us': 'Removing a legacy share revokes that grant in all collections.',
   },
   querySharingDescription: {
     'en-us':

@@ -5,6 +5,7 @@ from django.db import transaction
 from django.db.models import F
 from django.http import HttpResponseBadRequest, HttpResponseForbidden, JsonResponse
 from django.shortcuts import get_object_or_404
+from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods
 
@@ -185,10 +186,12 @@ def manage_folder_sharing(request, id):
             queries = list(Spquery.objects.filter(
                 pk__in=memberships.values('query_id')
             ).order_by('pk').select_for_update())
-            memberships.filter(sharing_folder=folder).update(sharing_folder=None)
+            memberships.filter(sharing_folder=folder).update(
+                sharing_folder=None, timestampmodified=timezone.now()
+            )
             folder.sharing_group = None
             folder.sharing_scope_id = None
-            folder.save(update_fields=['sharing_group', 'sharing_scope_id'])
+            folder.save(update_fields=['sharing_group', 'sharing_scope_id', 'timestampmodified'])
             Spquery.objects.filter(pk__in=[query.pk for query in queries]).update(
                 version=F('version') + 1
             )
@@ -234,8 +237,8 @@ def manage_folder_sharing(request, id):
         grants.delete()
         folder.sharing_group = group
         folder.sharing_scope_id = scope_id
-        folder.save(update_fields=['sharing_group', 'sharing_scope_id'])
-        memberships.update(sharing_folder=folder)
+        folder.save(update_fields=['sharing_group', 'sharing_scope_id', 'timestampmodified'])
+        memberships.update(sharing_folder=folder, timestampmodified=timezone.now())
         Spquery.objects.filter(pk__in=query_ids).update(
             version=F('version') + 1
         )

@@ -1,5 +1,5 @@
 from django.db import models
-from django.db.models.functions import Coalesce
+from specifyweb.specify.models_utils.model_timestamp import TimestampedModel
 from functools import partialmethod
 from specifyweb.specify.models import Collection, Specifyuser, datamodel, custom_save
 
@@ -78,31 +78,30 @@ class LibraryRolePolicy(models.Model):
     # save = partialmethod(custom_save)
 
 
-class SpqueryShare(models.Model):
+class SpqueryShare(TimestampedModel):
+    id = models.AutoField(db_column='SpQueryShareID', primary_key=True)
     query = models.ForeignKey(
         'specify.Spquery',
         on_delete=models.CASCADE,
         related_name='share_grants',
+        db_column='SpQueryID',
     )
     recipient = models.ForeignKey(
         Specifyuser,
         on_delete=models.CASCADE,
         related_name='shared_query_grants',
+        db_column='SpecifyUserID',
     )
 
-    collection = models.ForeignKey(Collection, on_delete=models.CASCADE, null=True)
-    # Use a non-null key so legacy grants also enforce uniqueness in MariaDB.
-    collection_key = models.GeneratedField(
-        expression=Coalesce('collection', 0),
-        output_field=models.IntegerField(),
-        db_persist=True,
+    collection = models.ForeignKey(
+        Collection, on_delete=models.CASCADE, db_column='CollectionID'
     )
 
     class Meta:
         db_table = 'spqueryshare'
         constraints = [
             models.UniqueConstraint(
-                fields=('query', 'recipient', 'collection_key'),
-                name='unique_spqueryshare_recipient_scope',
+                fields=('query', 'recipient', 'collection'),
+                name='SpQueryShareUniqueIDX',
             ),
         ]

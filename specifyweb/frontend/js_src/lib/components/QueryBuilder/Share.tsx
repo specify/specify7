@@ -20,7 +20,6 @@ type QueryShares = {
   readonly collections: RA<{ readonly users: RA<QueryShareUser> }>;
   readonly usersWithoutCollection: RA<QueryShareUser>;
   readonly collectionName?: string;
-  readonly legacyRecipientIds?: RA<number>;
   readonly canAddRecipients?: boolean;
 };
 type QuerySharesUpdate = Pick<QueryShares, 'recipientIds' | 'version'>;
@@ -31,7 +30,6 @@ type QuerySharesResponse = QuerySharesUpdate &
       | 'collections'
       | 'usersWithoutCollection'
       | 'collectionName'
-      | 'legacyRecipientIds'
       | 'canAddRecipients'
     >
   > & {
@@ -52,10 +50,8 @@ function QueryShareUserCheckbox({
   selected,
   setSelected,
   anchor,
-  isLegacy,
 }: {
   readonly user: QueryShareUser;
-  readonly isLegacy: boolean;
   readonly selected: RA<number>;
   readonly setSelected: React.Dispatch<React.SetStateAction<RA<number>>>;
   readonly anchor: React.MutableRefObject<HTMLInputElement | undefined>;
@@ -106,7 +102,6 @@ function QueryShareUserCheckbox({
         }}
       />
       {name}
-      {isLegacy && <> · {queryText.allCollectionsShare()}</>}
     </Label.Inline>
   );
 }
@@ -164,9 +159,6 @@ export function QuerySharingActions({
             setShares({
               ...shares,
               ...updated,
-              legacyRecipientIds: shares.legacyRecipientIds?.filter((id) =>
-                updated.recipientIds.includes(id)
-              ),
               ...(shares.canAddRecipients === false
                 ? {
                     collections: shares.collections.map(({ users }) => ({
@@ -227,9 +219,6 @@ export function QuerySharingActions({
                 collectionName: shares.collectionName,
               })}
             </p>
-          )}
-          {(shares?.legacyRecipientIds?.length ?? 0) > 0 && (
-            <p>{queryText.revokeLegacyQuerySharingDescription()}</p>
           )}
         </Dialog>
       )}
@@ -338,10 +327,6 @@ function QueryShareDialog({
           })}
         </p>
       )}
-      {review &&
-        recipients.legacyRecipientIds?.some((id) => !selected.includes(id)) && (
-          <p>{queryText.revokeLegacyQuerySharingDescription()}</p>
-        )}
       {conflict && <p role="alert">{formsText.saveConflict()}</p>}
       <p>
         {review
@@ -379,9 +364,6 @@ function QueryShareDialog({
             {allUsers.map((user) => (
               <QueryShareUserCheckbox
                 anchor={anchor}
-                isLegacy={
-                  recipients.legacyRecipientIds?.includes(user.id) === true
-                }
                 key={user.id}
                 selected={selected}
                 setSelected={setSelected}
