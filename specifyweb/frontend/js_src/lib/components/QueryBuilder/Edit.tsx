@@ -70,9 +70,12 @@ export function QueryEditButton({
           onClick={open}
         />
       ) : (
-        <Button.LikeLink onClick={open}>
-          {queryText.queryActions()}
-        </Button.LikeLink>
+        <Button.Icon
+          aria-label={queryText.queryActions()}
+          icon="eye"
+          title={queryText.queryActions()}
+          onClick={open}
+        />
       )}
       {isOpen &&
         (savedDefinition === undefined || !isOwner ? (
