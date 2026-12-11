@@ -3453,7 +3453,7 @@ test.each(['success', 'failure'] as const)(
       name: queryName,
       contextName: 'CollectionObject',
       contextTableId: tables.CollectionObject.tableId,
-      specifyUser: '/api/specify/specifyuser/2/',
+      specifyUser: `/api/specify/specifyuser/${userInformation.id + 1}/`,
     });
     const resource = serializeResource(query);
     const handleError = jest.fn();
