@@ -282,7 +282,13 @@ export function MoveQueryToFolderDialog({
   readonly sharing?: JSX.Element;
   readonly onMove: (folderId: number | null, overwrite: boolean) => void;
 }): JSX.Element {
-  const [view, setView] = React.useState<'folder' | 'people'>('folder');
+  const [view, setView] = React.useState<'folder' | 'people'>(() =>
+    sharing !== undefined && isShared && currentSharingFolder === undefined
+      ? 'people'
+      : 'folder'
+  );
+  const canChoosePeople =
+    sharing !== undefined && currentSharingFolder === undefined;
   const [folderId, setFolderId] = React.useState('');
   const [confirmSharing, setConfirmSharing] = React.useState(false);
   const allFolders = folders.map(({ folder }) => folder);
@@ -353,15 +359,7 @@ export function MoveQueryToFolderDialog({
           ? queryText.moveQueryToFolder({ queryName })
           : queryText.manageQueryFolderAndSharing({ queryName })
       }
-      icon={icons.folder}
-      className={
-        sharing === undefined
-          ? undefined
-          : {
-              container: 'w-[min(36rem,90vw)]',
-              content: 'flex flex-col gap-3',
-            }
-      }
+      icon={view === 'people' ? icons.users : icons.folder}
       onClose={(): void => {
         if (!submitting) onClose();
       }}
@@ -393,25 +391,22 @@ export function MoveQueryToFolderDialog({
         </>
       }
     >
-      {sharing !== undefined && !confirmSharing && (
-        <div className="flex gap-1 border-b border-gray-200 pb-2 dark:border-neutral-700">
-          <Button.LikeLink
-            aria-pressed={view === 'folder'}
-            className="rounded px-3 py-1 aria-pressed:bg-gray-100 aria-pressed:font-semibold dark:aria-pressed:bg-neutral-800"
-            disabled={submitting}
-            onClick={(): void => setView('folder')}
-          >
-            {queryText.querySharingFolderTab()}
-          </Button.LikeLink>
-          <Button.LikeLink
-            aria-pressed={view === 'people'}
-            className="rounded px-3 py-1 aria-pressed:bg-gray-100 aria-pressed:font-semibold dark:aria-pressed:bg-neutral-800"
-            disabled={submitting}
-            onClick={(): void => setView('people')}
-          >
-            {queryText.querySharingPeopleTab()}
-          </Button.LikeLink>
-        </div>
+      {canChoosePeople && !confirmSharing && (
+        <fieldset className="flex flex-wrap gap-x-4" disabled={pending}>
+          <legend>{queryText.querySharingMethod()}</legend>
+          {(['folder', 'people'] as const).map((method) => (
+            <label className="flex items-center gap-2" key={method}>
+              <input
+                checked={view === method}
+                type="radio"
+                onChange={(): void => setView(method)}
+              />
+              {method === 'folder'
+                ? queryText.querySharingFolderTab()
+                : queryText.querySharingPeopleTab()}
+            </label>
+          ))}
+        </fieldset>
       )}
       {view === 'folder' && (
         <>
@@ -473,7 +468,7 @@ export function MoveQueryToFolderDialog({
           )}
         </>
       )}
-      {sharing !== undefined && !confirmSharing && (
+      {canChoosePeople && !confirmSharing && (
         <div hidden={view !== 'people'}>{sharing}</div>
       )}
     </Dialog>
