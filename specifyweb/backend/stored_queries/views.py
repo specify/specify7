@@ -350,7 +350,9 @@ def transfer_query_folder(request: HttpRequest, id: int) -> HttpResponse:
 
     folder = get_folder()
     if request.method == 'GET':
-        recipients = eligible_transfer_owners(folder, collection_id)
+        folders = models.QueryFolder.objects.filter(owner_id=folder.owner_id, section=folder.section)
+        audience = sharing_ancestor(folders, folder) or folder
+        recipients = eligible_transfer_owners(audience, collection_id)
         return JsonResponse({
             'ownerId': folder.owner_id,
             'ownerName': folder.owner.name,
@@ -380,10 +382,16 @@ def transfer_query_folder(request: HttpRequest, id: int) -> HttpResponse:
         folder = get_folder()
         if folder.owner_id != old_owner_id:
             return HttpResponseConflict('Folder ownership changed. Reopen the folder and try again.')
-        if not eligible_transfer_owners(folder, collection_id).filter(pk=new_owner_id).exists():
+        folders = list(models.QueryFolder.objects.select_for_update().filter(
+            owner_id=old_owner_id, section=folder.section,
+        ).order_by('pk'))
+        folder = next((item for item in folders if item.id == id), None)
+        if folder is None:
+            return HttpResponseConflict('Folder ownership changed. Reopen the folder and try again.')
+        inherited = sharing_ancestor(folders, folder)
+        if not eligible_transfer_owners(inherited or folder, collection_id).filter(pk=new_owner_id).exists():
             return HttpResponseBadRequest('The new owner must have access to the folder audience.')
 
-        folders = list(models.QueryFolder.objects.filter(owner_id=old_owner_id, section=folder.section))
         folder_ids = descendants(folders, folder.id)
         memberships = models.QueryFolderMembership.objects.filter(
             owner_id=old_owner_id, section=folder.section, folder_id__in=folder_ids,
@@ -395,7 +403,6 @@ def transfer_query_folder(request: HttpRequest, id: int) -> HttpResponse:
             return HttpResponseConflict('The folder contains queries owned by another user.')
 
         current_time = timezone.now()
-        inherited = sharing_ancestor(folders, folder)
         folder.parent_id = None
         if inherited is not None and inherited.id != folder.id:
             folder.sharing_group = inherited.sharing_group
@@ -427,9 +434,7 @@ def transfer_query_folder(request: HttpRequest, id: int) -> HttpResponse:
 
 
 def eligible_transfer_owners(folder, collection_id):
-    from django.db.models import Q
     from specifyweb.backend.permissions.models import UserPolicy
-    from specifyweb.backend.stored_queries.access import user_sharing_scopes
     from .sharing import eligible_recipient_ids
 
     ids = eligible_recipient_ids(collection_id)
