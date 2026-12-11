@@ -38,10 +38,8 @@ export function usePaginator(
 } {
   const getSetPage = React.useState<number>(0);
   const [currentPage, setCurrentPage] = getSetPage;
-  const [pageSize = defaultRowsPerPage, setPageSize] = useCachedState(
-    'pageSizes',
-    cacheName
-  );
+  const [cachedPageSize, setPageSize] = useCachedState('pageSizes', cacheName);
+  const pageSize = cachedPageSize ?? defaultRowsPerPage;
   return {
     paginator(
       totalCount,
