@@ -599,11 +599,25 @@ def get_collection(
                 or int(folder_id) < 1
             ):
                 raise FilterError('query_folder_id must be a positive integer.')
-            if not QueryFolder.objects.filter(
-                pk=int(folder_id), owner_id=query_user_id, section=section
+            selected_id = int(folder_id)
+            if QueryFolder.objects.filter(
+                pk=selected_id, owner_id=query_user_id, section=section
             ).exists():
-                raise FilterError('The folder must belong to the current user and query section.')
-            folder_memberships = folder_memberships.filter(folder_id=int(folder_id))
+                folder_memberships = folder_memberships.filter(folder_id=selected_id)
+            else:
+                from specifyweb.backend.stored_queries.access import received_query_folders
+
+                received = (
+                    received_query_folders(query_user_id, query_collection_id).get(selected_id)
+                    if section == QueryFolder.Section.SHARED else None
+                )
+                if received is None:
+                    raise FilterError('The folder is not available in this query section.')
+                folder, root = received
+                folder_memberships = QueryFolderMembership.objects.filter(
+                    folder=folder, sharing_folder=root, owner_id=folder.owner_id,
+                    section=QueryFolder.Section.PERSONAL, query__specifyuser_id=folder.owner_id,
+                )
         params = {
             key: value for key, value in params.items()
             if key not in ('query_folder_section', 'query_folder_id')

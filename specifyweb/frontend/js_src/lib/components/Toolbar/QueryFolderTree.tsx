@@ -91,6 +91,7 @@ export type QueryFolder = {
   readonly section: QuerySection;
   readonly icon?: string;
   readonly iconColor?: string;
+  readonly isReceived?: boolean;
   readonly sharingGroup?: QuerySharingGroup;
   readonly sharingScopeId?: number;
   readonly sharingScopeName?: string;

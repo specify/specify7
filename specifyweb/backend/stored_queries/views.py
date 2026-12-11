@@ -22,7 +22,7 @@ from specifyweb.backend.stats.coordination import (
 from specifyweb.backend.stored_queries.batch_edit import run_batch_edit
 from specifyweb.backend.stored_queries.access import (
     ensure_query_access, ensure_query_write_access, filter_queries_for_user,
-    query_is_shared, shared_query_ids,
+    query_is_shared, received_query_folders, shared_query_ids,
 )
 from specifyweb.specify.models_utils.models_by_table_id import model_names_by_table_id
 from specifyweb.specify.api.serializers import toJson, uri_for_model
@@ -93,7 +93,8 @@ def query_folders(request: HttpRequest) -> JsonResponse | HttpResponseBadRequest
         folders = list(models.QueryFolder.objects.filter(
             owner=request.specify_user
         ).order_by('name', 'id'))
-        scope_names = sharing_scope_names(folders)
+        received = received_query_folders(request.specify_user.id, request.specify_collection.id)
+        scope_names = sharing_scope_names(folders + [folder for folder, _ in received.values()])
         return JsonResponse(
             {
                 'sharingPermissions': folder_sharing_permissions(request.specify_user.id),
@@ -119,6 +120,21 @@ def query_folders(request: HttpRequest) -> JsonResponse | HttpResponseBadRequest
                         ),
                     }
                     for folder in folders
+                ] + [
+                    {
+                        **folder_json(folder),
+                        'section': models.QueryFolder.Section.SHARED,
+                        'parentId': None if folder.id == root.id else folder.parent_id,
+                        'isReceived': True,
+                        **({
+                            'sharingGroup': root.sharing_group,
+                            'sharingScopeId': root.sharing_scope_id,
+                            'sharingScopeName': scope_names.get(
+                                (root.sharing_group, root.sharing_scope_id)
+                            ),
+                        } if folder.id == root.id else {}),
+                    }
+                    for folder, root in received.values()
                 ]
             }
         )

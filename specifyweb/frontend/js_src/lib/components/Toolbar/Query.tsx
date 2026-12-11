@@ -428,7 +428,10 @@ export function QueryListDialog({
     [folders, section]
   );
   const folderOptions = React.useMemo(
-    () => flattenQueryFolders(folderTree),
+    () =>
+      flattenQueryFolders(folderTree).filter(
+        ({ folder }) => !folder.isReceived
+      ),
     [folderTree]
   );
   const selectedSharingFolder = React.useMemo(
@@ -880,14 +883,16 @@ export function QueryListDialog({
               <h2 className="min-w-0 truncate" title={selectedFolder.name}>
                 {selectedFolder.name}
               </h2>
-              <Button.Icon
-                aria-label={queryText.editFolder()}
-                className="flex h-6 w-6 shrink-0 justify-center text-gray-600 enabled:hover:bg-gray-100 dark:text-neutral-400 dark:enabled:hover:bg-neutral-700 [&>svg]:h-4 [&>svg]:w-4"
-                disabled={isReadOnly}
-                icon="pencil"
-                title={queryText.editFolder()}
-                onClick={(): void => setEditingFolder(selectedFolder)}
-              />
+              {!selectedFolder.isReceived && (
+                <Button.Icon
+                  aria-label={queryText.editFolder()}
+                  className="flex h-6 w-6 shrink-0 justify-center text-gray-600 enabled:hover:bg-gray-100 dark:text-neutral-400 dark:enabled:hover:bg-neutral-700 [&>svg]:h-4 [&>svg]:w-4"
+                  disabled={isReadOnly}
+                  icon="pencil"
+                  title={queryText.editFolder()}
+                  onClick={(): void => setEditingFolder(selectedFolder)}
+                />
+              )}
               {selectedFolderSharing !== undefined && (
                 <>
                   <span
