@@ -122,6 +122,7 @@ export function QuerySaveDialog({
         try {
           await ajax(`/stored_query/query/${queryId}/folder/`, {
             method: 'POST',
+            headers: { Accept: 'application/json' },
             errorMode: 'silent',
             body: {
               folderId: Number(folderId),
