@@ -2796,20 +2796,11 @@ test('disables folder fields while saving and re-enables them after failure', ()
 });
 
 describe.each([
-  [queryText.sharedQueries(), 'Shared parent', 'Shared child', 21, 'shared'],
+  [queryText.sharedQueries(), 'Shared parent'],
 ])(
-  'keeps folders and parent options scoped to %s',
-  (label, parent, child, parentId, section) => {
-    overrideAjax(
-      '/stored_query/folders/',
-      { id: parentId + 2, name: child, parentId, section },
-      {
-        method: 'POST',
-        body: { name: child, parentId, section, icon: null, iconColor: null },
-      }
-    );
-
-    test('keeps its tree and parent options separate', async () => {
+  'keeps folder navigation scoped to %s',
+  (label, parent) => {
+    test('shows shared folders without a create action', async () => {
       const handleError = jest.fn();
       jest
         .spyOn(collection, 'fetchCollection')
@@ -2841,40 +2832,9 @@ describe.each([
       expect(screen.getByText(parent)).toBeVisible();
       expect(screen.queryByText('Parent')).not.toBeInTheDocument();
       expect(screen.queryByText('Nested')).not.toBeInTheDocument();
-      fireEvent.click(
-        screen.getByRole('button', { name: queryText.addFolder() })
-      );
-      const parentSelect = screen.getByRole('combobox', {
-        name: queryText.parentFolder(),
-      });
       expect(
-        within(parentSelect)
-          .getAllByRole('option')
-          .map((option) => option.textContent)
-      ).toEqual([queryText.topLevelFolder(), parent]);
-      fireEvent.change(
-        screen.getByRole('textbox', {
-          name: queryText.folderName(),
-        }),
-        { target: { value: child } }
-      );
-      fireEvent.change(parentSelect, { target: { value: parentId } });
-      fireEvent.click(screen.getByRole('button', { name: commonText.save() }));
-      await screen.findByText(child);
-
-      for (const otherLabel of [
-        queryText.yourQueries(),
-        queryText.sharedQueries(),
-      ].filter((otherLabel) => otherLabel !== label)) {
-        await act(async () => {
-          fireEvent.click(screen.getByRole('button', { name: otherLabel }));
-        });
-        expect(screen.queryByText(child)).not.toBeInTheDocument();
-      }
-      await act(async () => {
-        fireEvent.click(screen.getByRole('button', { name: label }));
-      });
-      expect(screen.getByText(child)).toBeVisible();
+        screen.queryByRole('button', { name: queryText.addFolder() })
+      ).not.toBeInTheDocument();
       expect(handleError).not.toHaveBeenCalled();
     });
   }
