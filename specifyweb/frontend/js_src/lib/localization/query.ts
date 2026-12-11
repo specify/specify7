@@ -108,7 +108,6 @@ export const queryText = createDictionary({
   systemIcons: { 'en-us': 'System Icons' },
   critters: { 'en-us': 'Critters' },
   selectFolderIcon: { 'en-us': 'Select icon: {iconName:string}' },
-  searchFolderIcons: { 'en-us': 'Search icons' },
   folderIconColor: { 'en-us': 'Icon color' },
   selectFolderIconColor: {
     'en-us': 'Select icon color: {colorName:string}',

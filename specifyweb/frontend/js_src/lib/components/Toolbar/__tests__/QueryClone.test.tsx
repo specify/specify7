@@ -2940,10 +2940,6 @@ test('selects and colors a critter SVG for a new folder', () => {
     screen.getByRole('textbox', { name: queryText.folderName() }),
     { target: { value: 'Birds' } }
   );
-  fireEvent.change(
-    screen.getByRole('textbox', { name: queryText.searchFolderIcons() }),
-    { target: { value: 'Bird' } }
-  );
   fireEvent.click(
     screen.getByRole('button', {
       name: queryText.selectFolderIcon({ iconName: 'Bird' }),
@@ -2979,7 +2975,6 @@ test('disables folder fields while saving and re-enables them after failure', ()
   const controls = [
     screen.getByRole('textbox', { name: queryText.folderName() }),
     screen.getByRole('combobox', { name: queryText.parentFolder() }),
-    screen.getByRole('textbox', { name: queryText.searchFolderIcons() }),
     screen.getByRole('button', {
       name: queryText.selectFolderIcon({
         iconName: queryText.defaultFolderIcon(),
@@ -3177,12 +3172,6 @@ test('preserves folder edits and requires a fresh audience review after a move c
       screen.getByRole('textbox', { name: queryText.folderName() }),
       {
         target: { value: 'Renamed' },
-      }
-    );
-    fireEvent.change(
-      screen.getByRole('textbox', { name: queryText.searchFolderIcons() }),
-      {
-        target: { value: 'star' },
       }
     );
     fireEvent.click(

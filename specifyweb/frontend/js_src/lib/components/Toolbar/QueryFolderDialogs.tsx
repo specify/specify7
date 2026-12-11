@@ -460,7 +460,6 @@ export function CreateQueryFolderDialog({
   const [color, setColor] = React.useState<string | undefined>(
     folder?.iconColor
   );
-  const [search, setSearch] = React.useState('');
   const [confirmSharing, setConfirmSharing] = React.useState(false);
   const trimmedName = name.trim();
   const allFolders = folders.map(({ folder: item }) => item);
@@ -544,20 +543,14 @@ export function CreateQueryFolderDialog({
         isDescendant(destination) ||
         (subtreeHasSharedFolder && newSharingId !== null)));
   const reviewRequired = sharingChanges || conflictCount > 0;
-  const filterIconOptions = (options: ReadonlyArray<FolderIconOption>) =>
-    options.filter(({ name: iconName }) =>
-      iconName.toLowerCase().includes(search.trim().toLowerCase())
-    );
-  const systemIconOptions = filterIconOptions([
+  const systemIconOptions = [
     { id: undefined, name: queryText.defaultFolderIcon() },
     ...Object.keys(icons).map((key) => ({ id: `svg:${key}`, name: key })),
-  ]);
-  const critterOptions = filterIconOptions(
-    Object.entries(critterIcons).map(([id, { name }]) => ({
-      id: `svg:${id}`,
-      name,
-    }))
-  );
+  ];
+  const critterOptions = Object.entries(critterIcons).map(([id, { name }]) => ({
+    id: `svg:${id}`,
+    name,
+  }));
   const renderIconOptions = (
     options: ReadonlyArray<FolderIconOption>
   ): JSX.Element => (
@@ -698,25 +691,17 @@ export function CreateQueryFolderDialog({
               ))}
             </Select>
           </Label.Block>
-          <Label.Block>
-            {queryText.searchFolderIcons()}
-            <Input.Text value={search} onValueChange={setSearch} />
-          </Label.Block>
           <fieldset>
             <legend>{queryText.folderIcon()}</legend>
             <div className="mt-1 flex max-h-48 flex-col gap-2 overflow-auto">
-              {systemIconOptions.length > 0 && (
-                <fieldset>
-                  <legend className="text-sm">{queryText.systemIcons()}</legend>
-                  {renderIconOptions(systemIconOptions)}
-                </fieldset>
-              )}
-              {critterOptions.length > 0 && (
-                <fieldset>
-                  <legend className="text-sm">{queryText.critters()}</legend>
-                  {renderIconOptions(critterOptions)}
-                </fieldset>
-              )}
+              <fieldset>
+                <legend className="text-sm">{queryText.systemIcons()}</legend>
+                {renderIconOptions(systemIconOptions)}
+              </fieldset>
+              <fieldset>
+                <legend className="text-sm">{queryText.critters()}</legend>
+                {renderIconOptions(critterOptions)}
+              </fieldset>
             </div>
           </fieldset>
           <fieldset>
