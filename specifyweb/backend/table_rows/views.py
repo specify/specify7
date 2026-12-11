@@ -41,6 +41,9 @@ def rows(request, model: str) -> HttpResponse:
     filter_paths = [
         key for key in request.GET.keys() if key not in form.cleaned_data
     ]
+    order_by = form.cleaned_data['orderby']
+    if order_by:
+        filter_paths.append(order_by.removeprefix('-'))
     if any(
         _has_unfiltered_query_projection(query.model, field) for field in fields
     ) or any(
@@ -48,7 +51,7 @@ def rows(request, model: str) -> HttpResponse:
         for filter_path in filter_paths
     ):
         return HttpResponseBadRequest(
-            "Query-related projections and filters must use a query or query-field root with visibility checks."
+            "Query-related projections, filters and ordering must use a query or query-field root with visibility checks."
         )
     try:
         query = query.values_list(*fields).order_by(*fields)

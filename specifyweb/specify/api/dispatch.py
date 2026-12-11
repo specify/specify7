@@ -145,12 +145,16 @@ def collection_dispatch(request, model) -> HttpResponse:
         filter_paths = [
             key for key in request.GET.keys() if key not in control_params.cleaned_data
         ]
+        filter_paths.extend(
+            field.removeprefix('-')
+            for field in control_params.cleaned_data['orderby'].split(',')
+        )
         if any(
             has_unfiltered_query_path(query_model, filter_path)
             for filter_path in filter_paths
         ):
             return HttpResponseBadRequest(
-                "Query-related filters must use a query or query-field root with visibility checks."
+                "Query-related filters and ordering must use a query or query-field root with visibility checks."
             )
         try:
             data = get_collection(
