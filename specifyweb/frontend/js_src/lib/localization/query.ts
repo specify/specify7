@@ -176,8 +176,6 @@ export const queryText = createDictionary({
   },
   sharedQueryBadge: { 'en-us': 'Shared' },
   sharedQueryBadgeDescription: { 'en-us': 'Edits are temporary.' },
-  queryActions: { 'en-us': 'Query Actions' },
-  exportQueryJson: { 'en-us': 'Export JSON' },
   cloneSharedQuery: {
     'en-us': 'Clone shared query',
   },

@@ -381,13 +381,10 @@ test('shared originals retain exports and Save As in read-only mode', () => {
   expect(
     screen.queryByRole('button', { name: queryText.saveQuery() })
   ).not.toBeInTheDocument();
-  expect(screen.getAllByRole('button')).toHaveLength(2);
   expect(
     screen.queryByRole('button', { name: commonText.edit() })
   ).not.toBeInTheDocument();
-  expect(
-    screen.getByRole('button', { name: queryText.queryActions() })
-  ).toBeVisible();
+  expect(screen.getByRole('button', { name: commonText.view() })).toBeVisible();
   expect(
     screen.getByRole('button', { name: queryText.saveAs() })
   ).toBeVisible();
@@ -423,9 +420,7 @@ test.each(['json', 'dwca', 'report', 'label'] as const)(
       </MemoryRouter>
     );
     await act(async () => {
-      fireEvent.click(
-        screen.getByRole('button', { name: queryText.queryActions() })
-      );
+      fireEvent.click(screen.getByRole('button', { name: commonText.view() }));
     });
     expect(
       screen.queryByRole('button', { name: commonText.save() })
@@ -437,7 +432,7 @@ test.each(['json', 'dwca', 'report', 'label'] as const)(
       screen.queryByRole('button', { name: queryText.shareQuery() })
     ).not.toBeInTheDocument();
     const action = {
-      json: queryText.exportQueryJson(),
+      json: commonText.export(),
       dwca: queryText.exportQueryForDwca(),
       report: queryText.exportQueryAsReport(),
       label: queryText.exportQueryAsLabel(),

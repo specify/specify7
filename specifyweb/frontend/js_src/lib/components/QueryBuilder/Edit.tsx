@@ -13,9 +13,8 @@ import { f } from '../../utils/functools';
 import { Button } from '../Atoms/Button';
 import { DataEntry } from '../Atoms/DataEntry';
 import { Form, Input } from '../Atoms/Form';
-import { icons } from '../Atoms/Icons';
 import { Submit } from '../Atoms/Submit';
-import { LoadingContext } from '../Core/Contexts';
+import { LoadingContext, ReadOnlyContext } from '../Core/Contexts';
 import { getField } from '../DataModel/helpers';
 import type { SerializedResource } from '../DataModel/helperTypes';
 import type { SpecifyResource } from '../DataModel/legacyTypes';
@@ -63,21 +62,13 @@ export function QueryEditButton({
     },
     onVersionChange: onRefresh,
   };
+  const ViewButton = isOwner ? DataEntry.Edit : DataEntry.View;
   return (
     <>
-      {isOwner ? (
-        <DataEntry.Edit
-          {...(className === undefined ? {} : { className })}
-          onClick={open}
-        />
-      ) : (
-        <Button.Icon
-          aria-label={queryText.queryActions()}
-          icon="eye"
-          title={queryText.queryActions()}
-          onClick={open}
-        />
-      )}
+      <ViewButton
+        {...(className === undefined ? {} : { className })}
+        onClick={open}
+      />
       {isOpen &&
         (savedDefinition === undefined || !isOwner ? (
           <EditQueryDialog {...dialogProps} />
@@ -192,12 +183,12 @@ function EditQueryDialog({
         );
       }}
     >
-      {isOwner ? commonText.export() : queryText.exportQueryJson()}
+      {commonText.export()}
     </Button.Success>
   );
   const actions = queryResource.isNew() ? undefined : (
     <div className="flex flex-col">
-      {isOwner && <p>{commonText.actions()}</p>}
+      <p>{commonText.actions()}</p>
       {isOwner &&
         idFromUrl(formResource.get('specifyUser')) === userInformation.id &&
         queryResource.id !== undefined && (
@@ -221,8 +212,9 @@ function EditQueryDialog({
       )}
     </div>
   );
+  const isReadOnly = React.useContext(ReadOnlyContext) || !isOwner;
   return state === 'default' ? (
-    isOwner ? (
+    <ReadOnlyContext.Provider value={isReadOnly}>
       <ReadOnlyFieldContext.Provider
         value={
           formResource.isNew()
@@ -256,22 +248,7 @@ function EditQueryDialog({
           {actions}
         </ResourceView>
       </ReadOnlyFieldContext.Provider>
-    ) : (
-      <Dialog
-        buttons={
-          <>
-            <Button.DialogClose>{commonText.close()}</Button.DialogClose>
-            {exportButton}
-          </>
-        }
-        header={queryText.queryActions()}
-        icon={icons.documentSearch}
-        onClose={handleDialogClose}
-        icon="eye"
-      >
-        {actions}
-      </Dialog>
-    )
+    </ReadOnlyContext.Provider>
   ) : state === 'dwcaExport' ? (
     <DwcaQueryExport
       queryResource={queryResource}
