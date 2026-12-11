@@ -11,16 +11,19 @@ import { wbText } from '../../localization/workbench';
 import { ajax } from '../../utils/ajax';
 import type { RA } from '../../utils/types';
 import { Button } from '../Atoms/Button';
-import { className } from '../Atoms/className';
 import { Form, Input } from '../Atoms/Form';
 import { Link } from '../Atoms/Link';
 import { Submit } from '../Atoms/Submit';
 import { LoadingContext } from '../Core/Contexts';
-import { strictGetTable } from '../DataModel/tables';
 import { DateElement } from '../Molecules/DateElement';
 import { Dialog } from '../Molecules/Dialog';
-import { SortIndicator, useSortConfig } from '../Molecules/Sorting';
-import { TableIcon } from '../Molecules/TableIcon';
+import { infinity, usePaginator } from '../Molecules/Paginator';
+import {
+  resourceListClassNames,
+  ResourceListName,
+  ResourceListTable,
+} from '../Molecules/ResourceListTable';
+import { useSortConfig } from '../Molecules/Sorting';
 import { hasPermission } from '../Permissions/helpers';
 import { OverlayContext } from '../Router/Router';
 import { createEmptyDataSet } from '../Toolbar/WbsDialog';
@@ -105,24 +108,33 @@ const createEmpty = async (name: LocalizedString) =>
 
 export function AttachmentsImportOverlay(): JSX.Element | null {
   const handleClose = React.useContext(OverlayContext);
+  const title = attachmentsText.attachmentImportDatasets();
   const attachmentDataSetsPromise = React.useMemo(fetchAttachmentMappings, []);
   const [unsortedDatasets] = usePromise(attachmentDataSetsPromise, true);
   const [sortConfig, handleSort, applySortConfig] = useSortConfig(
     'attachmentDatasets',
     'timestampCreated'
   );
+  const { paginator, limit, offset, currentPage } =
+    usePaginator('attachmentDataSets');
+  const [search, setSearch] = React.useState('');
+  const searchFilter = search.trim().toLowerCase();
   const sortedDatasets = React.useMemo(
     () =>
       unsortedDatasets === undefined
         ? undefined
-        : applySortConfig(unsortedDatasets, (dataset) =>
-            sortConfig.sortField === 'timestampCreated'
-              ? dataset.timestampcreated
-              : sortConfig.sortField === 'timestampModified'
-                ? dataset.timestampmodified
-                : dataset.name
+        : applySortConfig(
+            unsortedDatasets.filter(({ name }) =>
+              name.toLowerCase().includes(searchFilter)
+            ),
+            (dataset) =>
+              sortConfig.sortField === 'timestampCreated'
+                ? dataset.timestampcreated
+                : sortConfig.sortField === 'timestampModified'
+                  ? dataset.timestampmodified
+                  : dataset.name
           ),
-    [unsortedDatasets, applySortConfig, sortConfig]
+    [unsortedDatasets, applySortConfig, sortConfig, searchFilter]
   );
   const [editing, setEditing] = React.useState<number | undefined>(undefined);
 
@@ -138,103 +150,101 @@ export function AttachmentsImportOverlay(): JSX.Element | null {
             <NewDataSet />
           </>
         }
-        header={attachmentsText.attachmentImportDatasetsCount({
+        header={commonText.countLine({
+          resource: title,
           count: sortedDatasets.length,
         })}
         icon={blueTable}
         onClose={handleClose}
       >
-        <table className="grid-table grid-cols-[1fr_auto_auto_auto] gap-2">
-          <thead>
-            <tr>
-              <th scope="col">
-                <Button.LikeLink onClick={() => handleSort('name')}>
-                  {wbText.dataSetName()}
-                </Button.LikeLink>
-                <SortIndicator fieldName="name" sortConfig={sortConfig} />
-              </th>
-
-              <th scope="col" onClick={() => handleSort('timestampCreated')}>
-                <Button.LikeLink
-                  onClick={() => handleSort('timestampModified')}
+        <ResourceListTable
+          actionsClassName="w-10"
+          columns={[
+            { field: 'name', label: wbText.dataSetName() },
+            {
+              field: 'timestampCreated',
+              label: commonText.createdDate(),
+              className: 'w-28',
+            },
+            {
+              field: 'timestampModified',
+              label: commonText.modifiedDate(),
+              className: 'w-28',
+            },
+          ]}
+          empty={sortedDatasets.length === 0}
+          footer={
+            sortedDatasets.length > 0
+              ? paginator(sortedDatasets.length, {
+                  hideSinglePageNavigation: true,
+                })
+              : undefined
+          }
+          search={{
+            label: commonText.searchFor({ resource: title }),
+            value: search,
+            onChange: (value): void => {
+              setSearch(value);
+              currentPage[1](0);
+            },
+          }}
+          sortConfig={sortConfig}
+          tableClassName="min-w-[24rem]"
+          onSort={handleSort}
+        >
+          {(limit === infinity
+            ? sortedDatasets
+            : sortedDatasets.slice(offset, offset + limit)
+          ).map((attachmentDataSet) => (
+            <tr key={attachmentDataSet.id}>
+              <td className={resourceListClassNames.cell}>
+                <Link.Default
+                  className={resourceListClassNames.nameLink}
+                  href={`/specify/attachments/import/${attachmentDataSet.id}`}
                 >
-                  {
-                    strictGetTable('WorkBench').strictGetField(
-                      'timestampCreated'
-                    ).label
-                  }
-                </Button.LikeLink>
-                <SortIndicator
-                  fieldName="timestampCreated"
-                  sortConfig={sortConfig}
-                />
-              </th>
-
-              <th scope="col" onClick={() => handleSort('timestampModified')}>
-                <Button.LikeLink onClick={() => handleSort('timestampCreated')}>
-                  {
-                    strictGetTable('WorkBench').strictGetField(
-                      'timestampModified'
-                    ).label
-                  }
-                </Button.LikeLink>
-
-                <SortIndicator
-                  fieldName="timestampModified"
-                  sortConfig={sortConfig}
-                />
-              </th>
-
-              <td />
-            </tr>
-          </thead>
-          <tbody>
-            {sortedDatasets.map((attachmentDataSet) => (
-              <tr key={attachmentDataSet.id}>
-                <td className="min-w-[theme(spacing.40)] overflow-x-auto">
-                  <Link.Default
-                    className="font-bold"
-                    href={`/specify/attachments/import/${attachmentDataSet.id}`}
-                  >
-                    <TableIcon
-                      label
-                      name={
-                        attachmentDataSet.uploadplan?.staticPathKey
-                          ? (staticAttachmentImportPaths[
-                              attachmentDataSet.uploadplan.staticPathKey
-                            ]?.baseTable ?? 'Workbench')
-                          : 'Workbench'
-                      }
-                    />
-                    {attachmentDataSet.name}
-                  </Link.Default>
-                  {attachmentDataSet.matchingmode === 'mappingFile' && (
-                    <div className="text-xs text-gray-500">
-                      {attachmentsText.matchByMappingFile()}
-                    </div>
-                  )}
-                </td>
-                <td>
-                  <DateElement date={attachmentDataSet.timestampcreated} />
-                </td>
-                <td>
-                  {typeof attachmentDataSet.timestampmodified === 'string' ? (
-                    <DateElement date={attachmentDataSet.timestampmodified} />
-                  ) : null}
-                </td>
-                <td>
-                  <Button.Icon
-                    aria-label={commonText.edit()}
-                    className={className.dataEntryEdit}
-                    icon="pencil"
-                    title={commonText.edit()}
-                    onClick={() => setEditing(attachmentDataSet.id)}
+                  <ResourceListName
+                    name={attachmentDataSet.name}
+                    tableName={
+                      attachmentDataSet.uploadplan?.staticPathKey
+                        ? (staticAttachmentImportPaths[
+                            attachmentDataSet.uploadplan.staticPathKey
+                          ]?.baseTable ?? 'Workbench')
+                        : 'Workbench'
+                    }
                   />
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+                </Link.Default>
+                {attachmentDataSet.matchingmode === 'mappingFile' && (
+                  <div className="pl-[calc(theme(spacing.table-icon)_+_theme(spacing.2))] text-gray-600 dark:text-neutral-400">
+                    {attachmentsText.matchByMappingFile()}
+                  </div>
+                )}
+              </td>
+              <td className={resourceListClassNames.date}>
+                <DateElement
+                  compact
+                  date={attachmentDataSet.timestampcreated}
+                />
+              </td>
+              <td className={resourceListClassNames.date}>
+                {typeof attachmentDataSet.timestampmodified === 'string' ? (
+                  <DateElement
+                    compact
+                    date={attachmentDataSet.timestampmodified}
+                  />
+                ) : null}
+              </td>
+              <td className={resourceListClassNames.actions}>
+                <Button.Icon
+                  aria-label={commonText.edit()}
+                  className={`${resourceListClassNames.action} print:hidden`}
+                  icon="pencil"
+                  title={commonText.edit()}
+                  onClick={() => setEditing(attachmentDataSet.id)}
+                />
+              </td>
+            </tr>
+          ))}
+        </ResourceListTable>
       </Dialog>
     </>
   );

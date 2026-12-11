@@ -12,6 +12,8 @@ import { PermissionExplanation } from './PreviewComponents';
 import {
   actionToLabel,
   partsToResourceName,
+  permissionDisplayResource,
+  storedPolicyResource,
   resourceNameToLabel,
   resourceNameToParts,
 } from './utils';
@@ -47,7 +49,10 @@ export function PreviewOperations({
                 getTablePermissions()[schema.domainLevelIds.collection]
               )
           )
-          .map(({ resource, ...rest }) => [resource, rest] as const)
+          .map(
+            ({ resource, ...rest }) =>
+              [permissionDisplayResource(resource, rest.action), rest] as const
+          )
       ).reduce<R<WritableTree>>((tree, [resource, actions]) => {
         const resourceParts = resourceNameToParts(resource);
         resourceParts.reduce<R<WritableTree>>(
@@ -57,7 +62,10 @@ export function PreviewOperations({
                 partsToResourceName(resourceParts.slice(0, index + 1))
               ),
               children: {},
-              resource: partsToResourceName(resourceParts.slice(0, index)),
+              resource:
+                index + 1 < length
+                  ? partsToResourceName(resourceParts.slice(0, index + 1))
+                  : storedPolicyResource(resource),
               actions: index + 1 === length ? actions : [],
             };
             return place[part].children;
@@ -93,7 +101,7 @@ function TreeView({
                       <summary>
                         <Label.Inline className="pointer-events-none">
                           <Input.Checkbox checked={rest.allowed} disabled />
-                          {actionToLabel(action)}
+                          {actionToLabel(action, resource)}
                         </Label.Inline>
                       </summary>
                       <PermissionExplanation

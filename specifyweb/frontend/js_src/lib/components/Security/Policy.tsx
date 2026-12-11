@@ -249,7 +249,7 @@ export function SecurityPolicy({
                         })
                       }
                     />
-                    {actionToLabel(action)}
+                    {actionToLabel(action, resource)}
                   </Label.Inline>
                 </li>
               ))}

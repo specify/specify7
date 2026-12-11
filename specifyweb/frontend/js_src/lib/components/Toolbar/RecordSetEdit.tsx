@@ -72,7 +72,7 @@ export function EditRecordSet({
   );
 }
 
-function QueryRecordSet({
+export function QueryRecordSet({
   recordSet,
   onClose: handleClose,
 }: {

@@ -32,13 +32,46 @@ type IconGroup = keyof typeof iconDirectories;
 
 const iconDirectories = {
   datamodel: '/images/datamodel/',
-  discipline: '/images/discipline/',
+  discipline: '/images/disciplines/',
   imgproc: '/images/imgproc/',
   plugin: '/images/',
   default: '/images/',
 };
 
 export const unknownIcon = '/images/unknown.png';
+
+let availableImageIcons:
+  | RA<{
+      readonly id: string;
+      readonly name: string;
+      readonly url: string;
+    }>
+  | undefined;
+
+export function getAvailableImageIcons(): RA<{
+  readonly id: string;
+  readonly name: string;
+  readonly url: string;
+}> {
+  if (availableImageIcons !== undefined) return availableImageIcons;
+  const found = new Set<string>();
+  const result = Object.entries(iconDirectories).flatMap(([group, directory]) =>
+    Array.from(iconGroups[group]?.querySelectorAll('icon[file]') ?? []).flatMap(
+      (icon) => {
+        const file = icon.getAttribute('file');
+        const name = icon.getAttribute('name');
+        if (file === null || name === null) return [];
+        const id = `image:${group}:${file}`;
+        if (found.has(id)) return [];
+        found.add(id);
+        return [{ id, name, url: `${directory}${file}` }];
+      }
+    )
+  );
+  if (Object.keys(iconGroups).length === Object.keys(iconDirectories).length)
+    availableImageIcons = result;
+  return result;
+}
 
 export function getIcon(name: string): string | undefined {
   for (const [group, xml] of Object.entries(iconGroups)) {

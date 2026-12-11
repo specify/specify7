@@ -118,7 +118,7 @@ export function PermissionExplanation({
             >
               {[
                 role.rolename,
-                actionToLabel(role.action),
+                actionToLabel(role.action, role.resource),
                 resourceNameToLabel(role.resource),
               ].map((value, index) => (
                 <div className="p-2" key={index} role="cell">
@@ -175,7 +175,7 @@ export function PermissionExplanation({
                 policy.collectionid === null
                   ? userText.allCollections()
                   : userText.thisCollection(),
-                actionToLabel(policy.action),
+                actionToLabel(policy.action, policy.resource),
                 resourceNameToLabel(policy.resource),
               ].map((value, index) => (
                 <div className="p-2" key={index} role="cell">

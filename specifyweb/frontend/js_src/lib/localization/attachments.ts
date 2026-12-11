@@ -271,17 +271,16 @@ export const attachmentsText = createDictionary({
     'hr-hr': 'Neobrađena fatalna pogreška resursa:',
     nb: 'Uhåndtert fatal ressursfeil:',
   },
-  attachmentImportDatasetsCount: {
-    'en-us': 'Attachment Import Data Sets ({count:number})',
-    'de-ch': 'Anhänge-Importdatensätze ({count:number})',
-    'es-es':
-      'Conjuntos de datos de importación de archivos adjuntos ({count:number})',
-    'fr-fr': 'Importer un jeu de données de pièces jointes ({count:number})',
-    'ru-ru': 'Наборы данных для импорта вложений ({count:number})',
-    'uk-ua': 'Набори даних імпорту вкладень ({count:number})',
-    'pt-br': 'Conjuntos de dados de importação de anexos ({count:number})',
-    'hr-hr': 'Skupovi podataka za uvoz priloga ({count:number})',
-    nb: 'Datasett for import av vedlegg ({count:number})',
+  attachmentImportDatasets: {
+    'en-us': 'Attachment Import Data Sets',
+    'de-ch': 'Anhänge-Importdatensätze',
+    'es-es': 'Conjuntos de datos de importación de archivos adjuntos',
+    'fr-fr': 'Jeux de données pour l’importation de pièces jointes',
+    'ru-ru': 'Наборы данных для импорта вложений',
+    'uk-ua': 'Набори даних імпорту вкладень',
+    'pt-br': 'Conjuntos de dados de importação de anexos',
+    'hr-hr': 'Skupovi podataka za uvoz priloga',
+    nb: 'Datasett for import av vedlegg',
   },
   newAttachmentDataset: {
     'en-us': 'New Attachment Data Set {date: string}',

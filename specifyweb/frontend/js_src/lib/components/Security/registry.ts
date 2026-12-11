@@ -22,7 +22,13 @@ import {
   actionToLabel,
   anyResource,
   getAllActions,
+  individualQuerySharingResource,
+  operationResourceLabels,
   partsToResourceName,
+  permissionDisplayResource,
+  querySharingCategory,
+  storedPolicyResource,
+  queryOperationsResource,
   resourceNameToParts,
   tableNameToResourceName,
   tablePermissionsPrefix,
@@ -87,12 +93,21 @@ const buildRegistry = f.store((): IR<Registry> => {
       actions: tableActions,
       groupName: localized(''),
     })),
-    ...Object.entries(operationPolicies).map(([resource, actions]) => ({
-      resource,
-      localized: resourceNameToParts(resource).map(lowerToHuman),
-      actions,
+    ...Object.entries(operationPolicies).map(([storedResource, actions]) => {
+      const resource = permissionDisplayResource(storedResource);
+      return {
+        resource,
+        localized: operationResourceLabels(resource),
+        actions,
+        groupName: localized(''),
+      };
+    }),
+    {
+      resource: individualQuerySharingResource,
+      localized: operationResourceLabels(individualQuerySharingResource),
+      actions: ['share'],
       groupName: localized(''),
-    })),
+    },
     ...Object.entries(frontEndPermissions).map(([resource, actions]) => ({
       resource,
       localized: resourceNameToParts(resource).map(lowerToHuman),
@@ -101,14 +116,14 @@ const buildRegistry = f.store((): IR<Registry> => {
     })),
   ];
   return rules.reduce<R<WritableRegistry>>(
-    (registry, { resource, localized: localizedItems, groupName }) => {
+    (registry, { resource, localized: localizedItems, groupName, actions }) => {
       const resourceParts = resourceNameToParts(resource);
       resourceParts.reduce<R<WritableRegistry>>(
         (place, part, index, { length }) => {
           place[part] ??= {
             label: localizedItems[index],
             children:
-              index + 1 === length
+              index + 1 === length || part === querySharingCategory
                 ? {}
                 : {
                     [anyResource]: {
@@ -126,13 +141,15 @@ const buildRegistry = f.store((): IR<Registry> => {
             groupName: localized(index + 1 === length ? groupName : ''),
             actions:
               index + 1 === length
-                ? getAllActions(
-                    partsToResourceName(resourceParts.slice(0, index + 1))
-                  )
+                ? resource === queryOperationsResource
+                  ? actions.filter((action) => action !== 'share')
+                  : storedPolicyResource(resource) !== resource
+                    ? actions
+                    : getAllActions(resource)
                 : [],
             isInstitutional: true,
           };
-          if (!institutionPermissions.has(resource))
+          if (!institutionPermissions.has(storedPolicyResource(resource)))
             place[part].isInstitutional = false;
           return place[part].children;
         },
@@ -160,7 +177,8 @@ export function policiesToTsv(): string {
   const iterate = (
     data: IR<Registry>,
     path: RA<string> = [],
-    isInstitutional = false
+    isInstitutional = false,
+    resourceParts: RA<string> = []
   ): RA<RA<string>> =>
     Object.entries(data).flatMap(([key, entry]) =>
       key === '%'
@@ -169,11 +187,15 @@ export function policiesToTsv(): string {
           ? iterate(
               entry.children,
               [...path, entry.label],
-              isInstitutional || entry.isInstitutional
+              isInstitutional || entry.isInstitutional,
+              [...resourceParts, key]
             )
           : entry.actions.map((action) => [
               [...path, entry.label].join(' > '),
-              actionToLabel(action),
+              actionToLabel(
+                action,
+                partsToResourceName([...resourceParts, key])
+              ),
               isInstitutional || entry.isInstitutional
                 ? 'Institution'
                 : 'Collection',

@@ -14,6 +14,7 @@ import { Link } from '../Atoms/Link';
 import { ReadOnlyContext } from '../Core/Contexts';
 import type { SerializedResource } from '../DataModel/helperTypes';
 import type { SpecifyResource } from '../DataModel/legacyTypes';
+import { getField } from '../DataModel/helpers';
 import { getTableById, strictGetTable, tables } from '../DataModel/tables';
 import type {
   RecordSet,
@@ -36,6 +37,15 @@ import type { SelectedQuery } from './selection';
 import { effectiveSelection, selectionPayload } from './selection';
 import { keysToLowerCase } from '../../utils/utils';
 
+export function queryFiltersFitInSavedQuery(fields: RA<QueryField>): boolean {
+  const limit =
+    getField(tables.SpQueryField, 'startValue').length ??
+    Number.POSITIVE_INFINITY;
+  return fields.every(({ filters }) =>
+    filters.every(({ startValue }) => startValue.length <= limit)
+  );
+}
+
 export function SaveQueryButtons({
   fields,
   saveRequired,
@@ -45,7 +55,9 @@ export function SaveQueryButtons({
   getQueryFieldRecords,
   onSaved: handleSaved,
   onTriedToSave: handleTriedToSave,
+  canCloneShared = false,
 }: {
+  readonly canCloneShared?: boolean;
   readonly fields: RA<QueryField>;
   readonly saveRequired: boolean;
   readonly isValid: () => boolean;
@@ -114,7 +126,7 @@ export function SaveQueryButtons({
           {queryText.saveQuery()}
         </QueryButton>
       )}
-      {isReadOnly || queryResource.isNew() ? undefined : (
+      {(isReadOnly && !canCloneShared) || queryResource.isNew() ? undefined : (
         <QueryButton
           disabled={fields.length === 0}
           showConfirmation={showConfirmation}

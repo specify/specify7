@@ -3,6 +3,7 @@ import type { State } from 'typesafe-reducer';
 
 import { useAsyncState } from '../../hooks/useAsyncState';
 import { commonText } from '../../localization/common';
+import { queryText } from '../../localization/query';
 import type { RA } from '../../utils/types';
 import { localized } from '../../utils/types';
 import { Button } from '../Atoms/Button';
@@ -13,7 +14,7 @@ import { Link } from '../Atoms/Link';
 import { ReadOnlyContext } from '../Core/Contexts';
 import { FormsDialog } from '../DataEntryTables';
 import { fetchCollection } from '../DataModel/collection';
-import { getField } from '../DataModel/helpers';
+import { backendFilter } from '../DataModel/helpers';
 import type { SerializedResource } from '../DataModel/helperTypes';
 import type { SpecifyResource } from '../DataModel/legacyTypes';
 import { schema } from '../DataModel/schema';
@@ -22,17 +23,20 @@ import type { SpecifyTable } from '../DataModel/specifyTable';
 import { getTableById, tables } from '../DataModel/tables';
 import type { RecordSet } from '../DataModel/types';
 import { userInformation } from '../InitialContext/userInformation';
-import { loadingGif } from '../Molecules';
 import { DateElement } from '../Molecules/DateElement';
-import { Dialog, LoadingScreen } from '../Molecules/Dialog';
+import { Dialog, dialogClassNames, LoadingScreen } from '../Molecules/Dialog';
 import { usePaginator } from '../Molecules/Paginator';
-import { SortIndicator, useSortConfig } from '../Molecules/Sorting';
-import { TableIcon } from '../Molecules/TableIcon';
+import {
+  resourceListClassNames,
+  ResourceListName,
+  ResourceListTable,
+} from '../Molecules/ResourceListTable';
+import { useSortConfig } from '../Molecules/Sorting';
 import { hasToolPermission } from '../Permissions/helpers';
 import { OverlayContext } from '../Router/Router';
 import { DialogListSkeleton } from '../SkeletonLoaders/DialogList';
 import { MergeRecordSets } from './MergeRecordSets';
-import { EditRecordSet } from './RecordSetEdit';
+import { EditRecordSet, QueryRecordSet } from './RecordSetEdit';
 
 export function RecordSetsOverlay(): JSX.Element {
   const handleClose = React.useContext(OverlayContext);
@@ -70,73 +74,75 @@ export function RecordSetsDialog({
   const [state, setState] = React.useState<
     | State<'CreateState'>
     | State<'EditState', { readonly recordSet: SpecifyResource<RecordSet> }>
+    | State<'QueryState', { readonly recordSet: SpecifyResource<RecordSet> }>
     | State<'MainState'>
   >({ type: 'MainState' });
 
   const [sortConfig, handleSort] = useSortConfig('listOfRecordSets', 'name');
 
-  const { paginator, limit, offset } = usePaginator('recordSets');
+  const { paginator, limit, offset, currentPage } = usePaginator('recordSets');
+  const [search, setSearch] = React.useState('');
+  const searchFilter = search.trim();
+  const tableId = table?.tableId;
 
   const orderBy = `${sortConfig.ascending ? '' : '-'}${
     sortConfig.sortField
   }` as const;
 
-  const [data] = useAsyncState(
-    React.useCallback(
-      /**
-       * DomainFilter does filter for tables that are
-       * scoped using the collectionMemberId field
-       */
-      async () =>
-        fetchCollection('RecordSet', {
-          specifyUser: userInformation.id,
-          type: 0,
-          limit,
-          domainFilter: true,
-          orderBy,
-          offset,
-          dbTableId: table?.tableId,
-          collectionMemberId: schema.domainLevelIds.collection,
-        }),
-      [table, limit, offset, orderBy]
-    ),
+  const [results] = useAsyncState(
+    React.useCallback(async () => {
+      const nameFilter =
+        searchFilter === ''
+          ? undefined
+          : backendFilter('name').caseInsensitiveContains(searchFilter);
+      const fetchRecordSets = async (dbTableId: number | undefined) =>
+        fetchCollection(
+          'RecordSet',
+          {
+            specifyUser: userInformation.id,
+            type: 0,
+            limit,
+            domainFilter: true,
+            orderBy,
+            offset,
+            dbTableId,
+            collectionMemberId: schema.domainLevelIds.collection,
+          },
+          nameFilter
+        );
+      return Promise.all([
+        fetchRecordSets(tableId),
+        collectionObjectGroupResourceTableId === undefined
+          ? undefined
+          : fetchRecordSets(collectionObjectGroupResourceTableId),
+      ]);
+    }, [
+      tableId,
+      collectionObjectGroupResourceTableId,
+      limit,
+      offset,
+      orderBy,
+      searchFilter,
+    ]),
     false
   );
 
-  const [collectionObjectGroupData] = useAsyncState(
-    React.useCallback(
-      /**
-       * DomainFilter does filter for tables that are
-       * scoped using the collectionMemberId field
-       */
-      async () =>
-        fetchCollection('RecordSet', {
-          specifyUser: userInformation.id,
-          type: 0,
-          limit,
-          domainFilter: true,
-          orderBy,
-          offset,
-          dbTableId: collectionObjectGroupResourceTableId,
-          collectionMemberId: schema.domainLevelIds.collection,
-        }),
-      [collectionObjectGroupResourceTableId, limit, offset, orderBy]
-    ),
-    false
-  );
-
-  const concatenatedRecordSets = [
-    ...(data?.records ?? []),
-    ...(collectionObjectGroupData?.records ?? []),
-  ];
-
-  const RSToUse =
-    typeof collectionObjectGroupResourceTableId === 'number'
-      ? concatenatedRecordSets
-      : data?.records;
+  const [data, groupData] = results ?? [];
+  const recordSets =
+    groupData === undefined
+      ? data?.records
+      : [...(data?.records ?? []), ...groupData.records];
+  // Both table queries use the same offset. The longer list determines the page count.
+  const paginationCount = React.useRef<number | undefined>(undefined);
+  if (data !== undefined)
+    paginationCount.current = Math.max(
+      data.totalCount,
+      groupData?.totalCount ?? 0
+    );
 
   const totalCountRef = React.useRef<number | undefined>(undefined);
-  totalCountRef.current = data?.totalCount ?? totalCountRef.current;
+  if (data !== undefined)
+    totalCountRef.current = data.totalCount + (groupData?.totalCount ?? 0);
   const totalCount = totalCountRef.current;
 
   const isReadOnly = React.useContext(ReadOnlyContext);
@@ -148,61 +154,70 @@ export function RecordSetsDialog({
       totalCount,
       records: data?.records,
       children: (
-        <>
-          <table className="grid-table grid-cols-[1fr_auto_min-content_min-content] gap-2">
-            <thead>
-              <tr>
-                <th scope="col">
-                  <Button.LikeLink onClick={(): void => handleSort('name')}>
-                    {tables.RecordSet.label}
-                    <SortIndicator fieldName="name" sortConfig={sortConfig} />
-                  </Button.LikeLink>
-                </th>
-                <th scope="col">
-                  <Button.LikeLink
-                    onClick={(): void => handleSort('timestampCreated')}
-                  >
-                    {getField(tables.RecordSet, 'timestampCreated').label}
-                    <SortIndicator
-                      fieldName="timestampCreated"
-                      sortConfig={sortConfig}
-                    />
-                  </Button.LikeLink>
-                </th>
-                <th scope="col">{commonText.size()}</th>
-                <td />
-              </tr>
-            </thead>
-            <tbody>
-              {RSToUse?.map((recordSet) => (
-                <Row
-                  key={recordSet.id}
-                  recordSet={recordSet}
-                  onConfigure={handleConfigure?.bind(undefined, recordSet)}
-                  onEdit={
-                    isReadOnly
-                      ? undefined
-                      : (): void =>
-                          setState({
-                            type: 'EditState',
-                            recordSet: deserializeResource(recordSet),
-                          })
-                  }
-                  onSelect={
-                    typeof handleSelect === 'function'
-                      ? (): void => handleSelect(recordSet)
-                      : undefined
-                  }
-                />
-              ))}
-            </tbody>
-          </table>
-          <span className="-mt-2 flex-1" />
-          {data === undefined && loadingGif}
-          {data !== undefined && data.records.length > 0
-            ? paginator(data?.totalCount)
-            : null}
-        </>
+        <ResourceListTable
+          actionsClassName="w-14"
+          columns={[
+            { field: 'name', label: tables.RecordSet.label },
+            {
+              field: 'timestampCreated',
+              label: commonText.createdDate(),
+              className: 'w-24',
+            },
+            { label: commonText.size(), className: 'w-28 !text-right' },
+          ]}
+          empty={recordSets?.length === 0}
+          footer={paginator(paginationCount.current, {
+            hideSinglePageNavigation: true,
+            capUnlimited: true,
+          })}
+          loading={data === undefined}
+          search={{
+            label: commonText.searchFor({
+              resource: commonText.recordSets(),
+            }),
+            value: search,
+            onChange: (value): void => {
+              setSearch(value);
+              currentPage[1](0);
+            },
+          }}
+          sortConfig={sortConfig}
+          tableClassName="min-w-[25rem]"
+          onSort={handleSort}
+        >
+          {recordSets?.map((recordSet) => (
+            <Row
+              key={recordSet.id}
+              recordSet={recordSet}
+              onConfigure={handleConfigure?.bind(undefined, recordSet)}
+              onEdit={
+                isReadOnly
+                  ? undefined
+                  : (): void =>
+                      setState({
+                        type: 'EditState',
+                        recordSet: deserializeResource(recordSet),
+                      })
+              }
+              onQuery={
+                handleSelect === undefined &&
+                handleConfigure === undefined &&
+                hasToolPermission('queryBuilder', 'read')
+                  ? (): void =>
+                      setState({
+                        type: 'QueryState',
+                        recordSet: deserializeResource(recordSet),
+                      })
+                  : undefined
+              }
+              onSelect={
+                typeof handleSelect === 'function'
+                  ? (): void => handleSelect(recordSet)
+                  : undefined
+              }
+            />
+          ))}
+        </ResourceListTable>
       ),
       dialog: (children, buttons) => (
         <Dialog
@@ -226,6 +241,9 @@ export function RecordSetsDialog({
               {buttons}
             </>
           }
+          className={{
+            container: `${dialogClassNames.normalContainer} w-[min(44rem,90vw)]`,
+          }}
           dimensionsKey="RecordSets"
           header={commonText.countLine({
             resource: commonText.recordSets(),
@@ -250,6 +268,11 @@ export function RecordSetsDialog({
         })
       }
     />
+  ) : state.type === 'QueryState' ? (
+    <QueryRecordSet
+      recordSet={state.recordSet}
+      onClose={(): void => setState({ type: 'MainState' })}
+    />
   ) : state.type === 'EditState' ? (
     <EditRecordSet recordSet={state.recordSet} onClose={handleClose} />
   ) : (
@@ -269,11 +292,13 @@ function Row({
   onSelect: handleSelect,
   onConfigure: handleConfigure,
   onEdit: handleEdit,
+  onQuery: handleQuery,
 }: {
   readonly recordSet: SerializedResource<RecordSet>;
   readonly onSelect?: () => void;
   readonly onConfigure?: () => void;
   readonly onEdit?: () => void;
+  readonly onQuery?: () => void;
 }): JSX.Element | null {
   const [count] = useAsyncState(
     React.useCallback(
@@ -290,8 +315,9 @@ function Row({
 
   return (
     <tr key={recordSet.id}>
-      <td>
+      <td className={resourceListClassNames.cell}>
         <Link.Default
+          className={resourceListClassNames.nameLink}
           href={`/specify/record-set/${recordSet.id}/`}
           title={localized(recordSet.remarks) ?? undefined}
           onClick={
@@ -303,22 +329,41 @@ function Row({
               : undefined
           }
         >
-          <TableIcon label name={getTableById(recordSet.dbTableId).name} />
-          {localized(recordSet.name)}
+          <ResourceListName
+            name={recordSet.name}
+            tableName={getTableById(recordSet.dbTableId).name}
+          />
         </Link.Default>
       </td>
-      <td>
-        <DateElement date={recordSet.timestampCreated} />
+      <td className={resourceListClassNames.date}>
+        <DateElement compact date={recordSet.timestampCreated} />
       </td>
-      <td className="justify-end tabular-nums" title={commonText.recordCount()}>
+      <td
+        className={`${resourceListClassNames.cell} whitespace-nowrap text-right tabular-nums`}
+        title={commonText.recordCount()}
+      >
         {typeof count === 'number' ? `(${formatNumber(count)})` : undefined}
       </td>
-      <td>
+      <td className={resourceListClassNames.actions}>
         {typeof handleEdit === 'function' && (
-          <DataEntry.Edit onClick={handleEdit} />
+          <DataEntry.Edit
+            className={`${resourceListClassNames.action} print:hidden`}
+            onClick={handleEdit}
+          />
+        )}
+        {handleQuery !== undefined && (
+          <Button.Icon
+            className={`${resourceListClassNames.action} print:hidden`}
+            icon="documentSearch"
+            title={queryText.queryRecordSetAction({
+              recordSetName: recordSet.name,
+            })}
+            onClick={handleQuery}
+          />
         )}
         {typeof handleConfigure === 'function' && (
           <Button.Icon
+            className={resourceListClassNames.action}
             icon="cog"
             title={commonText.edit()}
             onClick={handleConfigure}

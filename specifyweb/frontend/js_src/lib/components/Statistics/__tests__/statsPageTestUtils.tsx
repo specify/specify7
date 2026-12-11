@@ -70,11 +70,15 @@ export function mockStatsRequests(): void {
   );
 }
 
-export const mockSavedQueries = (objects: RA<IR<unknown>> = []): void =>
+export const mockSavedQueries = (objects: RA<IR<unknown>> = []): void => {
   overrideAjax(
-    '/api/specify/spquery/?limit=10&specifyuser=2&offset=0&orderby=-name',
+    '/api/specify/spquery/?limit=10&specifyuser=2&offset=0&orderby=-name&query_archive=false&query_sharing=owned',
     { objects, meta: { limit: 10, offset: 0, total_count: objects.length } }
   );
+  overrideAjax('/stored_query/shared-owned/', { queryIds: [] });
+  overrideAjax('/stored_query/favorites/', { queryIds: [] });
+  overrideAjax('/stored_query/folders/', { folders: [] });
+};
 
 const makeEmptyPreferences = <DEFINITIONS extends object>(
   definitions: DEFINITIONS

@@ -63,10 +63,18 @@ export const operationPolicies = {
   ],
   '/querybuilder/query': [
     'execute',
+    'share',
     'export_csv',
     'export_kml',
     'export_to_web_portal',
     'create_recordset',
+  ],
+  '/querybuilder/folder_ownership': ['transfer'],
+  '/querybuilder/folder': ['share_collection'],
+  '/querybuilder/folder_audience': [
+    'share_discipline',
+    'share_division',
+    'share_institution',
   ],
   '/workbench/dataset': [
     'create',
@@ -104,6 +112,8 @@ export const operationPolicies = {
  * be set on the institution level.
  */
 export const institutionPermissions = new Set([
+  '/querybuilder/folder_ownership',
+  '/querybuilder/folder_audience',
   '/admin/user/password',
   '/admin/user/agents',
   '/admin/user/sp6/is_admin',

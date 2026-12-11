@@ -85,8 +85,12 @@ export function BatchEditFromQuery({
   baseTableName,
   saveRequired,
   recordSetId,
+  onDiscardSortChanges: handleDiscardSortChanges,
+  onSaveQueryCopy,
 }: {
   readonly query: SpecifyResource<SpQuery>;
+  readonly onDiscardSortChanges?: () => void;
+  readonly onSaveQueryCopy?: () => void;
   readonly fields: RA<QueryField>;
   readonly baseTableName: keyof Tables;
   readonly saveRequired: boolean;
@@ -234,14 +238,39 @@ export function BatchEditFromQuery({
       {showWarningDialog && (
         <Dialog
           buttons={
-            <Button.Danger onClick={closeWarningDialog}>
-              {commonText.close()}
-            </Button.Danger>
+            <>
+              {handleDiscardSortChanges !== undefined && (
+                <Button.Secondary
+                  onClick={(): void => {
+                    closeWarningDialog();
+                    handleDiscardSortChanges();
+                  }}
+                >
+                  {queryText.discardTemporarySort()}
+                </Button.Secondary>
+              )}
+              <Button.DialogClose>{commonText.close()}</Button.DialogClose>
+              {onSaveQueryCopy !== undefined && (
+                <Button.Success
+                  onClick={(): void => {
+                    closeWarningDialog();
+                    onSaveQueryCopy();
+                  }}
+                >
+                  {queryText.saveQueryCopy()}
+                </Button.Success>
+              )}
+            </>
           }
           header={queryText.unsavedChangesInQuery()}
           onClose={closeWarningDialog}
+          icon="warning"
         >
-          {queryText.unsavedChangesInQueryDescription()}
+          {onSaveQueryCopy !== undefined
+            ? queryText.saveQueryCopyForBatchEdit()
+            : handleDiscardSortChanges === undefined
+              ? queryText.unsavedChangesInQueryDescription()
+              : queryText.discardTemporarySortDescription()}
         </Dialog>
       )}
     </>

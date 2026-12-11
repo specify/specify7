@@ -14,106 +14,249 @@ import { Button } from '../Atoms/Button';
 import { DataEntry } from '../Atoms/DataEntry';
 import { Form, Input } from '../Atoms/Form';
 import { Submit } from '../Atoms/Submit';
-import { LoadingContext } from '../Core/Contexts';
+import { LoadingContext, ReadOnlyContext } from '../Core/Contexts';
 import { getField } from '../DataModel/helpers';
 import type { SerializedResource } from '../DataModel/helperTypes';
 import type { SpecifyResource } from '../DataModel/legacyTypes';
+import { idFromUrl } from '../DataModel/resource';
 import { deserializeResource } from '../DataModel/serializers';
 import { tables } from '../DataModel/tables';
 import type { SpQuery, SpReport } from '../DataModel/types';
 import { error } from '../Errors/assert';
+import { ReadOnlyFieldContext } from '../FormFields';
 import { ResourceView } from '../Forms/ResourceView';
+import { userInformation } from '../InitialContext/userInformation';
 import { AutoGrowTextArea } from '../Molecules/AutoGrowTextArea';
 import { Dialog, dialogClassNames } from '../Molecules/Dialog';
 import { downloadFile } from '../Molecules/FilePicker';
 import { hasPermission } from '../Permissions/helpers';
+import { useQueryRefresh, type QueryRefreshEvent } from './useQueryRefresh';
 
 export function QueryEditButton({
-  query,
+  className,
+  queryResource,
+  onRefresh,
+  onOpenChange,
+  savedDefinition,
 }: {
-  readonly query: SerializedResource<SpQuery>;
+  readonly className?: string;
+  readonly queryResource: SpecifyResource<SpQuery>;
+  readonly onRefresh: (minimumVersion?: number) => void;
+  readonly savedDefinition?: SerializedResource<SpQuery>;
+  readonly onOpenChange?: (isOpen: boolean) => void;
 }): JSX.Element {
   const [isOpen, handleOpen, handleClose] = useBooleanState();
-  const queryResource = React.useMemo(
-    () => deserializeResource(query),
-    [query]
+  const isOwner =
+    idFromUrl(queryResource.get('specifyUser')) === userInformation.id;
+  const open = (): void => {
+    onOpenChange?.(true);
+    handleOpen();
+  };
+  const dialogProps = {
+    queryResource,
+    isOwner,
+    onClose: (): void => {
+      handleClose();
+      onOpenChange?.(false);
+    },
+    onVersionChange: onRefresh,
+  };
+  return (
+    <>
+      {isOwner ? (
+        <DataEntry.Edit
+          {...(className === undefined ? {} : { className })}
+          onClick={open}
+        />
+      ) : (
+        <Button.Icon
+          className={`print:hidden ${className ?? ''}`}
+          icon="eye"
+          title={commonText.view()}
+          onClick={open}
+        />
+      )}
+      {isOpen &&
+        (savedDefinition === undefined || !isOwner ? (
+          <EditQueryDialog {...dialogProps} />
+        ) : (
+          <BuilderMetadataDialog
+            key={queryResource.cid}
+            {...dialogProps}
+            savedDefinition={savedDefinition}
+          />
+        ))}
+    </>
+  );
+}
+
+type QueryDialogProps = {
+  readonly isOwner: boolean;
+  readonly queryResource: SpecifyResource<SpQuery>;
+  readonly onClose: () => void;
+  readonly onVersionChange: (minimumVersion?: number) => void;
+};
+
+function BuilderMetadataDialog({
+  savedDefinition,
+  ...props
+}: QueryDialogProps & {
+  readonly savedDefinition: SerializedResource<SpQuery>;
+}): JSX.Element {
+  const [draft] = React.useState(() => deserializeResource(savedDefinition));
+  const { conflictDialog } = useQueryRefresh(
+    draft,
+    undefined,
+    undefined,
+    props.queryResource
   );
   return (
     <>
-      <DataEntry.Edit onClick={handleOpen} />
-      {isOpen && (
-        <EditQueryDialog queryResource={queryResource} onClose={handleClose} />
-      )}
+      <EditQueryDialog
+        {...props}
+        formResource={draft}
+        onSaved={(): void => {
+          props.onClose();
+          props.onVersionChange();
+        }}
+      />
+      {conflictDialog}
     </>
   );
 }
 
 function EditQueryDialog({
+  isOwner,
   queryResource,
+  formResource = queryResource,
   onClose: handleClose,
-}: {
-  readonly queryResource: SpecifyResource<SpQuery>;
-  readonly onClose: () => void;
+  onSaved = () => globalThis.location.reload(),
+}: QueryDialogProps & {
+  readonly formResource?: SpecifyResource<SpQuery>;
+  readonly onSaved?: () => void;
 }): JSX.Element {
   const [state, setState] = React.useState<
     'default' | 'dwcaExport' | 'labelExport' | 'report' | 'reportExport'
   >('default');
+  const originalName = React.useRef(formResource.get('name'));
+  const originalSpecifyUser = React.useRef(formResource.get('specifyUser'));
+  const originalRemarks = React.useRef(formResource.get('remarks'));
+  React.useEffect(() => {
+    const handleRefresh = ({
+      baseline,
+      server,
+      resolutions,
+    }: QueryRefreshEvent): void => {
+      // Rebase the cancel snapshot without retaining edits made in this dialog.
+      if (
+        originalName.current === baseline.name ||
+        resolutions.name === 'server'
+      )
+        originalName.current = server.name;
+      if (
+        originalRemarks.current === baseline.remarks ||
+        resolutions.remarks === 'server'
+      )
+        originalRemarks.current = server.remarks;
+      if (
+        originalSpecifyUser.current === baseline.specifyUser ||
+        resolutions.specifyUser === 'server'
+      )
+        originalSpecifyUser.current = server.specifyUser;
+    };
+    formResource.on('query:refreshed', handleRefresh);
+    return (): void => {
+      formResource.off('query:refreshed', handleRefresh);
+    };
+  }, [formResource]);
+  const handleDialogClose = React.useCallback((): void => {
+    formResource.set('name', originalName.current, { silent: true });
+    formResource.set('remarks', originalRemarks.current, { silent: true });
+    if (formResource.get('specifyUser') !== originalSpecifyUser.current)
+      formResource.set('specifyUser', originalSpecifyUser.current);
+    handleClose();
+  }, [handleClose, formResource]);
 
   const loading = React.useContext(LoadingContext);
-  return state === 'default' ? (
-    <ResourceView
-      dialog="modal"
-      extraButtons={
-        <>
-          <span className="-ml-2 flex-1" />
-          <Button.Success
-            onClick={(): void => {
-              loading(
-                downloadFile(
-                  `${queryResource.get('name')}.json`,
-                  JSON.stringify(queryResource.toJSON(), null, '\t')
-                )
-              );
-            }}
-          >
-            {commonText.export()}
-          </Button.Success>
-        </>
-      }
-      isDependent={false}
-      isSubForm={false}
-      resource={queryResource}
-      onAdd={undefined}
-      onClose={handleClose}
-      onDeleted={handleClose}
-      onSaved={(): void => globalThis.location.reload()}
+  const exportButton = (
+    <Button.Success
+      onClick={(): void => {
+        loading(
+          downloadFile(
+            `${formResource.get('name')}.json`,
+            JSON.stringify(formResource.toJSON(), null, '\t')
+          )
+        );
+      }}
     >
-      {queryResource.isNew() ? undefined : (
-        <div className="flex flex-col">
-          <p>{commonText.actions()}</p>
-          <Button.LikeLink onClick={(): void => setState('dwcaExport')}>
-            {queryText.exportQueryForDwca()}
+      {commonText.export()}
+    </Button.Success>
+  );
+  const actions = queryResource.isNew() ? undefined : (
+    <div className="flex flex-col">
+      <p>{commonText.actions()}</p>
+      <Button.LikeLink onClick={(): void => setState('dwcaExport')}>
+        {queryText.exportQueryForDwca()}
+      </Button.LikeLink>
+      {hasPermission('/report', 'execute') && (
+        <>
+          <Button.LikeLink onClick={(): void => setState('reportExport')}>
+            {queryText.exportQueryAsReport()}
           </Button.LikeLink>
-          {hasPermission('/report', 'execute') && (
-            <>
-              <Button.LikeLink onClick={(): void => setState('reportExport')}>
-                {queryText.exportQueryAsReport()}
-              </Button.LikeLink>
-              <Button.LikeLink onClick={(): void => setState('labelExport')}>
-                {queryText.exportQueryAsLabel()}
-              </Button.LikeLink>
-            </>
-          )}
-        </div>
+          <Button.LikeLink onClick={(): void => setState('labelExport')}>
+            {queryText.exportQueryAsLabel()}
+          </Button.LikeLink>
+        </>
       )}
-    </ResourceView>
+    </div>
+  );
+  const isReadOnly = React.useContext(ReadOnlyContext) || !isOwner;
+  return state === 'default' ? (
+    <ReadOnlyContext.Provider value={isReadOnly}>
+      <ReadOnlyFieldContext.Provider
+        value={
+          formResource.isNew()
+            ? undefined
+            : getField(tables.SpQuery, 'specifyUser')
+        }
+      >
+        <ResourceView
+          dialog="modal"
+          extraButtons={
+            <>
+              <span className="-ml-2 flex-1" />
+              {exportButton}
+            </>
+          }
+          isDependent={false}
+          isSubForm={false}
+          resource={formResource}
+          onAdd={undefined}
+          onClose={handleDialogClose}
+          onDeleted={handleDialogClose}
+          onSaving={() => {
+            if (
+              !formResource.isNew() &&
+              formResource.get('specifyUser') !== originalSpecifyUser.current
+            )
+              formResource.set('specifyUser', originalSpecifyUser.current);
+          }}
+          onSaved={onSaved}
+        >
+          {actions}
+        </ResourceView>
+      </ReadOnlyFieldContext.Provider>
+    </ReadOnlyContext.Provider>
   ) : state === 'dwcaExport' ? (
-    <DwcaQueryExport queryResource={queryResource} onClose={handleClose} />
+    <DwcaQueryExport
+      queryResource={queryResource}
+      onClose={handleDialogClose}
+    />
   ) : state === 'reportExport' || state === 'labelExport' ? (
     <QueryExport
       asLabel={state === 'labelExport'}
       queryResource={queryResource}
-      onClose={handleClose}
+      onClose={handleDialogClose}
     />
   ) : (
     error('Invalid state')

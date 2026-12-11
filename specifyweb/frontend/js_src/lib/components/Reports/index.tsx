@@ -10,7 +10,6 @@ import type { RA } from '../../utils/types';
 import { localized } from '../../utils/types';
 import { split } from '../../utils/utils';
 import { Button } from '../Atoms/Button';
-import { className } from '../Atoms/className';
 import { icons } from '../Atoms/Icons';
 import { Link } from '../Atoms/Link';
 import { attachmentSettingsPromise } from '../Attachments/attachments';
@@ -26,10 +25,14 @@ import { tables } from '../DataModel/tables';
 import type { SpAppResource, SpQuery, SpReport } from '../DataModel/types';
 import { ErrorBoundary } from '../Errors/ErrorBoundary';
 import { DateElement } from '../Molecules/DateElement';
-import { Dialog } from '../Molecules/Dialog';
+import { Dialog, dialogClassNames } from '../Molecules/Dialog';
 import { FormattedResourceUrl } from '../Molecules/FormattedResource';
-import { SortIndicator, useSortConfig } from '../Molecules/Sorting';
-import { TableIcon } from '../Molecules/TableIcon';
+import {
+  resourceListClassNames,
+  ResourceListName,
+  ResourceListTable,
+} from '../Molecules/ResourceListTable';
+import { useSortConfig } from '../Molecules/Sorting';
 import { ProtectedAction } from '../Permissions/PermissionDenied';
 import { formatUrl } from '../Router/queryString';
 import { OverlayContext } from '../Router/Router';
@@ -140,131 +143,125 @@ export function ReportsView({
     ) : (
       <Dialog
         buttons={commonText.cancel()}
+        className={{
+          container: `${dialogClassNames.normalContainer} w-[min(44rem,90vw)]`,
+          content: 'flex min-h-0 flex-col gap-4',
+        }}
         header={reportsText.reports()}
         icon={icons.documentReport}
         onClose={handleClose}
       >
-        <div className="flex flex-col gap-4">
-          <section>
-            <div className="flex items-center gap-2">
-              <h2>{reportsText.reports()}</h2>
-            </div>
-            <ReportRow
-              cacheKey="listOfReports"
-              fallbackIcon="Reports"
-              resources={reports}
-              onClick={setSelectedReport}
-            />
-          </section>
-          <section>
-            <div className="flex items-center gap-2">
-              <h2>{reportsText.labels()}</h2>
-            </div>
-            <ReportRow
-              cacheKey="listOfLabels"
-              fallbackIcon="Labels"
-              resources={labels}
-              onClick={setSelectedReport}
-            />
-          </section>
-        </div>
+        <ReportList
+          labels={labels}
+          reports={reports}
+          onClick={setSelectedReport}
+        />
       </Dialog>
     )
   ) : null;
 }
 
-function ReportRow({
-  resources: unsortedResources,
-  cacheKey,
-  fallbackIcon,
+function ReportList({
+  labels,
+  reports,
   onClick: handleClick,
 }: {
-  readonly resources: RA<ReportEntry>;
-  readonly cacheKey: 'listOfLabels' | 'listOfReports';
-  readonly fallbackIcon: 'Labels' | 'Reports';
+  readonly labels: RA<ReportEntry>;
+  readonly reports: RA<ReportEntry>;
   readonly onClick: (resource: ReportEntry) => void;
 }): JSX.Element {
   const [sortConfig, handleSort, applySortConfig] = useSortConfig(
-    cacheKey,
+    'listOfReports',
     'name'
   );
-  const resources = React.useMemo(
-    () =>
-      applySortConfig(
-        unsortedResources,
-        ({ appResource }) => appResource[sortConfig.sortField]
+  const [search, setSearch] = React.useState('');
+  const filter = search.trim().toLowerCase();
+  const groups = [
+    { title: reportsText.reports(), fallbackIcon: 'Reports', entries: reports },
+    { title: reportsText.labels(), fallbackIcon: 'Labels', entries: labels },
+  ];
+  const resources = groups.flatMap(({ title, fallbackIcon, entries }) =>
+    applySortConfig(
+      entries.filter(({ appResource }) =>
+        appResource.name.toLowerCase().includes(filter)
       ),
-    [sortConfig, unsortedResources, applySortConfig]
+      ({ appResource }) => appResource[sortConfig.sortField]
+    ).map((entry) => ({ title, fallbackIcon, entry }))
   );
+  const columns = [
+    { field: 'name', label: getField(tables.SpReport, 'name').label },
+    {
+      field: 'timestampCreated',
+      label: commonText.createdDate(),
+      className: 'w-28',
+    },
+    {
+      label: getField(tables.SpReport, 'specifyUser').label,
+      className: 'w-32',
+    },
+  ] as const;
 
-  return resources.length === 0 ? (
-    <p>{commonText.noResults()}</p>
-  ) : (
-    // BUG: replace 1fr with minmax(0,1fr) everywhere where necessary
-    <table className="grid-table grid-cols-[1fr_auto_auto_min-content] gap-2">
-      <thead>
-        <tr>
-          <th>
-            <Button.LikeLink onClick={(): void => handleSort('name')}>
-              {getField(tables.SpReport, 'name').label}
-              <SortIndicator fieldName="name" sortConfig={sortConfig} />
-            </Button.LikeLink>
-          </th>
-          <th>
-            <Button.LikeLink
-              onClick={(): void => handleSort('timestampCreated')}
-            >
-              {getField(tables.SpReport, 'timestampCreated').label}
-              <SortIndicator
-                fieldName="timestampCreated"
-                sortConfig={sortConfig}
-              />
-            </Button.LikeLink>
-          </th>
-          <th className={`${className.link} pointer-events-none`}>
-            {getField(tables.SpReport, 'specifyUser').label}
-          </th>
-          <td />
-        </tr>
-      </thead>
-      <tbody>
-        {resources.map((entry) => (
-          <tr key={entry.appResource.id}>
-            <td>
+  return (
+    <ResourceListTable
+      actionsClassName="w-10"
+      columns={columns}
+      empty={resources.length === 0}
+      search={{
+        label: commonText.searchFor({ resource: reportsText.reports() }),
+        value: search,
+        onChange: setSearch,
+      }}
+      sortConfig={sortConfig}
+      tableClassName="min-w-[25rem]"
+      onSort={handleSort}
+    >
+      {resources.map(({ title, fallbackIcon, entry }, index) => (
+        <React.Fragment key={entry.appResource.id}>
+          {(index === 0 || resources[index - 1].fallbackIcon !== fallbackIcon) && (
+            <tr>
+              <th
+                className="border-b border-gray-200 bg-gray-100 px-2 py-1.5 text-left font-semibold dark:border-neutral-700 dark:bg-neutral-800"
+                colSpan={columns.length + 1}
+              >
+                {title}
+              </th>
+            </tr>
+          )}
+          <tr>
+            <td className={resourceListClassNames.cell}>
               <Button.LikeLink
-                className="flex-1"
+                className={resourceListClassNames.nameLink}
                 title={localized(entry.appResource.description) ?? undefined}
                 onClick={(): void => handleClick(entry)}
               >
-                <TableIcon
-                  label
-                  name={entry.query?.contextName ?? fallbackIcon}
+                <ResourceListName
+                  name={entry.appResource.name}
+                  tableName={entry.query?.contextName ?? fallbackIcon}
                 />
-                {localized(entry.appResource.name)}
               </Button.LikeLink>
             </td>
-            <td>
-              <DateElement date={entry.appResource.timestampCreated} />
+            <td className={resourceListClassNames.date}>
+              <DateElement compact date={entry.appResource.timestampCreated} />
             </td>
-            <td>
+            <td className={`${resourceListClassNames.cell} break-words`}>
               <ReadOnlyContext.Provider value>
                 <FormattedResourceUrl
                   resourceUrl={entry.appResource.specifyUser}
                 />
               </ReadOnlyContext.Provider>
             </td>
-            <td>
+            <td className={resourceListClassNames.actions}>
               <Link.Icon
                 aria-label={commonText.edit()}
-                className={className.dataEntryEdit}
+                className={`${resourceListClassNames.action} print:hidden`}
                 href={`/specify/resources/app-resource/${entry.appResource.id}/`}
                 icon="pencil"
                 title={commonText.edit()}
               />
             </td>
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </React.Fragment>
+      ))}
+    </ResourceListTable>
   );
 }
