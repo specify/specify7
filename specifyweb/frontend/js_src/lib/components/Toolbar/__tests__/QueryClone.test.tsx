@@ -645,7 +645,9 @@ describe.each([
     fireEvent.click(move);
     await waitFor(() => expect(moved).toBe(true));
     expect(handleError).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('button', { name: queryText.yourQueries() }));
+    fireEvent.click(
+      screen.getByRole('button', { name: queryText.yourQueries() })
+    );
     const navigation = screen.getByRole('navigation', {
       name: queryText.queries(),
     });
@@ -667,7 +669,9 @@ describe.each([
       expect.anything()
     );
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: queryText.yourQueries() }));
+      fireEvent.click(
+        screen.getByRole('button', { name: queryText.yourQueries() })
+      );
     });
     expect(
       await screen.findByRole('link', { name: new RegExp(queryName) })
@@ -677,7 +681,9 @@ describe.each([
     render(view);
     await screen.findByText('Parent');
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: queryText.yourQueries() }));
+      fireEvent.click(
+        screen.getByRole('button', { name: queryText.yourQueries() })
+      );
     });
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: folderName }));
@@ -712,9 +718,13 @@ test('hides folder controls for incoming queries in the shared list and folder',
     await act(async () => {
       fireEvent.click(await screen.findByRole('button', { name }));
     });
-    expect(await screen.findByRole('link', { name: query.name })).toBeVisible();
     expect(
-      screen.queryByRole('button', { name: folderActionName(query.name) })
+      await screen.findByRole('link', { name: /incoming query/i })
+    ).toBeVisible();
+    expect(
+      screen.queryByRole('button', {
+        name: queryText.moveQueryToFolder({ queryName: query.name }),
+      })
     ).not.toBeInTheDocument();
   }
 });
@@ -1641,7 +1651,9 @@ describe('sharing and folder move conflicts', () => {
       expect(
         screen.getByRole('button', { name: queryText.moveQuery() })
       ).toBeDisabled();
-      expect(screen.getByText(queryText.removeRecipientsBeforeMoving())).toBeVisible();
+      expect(
+        screen.getByText(queryText.removeRecipientsBeforeMoving())
+      ).toBeVisible();
       expect(moveCalls()).toHaveLength(1);
       expect(handleError).not.toHaveBeenCalled();
     }
@@ -1764,8 +1776,12 @@ describe('sharing and folder move conflicts', () => {
     expect(
       screen.getByRole('radio', { name: queryText.querySharingFolderTab() })
     ).toBeDisabled();
-    expect(screen.getByText(queryText.removeRecipientsBeforeMoving())).toBeVisible();
-    expect(screen.queryByRole('combobox', { name: queryText.folders() })).toBeNull();
+    expect(
+      screen.getByText(queryText.removeRecipientsBeforeMoving())
+    ).toBeVisible();
+    expect(
+      screen.queryByRole('combobox', { name: queryText.folders() })
+    ).toBeNull();
     expect(ajax.mock.calls).not.toContainEqual([
       '/stored_query/query/33/folder/',
       expect.objectContaining({ method: 'POST' }),
@@ -2795,9 +2811,7 @@ test('disables folder fields while saving and re-enables them after failure', ()
   controls.forEach((control) => expect(control).toBeEnabled());
 });
 
-describe.each([
-  [queryText.sharedQueries(), 'Shared parent'],
-])(
+describe.each([[queryText.sharedQueries(), 'Shared parent']])(
   'keeps folder navigation scoped to %s',
   (label, parent) => {
     test('shows shared folders without a create action', async () => {
