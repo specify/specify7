@@ -175,10 +175,10 @@ export const queryText = createDictionary({
     'en-us': 'Queries I Share',
   },
   sharedQueryReadOnly: {
-    'en-us': 'This shared query is read-only.',
+    'en-us': 'Changes here don’t affect the shared original.',
   },
   sharedQuerySaveCopy: {
-    'en-us': 'Save a personal copy to edit it.',
+    'en-us': 'Use Save As to keep your changes.',
   },
   cloneSharedQuery: {
     'en-us': 'Clone shared query',

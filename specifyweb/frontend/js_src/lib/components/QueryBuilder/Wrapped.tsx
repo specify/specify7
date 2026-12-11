@@ -351,11 +351,15 @@ function Wrapped({
   );
   React.useEffect(checkForChanges, [checkForChanges]);
 
-  /*
-   * That function does not need to be called most of the time if query
-   * fields haven't changed yet. This avoids triggering needless save blocker
-   */
-  const getQueryFieldRecords = saveRequired ? serializeQueryFields : undefined;
+  const isShared =
+    !queryResource.isNew() &&
+    idFromUrl(query.specifyUser) !== userInformation.id;
+  const sharedFieldsChanged =
+    isShared && initialFields.current !== JSON.stringify(state.fields);
+  const sharedOptionsChanged =
+    isShared && !queryPropertiesEqual(savedQuery.current, query);
+  const getQueryFieldRecords =
+    saveRequired || sharedFieldsChanged ? serializeQueryFields : undefined;
 
   const { isCountOnly, runQuery } = useQueryExecution({
     query,
@@ -403,11 +407,8 @@ function Wrapped({
       queryResource.isNew() ? 'create' : 'update'
     );
   const inheritedReadOnly = React.useContext(ReadOnlyContext);
-  const isShared =
-    !queryResource.isNew() &&
-    idFromUrl(query.specifyUser) !== userInformation.id;
-  const isReadOnly = inheritedReadOnly || !hasAccess || isShared;
-  const promptToSave = saveRequired && !isEmbedded && !isReadOnly;
+  const isReadOnly = inheritedReadOnly || !hasAccess;
+  const promptToSave = saveRequired && !isEmbedded && !isReadOnly && !isShared;
 
   const unsetUnloadProtect = useUnloadProtect(
     promptToSave,
@@ -461,8 +462,14 @@ function Wrapped({
     'stickyScrolling'
   );
   const resultsShown = state.queryRunCount !== 0;
+  // The Batch Edit shortcut can discard a sort without losing other edits.
+  const fieldsWithoutSort = (fields: RA<QueryField>): string =>
+    JSON.stringify(fields.map((field) => ({ ...field, sortType: undefined })));
   const sharedSortChanged =
-    isShared && initialFields.current !== JSON.stringify(state.fields);
+    sharedFieldsChanged &&
+    !sharedOptionsChanged &&
+    fieldsWithoutSort(state.fields) ===
+      fieldsWithoutSort(parseQueryFields(savedQuery.current.fields));
 
   const [isBasic] = useQueryViewPref(query.id, defaultBasicView);
 
@@ -858,7 +865,11 @@ function Wrapped({
                 queryResource={queryResource}
                 recordSet={recordSet}
                 resultsRef={resultsRef}
-                saveRequired={isShared ? sharedSortChanged : saveRequired}
+                saveRequired={
+                  isShared
+                    ? sharedFieldsChanged || sharedOptionsChanged
+                    : saveRequired
+                }
                 selectedIndex={selectedIndex}
                 selectedRows={selectedRows}
                 setSelectedIndex={setSelectedIndex}

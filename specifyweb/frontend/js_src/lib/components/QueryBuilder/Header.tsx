@@ -171,12 +171,12 @@ export function QueryHeader({
             : preferencesText.basicView()}
         </Button.Small>
         <ToggleMappingViewButton fields={state.fields} />
-        {(canCloneShared ||
-          hasToolPermission(
-            'queryBuilder',
-            queryResource.isNew() ? 'create' : 'update'
-          )) &&
-        !isEmbedded ? (
+        {(isShared
+          ? canCloneShared
+          : hasToolPermission(
+              'queryBuilder',
+              queryResource.isNew() ? 'create' : 'update'
+            )) && !isEmbedded ? (
           <SaveQueryButtons
             canCloneShared={canCloneShared}
             fields={state.fields}
