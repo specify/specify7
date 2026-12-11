@@ -196,7 +196,7 @@ export function QuerySaveDialog({
           />
         </Label.Block>
         <Label.Block>
-          {queryText.folders()}
+          {queryText.chooseFolder()}
           <Select
             disabled={saving || folders.length === 0}
             value={folderId}
