@@ -107,11 +107,16 @@ const rawUserTools = ensure<IR<IR<Omit<MenuItem, 'name'>>>>()({
     repairTree: {
       title: headerText.repairTree(),
       url: '/specify/overlay/tree-repair/',
-      icon: icons.checkCircle,
+      icon: icons.wrench,
       enabled: () =>
-        getDisciplineTrees().some((treeName) =>
-          hasPermission(`/tree/edit/${toLowerCase(treeName)}`, 'repair')
-        ),
+        getDisciplineTrees().some((treeName) => {
+          const permissionTarget =
+            `/tree/edit/${toLowerCase(treeName)}` as const;
+          return (
+            hasPermission(permissionTarget, 'repair') ||
+            hasPermission(permissionTarget, 'rebuild_fullname')
+          );
+        }),
     },
     generateMasterKey: {
       title: userText.generateMasterKey(),
