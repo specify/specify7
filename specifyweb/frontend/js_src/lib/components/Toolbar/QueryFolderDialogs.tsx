@@ -4,6 +4,7 @@ import { commonText } from '../../localization/common';
 import { queryText } from '../../localization/query';
 import { colorChoices } from '../../utils/colors';
 import type { RA } from '../../utils/types';
+import { camelToHuman } from '../../utils/utils';
 import { Button } from '../Atoms/Button';
 import { critterIcons } from '../Atoms/CritterIcons';
 import { Input, Label, Select } from '../Atoms/Form';
@@ -547,7 +548,7 @@ export function CreateQueryFolderDialog({
     { id: undefined, name: queryText.defaultFolderIcon() },
     ...Object.keys(icons)
       .filter((key) => key !== 'blank')
-      .map((key) => ({ id: `svg:${key}`, name: key })),
+      .map((key) => ({ id: `svg:${key}`, name: camelToHuman(key) })),
   ];
   const critterOptions = Object.entries(critterIcons).map(([id, { name }]) => ({
     id: `svg:${id}`,

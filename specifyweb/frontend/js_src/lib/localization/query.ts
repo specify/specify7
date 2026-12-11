@@ -101,18 +101,18 @@ export const queryText = createDictionary({
     'en-us': 'Add folder',
   },
   newFolder: {
-    'en-us': 'New folder',
+    'en-us': 'New Folder',
   },
-  editFolder: { 'en-us': 'Edit folder' },
-  folderIcon: { 'en-us': 'Folder icon' },
+  editFolder: { 'en-us': 'Edit Folder' },
+  folderIcon: { 'en-us': 'Folder Icon' },
   systemIcons: { 'en-us': 'System Icons' },
   critters: { 'en-us': 'Critters' },
-  selectFolderIcon: { 'en-us': 'Select icon: {iconName:string}' },
-  folderIconColor: { 'en-us': 'Icon color' },
+  selectFolderIcon: { 'en-us': 'Select Icon: {iconName:string}' },
+  folderIconColor: { 'en-us': 'Icon Color' },
   selectFolderIconColor: {
-    'en-us': 'Select icon color: {colorName:string}',
+    'en-us': 'Select Icon Color: {colorName:string}',
   },
-  defaultFolderIcon: { 'en-us': 'Default folder' },
+  defaultFolderIcon: { 'en-us': 'Default Folder' },
   folderMoveSharingWarning: {
     'en-us':
       'Moving this folder will change access to its queries. Individual shares may be replaced by folder sharing. Continue?',
@@ -145,13 +145,13 @@ export const queryText = createDictionary({
   queryMoveIndividualAudience: { 'en-us': 'Existing individual recipients' },
   queryMoveUnchangedAudience: { 'en-us': 'Unchanged' },
   folderName: {
-    'en-us': 'Folder name',
+    'en-us': 'Folder Name',
   },
   parentFolder: {
-    'en-us': 'Parent folder',
+    'en-us': 'Parent Folder',
   },
   topLevelFolder: {
-    'en-us': 'Top level',
+    'en-us': 'Top Level',
   },
   noFolders: {
     'en-us': 'No folders yet',

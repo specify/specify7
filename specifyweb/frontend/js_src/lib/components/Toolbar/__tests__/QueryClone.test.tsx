@@ -3172,7 +3172,7 @@ test('preserves folder edits and requires a fresh audience review after a move c
     );
     fireEvent.click(
       screen.getByRole('button', {
-        name: queryText.selectFolderIcon({ iconName: 'star' }),
+        name: queryText.selectFolderIcon({ iconName: 'Star' }),
       })
     );
     fireEvent.click(
