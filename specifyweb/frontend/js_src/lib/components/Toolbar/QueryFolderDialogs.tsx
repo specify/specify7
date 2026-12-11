@@ -545,7 +545,9 @@ export function CreateQueryFolderDialog({
   const reviewRequired = sharingChanges || conflictCount > 0;
   const systemIconOptions = [
     { id: undefined, name: queryText.defaultFolderIcon() },
-    ...Object.keys(icons).map((key) => ({ id: `svg:${key}`, name: key })),
+    ...Object.keys(icons)
+      .filter((key) => key !== 'blank')
+      .map((key) => ({ id: `svg:${key}`, name: key })),
   ];
   const critterOptions = Object.entries(critterIcons).map(([id, { name }]) => ({
     id: `svg:${id}`,
