@@ -25,9 +25,22 @@ from specifyweb.backend.stored_queries.queryfieldspec import QueryFieldSpec
 
 logger = logging.getLogger(__name__)
 
+
+def _remove_blank_entries(config, path, entry_tag, identifier_tag):
+    for parent in config.findall(path):
+        for entry in parent.findall(entry_tag):
+            if not entry.findtext(identifier_tag, '').strip():
+                parent.remove(entry)
+
+
 def get_express_search_config(collection, user):
     resource, _, __ = get_app_resource(collection, user, 'ExpressSearchConfig')
-    return ElementTree.XML(resource)
+    config = ElementTree.XML(resource)
+    _remove_blank_entries(config, 'tables', 'searchtable', 'tableName')
+    _remove_blank_entries(config, 'tables/searchtable/searchFields', 'searchfield', 'fieldName')
+    _remove_blank_entries(config, 'tables/searchtable/displayFields', 'displayfield', 'fieldName')
+    _remove_blank_entries(config, 'relatedQueries', 'relatedquery', 'id')
+    return config
 
 
 def build_primary_query(session, searchtable, terms, collection, user, as_scalar=False):
