@@ -71,17 +71,22 @@ jest.mock('../../Forms/ResourceView', () => ({
     </>
   ),
 }));
-jest.mock('../Share', () => ({
-  QuerySharingActions: ({
-    onVersionChange,
-  }: {
-    readonly onVersionChange: (version: number) => void;
-  }) => (
-    <button type="button" onClick={() => onVersionChange(7)}>
-      Update sharing
-    </button>
-  ),
-}));
+jest.mock('../Edit', () => {
+  const actual = jest.requireActual<typeof import('../Edit')>('../Edit');
+  return {
+    ...actual,
+    QueryEditButton: (props: React.ComponentProps<typeof QueryEditButton>) => (
+      <>
+        <actual.QueryEditButton {...props} />
+        {props.savedDefinition !== undefined && (
+          <button type="button" onClick={() => props.onRefresh(7)}>
+            Refresh query
+          </button>
+        )}
+      </>
+    ),
+  };
+});
 jest.mock('../QueryBuilderResults', () => ({
   QueryBuilderResults: () => null,
 }));
@@ -231,7 +236,7 @@ test.each([
       })
     );
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Update sharing' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Refresh query' }));
     });
     if (mode === 'in-flight') {
       const current = jest.mocked(QueryFields).mock.calls.at(-1)![0];
