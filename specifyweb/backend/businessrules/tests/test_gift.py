@@ -1,3 +1,4 @@
+import json
 from decimal import Decimal
 from django.db import IntegrityError
 from django.utils import timezone
@@ -63,6 +64,67 @@ class GiftTests(ApiTests):
         gift.refresh_from_db()
         self.assertEqual(models.Gift.objects.count(), gift_count + 1)
         self.assertEqual(gift.giftnumber, 'GIFT-RS-8902')
+        self.assertEqual(gift.discipline_id, self.discipline.id)
+        self.assertCountEqual(
+            gift.giftpreparations.values_list('preparation_id', 'quantity'),
+            selected_quantities.items(),
+        )
+        self.assertFalse(
+            gift.giftpreparations.filter(preparation=preparations[2]).exists()
+        )
+
+    def test_create_gift_from_catalog_numbers(self):
+        self._create_prep_type()
+        preparations = [
+            self._create_prep(collection_object, None, countamt=5)
+            for collection_object in self.collectionobjects[:3]
+        ]
+        self.client.force_login(self.specifyuser)
+        response = self.client.post(
+            '/interactions/preparations_available_ids/',
+            data={
+                'id_fld': 'CatalogNumber',
+                'co_ids': json.dumps([
+                    collection_object.catalognumber
+                    for collection_object in self.collectionobjects[:2]
+                ]),
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        available_preparations = response.json()
+        selected_quantities = {
+            preparations[0].id: 1,
+            preparations[1].id: 2,
+        }
+        self.assertCountEqual(
+            [row[4] for row in available_preparations],
+            selected_quantities.keys(),
+        )
+        discipline_uri = uri_for_model('discipline', self.discipline.id)
+        gift_count = models.Gift.objects.count()
+        gift = post_resource(
+            self.collection,
+            self.agent,
+            'gift',
+            {
+                'giftnumber': 'GIFT-CAT-8902',
+                'discipline': discipline_uri,
+                'giftpreparations': [
+                    {
+                        'preparation': uri_for_model('preparation', row[4]),
+                        'quantity': selected_quantities[row[4]],
+                        'quantityreturned': 0,
+                        'quantityresolved': 0,
+                        'discipline': discipline_uri,
+                    }
+                    for row in available_preparations
+                ],
+            },
+        )
+
+        gift.refresh_from_db()
+        self.assertEqual(models.Gift.objects.count(), gift_count + 1)
+        self.assertEqual(gift.giftnumber, 'GIFT-CAT-8902')
         self.assertEqual(gift.discipline_id, self.discipline.id)
         self.assertCountEqual(
             gift.giftpreparations.values_list('preparation_id', 'quantity'),
