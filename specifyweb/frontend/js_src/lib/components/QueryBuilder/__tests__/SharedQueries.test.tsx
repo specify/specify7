@@ -578,6 +578,7 @@ test('shared QueryBuilder enables Save As through the Header gate and saves a pe
       return this;
     });
 
+  const setUnloadProtects = jest.fn();
   render(
     <MemoryRouter>
       <LoadingContext.Provider
@@ -586,7 +587,9 @@ test('shared QueryBuilder enables Save As through the Header gate and saves a pe
         }}
       >
         <UnloadProtectsContext.Provider value={[]}>
-          <QueryBuilder forceCollection={undefined} query={query} />
+          <SetUnloadProtectsContext.Provider value={setUnloadProtects}>
+            <QueryBuilder forceCollection={undefined} query={query} />
+          </SetUnloadProtectsContext.Provider>
         </UnloadProtectsContext.Provider>
       </LoadingContext.Provider>
     </MemoryRouter>
