@@ -509,20 +509,21 @@ def move_query_to_folder(request: HttpRequest, id: int) -> HttpResponse:
             locked_query = get_object_or_404(Spquery.objects.select_for_update(), pk=id)
             ensure_query_access(id, request.specify_user.id, request.specify_collection.id)
             is_owner = locked_query.specifyuser_id == request.specify_user.id
-            if is_owner != (section == models.QueryFolder.Section.PERSONAL):
+            if not is_owner:
+                return HttpResponseForbidden('Only the query owner can move this query.')
+            if section != models.QueryFolder.Section.PERSONAL:
                 return HttpResponseBadRequest('The query does not belong to this query section.')
             memberships = models.QueryFolderMembership.objects.filter(
                 owner=request.specify_user, query_id=id, section=section
             )
-            if is_owner:
-                membership = memberships.select_related('sharing_folder').first()
-                source = membership.sharing_folder if membership else None
-                if not matches_move_sharing(data, 'sourceSharing', source):
-                    response = HttpResponseConflict('Review the current source sharing.')
-                    response['X-Source-Sharing-Id'] = json.dumps(source.id if source else None)
-                    return response
-                if source is not None:
-                    Spquery.objects.filter(pk=id).update(version=F('version') + 1)
+            membership = memberships.select_related('sharing_folder').first()
+            source = membership.sharing_folder if membership else None
+            if not matches_move_sharing(data, 'sourceSharing', source):
+                response = HttpResponseConflict('Review the current source sharing.')
+                response['X-Source-Sharing-Id'] = json.dumps(source.id if source else None)
+                return response
+            if source is not None:
+                Spquery.objects.filter(pk=id).update(version=F('version') + 1)
             memberships.delete()
         return JsonResponse({'queryId': id, 'folderId': None, 'section': section})
 
@@ -541,13 +542,9 @@ def move_query_to_folder(request: HttpRequest, id: int) -> HttpResponse:
         Specifyuser.objects.select_for_update().get(pk=request.specify_user.id)
         locked_query = get_object_or_404(Spquery.objects.select_for_update(), pk=id)
         is_owner = locked_query.specifyuser_id == request.specify_user.id
+        if not is_owner:
+            return HttpResponseForbidden('Only the query owner can move this query.')
         if folder.section == models.QueryFolder.Section.SHARED:
-            # The owner may have changed the grants while this move waited for the query lock.
-            ensure_query_access(id, request.specify_user.id, request.specify_collection.id)
-            eligible = not is_owner
-        else:
-            eligible = is_owner
-        if not eligible:
             return HttpResponseBadRequest('The query does not belong to this query section.')
         membership = models.QueryFolderMembership.objects.filter(
             owner=request.specify_user, query_id=id, section=folder.section

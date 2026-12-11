@@ -1014,6 +1014,7 @@ export function QueryListDialog({
                   showArchive ||
                   showFavorites ||
                   isReadOnly ||
+                  idFromUrl(query.specifyUser) !== userInformation.id ||
                   (section === 'personal' && sharedOwnedIds === undefined) ||
                   foldersLoading ||
                   folders === undefined

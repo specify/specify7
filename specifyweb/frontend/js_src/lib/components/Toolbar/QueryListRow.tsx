@@ -162,33 +162,34 @@ export function QueryList({
               }}
             />
           )}
-          {folder === undefined || isSharedWithPeople ? (
-            <Button.Icon
-              aria-label={folderActionLabel}
-              className={resourceListClassNames.action}
-              icon={isSharedWithPeople ? 'users' : 'folder'}
-              title={folderActionLabel}
-              onClick={onMoveToFolder}
-            />
-          ) : (
-            <Button.LikeLink
-              aria-label={folderActionLabel}
-              className={`icon rounded ${resourceListClassNames.action}`}
-              title={localized(folder.name)}
-              onClick={onMoveToFolder}
-            >
-              <span className="h-4 w-4 shrink-0">
-                <QueryFolderIcon
-                  icon={folder.icon}
-                  color={
-                    folder.iconColor === undefined
-                      ? undefined
-                      : folderIconDisplayColor(folder.iconColor, darkMode, true)
-                  }
-                />
-              </span>
-            </Button.LikeLink>
-          )}
+          {onMoveToFolder !== undefined &&
+            (folder === undefined || isSharedWithPeople ? (
+              <Button.Icon
+                aria-label={folderActionLabel}
+                className={resourceListClassNames.action}
+                icon={isSharedWithPeople ? 'users' : 'folder'}
+                title={folderActionLabel}
+                onClick={onMoveToFolder}
+              />
+            ) : (
+              <Button.LikeLink
+                aria-label={folderActionLabel}
+                className={`icon rounded ${resourceListClassNames.action}`}
+                title={localized(folder.name)}
+                onClick={onMoveToFolder}
+              >
+                <span className="h-4 w-4 shrink-0">
+                  <QueryFolderIcon
+                    icon={folder.icon}
+                    color={
+                      folder.iconColor === undefined
+                        ? undefined
+                        : folderIconDisplayColor(folder.iconColor, darkMode, true)
+                    }
+                  />
+                </span>
+              </Button.LikeLink>
+            ))}
           <Button.Icon
             aria-pressed={isFavorite}
             className={`${resourceListClassNames.action} aria-handled ${
