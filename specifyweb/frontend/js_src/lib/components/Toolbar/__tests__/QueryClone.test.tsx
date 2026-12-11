@@ -881,7 +881,7 @@ test('a failed move keeps the query in its list and allows retrying', async () =
 });
 
 test.each([true, false])(
-  'refreshes favorite markers on focus (initial favorite: %s)',
+  'refreshes favorite markers on return (initial favorite: %s)',
   async (initiallyFavorite) => {
     const query = serializeResource(
       new tables.SpQuery.Resource<SpQuery>({
@@ -914,7 +914,7 @@ test.each([true, false])(
       )
     );
     savedFavoriteIds = initiallyFavorite ? [] : [query.id];
-    await act(async () => fireEvent(window, new Event('focus')));
+    await act(async () => fireEvent(document, new Event('visibilitychange')));
     const refreshedStar = await screen.findByRole('button', {
       name: initiallyFavorite
         ? queryText.favoriteQuery({ queryName: query.name })
@@ -993,7 +993,7 @@ test('refreshes the query list after favoriting while keeping its rows mounted',
   }
 });
 
-test('refreshes folder sharing on focus for the tree and move dialog', async () => {
+test('refreshes folder sharing on return for the tree and move dialog', async () => {
   const query = serializeResource(
     new tables.SpQuery.Resource<SpQuery>({
       id: 33,
@@ -1016,7 +1016,7 @@ test('refreshes folder sharing on focus for the tree and move dialog', async () 
   );
   await screen.findByText('Parent');
   sharedParent = true;
-  await act(async () => fireEvent(window, new Event('focus')));
+  await act(async () => fireEvent(document, new Event('visibilitychange')));
   const parent = screen.getByText('Parent').closest('li');
   if (parent === null) throw new Error('Parent folder missing');
   expect(
@@ -1104,7 +1104,7 @@ test.each([false, true])(
       });
     });
     try {
-      await act(async () => fireEvent(window, new Event('focus')));
+      await act(async () => fireEvent(document, new Event('visibilitychange')));
       await oldResponseCaptured;
       await act(async () => fireEvent.click(star));
       await waitFor(() =>
@@ -2557,7 +2557,7 @@ describe('personal folder creation', () => {
     expect(handleError).not.toHaveBeenCalled();
   });
 
-  test('an older focus refresh cannot remove a newly created folder', async () => {
+  test('an older visibility refresh cannot remove a newly created folder', async () => {
     jest
       .spyOn(collection, 'fetchCollection')
       .mockResolvedValue({ records: [], totalCount: 0 });
@@ -2595,7 +2595,7 @@ describe('personal folder creation', () => {
     ajax.mockReturnValueOnce(
       new Promise((resolve) => (resolveFolders = resolve))
     );
-    fireEvent(window, new Event('focus'));
+    fireEvent(document, new Event('visibilitychange'));
     await waitFor(() => expect(resolveFolders).toBeDefined());
     fireEvent.click(
       screen.getByRole('button', { name: queryText.addFolder() })
@@ -3342,7 +3342,7 @@ test('collapses folders independently and preserves nested collapse state', asyn
   expect(screen.getByText('Grandchild')).toBeVisible();
 });
 
-test('focus refresh ignores an older in-flight shared query result', async () => {
+test('visibility refresh ignores an older in-flight shared query result', async () => {
   const fetch = jest
     .spyOn(collection, 'fetchCollection')
     .mockResolvedValueOnce({ records: [], totalCount: 0 });
@@ -3376,10 +3376,10 @@ test('focus refresh ignores an older in-flight shared query result', async () =>
     screen.getByRole('button', { name: queryText.sharedQueries() })
   );
   expect(fetch).toHaveBeenCalledTimes(2);
-  fireEvent(window, new Event('focus'));
+  fireEvent(document, new Event('visibilitychange'));
   expect(fetch).toHaveBeenCalledTimes(3);
   expect(fetch.mock.calls[2][3]).toEqual({ waitForPendingGet: true });
-  fireEvent(window, new Event('focus'));
+  fireEvent(document, new Event('visibilitychange'));
   expect(fetch).toHaveBeenCalledTimes(4);
 
   await act(async () => resolveLatest({ records: [], totalCount: 2 }));
@@ -3393,7 +3393,7 @@ test('focus refresh ignores an older in-flight shared query result', async () =>
   );
 });
 
-test('keeps an open query draft when window focus refreshes the list', async () => {
+test('keeps an open query draft when window visibility refreshes the list', async () => {
   const query = addMissingFields('SpQuery', {
     id: 33,
     version: 1,
@@ -3435,7 +3435,7 @@ test('keeps an open query draft when window focus refreshes the list', async () 
     totalCount: 1,
   });
 
-  await act(async () => fireEvent(window, new Event('focus')));
+  await act(async () => fireEvent(document, new Event('visibilitychange')));
 
   expect(screen.getByRole('link', { name: /updated query/i })).toBeVisible();
   expect(screen.getByRole('button', { name: 'Close editor' })).toBeVisible();
@@ -3473,7 +3473,7 @@ test.each(['success', 'failure'] as const)(
         })
       );
       await act(async () => {
-        fireEvent(window, new Event('focus'));
+        fireEvent(document, new Event('visibilitychange'));
       });
       expect(screen.getByRole('link', { name: /useful query/i })).toBeVisible();
       if (expectCloneDialog)
