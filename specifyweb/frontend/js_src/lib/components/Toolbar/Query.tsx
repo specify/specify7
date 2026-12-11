@@ -314,9 +314,15 @@ export function QueryListDialog({
       setRefreshToken((token) => token + 1);
       setFolderRefreshToken((token) => token + 1);
     };
+    let lastReturnRefresh = Number.NEGATIVE_INFINITY;
     const refreshOnReturn = (): void => {
-      if (document.visibilityState === 'visible') refreshList();
+      const now = performance.now();
+      if (document.visibilityState !== 'visible' || now - lastReturnRefresh < 100)
+        return;
+      lastReturnRefresh = now;
+      refreshList();
     };
+    window.addEventListener('focus', refreshOnReturn);
     document.addEventListener('visibilitychange', refreshOnReturn);
     const interval =
       showFavorites || section === 'shared'
@@ -324,6 +330,7 @@ export function QueryListDialog({
         : undefined;
     return () => {
       if (interval !== undefined) window.clearInterval(interval);
+      window.removeEventListener('focus', refreshOnReturn);
       document.removeEventListener('visibilitychange', refreshOnReturn);
     };
   }, [section, showFavorites]);
