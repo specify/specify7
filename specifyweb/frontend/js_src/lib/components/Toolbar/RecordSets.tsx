@@ -134,10 +134,12 @@ export function RecordSetsDialog({
       ? data?.records
       : [...(data?.records ?? []), ...groupData.records];
   // Both table queries use the same offset. The longer list determines the page count.
-  const paginationCount = Math.max(
-    data?.totalCount ?? 0,
-    groupData?.totalCount ?? 0
-  );
+  const paginationCount = React.useRef<number | undefined>(undefined);
+  if (data !== undefined)
+    paginationCount.current = Math.max(
+      data.totalCount,
+      groupData?.totalCount ?? 0
+    );
 
   const totalCountRef = React.useRef<number | undefined>(undefined);
   if (data !== undefined)
@@ -170,7 +172,7 @@ export function RecordSetsDialog({
               {data === undefined && (
                 <div className="mr-auto">{loadingGif}</div>
               )}
-              {paginator(data === undefined ? undefined : paginationCount, {
+              {paginator(paginationCount.current, {
                 hideSinglePageNavigation: true,
                 capUnlimited: true,
               })}

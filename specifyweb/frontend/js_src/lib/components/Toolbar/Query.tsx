@@ -311,18 +311,21 @@ export function QueryListDialog({
   );
 
   React.useEffect(() => {
-    const handleFocus = (): void => {
+    const refreshList = (): void => {
       setRefreshToken((token) => token + 1);
       setFolderRefreshToken((token) => token + 1);
     };
-    window.addEventListener('focus', handleFocus);
+    const refreshOnReturn = (): void => {
+      if (document.visibilityState === 'visible') refreshList();
+    };
+    document.addEventListener('visibilitychange', refreshOnReturn);
     const interval =
       showFavorites || section === 'shared'
-        ? window.setInterval(handleFocus, 30_000)
+        ? window.setInterval(refreshList, 30_000)
         : undefined;
     return () => {
       if (interval !== undefined) window.clearInterval(interval);
-      window.removeEventListener('focus', handleFocus);
+      document.removeEventListener('visibilitychange', refreshOnReturn);
     };
   }, [section, showFavorites]);
 
@@ -946,7 +949,7 @@ export function QueryListDialog({
                 {data === undefined && (
                   <div className="mr-auto">{loadingGif}</div>
                 )}
-                {paginator(data?.totalCount, {
+                {paginator(totalCount, {
                   hideSinglePageNavigation: true,
                   capUnlimited: true,
                 })}

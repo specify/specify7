@@ -73,8 +73,11 @@ export function usePaginator(
               }
               title={commonText.resultsPerPage()}
               value={pageSize}
-              onValueChange={(rawNewPageSize): void => {
-                setPageSize(Number(rawNewPageSize));
+              onInput={({ currentTarget }): void => {
+                const newPageSize = Number(currentTarget.value);
+                if (newPageSize === pageSize || !pageSizes.includes(newPageSize))
+                  return;
+                setPageSize(newPageSize);
                 setCurrentPage(0);
               }}
             >
