@@ -9,6 +9,7 @@ import { critterIcons } from '../Atoms/CritterIcons';
 import { Input, Label, Select } from '../Atoms/Form';
 import { icons } from '../Atoms/Icons';
 import { tables } from '../DataModel/tables';
+import { userInformation } from '../InitialContext/userInformation';
 import { loadingGif } from '../Molecules';
 import { Dialog } from '../Molecules/Dialog';
 import { QueryFolderIcon } from './QueryFolderIcon';
@@ -656,6 +657,11 @@ export function CreateQueryFolderDialog({
         </div>
       ) : (
         <fieldset className="flex flex-col gap-4" disabled={pending}>
+          {folder !== undefined && (
+            <p className="text-sm">
+              {queryText.folderOwner({ ownerName: userInformation.name })}
+            </p>
+          )}
           <Label.Block>
             {queryText.folderName()}
             <Input.Text
