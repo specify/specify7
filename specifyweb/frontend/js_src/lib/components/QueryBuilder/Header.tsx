@@ -121,10 +121,7 @@ export function QueryHeader({
               })}
         </H2>
         {isShared && (
-          <span
-            className="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-700 dark:bg-neutral-700 dark:text-neutral-200"
-            title={queryText.sharedQueryBadgeDescription()}
-          >
+          <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-700 dark:bg-neutral-700 dark:text-neutral-200">
             {statsText.shared()}
           </span>
         )}
