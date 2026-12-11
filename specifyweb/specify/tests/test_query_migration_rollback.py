@@ -45,7 +45,7 @@ class QueryMigrationRollbackTests(ApiTransactionTests):
         Archive.objects.create(owner=owner, query=queries[0])
         Favorite.objects.create(owner=owner, query=queries[1])
         Share.objects.create(
-            collection_id=self.collection.id, query=queries[1], recipient=recipient,
+            query=queries[1], recipient=recipient,
         )
         recipient_folder = Folder.objects.create(
             name='received', owner=recipient, section='shared',

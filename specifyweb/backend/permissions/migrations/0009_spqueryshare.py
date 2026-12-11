@@ -21,13 +21,12 @@ class Migration(migrations.Migration):
                 ('id', models.AutoField(db_column='SpQueryShareID', primary_key=True, serialize=False)),
                 ('query', models.ForeignKey(db_column='SpQueryID', on_delete=django.db.models.deletion.CASCADE, related_name='share_grants', to='specify.spquery')),
                 ('recipient', models.ForeignKey(db_column='SpecifyUserID', on_delete=django.db.models.deletion.CASCADE, related_name='shared_query_grants', to=settings.AUTH_USER_MODEL)),
-                ('collection', models.ForeignKey(db_column='CollectionID', on_delete=django.db.models.deletion.CASCADE, to='specify.collection')),
                 ('timestampcreated', models.DateTimeField(db_column='TimestampCreated', default=timezone.now, editable=False)),
                 ('timestampmodified', models.DateTimeField(auto_now=True, db_column='TimestampModified', null=True)),
             ],
             options={
                 'db_table': 'spqueryshare',
-                'constraints': [models.UniqueConstraint(fields=('query', 'recipient', 'collection'), name='SpQueryShareUniqueIDX')],
+                'constraints': [models.UniqueConstraint(fields=('query', 'recipient'), name='SpQueryShareUniqueIDX')],
             },
         ),
     ]
