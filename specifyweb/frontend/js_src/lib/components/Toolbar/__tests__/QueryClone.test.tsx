@@ -1500,7 +1500,7 @@ test('refreshes the sharing indicator after individual sharing changes', async (
   ).toBeNull();
 });
 
-describe('moving an individually shared query into a shared folder', () => {
+describe('sharing and folder move conflicts', () => {
   overrideAjax(
     '/stored_query/query/33/folder/',
     { queryId: 33, folderId: 9, section: 'personal' },
@@ -1508,7 +1508,7 @@ describe('moving an individually shared query into a shared folder', () => {
   );
 
   test.each([false, true])(
-    'reloads sharing after a move conflict and requires a new review (initial shared folder: %s)',
+    'blocks a move when individual sharing appears during conflict recovery (initial shared folder: %s)',
     async (initiallySharedFolder) => {
       sharedParent = initiallySharedFolder;
       const query = serializeResource(
@@ -1638,88 +1638,11 @@ describe('moving an individually shared query into a shared folder', () => {
         expect.objectContaining({ waitForPendingGet: true })
       );
       fireEvent.change(select, { target: { value: '9' } });
-      fireEvent.click(
+      expect(
         screen.getByRole('button', { name: queryText.moveQuery() })
-      );
-      expect(screen.getAllByRole('alert')[1]).toHaveTextContent(
-        queryText.folderSharingWarning()
-      );
+      ).toBeDisabled();
+      expect(screen.getByText(queryText.removeRecipientsBeforeMoving())).toBeVisible();
       expect(moveCalls()).toHaveLength(1);
-      if (initiallySharedFolder) {
-        await act(async () => {
-          fireEvent.click(
-            screen.getByRole('button', { name: commonText.proceed() })
-          );
-        });
-        expect(moveCalls()).toHaveLength(2);
-        expect(moveCalls()[1][1].body).toEqual({
-          folderId: 9,
-          sourceSharing: null,
-          destinationSharing: { id: 7, group: 'everyone', scopeId: null },
-          overwrite: true,
-          overwriteRevision: 'reviewed',
-        });
-      } else {
-        let resolveOverwriteRefresh!: (
-          response: ajaxUtils.AjaxResponseObject<unknown>
-        ) => void;
-        ajax.mockResolvedValueOnce(overwriteConflict);
-        ajax.mockReturnValueOnce(
-          new Promise((resolve) => {
-            resolveOverwriteRefresh = resolve;
-          })
-        );
-        await act(async () => {
-          fireEvent.click(
-            screen.getByRole('button', { name: commonText.proceed() })
-          );
-        });
-        await waitFor(() =>
-          expect(
-            screen.getByRole('combobox', { name: queryText.folders() })
-          ).toBeDisabled()
-        );
-        await act(async () => {
-          resolveOverwriteRefresh({
-            data: { queryIds: [33] },
-            status: 200,
-            response: {} as Response,
-          });
-        });
-        await screen.findByRole('img', { name: queryText.queryIsShared() });
-        const refreshedSelect = await screen.findByRole('combobox', {
-          name: queryText.folders(),
-        });
-        await waitFor(() => expect(refreshedSelect).toBeEnabled());
-        expect(refreshedSelect).toHaveValue('');
-        expect(moveCalls()).toHaveLength(2);
-        expect(moveCalls()[1][1].body).toMatchObject({
-          folderId: 9,
-          sourceSharing: null,
-          destinationSharing: { id: 7, group: 'everyone', scopeId: null },
-          overwrite: true,
-        });
-        fireEvent.change(refreshedSelect, { target: { value: '9' } });
-        fireEvent.click(
-          screen.getByRole('button', { name: queryText.moveQuery() })
-        );
-        expect(screen.getAllByRole('alert')[1]).toHaveTextContent(
-          queryText.folderSharingWarning()
-        );
-        await act(async () => {
-          fireEvent.click(
-            screen.getByRole('button', { name: commonText.proceed() })
-          );
-        });
-        expect(moveCalls()).toHaveLength(3);
-        expect(moveCalls()[2][1].body).toEqual({
-          folderId: 9,
-          sourceSharing: null,
-          destinationSharing: { id: 7, group: 'everyone', scopeId: null },
-          overwrite: true,
-          overwriteRevision: 'reviewed',
-        });
-      }
       expect(handleError).not.toHaveBeenCalled();
     }
   );
@@ -1796,7 +1719,7 @@ describe('moving an individually shared query into a shared folder', () => {
     );
   });
 
-  test('asks before overwriting the existing shares', async () => {
+  test('requires removing individual recipients before choosing a folder', async () => {
     sharedParent = true;
     sharedOwnedIds = [33];
     const query = serializeResource(
@@ -1835,40 +1758,18 @@ describe('moving an individually shared query into a shared folder', () => {
         name: folderActionName(query.name),
       })
     );
-    fireEvent.change(
-      screen.getByRole('combobox', { name: queryText.folders() }),
-      {
-        target: { value: '9' },
-      }
-    );
-    fireEvent.click(
-      screen.getByRole('button', { name: queryText.moveQuery() })
-    );
-    expect(screen.getByRole('alert')).toHaveTextContent(
-      queryText.folderSharingWarning()
-    );
     expect(
-      ajax.mock.calls.some(
-        ([url, options]) =>
-          url === '/stored_query/query/33/folder/' && options.method === 'POST'
-      )
-    ).toBe(false);
-    await act(async () => {
-      fireEvent.click(
-        screen.getByRole('button', { name: commonText.proceed() })
-      );
-    });
-    expect(ajax).toHaveBeenCalledWith(
+      screen.getByRole('radio', { name: queryText.querySharingPeopleTab() })
+    ).toBeChecked();
+    expect(
+      screen.getByRole('radio', { name: queryText.querySharingFolderTab() })
+    ).toBeDisabled();
+    expect(screen.getByText(queryText.removeRecipientsBeforeMoving())).toBeVisible();
+    expect(screen.queryByRole('combobox', { name: queryText.folders() })).toBeNull();
+    expect(ajax.mock.calls).not.toContainEqual([
       '/stored_query/query/33/folder/',
-      expect.objectContaining({
-        body: {
-          folderId: 9,
-          overwrite: true,
-          sourceSharing: null,
-          destinationSharing: { id: 7, group: 'everyone', scopeId: null },
-        },
-      })
-    );
+      expect.objectContaining({ method: 'POST' }),
+    ]);
   });
 });
 
@@ -1929,8 +1830,6 @@ describe('query move audience changes', () => {
     [everyone, true, true, 8, true, false, 'Shared with administrators'],
     [folders[4], true, true, 7, false, false, 'Shared with "First collection"'],
     [folders[4], true, true, 6, true, false, 'Shared with "Second collection"'],
-    [undefined, true, true, 3, false, false, 'Existing individual recipients'],
-    [undefined, true, true, 2, true, true, 'Shared with everyone'],
     [undefined, true, false, 2, false, false, 'Unchanged'],
   ] as const)(
     'compares current and destination audiences',
