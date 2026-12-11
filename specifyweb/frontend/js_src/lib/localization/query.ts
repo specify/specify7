@@ -21,11 +21,11 @@ export const queryText = createDictionary({
     'en-us':
       'The query definition could not be refreshed: {error:string}. Your current query and local edits are unchanged.',
   },
-  queryRefreshFailedTitle: { 'en-us': 'Query refresh failed' },
-  retryQueryRefresh: { 'en-us': 'Retry refresh' },
-  localQueryChanges: { 'en-us': 'Your changes' },
-  serverQueryChanges: { 'en-us': 'Server changes' },
-  chooseQueryChanges: { 'en-us': 'Choose a value' },
+  queryRefreshFailedTitle: { 'en-us': 'Query Refresh Failed' },
+  retryQueryRefresh: { 'en-us': 'Retry Refresh' },
+  localQueryChanges: { 'en-us': 'Your Changes' },
+  serverQueryChanges: { 'en-us': 'Server Changes' },
+  chooseQueryChanges: { 'en-us': 'Choose a Value' },
   yourQueries: {
     'en-us': 'Your Queries',
   },
@@ -34,15 +34,15 @@ export const queryText = createDictionary({
   },
   expandFolder: { 'en-us': 'Expand "{folderName:string}"' },
   collapseFolder: { 'en-us': 'Collapse "{folderName:string}"' },
-  resizeQueryNavigation: { 'en-us': 'Resize query navigation' },
-  shareFolder: { 'en-us': 'Share folder' },
+  resizeQueryNavigation: { 'en-us': 'Resize Query Navigation' },
+  shareFolder: { 'en-us': 'Share Folder' },
   folderOwner: { 'en-us': 'Owner: {ownerName:string}' },
-  manageFolderSharing: { 'en-us': 'Manage folder sharing' },
+  manageFolderSharing: { 'en-us': 'Manage Folder Sharing' },
   revokeFolderSharingDescription: {
     'en-us':
       'Revoke folder sharing for all recipients? Queries and existing personal copies will not be deleted.',
   },
-  queryIsShared: { 'en-us': 'Shared query' },
+  queryIsShared: { 'en-us': 'Shared Query' },
   folderSharingDescription: {
     'en-us':
       'Sharing applies to this folder and its subfolders, including queries added later. Archived queries stay private.',
@@ -74,7 +74,7 @@ export const queryText = createDictionary({
   shareWithScope: { 'en-us': 'Share with all users in "{scopeName:string}"' },
   sharingBadgeAdmins: { 'en-us': 'Admins' },
   sharedWithEveryone: { 'en-us': 'Shared with everyone' },
-  sharedWithAdmins: { 'en-us': 'Shared with Admins' },
+  sharedWithAdmins: { 'en-us': 'Shared with administrators' },
   sharedWithScope: { 'en-us': 'Shared with "{scopeName:string}"' },
   favorites: {
     'en-us': 'Favorites',
@@ -98,7 +98,7 @@ export const queryText = createDictionary({
     'en-us': 'Restore "{queryName}" to Your Queries',
   },
   addFolder: {
-    'en-us': 'Add folder',
+    'en-us': 'Add Folder',
   },
   newFolder: {
     'en-us': 'New Folder',
@@ -160,7 +160,7 @@ export const queryText = createDictionary({
     'en-us': 'Move "{queryName}" to a folder',
   },
   chooseFolder: {
-    'en-us': 'Choose a folder',
+    'en-us': 'Choose a Folder',
   },
   queryCurrentLocation: {
     'en-us': 'Current location: {location:string}',
@@ -175,21 +175,21 @@ export const queryText = createDictionary({
     'en-us': 'Queries I Share',
   },
   cloneSharedQuery: {
-    'en-us': 'Clone shared query',
+    'en-us': 'Clone Shared Query',
   },
   confirmCloneSharedQuery: {
     'en-us': 'Clone "{queryName}" to your personal queries?',
   },
   shareQuery: {
-    'en-us': 'Share this query',
+    'en-us': 'Share This Query',
   },
   revokeQuerySharing: {
-    'en-us': 'Revoke sharing',
+    'en-us': 'Revoke Sharing',
   },
   confirmQuerySharing: {
-    'en-us': 'Confirm query sharing',
+    'en-us': 'Confirm Query Sharing',
   },
-  queryOperationsPermissionResource: { 'en-us': 'Run and export queries' },
+  queryOperationsPermissionResource: { 'en-us': 'Run and Export Queries' },
   querySharingPermissionGroup: { 'en-us': 'Query Sharing' },
   individualQuerySharingPermissionResource: {
     'en-us': 'Individual Queries',
@@ -213,7 +213,7 @@ export const queryText = createDictionary({
   shareFoldersWithInstitutionPermission: {
     'en-us': 'Share with Institution',
   },
-  manageQuerySharing: { 'en-us': 'Manage query sharing' },
+  manageQuerySharing: { 'en-us': 'Manage Query Sharing' },
   querySharingCollection: {
     'en-us': 'Collection: {collectionName:string}',
   },
@@ -1616,7 +1616,7 @@ export const queryText = createDictionary({
     nb: 'Lagre søket før du kjører batchredigering',
   },
   discardTemporarySort: {
-    'en-us': 'Discard temporary sorting',
+    'en-us': 'Discard Temporary Sorting',
   },
   discardTemporarySortDescription: {
     'en-us':

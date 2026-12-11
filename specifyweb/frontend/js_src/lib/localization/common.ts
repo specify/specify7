@@ -509,7 +509,7 @@ export const commonText = createDictionary({
     nb: 'Endret',
   },
   resultsPerPage: {
-    'en-us': 'Results per page',
+    'en-us': 'Results per Page',
     'ru-ru': 'Результатов на странице',
     'es-es': 'Resultados por página',
     'fr-fr': 'Résultats par page',

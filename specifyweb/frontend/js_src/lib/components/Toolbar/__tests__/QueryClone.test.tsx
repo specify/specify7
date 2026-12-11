@@ -2026,7 +2026,7 @@ describe('query move audience changes', () => {
     [everyone, true, true, 2, false, false, 'Shared with everyone'],
     [everyone, true, true, 4, false, false, 'Shared with everyone'],
     [everyone, true, true, 3, true, false, 'Private (only you)'],
-    [everyone, true, true, 8, true, false, 'Shared with Admins'],
+    [everyone, true, true, 8, true, false, 'Shared with administrators'],
     [folders[4], true, true, 7, false, false, 'Shared with "First collection"'],
     [folders[4], true, true, 6, true, false, 'Shared with "Second collection"'],
     [undefined, true, true, 3, false, false, 'Existing individual recipients'],
