@@ -613,8 +613,8 @@ test('keeps the newest pending conflict when refreshes complete out of order', a
   );
   resource.set('name', 'Local name');
   fireEvent.click(screen.getByRole('button', { name: commonText.edit() }));
-  fireEvent.click(screen.getByRole('button', { name: 'Update sharing' }));
-  fireEvent.click(screen.getByRole('button', { name: 'Update sharing' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Refresh query' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Refresh query' }));
   await act(async () => {
     resolveNewer(
       new tables.SpQuery.Resource<SpQuery>({
@@ -677,7 +677,7 @@ test('allows applying a conflict when the resource has the same version', async 
   resource.set('name', 'Local name');
   fireEvent.click(screen.getByRole('button', { name: commonText.edit() }));
   await act(async () => {
-    fireEvent.click(screen.getByRole('button', { name: 'Update sharing' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh query' }));
   });
   resource.set('version', 3);
   fireEvent.change(screen.getByRole('combobox'), {
@@ -729,7 +729,7 @@ test('restores name, remarks and owner on close and notifies ownership controls'
   expect(resource.get('specifyUser')).toBe(userInformation.resource_uri);
   expect(ownerChanged).toHaveBeenCalledTimes(1);
   fireEvent.click(screen.getByRole('button', { name: commonText.edit() }));
-  expect(screen.getByRole('button', { name: 'Update sharing' })).toBeVisible();
+  expect(screen.getByRole('button', { name: 'Close editor' })).toBeVisible();
 });
 
 test('saves builder metadata against the refreshed server filters', () => {
@@ -928,6 +928,9 @@ function Editor({
   return (
     <>
       <QueryEditButton queryResource={resource} onRefresh={refreshQuery} />
+      <button type="button" onClick={() => refreshQuery()}>
+        Refresh query
+      </button>
       {conflictDialog}
     </>
   );
@@ -1000,7 +1003,7 @@ test.each([true, false])(
     fireEvent.click(screen.getByRole('button', { name: commonText.edit() }));
     const resource = jest.mocked(ResourceView).mock.calls.at(-1)![0]
       .resource as SpecifyResource<SpQuery>;
-    fireEvent.click(screen.getByRole('button', { name: 'Update sharing' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh query' }));
     expect(fetch).toHaveBeenCalledTimes(1);
     expect(fetch.mock.instances[0]).not.toBe(resource);
     expect(resource.get('version')).toBe(1);
@@ -1072,7 +1075,7 @@ test.each(['local', 'server', 'cancel'] as const)(
     fireEvent.click(screen.getByRole('button', { name: commonText.edit() }));
     original.set('name', 'Local name');
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Update sharing' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Refresh query' }));
     });
     expect(original.get('version')).toBe(1);
     expect(original.get('name')).toBe('Local name');
@@ -1139,7 +1142,7 @@ test.each(['local', 'server'] as const)(
     fireEvent.click(screen.getByRole('button', { name: commonText.edit() }));
     resource.set('name', 'Dialog name');
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Update sharing' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Refresh query' }));
     });
     fireEvent.change(screen.getByRole('combobox'), {
       target: { value: choice },
