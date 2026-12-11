@@ -55,13 +55,16 @@ jest.mock('../Fields', () => ({ QueryFields: jest.fn(() => null) }));
 jest.mock('../../Forms/ResourceView', () => ({
   ResourceView: ({
     children,
+    extraButtons,
     onClose,
   }: {
     readonly children: React.ReactNode;
+    readonly extraButtons?: React.ReactNode;
     readonly onClose: () => void;
   }) => (
     <>
       {children}
+      {extraButtons}
       <button type="button" onClick={onClose}>
         Close editor
       </button>
