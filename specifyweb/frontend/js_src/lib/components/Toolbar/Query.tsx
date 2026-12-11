@@ -743,6 +743,15 @@ export function QueryListDialog({
         .then(() => {
           favoriteRevision.current += 1;
           setFavoriteIds((current) => current?.filter((id) => id !== queryId));
+          if (action === 'restore') {
+            folderRevision.current += 1;
+            setQueryFolders((current) => {
+              const updated = { ...current };
+              delete updated[`personal:${queryId}`];
+              return updated;
+            });
+            setFolderRefreshToken((token) => token + 1);
+          }
           setData(undefined);
           setRefreshToken((token) => token + 1);
         })
