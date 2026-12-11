@@ -126,9 +126,13 @@ export function QueryHeader({
             onRefresh={onRefresh}
           />
         )}
-        {isShared && <span>{queryText.sharedQueryReadOnly()}</span>}
-        {isShared && canCloneShared && (
-          <span>{queryText.sharedQuerySaveCopy()}</span>
+        {isShared && (
+          <span
+            className="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-700 dark:bg-neutral-700 dark:text-neutral-200"
+            title={queryText.sharedQueryBadgeDescription()}
+          >
+            {queryText.sharedQueryBadge()}
+          </span>
         )}
         {!isScrolledTop && (
           <Button.Icon

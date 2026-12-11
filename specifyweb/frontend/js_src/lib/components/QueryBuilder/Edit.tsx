@@ -70,7 +70,9 @@ export function QueryEditButton({
           onClick={open}
         />
       ) : (
-        <Button.LikeLink onClick={open}>{commonText.export()}</Button.LikeLink>
+        <Button.LikeLink onClick={open}>
+          {queryText.queryActions()}
+        </Button.LikeLink>
       )}
       {isOpen &&
         (savedDefinition === undefined || !isOwner ? (
@@ -186,12 +188,12 @@ function EditQueryDialog({
         );
       }}
     >
-      {commonText.export()}
+      {isOwner ? commonText.export() : queryText.exportQueryJson()}
     </Button.Success>
   );
   const actions = queryResource.isNew() ? undefined : (
     <div className="flex flex-col">
-      <p>{commonText.actions()}</p>
+      {isOwner && <p>{commonText.actions()}</p>}
       {isOwner &&
         idFromUrl(formResource.get('specifyUser')) === userInformation.id &&
         queryResource.id !== undefined && (
@@ -258,7 +260,7 @@ function EditQueryDialog({
             {exportButton}
           </>
         }
-        header={commonText.export()}
+        header={queryText.queryActions()}
         onClose={handleDialogClose}
       >
         {actions}

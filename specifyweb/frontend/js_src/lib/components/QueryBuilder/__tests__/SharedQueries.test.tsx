@@ -386,7 +386,7 @@ test('shared originals retain exports and Save As in read-only mode', () => {
     screen.queryByRole('button', { name: commonText.edit() })
   ).not.toBeInTheDocument();
   expect(
-    screen.getByRole('button', { name: commonText.export() })
+    screen.getByRole('button', { name: queryText.queryActions() })
   ).toBeVisible();
   expect(
     screen.getByRole('button', { name: queryText.saveAs() })
@@ -424,7 +424,7 @@ test.each(['json', 'dwca', 'report', 'label'] as const)(
     );
     await act(async () => {
       fireEvent.click(
-        screen.getByRole('button', { name: commonText.export() })
+        screen.getByRole('button', { name: queryText.queryActions() })
       );
     });
     expect(
@@ -437,7 +437,7 @@ test.each(['json', 'dwca', 'report', 'label'] as const)(
       screen.queryByRole('button', { name: queryText.shareQuery() })
     ).not.toBeInTheDocument();
     const action = {
-      json: commonText.export(),
+      json: queryText.exportQueryJson(),
       dwca: queryText.exportQueryForDwca(),
       report: queryText.exportQueryAsReport(),
       label: queryText.exportQueryAsLabel(),
@@ -536,12 +536,7 @@ test('shared query notice remains visible when cloning is not permitted', async 
     </MemoryRouter>
   );
 
-  expect(
-    await screen.findByText(queryText.sharedQueryReadOnly())
-  ).toBeVisible();
-  expect(
-    screen.queryByText(queryText.sharedQuerySaveCopy())
-  ).not.toBeInTheDocument();
+  expect(await screen.findByText(queryText.sharedQueryBadge())).toBeVisible();
   expect(
     screen.queryByRole('button', { name: queryText.saveAs() })
   ).not.toBeInTheDocument();
@@ -597,7 +592,7 @@ test('shared QueryBuilder enables Save As through the Header gate and saves a pe
     name: queryText.saveAs(),
   });
   expect(saveAs).toBeEnabled();
-  expect(screen.getByText(queryText.sharedQueryReadOnly())).toBeVisible();
+  expect(screen.getByText(queryText.sharedQueryBadge())).toBeVisible();
   expect(
     screen.queryByRole('button', { name: queryText.saveQuery() })
   ).not.toBeInTheDocument();

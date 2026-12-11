@@ -174,12 +174,10 @@ export const queryText = createDictionary({
   queriesIShare: {
     'en-us': 'Queries I Share',
   },
-  sharedQueryReadOnly: {
-    'en-us': 'Changes here don’t affect the shared original.',
-  },
-  sharedQuerySaveCopy: {
-    'en-us': 'Use Save As to keep your changes.',
-  },
+  sharedQueryBadge: { 'en-us': 'Shared' },
+  sharedQueryBadgeDescription: { 'en-us': 'Edits are temporary.' },
+  queryActions: { 'en-us': 'Query Actions' },
+  exportQueryJson: { 'en-us': 'Export JSON' },
   cloneSharedQuery: {
     'en-us': 'Clone shared query',
   },
