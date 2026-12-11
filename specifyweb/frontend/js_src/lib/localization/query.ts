@@ -1615,8 +1615,13 @@ export const queryText = createDictionary({
     'hr-hr': 'Spremite upit prije pokretanja skupnog uređivanja',
     nb: 'Lagre søket før du kjører batchredigering',
   },
+  saveQueryCopy: { 'en-us': 'Save a Copy' },
+  saveQueryCopyForBatchEdit: {
+    'en-us':
+      'Save a personal copy to keep your changes and use it for Batch Edit.',
+  },
   discardTemporarySort: {
-    'en-us': 'Discard Temporary Sorting',
+    'en-us': 'Use Original Sort',
   },
   discardTemporarySortDescription: {
     'en-us':

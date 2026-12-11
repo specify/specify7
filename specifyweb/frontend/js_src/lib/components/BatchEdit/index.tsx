@@ -86,9 +86,11 @@ export function BatchEditFromQuery({
   saveRequired,
   recordSetId,
   onDiscardSortChanges: handleDiscardSortChanges,
+  onSaveQueryCopy,
 }: {
   readonly query: SpecifyResource<SpQuery>;
   readonly onDiscardSortChanges?: () => void;
+  readonly onSaveQueryCopy?: () => void;
   readonly fields: RA<QueryField>;
   readonly baseTableName: keyof Tables;
   readonly saveRequired: boolean;
@@ -238,26 +240,36 @@ export function BatchEditFromQuery({
           buttons={
             <>
               {handleDiscardSortChanges !== undefined && (
-                <Button.Warning
+                <Button.Secondary
                   onClick={(): void => {
                     closeWarningDialog();
                     handleDiscardSortChanges();
                   }}
                 >
                   {queryText.discardTemporarySort()}
-                </Button.Warning>
+                </Button.Secondary>
               )}
-              <Button.Danger onClick={closeWarningDialog}>
-                {commonText.close()}
-              </Button.Danger>
+              <Button.DialogClose>{commonText.close()}</Button.DialogClose>
+              {onSaveQueryCopy !== undefined && (
+                <Button.Success
+                  onClick={(): void => {
+                    closeWarningDialog();
+                    onSaveQueryCopy();
+                  }}
+                >
+                  {queryText.saveQueryCopy()}
+                </Button.Success>
+              )}
             </>
           }
           header={queryText.unsavedChangesInQuery()}
           onClose={closeWarningDialog}
         >
-          {handleDiscardSortChanges === undefined
-            ? queryText.unsavedChangesInQueryDescription()
-            : queryText.discardTemporarySortDescription()}
+          {onSaveQueryCopy !== undefined
+            ? queryText.saveQueryCopyForBatchEdit()
+            : handleDiscardSortChanges === undefined
+              ? queryText.unsavedChangesInQueryDescription()
+              : queryText.discardTemporarySortDescription()}
         </Dialog>
       )}
     </>

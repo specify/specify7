@@ -136,7 +136,7 @@ test.each([
     if (ownership === 'shared') {
       expect(
         jest.mocked(QueryFields).mock.calls.at(-1)![0].onChangeField
-      ).toBeUndefined();
+      ).toBeDefined();
       expect(
         screen.queryByRole('button', { name: queryText.saveQuery() })
       ).toBeNull();
@@ -178,9 +178,10 @@ test.each([
         })
       ).toBeNull();
     else {
-      expect(dialog).toHaveTextContent(
-        queryText.discardTemporarySortDescription()
-      );
+      expect(dialog).toHaveTextContent(queryText.saveQueryCopyForBatchEdit());
+      expect(
+        within(dialog).getByRole('button', { name: queryText.saveQueryCopy() })
+      ).toBeEnabled();
       fireEvent.click(
         within(dialog).getByRole('button', { name: commonText.close() })
       );

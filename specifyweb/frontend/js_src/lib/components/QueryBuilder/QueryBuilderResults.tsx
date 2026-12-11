@@ -1,4 +1,5 @@
 import React from 'react';
+import { useNavigate } from 'react-router-dom';
 
 import { type RA, localized } from '../../utils/types';
 import { BatchEditFromQuery } from '../BatchEdit';
@@ -6,7 +7,12 @@ import type { SerializedResource } from '../DataModel/helperTypes';
 import type { SpecifyResource } from '../DataModel/legacyTypes';
 import type { SpecifyTable } from '../DataModel/specifyTable';
 import type { RecordSet, SpQuery, SpQueryField } from '../DataModel/types';
-import { hasPermission } from '../Permissions/helpers';
+import { deserializeResource } from '../DataModel/serializers';
+import { idFromUrl } from '../DataModel/resource';
+import { userInformation } from '../InitialContext/userInformation';
+import { formatUrl } from '../Router/queryString';
+import { QuerySaveDialog } from './Save';
+import { hasPermission, hasToolPermission } from '../Permissions/helpers';
 import { datasetVariants } from '../WbUtils/datasetVariants';
 import { MakeRecordSetButton } from './Components';
 import { QueryExportButtons } from './Export';
@@ -81,9 +87,26 @@ export function QueryBuilderResults({
   const [refreshToken, setRefreshToken] = React.useState(0);
   const [selection, setSelection] =
     React.useState<QuerySelection>(emptySelection);
+  const navigate = useNavigate();
+  const [copyDraft, setCopyDraft] = React.useState<SpecifyResource<SpQuery>>();
+  const requestSaveCopy =
+    !isReadOnly &&
+    saveRequired &&
+    !queryResource.isNew() &&
+    idFromUrl(query.specifyUser) !== userInformation.id &&
+    hasToolPermission('queryBuilder', 'create')
+      ? (): void =>
+          setCopyDraft(
+            deserializeResource({
+              ...query,
+              fields: getQueryFieldRecords?.() ?? query.fields,
+            })
+          )
+      : undefined;
   const explicitSelection = enableBulkSelection;
   React.useEffect(() => setSelectedIndex(0), [selection, setSelectedIndex]);
-  return hasPermission('/querybuilder/query', 'execute') ? (
+  if (!hasPermission('/querybuilder/query', 'execute')) return null;
+  const results = (
     <QueryResultsWrapper
       showSelectionControls={enableBulkSelection}
       selection={explicitSelection ? [selection, setSelection] : undefined}
@@ -122,6 +145,7 @@ export function QueryBuilderResults({
                             fields={parseQueryFields(executedQuery.fields)}
                             query={queryResource}
                             onDiscardSortChanges={onDiscardSortChanges}
+                            onSaveQueryCopy={requestSaveCopy}
                             recordSetId={recordSet?.id}
                             saveRequired={saveRequired}
                           />
@@ -137,7 +161,10 @@ export function QueryBuilderResults({
                             recordSetId={recordSet?.id}
                             results={resultsRef}
                             selectedRows={selectedRows}
-                            selectedQuery={{ query: executedQuery, selection }}
+                            selectedQuery={{
+                              query: executedQuery,
+                              selection,
+                            }}
                           />
                         )}
                       </>
@@ -166,6 +193,7 @@ export function QueryBuilderResults({
               fields={state.fields}
               query={queryResource}
               onDiscardSortChanges={onDiscardSortChanges}
+              onSaveQueryCopy={requestSaveCopy}
               recordSetId={recordSet?.id}
               saveRequired={saveRequired}
             />
@@ -243,5 +271,26 @@ export function QueryBuilderResults({
       onSelected={handleSelected}
       onSortChange={handleSortChange}
     />
-  ) : null;
+  );
+  return (
+    <>
+      {results}
+      {copyDraft !== undefined && (
+        <QuerySaveDialog
+          isSaveAs
+          query={copyDraft}
+          onClose={(): void => setCopyDraft(undefined)}
+          onSaved={(id): void => {
+            setCopyDraft(undefined);
+            navigate(
+              formatUrl(
+                `/specify/query/${id}/`,
+                recordSet === undefined ? {} : { recordSetId: recordSet.id }
+              )
+            );
+          }}
+        />
+      )}
+    </>
+  );
 }
