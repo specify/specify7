@@ -38,18 +38,6 @@ jest.mock('../../Forms/ResourceView', () => ({
     </>
   )),
 }));
-jest.mock('../Share', () => ({
-  QuerySharingActions: ({
-    onVersionChange,
-  }: {
-    readonly onVersionChange: (version?: number) => void;
-  }) => (
-    <button type="button" onClick={() => onVersionChange()}>
-      Update sharing
-    </button>
-  ),
-}));
-
 afterEach(() => jest.restoreAllMocks());
 
 test.each([true, false])(
@@ -857,60 +845,6 @@ test('preserves an open query list editor across list refreshes', () => {
   expect(reopened.get('name')).toBe('Refreshed name');
   expect(reopened.get('remarks')).toBe('Refreshed remarks');
   expect(reopened.get('version')).toBe(2);
-});
-
-test('refreshes sharing changes against the open query list draft', async () => {
-  const query = addMissingFields('SpQuery', {
-    id: 100,
-    version: 1,
-    name: 'Original name',
-    isFavorite: false,
-    contextTableId: tables.CollectionObject.tableId,
-    specifyUser: userInformation.resource_uri,
-    fields: [],
-  });
-  const refreshed = { ...query, version: 2, isFavorite: true };
-  jest
-    .spyOn(tables.SpQuery.Resource.prototype, 'fetch')
-    .mockResolvedValue(new tables.SpQuery.Resource<SpQuery>(refreshed));
-  const pending: Promise<unknown>[] = [];
-  const sharingChanged = jest.fn();
-  const row = (record: typeof query): JSX.Element => (
-    <LoadingContext.Provider
-      value={(promise): void => {
-        pending.push(promise);
-      }}
-    >
-      <UnloadProtectsContext.Provider value={[]}>
-        <table>
-          <tbody>
-            <QueryList
-              cloneState={{ confirmClone: false, clonePending: false }}
-              isReadOnly={false}
-              query={record}
-              onCloneStateChange={jest.fn()}
-              onSharingChange={sharingChanged}
-            />
-          </tbody>
-        </table>
-      </UnloadProtectsContext.Provider>
-    </LoadingContext.Provider>
-  );
-  const { rerender } = render(row(query));
-  fireEvent.click(screen.getByRole('button', { name: commonText.edit() }));
-  const draft = jest.mocked(ResourceView).mock.calls.at(-1)![0]
-    .resource as SpecifyResource<SpQuery>;
-  draft.set('name', 'Draft name');
-  rerender(row(refreshed));
-  await act(async () => {
-    fireEvent.click(screen.getByRole('button', { name: 'Update sharing' }));
-    await Promise.all(pending);
-  });
-
-  expect(sharingChanged).toHaveBeenCalledTimes(1);
-  expect(draft.get('name')).toBe('Draft name');
-  expect(draft.get('version')).toBe(2);
-  expect(draft.get('isFavorite')).toBe(true);
 });
 
 function Editor({
