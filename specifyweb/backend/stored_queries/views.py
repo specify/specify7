@@ -85,10 +85,10 @@ class QueryBuilderPt(PermissionTarget):
 @never_cache
 def query_folders(request: HttpRequest) -> JsonResponse | HttpResponseBadRequest:
     """List the user's folders or create one; omitted sections default to personal."""
+    check_table_permissions(
+        request.specify_collection, request.specify_user_agent, Spquery, 'read'
+    )
     if request.method == 'GET':
-        check_table_permissions(
-            request.specify_collection, request.specify_user_agent, Spquery, 'read'
-        )
         from .folder_sharing import QueryFolderOwnershipPT, folder_sharing_permissions, sharing_scope_names
         folders = list(models.QueryFolder.objects.filter(
             owner=request.specify_user
@@ -148,9 +148,6 @@ def query_folders(request: HttpRequest) -> JsonResponse | HttpResponseBadRequest
             }
         )
 
-    check_table_permissions(
-        request.specify_collection, request.specify_user_agent, Spquery, 'create'
-    )
     try:
         data = json.loads(request.body)
     except ValueError:

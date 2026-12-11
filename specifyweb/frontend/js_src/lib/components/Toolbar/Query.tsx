@@ -29,11 +29,7 @@ import { Dialog, dialogClassNames } from '../Molecules/Dialog';
 import { usePaginator } from '../Molecules/Paginator';
 import { ResourceListTable } from '../Molecules/ResourceListTable';
 import { useSortConfig } from '../Molecules/Sorting';
-import {
-  hasPermission,
-  hasTablePermission,
-  hasToolPermission,
-} from '../Permissions/helpers';
+import { hasPermission, hasToolPermission } from '../Permissions/helpers';
 import { useDarkMode } from '../Preferences/Hooks';
 import { QuerySharingActions } from '../QueryBuilder/Share';
 import { OverlayContext } from '../Router/Router';
@@ -803,18 +799,16 @@ export function QueryListDialog({
               <h2 className="text-xs font-semibold text-gray-600 dark:text-neutral-400">
                 {queryText.folders()}
               </h2>
-              <Button.Icon
-                aria-label={queryText.addFolder()}
-                className="flex h-6 w-6 shrink-0 justify-center rounded-md text-gray-600 enabled:hover:bg-gray-100 dark:text-neutral-400 dark:enabled:hover:bg-neutral-700 [&>svg]:h-4 [&>svg]:w-4"
-                disabled={
-                  isReadOnly ||
-                  folders === undefined ||
-                  !hasTablePermission('SpQuery', 'create')
-                }
-                icon="plus"
-                title={queryText.addFolder()}
-                onClick={(): void => setIsCreatingFolder(true)}
-              />
+              {section === 'personal' && !isReadOnly && (
+                <Button.Icon
+                  aria-label={queryText.addFolder()}
+                  className="flex h-6 w-6 shrink-0 justify-center rounded-md text-gray-600 enabled:hover:bg-gray-100 dark:text-neutral-400 dark:enabled:hover:bg-neutral-700 [&>svg]:h-4 [&>svg]:w-4"
+                  disabled={folders === undefined}
+                  icon="plus"
+                  title={queryText.addFolder()}
+                  onClick={(): void => setIsCreatingFolder(true)}
+                />
+              )}
             </div>
             <div className="min-h-0 flex-1 overflow-auto px-0.5">
               {folders !== undefined && (
