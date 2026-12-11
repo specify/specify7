@@ -49,7 +49,7 @@ export function usePaginator(
         totalCount === undefined ? 0 : Math.ceil(totalCount / pageSize);
       const showPageNavigation =
         (capUnlimited || pageSize !== infinity) &&
-        (!hideSinglePageNavigation || pageCount > 1);
+        (!hideSinglePageNavigation || pageCount > 1 || currentPage > 0);
       return (
         <div className="flex flex-wrap gap-2">
           <span className="flex-1" />
