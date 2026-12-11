@@ -408,7 +408,21 @@ function Wrapped({
     );
   const inheritedReadOnly = React.useContext(ReadOnlyContext);
   const isReadOnly = inheritedReadOnly || !hasAccess;
-  const promptToSave = saveRequired && !isEmbedded && !isReadOnly && !isShared;
+  // The Batch Edit shortcut can discard a sort without losing other edits.
+  const fieldsWithoutSort = (fields: RA<QueryField>): string =>
+    JSON.stringify(fields.map((field) => ({ ...field, sortType: undefined })));
+  const sharedSortChanged =
+    sharedFieldsChanged &&
+    !sharedOptionsChanged &&
+    fieldsWithoutSort(state.fields) ===
+      fieldsWithoutSort(parseQueryFields(savedQuery.current.fields));
+
+  const promptToSave =
+    !isEmbedded &&
+    !isReadOnly &&
+    (isShared
+      ? sharedOptionsChanged || (sharedFieldsChanged && !sharedSortChanged)
+      : saveRequired);
 
   const unsetUnloadProtect = useUnloadProtect(
     promptToSave,
@@ -462,15 +476,6 @@ function Wrapped({
     'stickyScrolling'
   );
   const resultsShown = state.queryRunCount !== 0;
-  // The Batch Edit shortcut can discard a sort without losing other edits.
-  const fieldsWithoutSort = (fields: RA<QueryField>): string =>
-    JSON.stringify(fields.map((field) => ({ ...field, sortType: undefined })));
-  const sharedSortChanged =
-    sharedFieldsChanged &&
-    !sharedOptionsChanged &&
-    fieldsWithoutSort(state.fields) ===
-      fieldsWithoutSort(parseQueryFields(savedQuery.current.fields));
-
   const [isBasic] = useQueryViewPref(query.id, defaultBasicView);
 
   const resultsRef = React.useRef<RA<QueryResultRow | undefined> | undefined>(
