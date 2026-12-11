@@ -67,9 +67,9 @@ export function ResourceListTable<FIELD extends string>({
   readonly tableClassName?: string;
 }): JSX.Element {
   return (
-    // Fit the dialog's width and scroll wide columns within the list.
+    // Fill the available space and keep scrolling inside the table body.
     <div
-      className={`flex min-h-0 min-w-0 flex-col overflow-hidden rounded-md border border-gray-200 [contain:inline-size] dark:border-neutral-700 ${className}`}
+      className={`flex min-h-0 min-w-0 grow flex-col overflow-hidden rounded-md border border-gray-200 [contain:inline-size] dark:border-neutral-700 ${className}`}
     >
       {search !== undefined && (
         <div className="relative m-1 shrink-0">
@@ -87,7 +87,7 @@ export function ResourceListTable<FIELD extends string>({
       )}
       <div
         aria-busy={loading}
-        className={`min-h-0 overflow-auto ${search === undefined ? '' : 'border-t border-gray-200 dark:border-neutral-700'}`}
+        className={`min-h-0 grow overflow-auto ${search === undefined ? '' : 'border-t border-gray-200 dark:border-neutral-700'}`}
       >
         <table
           className={`w-full table-fixed border-separate border-spacing-0 ${tableClassName}`}
