@@ -316,7 +316,7 @@ overrideAjax('/stored_query/shared-owned/', { queryIds: [] });
 overrideAjax('/stored_query/favorites/', { queryIds: [] });
 overrideAjax('/stored_query/folders/', { folders: [] });
 
-test('switches between owned and incoming shared query filters', async () => {
+test('switches between owned and shared query filters', async () => {
   Object.defineProperty(userInformation, 'isadmin', {
     configurable: true,
     value: false,
@@ -346,7 +346,7 @@ test('switches between owned and incoming shared query filters', async () => {
   expect(fetch).toHaveBeenLastCalledWith(
     'SpQuery',
     expect.not.objectContaining({ specifyUser: userInformation.id }),
-    expect.objectContaining({ query_sharing: 'shared' }),
+    expect.objectContaining({ query_sharing: 'all_shared' }),
     expect.anything()
   );
   expect(
