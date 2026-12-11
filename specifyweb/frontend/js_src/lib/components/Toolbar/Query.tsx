@@ -43,6 +43,7 @@ import {
   CreateQueryFolderDialog,
   MoveQueryToFolderDialog,
   ShareQueryFolderDialog,
+  TransferQueryFolderDialog,
 } from './QueryFolderDialogs';
 import type { QueryFolderValues } from './QueryFolderDialogs';
 import {
@@ -200,6 +201,10 @@ export function QueryListDialog({
   const [folderReloadError, setFolderReloadError] = React.useState<string>();
   const folderRevision = React.useRef(0);
   const [isCreatingFolder, setIsCreatingFolder] = React.useState(false);
+  const [canTransferFolderOwnership, setCanTransferFolderOwnership] =
+    React.useState(false);
+  const [transferringFolder, setTransferringFolder] =
+    React.useState<QueryFolder>();
   const [editingFolder, setEditingFolder] = React.useState<QueryFolder>();
   const [folderSavePending, setFolderSavePending] = React.useState(false);
   const [movingQuery, setMovingQuery] = React.useState<
@@ -362,6 +367,7 @@ export function QueryListDialog({
     setFoldersLoading(true);
     void ajax<{
       readonly folders: RA<QueryFolder>;
+      readonly canTransferFolderOwnership?: boolean;
       readonly sharingPermissions?: FolderSharingPermissions;
       readonly queryFolders?: Readonly<Record<string, number>>;
     }>('/stored_query/folders/', {
@@ -372,6 +378,7 @@ export function QueryListDialog({
         ({
           data: {
             folders: fetchedFolders,
+            canTransferFolderOwnership: canTransfer = false,
             sharingPermissions: fetchedSharingPermissions,
             queryFolders: fetchedQueryFolders = {},
           },
@@ -379,6 +386,7 @@ export function QueryListDialog({
           if (isCurrent) {
             if (revision === folderRevision.current) {
               setFolders(fetchedFolders);
+              setCanTransferFolderOwnership(canTransfer);
               setSharingPermissions(fetchedSharingPermissions);
               setQueryFolders(fetchedQueryFolders);
             }
@@ -900,6 +908,16 @@ export function QueryListDialog({
                   onClick={(): void => setEditingFolder(selectedFolder)}
                 />
               )}
+              {canTransferFolderOwnership &&
+                !isReadOnly &&
+                selectedFolder.isReceived &&
+                !userInformation.isadmin && (
+                  <Button.LikeLink
+                    onClick={(): void => setTransferringFolder(selectedFolder)}
+                  >
+                    {queryText.transferFolderOwnership()}
+                  </Button.LikeLink>
+                )}
               {selectedFolder.ownerName !== undefined && (
                 <span className="font-normal">
                   {queryText.folderOwner({
@@ -1105,8 +1123,29 @@ export function QueryListDialog({
             }}
             onSave={handleSaveFolder}
             onRetryReload={retryFolderReload}
+            onTransferOwnership={
+              canTransferFolderOwnership &&
+              !isReadOnly &&
+              editingFolder !== undefined &&
+              (editingFolder.section === 'personal' || editingFolder.isReceived)
+                ? (): void => setTransferringFolder(editingFolder)
+                : undefined
+            }
           />
         )}
+      {transferringFolder !== undefined && (
+        <TransferQueryFolderDialog
+          folder={transferringFolder}
+          onClose={(): void => setTransferringFolder(undefined)}
+          onTransferred={(): void => {
+            setTransferringFolder(undefined);
+            setEditingFolder(undefined);
+            setSelectedFolderId(null);
+            setFolderRefreshToken((token) => token + 1);
+            setRefreshToken((token) => token + 1);
+          }}
+        />
+      )}
       {movingQuery !== undefined && (
         <MoveQueryToFolderDialog
           sharingPermissions={sharingPermissions}

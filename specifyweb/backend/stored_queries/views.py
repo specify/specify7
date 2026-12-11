@@ -8,7 +8,7 @@ from threading import Thread
 
 from django.core.exceptions import BadRequest
 from django.http import HttpResponse, HttpResponseBadRequest, HttpResponseForbidden, \
-    HttpResponseRedirect, JsonResponse, HttpRequest
+    HttpResponseRedirect, JsonResponse, HttpRequest, Http404
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST
 from django.db import transaction
@@ -32,9 +32,9 @@ from .execution import execute, run_ephemeral_query, do_export, recordset
 from .queryfield import QueryField, fields_from_json
 from .selection import parse_selection
 from specifyweb.backend.permissions.permissions import PermissionTarget, PermissionTargetAction, \
-    check_permission_targets, check_table_permissions
+    check_permission_targets, check_table_permissions, query_pt
 from specifyweb.specify.models import Collection, Recordset, Recordsetitem, \
-    Loanreturnpreparation, Loanpreparation, Loan, Spquery
+    Loanreturnpreparation, Loanpreparation, Loan, Specifyuser, Spquery
 from specifyweb.specify.views import HttpResponseConflict, login_maybe_required
 from .execution import execute, run_ephemeral_query, do_export, recordset, \
     return_loan_preps as rlp, get_query_tables
@@ -89,14 +89,13 @@ def query_folders(request: HttpRequest) -> JsonResponse | HttpResponseBadRequest
         check_table_permissions(
             request.specify_collection, request.specify_user_agent, Spquery, 'read'
         )
-        from .folder_sharing import folder_sharing_permissions, sharing_scope_names
+        from .folder_sharing import QueryFolderOwnershipPT, folder_sharing_permissions, sharing_scope_names
         folders = list(models.QueryFolder.objects.filter(
             owner=request.specify_user
         ).order_by('name', 'id'))
         received = received_query_folders(request.specify_user.id, request.specify_collection.id)
         owner_names = {}
-        if received and request.specify_user.is_admin():
-            from specifyweb.specify.models import Specifyuser
+        if received:
             owner_names = dict(Specifyuser.objects.filter(
                 pk__in={root.owner_id for _, root in received.values()}
             ).values_list('pk', 'name'))
@@ -104,6 +103,9 @@ def query_folders(request: HttpRequest) -> JsonResponse | HttpResponseBadRequest
         return JsonResponse(
             {
                 'sharingPermissions': folder_sharing_permissions(request.specify_user.id),
+                'canTransferFolderOwnership': query_pt(
+                    None, request.specify_user.id, QueryFolderOwnershipPT.transfer
+                ).allowed,
                 'queryFolders': {
                     f'{section}:{query_id}': folder_id
                     for section, query_id, folder_id in models.QueryFolderMembership.objects.filter(
@@ -178,25 +180,27 @@ def query_folders(request: HttpRequest) -> JsonResponse | HttpResponseBadRequest
             'parentId must be a positive integer or null.'
         )
 
-    parent = None
-    if parent_id is not None:
-        parent = models.QueryFolder.objects.filter(
-            id=parent_id, owner=request.specify_user, section=section
-        ).first()
-        if parent is None:
-            return HttpResponseBadRequest(
-                'parentId must reference a folder belonging to the current user '
-                'in the same query section.'
-            )
+    with transaction.atomic():
+        Specifyuser.objects.select_for_update().get(pk=request.specify_user.id)
+        parent = None
+        if parent_id is not None:
+            parent = models.QueryFolder.objects.filter(
+                id=parent_id, owner=request.specify_user, section=section
+            ).first()
+            if parent is None:
+                return HttpResponseBadRequest(
+                    'parentId must reference a folder belonging to the current user '
+                    'in the same query section.'
+                )
 
-    folder = models.QueryFolder.objects.create(
-        name=name.strip(),
-        parent=parent,
-        owner=request.specify_user,
-        section=section,
-        icon=appearance[0],
-        icon_color=appearance[1],
-    )
+        folder = models.QueryFolder.objects.create(
+            name=name.strip(),
+            parent=parent,
+            owner=request.specify_user,
+            section=section,
+            icon=appearance[0],
+            icon_color=appearance[1],
+        )
     return JsonResponse(folder_json(folder), status=201)
 
 
@@ -224,7 +228,6 @@ def move_overwrite_conflict(grants, data, destination, sharing_folder):
 def edit_query_folder(request: HttpRequest, id: int) -> HttpResponse:
     from django.db.models import F
     from specifyweb.backend.permissions.models import SpqueryShare
-    from specifyweb.specify.models import Specifyuser
     from .folder_sharing import can_share_folder, descendants, exclude_archived_memberships, sharing_ancestor
 
     check_table_permissions(
@@ -329,6 +332,108 @@ def edit_query_folder(request: HttpRequest, id: int) -> HttpResponse:
         return JsonResponse(folder_json(folder))
 
 
+@require_http_methods(['GET', 'POST'])
+@login_maybe_required
+@never_cache
+def transfer_query_folder(request: HttpRequest, id: int) -> HttpResponse:
+    """Transfer a visible folder tree and its saved queries to a new owner."""
+    from django.db.models import F, Q
+    from specifyweb.backend.context.collection_access import has_collection_access
+    from specifyweb.backend.permissions.models import SpqueryShare
+    from .folder_sharing import QueryFolderOwnershipPT, descendants, sharing_ancestor
+    from .sharing import eligible_recipient_ids
+
+    actor = request.specify_user
+    collection_id = request.specify_collection.id
+    check_permission_targets(None, actor.id, [QueryFolderOwnershipPT.transfer])
+    check_table_permissions(request.specify_collection, request.specify_user_agent, Spquery, 'read')
+
+    def get_folder():
+        folder = get_object_or_404(
+            models.QueryFolder, pk=id, section=models.QueryFolder.Section.PERSONAL,
+        )
+        if folder.owner_id != actor.id and id not in received_query_folders(actor.id, collection_id):
+            raise Http404('Folder not found.')
+        return folder
+
+    folder = get_folder()
+    if request.method == 'GET':
+        recipients = Specifyuser.objects.filter(
+            pk__in=eligible_recipient_ids(collection_id)
+        ).exclude(pk=folder.owner_id).order_by('name', 'pk')
+        return JsonResponse({
+            'ownerId': folder.owner_id,
+            'ownerName': folder.owner.name,
+            'users': list(recipients.values('id', 'name')),
+        })
+
+    try:
+        data = json.loads(request.body)
+    except ValueError:
+        return HttpResponseBadRequest('Request body must contain valid JSON.')
+    if not isinstance(data, dict) or any(
+        type(data.get(key)) is not int or data[key] < 1
+        for key in ('ownerId', 'expectedOwnerId')
+    ):
+        return HttpResponseBadRequest('Select a new owner.')
+    new_owner_id = data['ownerId']
+    old_owner_id = data['expectedOwnerId']
+    if folder.owner_id != old_owner_id or new_owner_id == old_owner_id:
+        return HttpResponseConflict('Folder ownership changed. Reopen the folder and try again.')
+
+    with transaction.atomic():
+        locked_users = set(Specifyuser.objects.select_for_update().filter(
+            pk__in=[old_owner_id, new_owner_id]
+        ).order_by('pk').values_list('pk', flat=True))
+        if new_owner_id not in locked_users or not has_collection_access(collection_id, new_owner_id):
+            return HttpResponseBadRequest('The new owner must have access to this collection.')
+        folder = get_folder()
+        if folder.owner_id != old_owner_id:
+            return HttpResponseConflict('Folder ownership changed. Reopen the folder and try again.')
+
+        folders = list(models.QueryFolder.objects.filter(owner_id=old_owner_id, section=folder.section))
+        folder_ids = descendants(folders, folder.id)
+        memberships = models.QueryFolderMembership.objects.filter(
+            owner_id=old_owner_id, section=folder.section, folder_id__in=folder_ids,
+        )
+        query_ids = list(Spquery.objects.select_for_update().filter(
+            pk__in=memberships.values('query_id'), specifyuser_id=old_owner_id,
+        ).order_by('pk').values_list('pk', flat=True))
+        if memberships.exclude(query_id__in=query_ids).exists():
+            return HttpResponseConflict('The folder contains queries owned by another user.')
+
+        current_time = timezone.now()
+        inherited = sharing_ancestor(folders, folder)
+        folder.parent_id = None
+        if inherited is not None and inherited.id != folder.id:
+            folder.sharing_group = inherited.sharing_group
+            folder.sharing_scope_id = inherited.sharing_scope_id
+            memberships.filter(sharing_folder=inherited).update(
+                sharing_folder=folder, timestampmodified=current_time,
+            )
+        folder.save(update_fields=['parent', 'sharing_group', 'sharing_scope_id', 'timestampmodified'])
+
+        # A query stops being a received query for its new owner and stops
+        # belonging to the former owner's legacy sharing section.
+        models.QueryFolderMembership.objects.filter(
+            Q(owner_id=new_owner_id, section=models.QueryFolder.Section.SHARED)
+            | Q(owner_id=old_owner_id, section=models.QueryFolder.Section.SHARING),
+            query_id__in=query_ids,
+        ).delete()
+        SpqueryShare.objects.filter(query_id__in=query_ids, recipient_id=new_owner_id).delete()
+        models.QueryArchive.objects.filter(owner_id=old_owner_id, query_id__in=query_ids).update(
+            owner_id=new_owner_id, timestampmodified=current_time,
+        )
+        memberships.update(owner_id=new_owner_id, timestampmodified=current_time)
+        models.QueryFolder.objects.filter(pk__in=folder_ids).update(
+            owner_id=new_owner_id, timestampmodified=current_time,
+        )
+        Spquery.objects.filter(pk__in=query_ids).update(
+            specifyuser_id=new_owner_id, version=F('version') + 1, timestampmodified=current_time,
+        )
+    return JsonResponse({'ownerId': new_owner_id})
+
+
 def matches_move_sharing(data, key, folder):
     if key not in data:
         return False
@@ -367,8 +472,6 @@ def move_query_to_folder(request: HttpRequest, id: int) -> HttpResponse:
         and data.get('section') == models.QueryFolder.Section.SHARED
     )
     if shared_main_list:
-        from specifyweb.specify.models import Specifyuser
-
         with transaction.atomic():
             Specifyuser.objects.select_for_update().get(pk=request.specify_user.id)
             locked_query = get_object_or_404(
@@ -400,7 +503,6 @@ def move_query_to_folder(request: HttpRequest, id: int) -> HttpResponse:
             'folderId must reference a folder belonging to the current user.'
         )
     from .folder_sharing import can_share_folder, sharing_ancestor
-    from specifyweb.specify.models import Specifyuser
     from django.db.models import F
 
     with transaction.atomic():

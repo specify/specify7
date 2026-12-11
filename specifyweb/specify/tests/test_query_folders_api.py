@@ -3,7 +3,7 @@ from unittest.mock import patch
 
 from django.test import Client
 
-from specifyweb.backend.permissions.models import SpqueryShare
+from specifyweb.backend.permissions.models import SpqueryShare, UserPolicy
 from specifyweb.backend.stored_queries import models as stored_query_models
 from specifyweb.specify import models
 from specifyweb.specify.tests.test_api import ApiTests
@@ -659,6 +659,53 @@ class QueryFolderSharingTests(SharedQueryFixture, ApiTests):
             owner=self.specifyuser, query=self.query, section="personal", folder=self.child
         )
         self.folder_url = f"/stored_query/folders/{self.parent.id}/sharing/"
+
+    def test_received_folder_shows_owner_and_transfer_requires_its_own_permission(self):
+        self.assertEqual(self._share("everyone").status_code, 200)
+        recipient_client = self._recipient_client()
+        listing = recipient_client.get("/stored_query/folders/").json()
+        self.assertFalse(listing["canTransferFolderOwnership"])
+        self.assertEqual(
+            {folder["ownerName"] for folder in listing["folders"] if folder.get("isReceived")},
+            {self.specifyuser.name},
+        )
+
+        url = f"/stored_query/folders/{self.child.id}/ownership/"
+        transfer = {"expectedOwnerId": self.specifyuser.id, "ownerId": self.recipient.id}
+        self.assertEqual(
+            recipient_client.post(url, transfer, content_type="application/json").status_code,
+            403,
+        )
+        UserPolicy.objects.create(
+            specifyuser=self.recipient, resource="/querybuilder/folder_ownership",
+            action="transfer",
+        )
+        options = recipient_client.get(url)
+        self.assertEqual(options.status_code, 200, options.content)
+        self.assertIn(self.recipient.id, {user["id"] for user in options.json()["users"]})
+
+        grandchild = stored_query_models.QueryFolder.objects.create(
+            name="Grandchild", owner=self.specifyuser, parent=self.child,
+        )
+        self.membership.folder = grandchild
+        self.membership.save(update_fields=["folder"])
+        response = recipient_client.post(url, transfer, content_type="application/json")
+        self.assertEqual(response.status_code, 200, response.content)
+        for obj in (self.parent, self.child, grandchild, self.membership, self.query):
+            obj.refresh_from_db()
+        self.assertEqual(self.parent.owner_id, self.specifyuser.id)
+        self.assertEqual(self.child.owner_id, self.recipient.id)
+        self.assertIsNone(self.child.parent_id)
+        self.assertEqual(self.child.sharing_group, "everyone")
+        self.assertEqual(grandchild.parent_id, self.child.id)
+        self.assertEqual(grandchild.owner_id, self.recipient.id)
+        self.assertEqual(self.membership.owner_id, self.recipient.id)
+        self.assertEqual(self.membership.sharing_folder_id, self.child.id)
+        self.assertEqual(self.query.specifyuser_id, self.recipient.id)
+        self.assertEqual(
+            recipient_client.post(url, transfer, content_type="application/json").status_code,
+            409,
+        )
 
     def _expected_sharing(self, url=None, overwrite=False):
         response = self.client.get(url or self.folder_url)

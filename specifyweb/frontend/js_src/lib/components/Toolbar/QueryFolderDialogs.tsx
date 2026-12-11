@@ -2,6 +2,7 @@ import React from 'react';
 
 import { commonText } from '../../localization/common';
 import { queryText } from '../../localization/query';
+import { ajax } from '../../utils/ajax';
 import { colorChoices } from '../../utils/colors';
 import type { RA } from '../../utils/types';
 import { camelToHuman } from '../../utils/utils';
@@ -439,6 +440,7 @@ export function CreateQueryFolderDialog({
   onClose,
   onSave,
   onRetryReload,
+  onTransferOwnership,
 }: {
   readonly sharingPermissions?: FolderSharingPermissions;
   readonly folders: RA<QueryFolderOption>;
@@ -450,6 +452,7 @@ export function CreateQueryFolderDialog({
   readonly onClose: () => void;
   readonly onSave: (values: QueryFolderValues) => void;
   readonly onRetryReload?: () => void;
+  readonly onTransferOwnership?: () => void;
 }): JSX.Element {
   const [name, setName] = React.useState(folder?.name ?? '');
   const [parentId, setParentId] = React.useState(
@@ -545,6 +548,9 @@ export function CreateQueryFolderDialog({
           isDescendant(destination) ||
           (subtreeHasSharedFolder && newSharingId !== null))));
   const reviewRequired = sharingChanges || conflictCount > 0;
+  const ownerName = folder?.isReceived
+    ? folder.ownerName
+    : userInformation.name;
   const systemIconOptions = [
     { id: undefined, name: queryText.defaultFolderIcon() },
     ...Object.keys(icons)
@@ -654,12 +660,15 @@ export function CreateQueryFolderDialog({
         </div>
       ) : (
         <fieldset className="flex flex-col gap-4" disabled={pending}>
-          {folder !== undefined && (
-            <p className="text-sm">
-              {queryText.folderOwner({
-                ownerName: folder.ownerName ?? userInformation.name,
-              })}
-            </p>
+          {folder !== undefined && ownerName !== undefined && (
+            <div className="flex flex-wrap items-center gap-2 text-sm">
+              <span>{queryText.folderOwner({ ownerName })}</span>
+              {onTransferOwnership !== undefined && (
+                <Button.LikeLink onClick={onTransferOwnership}>
+                  {queryText.transferFolderOwnership()}
+                </Button.LikeLink>
+              )}
+            </div>
           )}
           <Label.Block>
             {queryText.folderName()}
@@ -767,3 +776,106 @@ export type QueryFolderValues = {
   readonly newSharingScopeId?: number | null;
   readonly overwrite?: boolean;
 };
+
+export function TransferQueryFolderDialog({
+  folder,
+  onClose,
+  onTransferred,
+}: {
+  readonly folder: QueryFolder;
+  readonly onClose: () => void;
+  readonly onTransferred: () => void;
+}): JSX.Element {
+  const url = `/stored_query/folders/${folder.id}/ownership/`;
+  const [options, setOptions] = React.useState<{
+    readonly ownerId: number;
+    readonly ownerName: string;
+    readonly users: RA<{ readonly id: number; readonly name: string }>;
+  }>();
+  const [ownerId, setOwnerId] = React.useState('');
+  const [pending, setPending] = React.useState(false);
+  const [failed, setFailed] = React.useState(false);
+
+  React.useEffect(() => {
+    let active = true;
+    void ajax<NonNullable<typeof options>>(url, {
+      headers: { Accept: 'application/json' },
+      waitForPendingGet: true,
+      errorMode: 'silent',
+    })
+      .then(({ data }) => {
+        if (active) setOptions(data);
+      })
+      .catch(() => {
+        if (active) setFailed(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, [url]);
+
+  const transfer = (): void => {
+    if (pending || failed || options === undefined || ownerId === '') return;
+    setPending(true);
+    void ajax(url, {
+      method: 'POST',
+      errorMode: 'silent',
+      headers: { Accept: 'application/json' },
+      body: { ownerId: Number(ownerId), expectedOwnerId: options.ownerId },
+    })
+      .then(onTransferred)
+      .catch(() => {
+        setPending(false);
+        setFailed(true);
+      });
+  };
+
+  return (
+    <Dialog
+      className={{ content: 'flex flex-col gap-4' }}
+      header={queryText.transferFolderOwnership()}
+      icon={icons.folder}
+      onClose={(): void => {
+        if (!pending) onClose();
+      }}
+      buttons={
+        <>
+          <Button.DialogClose disabled={pending}>
+            {commonText.cancel()}
+          </Button.DialogClose>
+          <Button.Info
+            disabled={pending || failed || ownerId === ''}
+            onClick={transfer}
+          >
+            {queryText.transferFolderOwnership()}
+          </Button.Info>
+        </>
+      }
+    >
+      <p className="font-semibold">{folder.name}</p>
+      {options !== undefined && (
+        <p>{queryText.folderOwner({ ownerName: options.ownerName })}</p>
+      )}
+      <p>{queryText.folderOwnershipTransferSummary()}</p>
+      {failed ? (
+        <p role="alert">{queryText.folderOwnershipTransferFailed()}</p>
+      ) : options === undefined ? (
+        loadingGif
+      ) : options.users.length === 0 ? (
+        <p>{queryText.noEligibleFolderOwners()}</p>
+      ) : (
+        <Label.Block>
+          {queryText.newFolderOwner()}
+          <Select disabled={pending} value={ownerId} onValueChange={setOwnerId}>
+            <option value="">{queryText.selectFolderOwner()}</option>
+            {options.users.map(({ id, name }) => (
+              <option key={id} value={id}>
+                {name}
+              </option>
+            ))}
+          </Select>
+        </Label.Block>
+      )}
+    </Dialog>
+  );
+}

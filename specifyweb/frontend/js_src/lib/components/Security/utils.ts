@@ -171,6 +171,9 @@ export function permissionDisplayResource(
 }
 
 const querySharingActionLabels: IR<IR<() => LocalizedString>> = {
+  '/querybuilder/folder_ownership': {
+    transfer: queryText.transferFolderOwnership,
+  },
   '/querybuilder/query': { share: queryText.shareOwnQueriesPermission },
   '/querybuilder/folder': {
     share_collection: queryText.shareFoldersWithCollectionPermission,

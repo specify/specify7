@@ -36,6 +36,18 @@ export const queryText = createDictionary({
   collapseFolder: { 'en-us': 'Collapse "{folderName:string}"' },
   resizeQueryNavigation: { 'en-us': 'Resize Query Navigation' },
   shareFolder: { 'en-us': 'Share Folder' },
+  transferFolderOwnership: { 'en-us': 'Transfer Folder Ownership' },
+  folderOwnershipTransferSummary: {
+    'en-us': 'The folder moves to the new owner’s top level. They’ll also own its subfolders and queries. Existing folder sharing is preserved.',
+  },
+  newFolderOwner: { 'en-us': 'New Owner' },
+  noEligibleFolderOwners: {
+    'en-us': 'There are no other users with access to this collection.',
+  },
+  selectFolderOwner: { 'en-us': 'Select a User' },
+  folderOwnershipTransferFailed: {
+    'en-us': 'Could not transfer ownership. Close this dialog and try again.',
+  },
   folderOwner: { 'en-us': 'Owner: {ownerName:string}' },
   manageFolderSharing: { 'en-us': 'Manage Folder Sharing' },
   revokeFolderSharingDescription: {

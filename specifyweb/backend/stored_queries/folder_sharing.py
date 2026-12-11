@@ -40,6 +40,11 @@ class QueryWideFolderSharingPT(PermissionTarget):
     share_institution = PermissionTargetAction()
 
 
+class QueryFolderOwnershipPT(PermissionTarget):
+    resource = "/querybuilder/folder_ownership"
+    transfer = PermissionTargetAction()
+
+
 INSTITUTION_SHARING_ACTIONS = {
     'everyone': QueryWideFolderSharingPT.share_institution,
     'admins': QueryWideFolderSharingPT.share_institution,
