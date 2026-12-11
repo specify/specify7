@@ -1477,7 +1477,6 @@ describe('archiving personal queries', () => {
     ).toBeVisible();
     expect(fetch.mock.calls.at(-1)?.[2]).toEqual({
       query_archive: 'false',
-      query_folder_section: 'personal',
       query_sharing: 'owned',
     });
     expect(handleError).not.toHaveBeenCalled();

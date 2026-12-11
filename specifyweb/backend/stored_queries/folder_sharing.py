@@ -127,8 +127,8 @@ def exclude_archived_memberships(memberships, owner):
 
 
 def overwrite_revision(folder_id, grants):
-    recipients = list(grants.order_by('query_id', 'recipient_id').values_list(
-        'query_id', 'recipient_id'
+    recipients = list(grants.order_by('query_id', 'recipient_id', 'collection_id').values_list(
+        'query_id', 'recipient_id', 'collection_id'
     ))
     if not recipients:
         return None
