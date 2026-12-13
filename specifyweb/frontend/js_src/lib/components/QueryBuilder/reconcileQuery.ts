@@ -75,7 +75,12 @@ export function completeQueryFields(
               !reservedIds.has(saved.id) && sameFieldGroup(saved, field)
           );
     const saved = index < 0 ? undefined : remaining.splice(index, 1)[0];
-    return { ...saved, ...field };
+    return {
+      ...(field.id > 0
+        ? saved
+        : _.omit(saved ?? {}, ...resourceMetadata, 'query')),
+      ...field,
+    };
   });
 }
 export type QueryConflict = {
