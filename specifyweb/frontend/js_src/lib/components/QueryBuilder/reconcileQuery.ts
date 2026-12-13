@@ -173,8 +173,10 @@ export function reconcileQuery(
   }
 
   const identities = new WeakMap<SerializedResource<SpQueryField>, number>();
-  const base = normalize(baseline, identities).definition;
-  const ours = normalize(local, identities).definition;
+  const normalizedBaseline = normalize(baseline, identities);
+  const normalizedLocal = normalize(local, identities);
+  const base = normalizedBaseline.definition;
+  const ours = normalizedLocal.definition;
   const normalizedServer = normalize(server, identities);
   const theirs = normalizedServer.definition;
   const baselineGroupsById = new Map(
@@ -355,6 +357,19 @@ export function reconcileQuery(
   );
 
   const remaining = [...normalizedServer.fieldsWithMetadata];
+  const baselineIds = new Set(
+    normalizedBaseline.fieldsWithMetadata
+      .map(({ id }) => id)
+      .filter((id) => id > 0)
+  );
+  const localIds = new Set(
+    normalizedLocal.fieldsWithMetadata
+      .map(({ id }) => id)
+      .filter((id) => id > 0)
+  );
+  const deletedIds = new Set(
+    [...baselineIds].filter((id) => !localIds.has(id))
+  );
   // Reserve identity matches before falling back to path for new fields.
   const matched = fields.map(({ field }) => {
     const id = identities.get(field);
@@ -364,8 +379,10 @@ export function reconcileQuery(
   });
   const completedFields = fields.map(({ field, position }, index) => {
     const fallbackIndex =
-      matched[index] === undefined
-        ? remaining.findIndex((saved) => sameFieldGroup(saved, field))
+      matched[index] === undefined && identities.get(field) === undefined
+        ? remaining.findIndex(
+            (saved) => !deletedIds.has(saved.id) && sameFieldGroup(saved, field)
+          )
         : -1;
     const saved =
       matched[index] ??
