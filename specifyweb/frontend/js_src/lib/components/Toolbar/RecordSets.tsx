@@ -89,16 +89,13 @@ export function RecordSetsDialog({
     sortConfig.sortField
   }` as const;
 
-  const [results] = useAsyncState(
+  const [data] = useAsyncState(
     React.useCallback(async () => {
       const nameFilter =
         searchFilter === ''
           ? undefined
           : backendFilter('name').caseInsensitiveContains(searchFilter);
-      const fetchRecordSets = async (
-        dbTableId: number | undefined,
-        optional = false
-      ) =>
+      const fetchRecordSets = async (tableIds?: readonly [number, number]) =>
         fetchCollection(
           'RecordSet',
           {
@@ -108,20 +105,28 @@ export function RecordSetsDialog({
             domainFilter: true,
             orderBy,
             offset,
-            dbTableId,
+            dbTableId: tableIds === undefined ? tableId : undefined,
             collectionMemberId: schema.domainLevelIds.collection,
           },
-          nameFilter,
-          optional ? { errorMode: 'silent' } : undefined
+          {
+            ...nameFilter,
+            ...(tableIds === undefined
+              ? {}
+              : {
+                  dbTableId__in: tableIds.join(','),
+                  orderBy: `${orderBy},id`,
+                }),
+          },
+          tableIds === undefined ? undefined : { errorMode: 'silent' }
         );
-      return Promise.all([
-        fetchRecordSets(tableId),
-        collectionObjectGroupResourceTableId === undefined
-          ? undefined
-          : fetchRecordSets(collectionObjectGroupResourceTableId, true).catch(
-              () => undefined
-            ),
-      ]);
+      return tableId === undefined ||
+        collectionObjectGroupResourceTableId === undefined ||
+        tableId === collectionObjectGroupResourceTableId
+        ? fetchRecordSets()
+        : fetchRecordSets([
+            tableId,
+            collectionObjectGroupResourceTableId,
+          ]).catch(() => fetchRecordSets());
     }, [
       tableId,
       collectionObjectGroupResourceTableId,
@@ -133,23 +138,16 @@ export function RecordSetsDialog({
     false
   );
 
-  const [data, groupData] = results ?? [];
-  const recordSets =
-    groupData === undefined
-      ? data?.records
-      : [...(data?.records ?? []), ...groupData.records];
-  // Both table queries use the same offset. The longer list determines the page count.
-  const paginationCount = React.useRef<number | undefined>(undefined);
-  if (data !== undefined)
-    paginationCount.current = Math.max(
-      data.totalCount,
-      groupData?.totalCount ?? 0
-    );
-
+  const recordSets = data?.records;
   const totalCountRef = React.useRef<number | undefined>(undefined);
-  if (data !== undefined)
-    totalCountRef.current = data.totalCount + (groupData?.totalCount ?? 0);
+  if (data !== undefined) totalCountRef.current = data.totalCount;
   const totalCount = totalCountRef.current;
+  const [page, setPage] = currentPage;
+  React.useEffect(() => {
+    if (data === undefined) return;
+    const lastPage = Math.max(0, Math.ceil(data.totalCount / limit) - 1);
+    if (page > lastPage) setPage(lastPage);
+  }, [data, limit, page, setPage]);
 
   const isReadOnly = React.useContext(ReadOnlyContext);
 
@@ -172,7 +170,7 @@ export function RecordSetsDialog({
             { label: commonText.size(), className: 'w-28 !text-right' },
           ]}
           empty={recordSets?.length === 0}
-          footer={paginator(paginationCount.current, {
+          footer={paginator(totalCount, {
             hideSinglePageNavigation: true,
             capUnlimited: true,
           })}
