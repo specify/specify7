@@ -309,16 +309,67 @@ export function reconcileQuery(
       .get(next)!
       .forEach((key) => incoming.set(key, incoming.get(key)! - 1));
   }
+  const orderChoice = resolutions['fields.order'];
+  if (remainingKeys.size > 0 && orderChoice !== undefined) {
+    const preferred = orderChoice === 'server' ? serverOrder : localOrder;
+    const fallback = orderChoice === 'server' ? localOrder : serverOrder;
+    const preferredOrder = [
+      ...new Set([...preferred, ...fallback, ...baseOrder, ...graphKeys]),
+    ];
+    const preferredPosition = new Map(
+      preferredOrder.map((key, index) => [key, index])
+    );
+    const hasPath = (start: string, target: string): boolean => {
+      const visited = new Set<string>();
+      const pending = [start];
+      while (pending.length > 0) {
+        const current = pending.pop()!;
+        if (current === target) return true;
+        if (visited.has(current)) continue;
+        visited.add(current);
+        pending.push(...edges.get(current)!);
+      }
+      return false;
+    };
+    // A chosen side resolves only order constraints that participate in a
+    // cycle. Independent moves on the other side remain in the merged order.
+    for (const from of graphKeys) {
+      for (const to of [...edges.get(from)!]) {
+        if (
+          preferredPosition.get(from)! > preferredPosition.get(to)! &&
+          hasPath(to, from)
+        )
+          edges.get(from)!.delete(to);
+      }
+    }
+    incoming.forEach((_value, key) => incoming.set(key, 0));
+    for (const from of graphKeys)
+      for (const to of edges.get(from)!)
+        incoming.set(to, incoming.get(to)! + 1);
+    remainingKeys.clear();
+    graphKeys.forEach((key) => remainingKeys.add(key));
+    orderedKeys.splice(0);
+    while (remainingKeys.size > 0) {
+      const next = preferredOrder.find(
+        (key) => remainingKeys.has(key) && incoming.get(key) === 0
+      );
+      if (next === undefined) break;
+      orderedKeys.push(next);
+      remainingKeys.delete(next);
+      edges
+        .get(next)!
+        .forEach((key) => incoming.set(key, incoming.get(key)! - 1));
+    }
+  }
   if (remainingKeys.size > 0) {
-    const choice = resolutions['fields.order'];
-    if (choice === undefined)
+    if (orderChoice === undefined)
       conflicts.push({
         path: 'fields.order',
         local: localOrder,
         server: serverOrder,
       });
-    const preferred = choice === 'server' ? serverOrder : localOrder;
-    const fallback = choice === 'server' ? localOrder : serverOrder;
+    const preferred = orderChoice === 'server' ? serverOrder : localOrder;
+    const fallback = orderChoice === 'server' ? localOrder : serverOrder;
     orderedKeys.splice(
       0,
       orderedKeys.length,
