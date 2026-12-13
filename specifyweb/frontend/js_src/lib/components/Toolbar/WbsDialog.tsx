@@ -152,6 +152,14 @@ export function GenericDataSetsDialog({
       )
     : undefined;
 
+  const count = datasets?.length;
+  const [page, setCurrentPage] = currentPage;
+  React.useEffect(() => {
+    if (count === undefined) return;
+    const lastPage = Math.max(0, Math.ceil(count / limit) - 1);
+    if (page > lastPage) setCurrentPage(lastPage);
+  }, [count, limit, page, setCurrentPage]);
+
   const navigate = useNavigate();
   const loading = React.useContext(LoadingContext);
 
