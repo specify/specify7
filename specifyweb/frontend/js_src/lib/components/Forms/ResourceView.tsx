@@ -179,8 +179,9 @@ export function ResourceView<SCHEMA extends AnySchema>({
     'ui',
     'showSubviewBorders'
   );
+  const inheritedReadOnly = React.useContext(ReadOnlyContext);
   const isReadOnly = augmentMode(
-    React.useContext(ReadOnlyContext),
+    inheritedReadOnly,
     resource?.isNew() === true,
     resource?.specifyTable.name
   );
@@ -252,29 +253,35 @@ export function ResourceView<SCHEMA extends AnySchema>({
     </Button.Secondary>
   );
 
-  const saveButtonElement = hasOwnButton && !isReadOnly ? (
-    temporaryReadOnly ? (
-      editRecord
-    ) : (
-      <SaveButton
-        form={formElement}
-        isInRecordSet={isInRecordSet}
-        resource={resource}
-        onAdd={handleAdd}
-        onSaved={(): void => {
-          const printOnSave = userPreferences.get(
-            'form',
-            'preferences',
-            'printOnSave'
-          );
-          if (printOnSave[resource.specifyTable.name] === true)
-            reportEvents.trigger('createReport', resource);
-          handleSaved();
-        }}
-        onSaving={handleSaving}
-      />
-    )
-  ) : undefined;
+  const saveButtonElement =
+    hasOwnButton &&
+    (!isReadOnly ||
+      (!inheritedReadOnly &&
+        !resource.isNew() &&
+        hasTablePermission(resource.specifyTable.name, 'create'))) ? (
+      temporaryReadOnly ? (
+        editRecord
+      ) : (
+        <SaveButton
+          disabled={isReadOnly}
+          form={formElement}
+          isInRecordSet={isInRecordSet}
+          resource={resource}
+          onAdd={handleAdd}
+          onSaved={(): void => {
+            const printOnSave = userPreferences.get(
+              'form',
+              'preferences',
+              'printOnSave'
+            );
+            if (printOnSave[resource.specifyTable.name] === true)
+              reportEvents.trigger('createReport', resource);
+            handleSaved();
+          }}
+          onSaving={handleSaving}
+        />
+      )
+    ) : undefined;
 
   const showResourceReferenceButtons =
     !isDependent &&
