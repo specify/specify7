@@ -400,6 +400,7 @@ export function QueryListDialog({
         }) => {
           if (isCurrent) {
             if (revision === folderRevision.current) {
+              folderRevision.current += 1;
               setFolders(fetchedFolders);
               setCanTransferFolderOwnership(canTransfer);
               setSharingPermissions(fetchedSharingPermissions);
@@ -631,8 +632,10 @@ export function QueryListDialog({
   const loadFolderSharing = async (
     folder: QueryFolder,
     requestId: number,
-    conflictCount = 0
+    conflictCount = 0,
+    staleRetries = 0
   ): Promise<void> => {
+    const revision = folderRevision.current;
     const { data } = await ajax<{
       readonly overwriteRevision: string | null;
       readonly sharingGroup: QuerySharingGroup | null;
@@ -640,8 +643,20 @@ export function QueryListDialog({
       readonly sharingScopeName: string | null;
     }>(`/stored_query/folders/${folder.id}/sharing/`, {
       headers: { Accept: 'application/json' },
-      waitForPendingGet: conflictCount > 0,
+      waitForPendingGet: conflictCount > 0 || staleRetries > 0,
     });
+    if (requestId !== latestSharingRequest.current) return;
+    if (revision !== folderRevision.current) {
+      if (staleRetries < 2)
+        return loadFolderSharing(
+          folder,
+          requestId,
+          conflictCount,
+          staleRetries + 1
+        );
+      setFolderRefreshToken((token) => token + 1);
+      return;
+    }
     const currentFolder = {
       ...folder,
       sharingGroup: data.sharingGroup ?? undefined,
@@ -649,7 +664,6 @@ export function QueryListDialog({
       sharingScopeName: data.sharingScopeName ?? undefined,
     };
     updateFolderSharing(currentFolder);
-    if (requestId !== latestSharingRequest.current) return;
     setSharingFolder({
       requestId,
       folder: currentFolder,
