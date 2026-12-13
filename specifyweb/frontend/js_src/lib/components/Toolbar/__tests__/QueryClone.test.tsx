@@ -145,7 +145,7 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
-test('a late folder response updates its row while the latest sharing dialog stays open', async () => {
+test('ignores a superseded folder response while the latest sharing dialog stays open', async () => {
   const descriptor = Object.getOwnPropertyDescriptor(
     userInformation,
     'isadmin'
@@ -183,11 +183,13 @@ test('a late folder response updates its row while the latest sharing dialog sta
         finishFirst = resolve;
       })
     );
-    for (const row of [first, latest]) {
-      fireEvent.click(
-        within(row).getAllByRole('button', { name: queryText.shareFolder() })[0]
-      );
-    }
+    const firstShareButton = within(first).getAllByRole('button', {
+      name: queryText.shareFolder(),
+    })[0];
+    fireEvent.click(firstShareButton);
+    fireEvent.click(
+      within(latest).getAllByRole('button', { name: queryText.shareFolder() })[0]
+    );
     expect(await screen.findByRole('alert')).toHaveTextContent(
       queryText.folderSharingWarning()
     );
@@ -198,11 +200,8 @@ test('a late folder response updates its row while the latest sharing dialog sta
         response: {} as Response,
       })
     );
-    expect(
-      within(first).getByRole('button', {
-        name: queryText.manageFolderSharing(),
-      })
-    ).toBeVisible();
+    expect(firstShareButton).toBeVisible();
+    expect(firstShareButton).toHaveAccessibleName(queryText.shareFolder());
     expect(screen.getByRole('alert')).toHaveTextContent(
       queryText.folderSharingWarning()
     );

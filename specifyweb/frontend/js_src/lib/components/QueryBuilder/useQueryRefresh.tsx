@@ -185,10 +185,12 @@ export function useQueryRefresh(
           });
         return;
       }
-      if (binding.current !== token || refreshAttempt.current !== attempt)
-        return;
+      if (binding.current !== token) return;
       const snapshot = serializeResource(server);
       if (isOlderVersion(snapshot, minimumVersion)) {
+        // Superseded requests can still apply a fresh snapshot, but only the
+        // current request should retry or report a failure.
+        if (refreshAttempt.current !== attempt) return;
         if (staleAttempts < 2) return fetchSnapshot(staleAttempts + 1);
         setFailedRefresh({
           minimumVersion,
