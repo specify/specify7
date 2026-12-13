@@ -865,7 +865,9 @@ export function QueryListDialog({
                   shareDisabled={
                     sharingPermissions === undefined ||
                     (sharingPermissions.groups.length === 0 &&
-                      sharingPermissions.scopes.collection.length === 0)
+                      Object.values(sharingPermissions.scopes).every(
+                        (scopes) => scopes.length === 0
+                      ))
                   }
                   onSelect={(folderId): void => {
                     currentPage[1](0);
