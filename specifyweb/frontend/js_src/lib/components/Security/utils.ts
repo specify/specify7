@@ -146,8 +146,10 @@ export const queryOperationsResource = '/querybuilder/query';
 export const querySharingCategory = 'query_sharing';
 export const individualQuerySharingResource =
   '/querybuilder/query_sharing/individual_queries';
-export const queryFolderSharingResource = '/querybuilder/query_sharing/collection_folders';
-export const queryFolderAudienceResource = '/querybuilder/query_sharing/wider_folders';
+export const queryFolderSharingResource =
+  '/querybuilder/query_sharing/collection_folders';
+export const queryFolderAudienceResource =
+  '/querybuilder/query_sharing/wider_folders';
 
 const sharingPolicyResources: IR<string> = {
   [individualQuerySharingResource]: queryOperationsResource,
@@ -172,16 +174,18 @@ export function permissionDisplayResource(
 
 const querySharingActionLabels: IR<IR<() => LocalizedString>> = {
   '/querybuilder/folder_ownership': {
-    transfer: queryText.transferFolderOwnership,
+    transfer: () => queryText.transferFolderOwnership(),
   },
-  '/querybuilder/query': { share: queryText.shareOwnQueriesPermission },
+  '/querybuilder/query': {
+    share: () => queryText.shareOwnQueriesPermission(),
+  },
   '/querybuilder/folder': {
-    share_collection: queryText.shareFoldersWithCollectionPermission,
+    share_collection: () => queryText.shareFoldersWithCollectionPermission(),
   },
   '/querybuilder/folder_audience': {
-    share_discipline: queryText.shareFoldersWithDisciplinePermission,
-    share_division: queryText.shareFoldersWithDivisionPermission,
-    share_institution: queryText.shareFoldersWithInstitutionPermission,
+    share_discipline: () => queryText.shareFoldersWithDisciplinePermission(),
+    share_division: () => queryText.shareFoldersWithDivisionPermission(),
+    share_institution: () => queryText.shareFoldersWithInstitutionPermission(),
   },
 };
 

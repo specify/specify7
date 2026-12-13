@@ -39,7 +39,8 @@ export const queryText = createDictionary({
   transferFolderOwnership: { 'en-us': 'Transfer Folder Ownership' },
   transferFolderOwnershipShort: { 'en-us': 'Transfer' },
   folderOwnershipTransferSummary: {
-    'en-us': 'The folder moves to the new owner’s top level. They’ll also own its subfolders and queries. Existing folder sharing is preserved.',
+    'en-us':
+      'The folder moves to the new owner’s top level. They’ll also own its subfolders and queries. Existing folder sharing is preserved.',
   },
   newFolderOwner: { 'en-us': 'New Owner' },
   noEligibleFolderOwners: {
@@ -82,7 +83,8 @@ export const queryText = createDictionary({
     'en-us': 'This folder is already shared through a folder above it.',
   },
   folderSharingContainsSharedFolder: {
-    'en-us': 'This folder can’t be shared while one of its subfolders is shared.',
+    'en-us':
+      'This folder can’t be shared while one of its subfolders is shared.',
   },
   shareWithEveryone: { 'en-us': 'Share with everyone in this institution' },
   shareWithAdmins: { 'en-us': 'Share with institution administrators' },
@@ -207,9 +209,6 @@ export const queryText = createDictionary({
   revokeQuerySharing: {
     'en-us': 'Revoke Sharing',
   },
-  confirmQuerySharing: {
-    'en-us': 'Confirm Query Sharing',
-  },
   queryOperationsPermissionResource: { 'en-us': 'Run and Export Queries' },
   querySharingPermissionGroup: { 'en-us': 'Query Sharing' },
   individualQuerySharingPermissionResource: {
@@ -234,10 +233,6 @@ export const queryText = createDictionary({
   shareFoldersWithInstitutionPermission: {
     'en-us': 'Share with Institution',
   },
-  manageQuerySharing: { 'en-us': 'Manage Query Sharing' },
-  querySharingCollection: {
-    'en-us': 'Collection: {collectionName:string}',
-  },
   queryPeopleWithAccess: { 'en-us': 'People with access' },
   addQueryRecipient: { 'en-us': 'Add a person' },
   selectQueryRecipient: { 'en-us': 'Select a user' },
@@ -252,17 +247,6 @@ export const queryText = createDictionary({
   querySharingDescription: {
     'en-us':
       'Recipients can run this query with their existing data permissions. Only you can edit the original.',
-  },
-  confirmQuerySharingDescription: {
-    'en-us':
-      'The following users will have access to this query. Users removed from this list will lose access.',
-  },
-  revokeQuerySharingDescription: {
-    'en-us':
-      'Revoke the access shown for this collection? The original query and existing personal copies will not be deleted.',
-  },
-  noQueryRecipients: {
-    'en-us': 'No recipients selected. Saving will revoke all sharing.',
   },
   selectionCount: {
     'en-us': '{selected:string} of {total:string} result rows selected',
@@ -1661,6 +1645,21 @@ export const queryText = createDictionary({
   discardTemporarySortDescription: {
     'en-us':
       'Discard the temporary sorting and rerun the query before starting Batch Edit.',
+    'de-ch':
+      'Verwerfen Sie die vorübergehende Sortierung und führen Sie die Abfrage erneut aus, bevor Sie die Stapelbearbeitung starten.',
+    'es-es':
+      'Descarta el orden temporal y vuelve a ejecutar la consulta antes de iniciar la edición por lotes.',
+    'fr-fr':
+      'Annulez le tri temporaire et relancez la requête avant de lancer la modification par lots.',
+    'hr-hr':
+      'Odbacite privremeno sortiranje i ponovno pokrenite upit prije skupnog uređivanja.',
+    nb: 'Forkast den midlertidige sorteringen og kjør søket på nytt før du starter batchredigering.',
+    'pt-br':
+      'Descarte a ordenação temporária e execute a consulta novamente antes de iniciar a edição em lote.',
+    'ru-ru':
+      'Отмените временную сортировку и снова выполните запрос перед запуском пакетного редактирования.',
+    'uk-ua':
+      'Скасуйте тимчасове сортування й повторно виконайте запит перед початком пакетного редагування.',
   },
   noPreparationsToReturn: {
     'en-us': 'There are no unresolved items to return',
