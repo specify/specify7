@@ -95,7 +95,10 @@ export function RecordSetsDialog({
         searchFilter === ''
           ? undefined
           : backendFilter('name').caseInsensitiveContains(searchFilter);
-      const fetchRecordSets = async (dbTableId: number | undefined) =>
+      const fetchRecordSets = async (
+        dbTableId: number | undefined,
+        optional = false
+      ) =>
         fetchCollection(
           'RecordSet',
           {
@@ -108,13 +111,16 @@ export function RecordSetsDialog({
             dbTableId,
             collectionMemberId: schema.domainLevelIds.collection,
           },
-          nameFilter
+          nameFilter,
+          optional ? { errorMode: 'silent' } : undefined
         );
       return Promise.all([
         fetchRecordSets(tableId),
         collectionObjectGroupResourceTableId === undefined
           ? undefined
-          : fetchRecordSets(collectionObjectGroupResourceTableId),
+          : fetchRecordSets(collectionObjectGroupResourceTableId, true).catch(
+              () => undefined
+            ),
       ]);
     }, [
       tableId,

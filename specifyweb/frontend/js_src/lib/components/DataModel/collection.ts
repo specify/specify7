@@ -1,3 +1,4 @@
+import type { AjaxErrorMode } from '../../utils/ajax';
 import { ajax } from '../../utils/ajax';
 import type { IR, RA, RR } from '../../utils/types';
 import { defined, filterArray } from '../../utils/types';
@@ -61,7 +62,10 @@ export const fetchCollection = async <
    * More info: https://docs.djangoproject.com/en/4.0/topics/db/queries/
    */
   advancedFilters: IR<number | string> = {},
-  options: { readonly waitForPendingGet?: boolean } = {}
+  options: {
+    readonly waitForPendingGet?: boolean;
+    readonly errorMode?: AjaxErrorMode;
+  } = {}
 ): Promise<SerializedCollection<SCHEMA>> =>
   ajax<{
     readonly meta: {
