@@ -22,20 +22,29 @@ from .permissions import QueryBuilderPt
 
 
 def eligible_recipient_ids(collection_id: int) -> set[int]:
+    return users_with_collection_access([collection_id])
+
+
+def users_with_collection_access(collection_ids: list[int]) -> set[int]:
+    """Resolve membership for many users and collections in one query."""
+    if not collection_ids:
+        return set()
+    placeholders = ', '.join(['%s'] * len(collection_ids))
     with connection.cursor() as cursor:
         cursor.execute(
-            """
-            SELECT specifyuser.specifyuserid
+            f"""
+            SELECT DISTINCT specifyuser.specifyuserid
             FROM specifyuser
+            JOIN collection ON collection.UserGroupScopeId IN ({placeholders})
             WHERE EXISTS (
                 SELECT 1
                 FROM spuserpolicy
-                WHERE (spuserpolicy.collection_id = %(collection_id)s
+                WHERE (spuserpolicy.collection_id = collection.UserGroupScopeId
                        OR spuserpolicy.collection_id IS NULL)
                   AND (spuserpolicy.specifyuser_id = specifyuser.specifyuserid
                        OR spuserpolicy.specifyuser_id IS NULL)
-                  AND %(resource)s LIKE spuserpolicy.resource
-                  AND %(action)s LIKE spuserpolicy.action
+                  AND %s LIKE spuserpolicy.resource
+                  AND %s LIKE spuserpolicy.action
             )
             OR EXISTS (
                 SELECT 1
@@ -43,16 +52,18 @@ def eligible_recipient_ids(collection_id: int) -> set[int]:
                 JOIN sprole ON sprole.id = spuserrole.role_id
                 JOIN sprolepolicy ON sprolepolicy.role_id = sprole.id
                 WHERE spuserrole.specifyuser_id = specifyuser.specifyuserid
-                  AND sprole.collection_id = %(collection_id)s
-                  AND %(resource)s LIKE sprolepolicy.resource
-                  AND %(action)s LIKE sprolepolicy.action
+                  AND sprole.collection_id = collection.UserGroupScopeId
+                  AND %s LIKE sprolepolicy.resource
+                  AND %s LIKE sprolepolicy.action
             )
             """,
-            {
-                "collection_id": collection_id,
-                "resource": CollectionAccessPT.resource,
-                "action": CollectionAccessPT.access.action(),
-            },
+            [
+                *collection_ids,
+                CollectionAccessPT.resource,
+                CollectionAccessPT.access.action(),
+                CollectionAccessPT.resource,
+                CollectionAccessPT.access.action(),
+            ],
         )
         return {user_id for (user_id,) in cursor.fetchall()}
 

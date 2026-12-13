@@ -330,10 +330,8 @@ def edit_query_folder(request: HttpRequest, id: int) -> HttpResponse:
 def transfer_query_folder(request: HttpRequest, id: int) -> HttpResponse:
     """Transfer a visible folder tree and its saved queries to a new owner."""
     from django.db.models import F, Q
-    from specifyweb.backend.context.collection_access import has_collection_access
     from specifyweb.backend.permissions.models import SpqueryShare
     from .folder_sharing import QueryFolderOwnershipPT, descendants, sharing_ancestor
-    from .sharing import eligible_recipient_ids
 
     actor = request.specify_user
     collection_id = request.specify_collection.id
@@ -439,32 +437,29 @@ def transfer_query_folder(request: HttpRequest, id: int) -> HttpResponse:
 
 def eligible_transfer_owners(folder, collection_id):
     from specifyweb.backend.permissions.models import UserPolicy
-    from .sharing import eligible_recipient_ids
+    from .sharing import eligible_recipient_ids, users_with_collection_access
 
     ids = eligible_recipient_ids(collection_id)
-    if folder.sharing_group in ('everyone', 'admins'):
-        owners = Specifyuser.objects.filter(pk__in=ids)
-        if folder.sharing_group == 'admins':
-            admin_ids = UserPolicy.objects.filter(
-                collection__isnull=True, resource='%', action='%',
-            ).values('specifyuser_id')
-            owners = owners.filter(pk__in=admin_ids)
-    elif folder.sharing_group in ('collection', 'discipline', 'division'):
-        owners = Specifyuser.objects.filter(pk__in=users_in_folder_scope(
-            ids, folder.sharing_group, folder.sharing_scope_id,
-        ))
-    else:
-        owners = Specifyuser.objects.filter(pk__in=ids)
-    return owners.exclude(pk=folder.owner_id).order_by('name', 'pk')
-
-
-def users_in_folder_scope(user_ids, group, scope_id):
-    from specifyweb.backend.stored_queries.access import user_sharing_scopes
-
-    return {
-        user_id for user_id in user_ids
-        if scope_id in user_sharing_scopes(user_id)[group]
+    scope_fields = {
+        'collection': 'pk',
+        'discipline': 'discipline_id',
+        'division': 'discipline__division_id',
     }
+    scope_field = scope_fields.get(folder.sharing_group)
+    if scope_field is not None:
+        scope_collection_ids = list(
+            Collection.objects.filter(**{scope_field: folder.sharing_scope_id})
+            .values_list('pk', flat=True)
+        )
+        ids &= users_with_collection_access(scope_collection_ids)
+
+    owners = Specifyuser.objects.filter(pk__in=ids)
+    if folder.sharing_group == 'admins':
+        admin_ids = UserPolicy.objects.filter(
+            collection__isnull=True, resource='%', action='%',
+        ).values('specifyuser_id')
+        owners = owners.filter(pk__in=admin_ids)
+    return owners.exclude(pk=folder.owner_id).order_by('name', 'pk')
 
 
 def matches_move_sharing(data, key, folder):
