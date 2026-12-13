@@ -168,7 +168,7 @@ export function useQueryRefresh(
     if (token === undefined) return;
     const attempt = ++refreshAttempt.current;
     setFailedRefresh(undefined);
-    const fetchSnapshot = async (): Promise<void> => {
+    const fetchSnapshot = async (staleAttempts = 0): Promise<void> => {
       let server: SpecifyResource<SpQuery>;
       try {
         server = await hijackBackboneAjax(
@@ -185,9 +185,17 @@ export function useQueryRefresh(
           });
         return;
       }
-      if (binding.current !== token) return;
+      if (binding.current !== token || refreshAttempt.current !== attempt)
+        return;
       const snapshot = serializeResource(server);
-      if (isOlderVersion(snapshot, minimumVersion)) return fetchSnapshot();
+      if (isOlderVersion(snapshot, minimumVersion)) {
+        if (staleAttempts < 2) return fetchSnapshot(staleAttempts + 1);
+        setFailedRefresh({
+          minimumVersion,
+          error: queryText.queryRefreshOutdated(),
+        });
+        return;
+      }
       reconcile(snapshot, {}, token);
     };
     loading(
