@@ -2,8 +2,8 @@ msgid ""
 msgstr ""
 "Content-Type: text/plain; charset=utf-8\n"
 "Report-Msgid-Bugs-To: support@specifysoftware.org\n"
-"PO-Revision-Date: 2026-12-14 12:54+0000\n"
-"Last-Translator: Google Translate <noreply-mt-google-translate@weblate.org>\n"
+"PO-Revision-Date: 2026-12-14 14:38+0000\n"
+"Last-Translator: Maxime GRIVEAU <mgriveau@users.noreply.hosted.weblate.org>\n"
 "Language-Team: French <https://hosted.weblate.org/projects/specify-7/dwca/"
 "fr/>\n"
 "Language: fr\n"
@@ -13,7 +13,6 @@ msgstr ""
 
 #. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:2299
-#, fuzzy
 msgid "dwcaQueryFieldsMustMatch"
 msgstr ""
 "Toutes les requêtes d'un mappage doivent exporter les mêmes champs et "
@@ -22,27 +21,23 @@ msgstr ""
 
 #. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:2107
-#, fuzzy
 msgid "dwcaChangeCoreConfirmation"
-msgstr "Modifier le type de noyau Darwin et réinitialiser les mappages ?"
+msgstr "Changer le type de schéma Darwin core et réinitialiser les mappages ?"
 
 #. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:2111
-#, fuzzy
 msgid "dwcaChangeCoreConfirmationDescription"
 msgstr ""
-"Modifier le noyau modifie la table de base des requêtes et effacera les "
-"mappages actuels du noyau et des extensions."
+"Changer le type de schéma changera la table de base de la requête et "
+"écrasera le type de schéma et les extensions actuelles."
 
 #. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:2126
-#, fuzzy
 msgid "dwcaReplaceMappingConfirmation"
 msgstr "Remplacer le mappage actuel ?"
 
 #. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:2129
-#, fuzzy
 msgid "dwcaReplaceMappingConfirmationDescription"
 msgstr ""
 "Le modèle ou la requête sélectionné(e) remplacera les mappages de champs et "
@@ -50,20 +45,17 @@ msgstr ""
 
 #. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:2121
-#, fuzzy
 msgid "dwcaReplaceMapping"
-msgstr "Remplacer la cartographie"
+msgstr "Remplacer le mappage"
 
 #. Used in: Components > App Resources > Types ⬤ Components > Dwca Definition > Dwca Definition
 #: components/AppResources/types.tsx:157
 #: components/DwcaDefinition/DwcaDefinition.tsx:430
-#, fuzzy
 msgid "dwcaDefinition"
-msgstr "Définition du noyau de Darwin"
+msgstr "Définition Darwin Core"
 
 #. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:2143
-#, fuzzy
 msgid "dwcaInvalidDefinition"
 msgstr ""
 "Cette définition contient du code XML invalide. Veuillez la corriger dans "
@@ -71,19 +63,16 @@ msgstr ""
 
 #. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:2148
-#, fuzzy
 msgid "dwcaOpenXmlEditor"
-msgstr "Éditeur XML ouvert"
+msgstr "Ouvrir l'éditeur XML"
 
 #. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:2453
-#, fuzzy
 msgid "dwcaMismatchedExtensionContext"
 msgstr "Une requête d'extension utilise une table de contexte différente"
 
 #. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:2457
-#, fuzzy
 msgid "dwcaMismatchedExtensionContextDescription"
 msgstr ""
 "Supprimez l'extension ci-dessous ou corrigez son ID de table dans l'éditeur "
@@ -93,82 +82,69 @@ msgstr ""
 #: components/DwcaDefinition/DwcaDefinition.tsx:420
 #: components/DwcaDefinition/DwcaDefinition.tsx:1638
 #: components/DwcaDefinition/DwcaDefinition.tsx:2031
-#, fuzzy
 msgid "dwcaTerm"
 msgstr "Terme"
 
 #. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:2028
-#, fuzzy
 msgid "dwcaSpecifyField"
-msgstr "Spécifiez le champ"
+msgstr "Champ Specify"
 
 #. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:2029
-#, fuzzy
 msgid "dwcaFilter"
-msgstr "Filtre"
+msgstr "Filtrer"
 
 #. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:2030
-#, fuzzy
 msgid "dwcaOptions"
 msgstr "Options"
 
 #. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:424
 #: components/DwcaDefinition/DwcaDefinition.tsx:1656
-#, fuzzy
 msgid "dwcaVocabulary"
 msgstr "Vocabulaire"
 
 #. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:440
-#, fuzzy
 msgid "dwcaGroup"
 msgstr "Groupe"
 
 #. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:441
-#, fuzzy
 msgid "dwcaNoGroupSpecified"
 msgstr "Aucun groupe spécifié."
 
 #. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:1630
-#, fuzzy
 msgid "dwcaUnspecifiedGroup"
 msgstr "Groupe non spécifié"
 
 #. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:444
-#, fuzzy
 msgid "dwcaIri"
 msgstr "IRI"
 
 #. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:452
-#, fuzzy
 msgid "dwcaRequired"
 msgstr "Requis"
 
 #. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:456
 #: components/DwcaDefinition/DwcaDefinition.tsx:1695
-#, fuzzy
 msgid "dwcaDescription"
 msgstr "Description"
 
 #. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:465
-#, fuzzy
 msgid "dwcaExamples"
 msgstr "Exemples"
 
 #. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:459
 #: components/DwcaDefinition/DwcaDefinition.tsx:1697
-#, fuzzy
 msgid "dwcaNoDescriptionAvailable"
 msgstr "Aucune description n'est disponible."
 
@@ -184,7 +160,6 @@ msgstr "Aucune description n'est disponible."
 #: components/DwcaDefinition/DwcaDefinition.tsx:2511
 #: components/DwcaDefinition/DwcaDefinition.tsx:2518
 #: components/DwcaDefinition/DwcaDefinition.tsx:2520
-#, fuzzy
 msgid "dwcaExtension"
 msgstr "Extension"
 
@@ -192,25 +167,21 @@ msgstr "Extension"
 #: components/DwcaDefinition/DwcaDefinition.tsx:1874
 #: components/DwcaDefinition/DwcaDefinition.tsx:1880
 #: components/DwcaDefinition/DwcaDefinition.tsx:1929
-#, fuzzy
 msgid "dwcaRowType"
 msgstr "Type de ligne"
 
 #. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:2340
-#, fuzzy
 msgid "dwcaRowTypeRequired"
 msgstr "Le type de ligne est obligatoire."
 
 #. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:1931
-#, fuzzy
 msgid "dwcaCustomRowTypePlaceholder"
 msgstr "http://rs.tdwg.org/dwc/terms/custom"
 
 #. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:2309
-#, fuzzy
 msgid "dwcaFileNamesMustBeUnique"
 msgstr "Les noms de fichiers doivent être uniques."
 
