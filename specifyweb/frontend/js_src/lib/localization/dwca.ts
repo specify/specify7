@@ -20,7 +20,7 @@ export const dwcaText = createDictionary({
       "Toutes les requêtes d'un mappage doivent exporter les mêmes champs et termes. Mettez à jour les autres requêtes dans l'éditeur XML avant d'enregistrer.",
     'hr-hr':
       'Svi upiti u mapiranju moraju izvesti ista polja i pojmove. Ažurirajte ostale upite u XML editoru prije spremanja.',
-    nb: 'Alle spørringer i en tilordning må eksportere de samme feltene og termene. Oppdater de andre spørringene i XML-editoren før du lagrer.',
+    nb: 'Alle søk i en tilordning må eksportere de samme feltene og termene. Oppdater de andre søkene i XML-editoren før du lagrer.',
     'pt-br':
       'Todas as consultas em um mapeamento devem exportar os mesmos campos e termos. Atualize as outras consultas no editor XML antes de salvar.',
     'ru-ru':
@@ -35,7 +35,7 @@ export const dwcaText = createDictionary({
       '¿Cambiar el tipo de núcleo de Darwin y restablecer las asignaciones?',
     'fr-fr': 'Modifier le type de noyau Darwin et réinitialiser les mappages ?',
     'hr-hr': 'Promijeniti tip Darwin Core-a i resetirati mapiranja?',
-    nb: 'Endre Darwin Core-typen og tilbakestille tilordningene?',
+    nb: 'Endre Darwin Core-typen og tilbakestill tilordningene?',
     'pt-br': 'Alterar o tipo de Darwin Core e redefinir os mapeamentos?',
     'ru-ru': 'Изменить тип ядра Darwin и сбросить сопоставления?',
     'uk-ua': 'Змінити тип ядра Дарвіна та скинути зіставлення?',
@@ -51,7 +51,7 @@ export const dwcaText = createDictionary({
       'Modifier le noyau modifie la table de base des requêtes et effacera les mappages actuels du noyau et des extensions.',
     'hr-hr':
       'Promjena jezgre mijenja osnovnu tablicu upita i briše trenutna mapiranja jezgre i proširenja.',
-    nb: 'Hvis du endrer kjernen, endres spørrebasistabellen, og gjeldende kjerne- og utvidelsestilordninger slettes.',
+    nb: 'Hvis du endrer kjernen, endres søke-basistabellen, og gjeldende kjerne- og utvidelsestilordninger slettes.',
     'pt-br':
       'Alterar o núcleo modifica a tabela base da consulta e apagará os mapeamentos atuais do núcleo e da extensão.',
     'ru-ru':
@@ -65,7 +65,7 @@ export const dwcaText = createDictionary({
     'es-es': '¿Reemplazar el mapeo actual?',
     'fr-fr': 'Remplacer le mappage actuel ?',
     'hr-hr': 'Zamijeniti trenutno mapiranje?',
-    nb: 'Erstatte den nåværende kartleggingen?',
+    nb: 'Erstatt den nåværende kartleggingen?',
     'pt-br': 'Substituir o mapeamento atual?',
     'ru-ru': 'Заменить текущее сопоставление?',
     'uk-ua': 'Замінити поточне відображення?',
@@ -81,7 +81,7 @@ export const dwcaText = createDictionary({
       'Le modèle ou la requête sélectionné(e) remplacera les mappages de champs et les filtres actuels. Un modèle peut également remplacer le nom du fichier.',
     'hr-hr':
       'Odabrani predložak ili upit zamijenit će trenutna mapiranja polja i filtre. Predložak može zamijeniti i naziv datoteke.',
-    nb: 'Den valgte malen eller spørringen vil erstatte gjeldende felttilordninger og filtre. En mal kan også erstatte filnavnet.',
+    nb: 'Det valgte templatet eller søket vil erstatte gjeldende felt-tilordninger og filtre. Et templat kan også erstatte filnavnet.',
     'pt-br':
       'O modelo ou consulta selecionada substituirá os mapeamentos de campo e filtros atuais. Um modelo também pode substituir o nome do arquivo.',
     'ru-ru':
@@ -95,7 +95,7 @@ export const dwcaText = createDictionary({
     'es-es': 'Reemplazar la asignación',
     'fr-fr': 'Remplacer la cartographie',
     'hr-hr': 'Zamijeni mapiranje',
-    nb: 'Erstatt kartlegging',
+    nb: 'Erstatt tilordning',
     'pt-br': 'Substituir mapeamento',
     'ru-ru': 'Заменить сопоставление',
     'uk-ua': 'Замінити зіставлення',
@@ -106,7 +106,7 @@ export const dwcaText = createDictionary({
     'es-es': 'Definición de Darwin Core',
     'fr-fr': 'Définition du noyau de Darwin',
     'hr-hr': 'Definicija Darwinove temeljne teorije',
-    nb: 'Definisjon av Darwin Core',
+    nb: 'Darwin Core definisjon',
     'pt-br': 'Definição do Darwin Core',
     'ru-ru': 'Определение ядра Дарвина',
     'uk-ua': 'Визначення основного Дарвіна',
@@ -148,7 +148,7 @@ export const dwcaText = createDictionary({
       'Una consulta de extensión utiliza una tabla de contexto diferente.',
     'fr-fr': "Une requête d'extension utilise une table de contexte différente",
     'hr-hr': 'Upit za proširenje koristi drugačiju kontekstnu tablicu',
-    nb: 'En utvidelsesspørring bruker en annen konteksttabell',
+    nb: 'Et utvidet søk bruker en annen konteksttabell',
     'pt-br': 'Uma consulta de extensão usa uma tabela de contexto diferente.',
     'ru-ru': 'В запросе расширения используется другая контекстная таблица.',
     'uk-ua': 'Розширений запит використовує іншу контекстну таблицю',
@@ -178,7 +178,7 @@ export const dwcaText = createDictionary({
     'es-es': 'Término',
     'fr-fr': 'Terme',
     'hr-hr': 'Termin',
-    nb: 'Periode',
+    nb: 'Term',
     'pt-br': 'Prazo',
     'ru-ru': 'Срок',
     'uk-ua': 'Термін',
@@ -222,7 +222,7 @@ export const dwcaText = createDictionary({
     'es-es': 'Vocabulario',
     'fr-fr': 'Vocabulaire',
     'hr-hr': 'Vokabular',
-    nb: 'Ordforråd',
+    nb: 'Vokabular',
     'pt-br': 'Vocabulário',
     'ru-ru': 'Словарный запас',
     'uk-ua': 'Словниковий запас',
