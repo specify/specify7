@@ -9,7 +9,7 @@ import {
   defaultDataViewQuery,
   makeDataViewQuery,
 } from '../../DataViews/queries';
-import { parseQueryFields } from '../helpers';
+import { parseQueryFields, type QueryField } from '../helpers';
 import { useQueryResultsWrapper } from '../ResultsWrapper';
 import { emptySelection } from '../selection';
 
@@ -103,6 +103,37 @@ test('keeps the executed query snapshot until rerun and resets explicit selectio
     expect(result.current?.executedQuery?.collectionId).toBe(9)
   );
   expect(setSelection).toHaveBeenCalledTimes(2);
+});
+
+test('keeps original Locality fields separate from map fields until rerun', async () => {
+  jest.spyOn(ajaxModule, 'ajax').mockResolvedValue(response(3));
+  const sourceField: QueryField = {
+    id: 1,
+    mappingPath: ['collectingEvent', 'locality', 'localityName'],
+    sortType: undefined,
+    isDisplay: true,
+    filters: [{ type: 'any', startValue: '', isNot: false, isStrict: false }],
+  };
+  const props = {
+    ...makeProps(),
+    table: tables.CollectionObject,
+    queryResource: makeDataViewQuery(
+      'CollectionObject',
+      defaultDataViewQuery('CollectionObject')
+    ),
+    fields: [sourceField],
+  };
+  const { result, rerender } = renderHook(useQueryResultsWrapper, {
+    initialProps: props,
+  });
+  await waitFor(() => expect(result.current?.isLoading).toBe(false));
+  expect(result.current?.sourceFields).toEqual([sourceField]);
+  expect(result.current?.executedQuery?.fields.length).toBeGreaterThan(1);
+
+  rerender({ ...props, fields: [] });
+  expect(result.current?.sourceFields).toEqual([sourceField]);
+  rerender({ ...props, fields: [], queryRunCount: 2 });
+  await waitFor(() => expect(result.current?.sourceFields).toEqual([]));
 });
 
 test('ignores stale results and counts after a new query run', async () => {
