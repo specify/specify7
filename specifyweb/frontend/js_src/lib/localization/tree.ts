@@ -1168,7 +1168,7 @@ export const treeText = createDictionary({
     'en-us': 'Match Taxon Authors When Merging',
     'de-ch': 'Taxon-Autoren beim Zusammenführen abgleichen',
     'es-es': 'Coincidir con los autores de los taxones al fusionar.',
-    'fr-fr': 'Faire correspondre les auteurs des taxons lors de la fusion',
+    'fr-fr': 'Prendre en compte les auteurs des taxons lors de la fusion',
     'hr-hr': 'Uskladi autore taksona prilikom spajanja',
     nb: 'Match taksonforfattere ved sammenslåing',
     'pt-br':
@@ -1203,7 +1203,7 @@ export const treeText = createDictionary({
     'es-es':
       'Los descendientes con diferentes autores permanecerán separados bajo la empresa matriz fusionada.',
     'fr-fr':
-      "Les œuvres descendantes ayant des auteurs différents resteront séparées sous l'autorité parente fusionnée.",
+      "Les taxons descendants ayant des auteurs différents resteront séparées sous l'autorité parente fusionnée.",
     'hr-hr':
       'Potomci s različitim autorima ostat će odvojeni pod spojenim roditeljem.',
     nb: 'Artsnavn med forskjellige autorer vil forbli separate under den sammenslåtte forelder-noden.',
