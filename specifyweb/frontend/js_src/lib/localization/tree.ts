@@ -1168,7 +1168,7 @@ export const treeText = createDictionary({
     'en-us': 'Match Taxon Authors When Merging',
     'de-ch': 'Taxon-Autoren beim Zusammenführen abgleichen',
     'es-es': 'Coincidir con los autores de los taxones al fusionar.',
-    'fr-fr': 'Faire correspondre les auteurs des taxons lors de la fusion',
+    'fr-fr': 'Prendre en compte les auteurs des taxons lors de la fusion',
     'hr-hr': 'Uskladi autore taksona prilikom spajanja',
     nb: 'Match taksonforfattere ved sammenslåing',
     'pt-br':
@@ -1187,7 +1187,7 @@ export const treeText = createDictionary({
       'Lors de la fusion de nœuds de taxons, les descendants portant le même nom et le même rang ne sont fusionnés que si leurs auteurs correspondent également.',
     'hr-hr':
       'Prilikom spajanja čvorova taksona, potomci s istim imenom i rangom spajaju se samo ako se njihovi autori također podudaraju.',
-    nb: 'Når man slår sammen taksonnoder, slås etterkommere med samme navn og rang bare sammen hvis forfatterne deres også samsvarer.',
+    nb: 'Når man slår sammen taksonnoder, slås node-mdlemmer med samme navn og rang bare sammen hvis autorene deres også samsvarer.',
     'pt-br':
       'Ao mesclar nós taxonômicos, os descendentes com o mesmo nome e classificação são mesclados somente se seus autores também coincidirem.',
     'ru-ru':
@@ -1203,10 +1203,10 @@ export const treeText = createDictionary({
     'es-es':
       'Los descendientes con diferentes autores permanecerán separados bajo la empresa matriz fusionada.',
     'fr-fr':
-      "Les œuvres descendantes ayant des auteurs différents resteront séparées sous l'autorité parente fusionnée.",
+      "Les taxons descendants ayant des auteurs différents resteront séparées sous l'autorité parente fusionnée.",
     'hr-hr':
       'Potomci s različitim autorima ostat će odvojeni pod spojenim roditeljem.',
-    nb: 'Etterkommere med forskjellige forfattere vil forbli separate under den sammenslåtte overordnede.',
+    nb: 'Artsnavn med forskjellige autorer vil forbli separate under den sammenslåtte forelder-noden.',
     'pt-br':
       'Os descendentes com autores diferentes permanecerão separados sob o ancestral fundido.',
     'ru-ru':

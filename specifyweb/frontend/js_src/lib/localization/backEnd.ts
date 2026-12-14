@@ -135,7 +135,7 @@ export const backEndText = createDictionary({
     'en-us': 'Definition must include exactly one core.',
     'de-ch': 'Die Definition muss genau einen Kern enthalten.',
     'es-es': 'La definición debe incluir exactamente un núcleo.',
-    'fr-fr': 'La définition doit comporter exactement un noyau.',
+    'fr-fr': 'La définition doit comporter exactement un core.',
     'hr-hr': 'Definicija mora uključivati točno jednu jezgru.',
     nb: 'Definisjonen må inneholde nøyaktig én kjerne.',
     'pt-br': 'A definição deve incluir exatamente um núcleo.',
@@ -247,7 +247,7 @@ export const backEndText = createDictionary({
     'es-es':
       'El nombre del archivo de consulta está reservado para los metadatos del archivo.',
     'fr-fr':
-      "Le nom du fichier de requête est réservé aux métadonnées d'archive.",
+      "Le nom du fichier de requête est réservé aux métadonnées d'archive DwC.",
     'hr-hr': 'Naziv datoteke upita rezerviran je za metapodatke arhive.',
     nb: 'Filnavnet på spørringen er reservert for arkivmetadata.',
     'pt-br':
@@ -260,7 +260,7 @@ export const backEndText = createDictionary({
     'de-ch': 'Archivabfragen müssen eindeutige Dateinamen haben.',
     'es-es': 'Las consultas de archivo deben tener nombres de archivo únicos.',
     'fr-fr':
-      "Les requêtes d'archivage doivent avoir des noms de fichiers uniques.",
+      "Les requêtes d'archives DwC doivent avoir des noms de fichiers uniques.",
     'hr-hr': 'Upiti za arhiviranje moraju imati jedinstvena imena datoteka.',
     nb: 'Arkivforespørsler må ha unike filnavn.',
     'pt-br': 'As consultas de arquivo devem ter nomes de arquivo exclusivos.',
