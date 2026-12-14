@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Content-Type: text/plain; charset=utf-8\n"
 "Report-Msgid-Bugs-To: support@specifysoftware.org\n"
-"PO-Revision-Date: 2026-12-14 14:38+0000\n"
+"PO-Revision-Date: 2026-12-14 14:40+0000\n"
 "Last-Translator: Maxime GRIVEAU <mgriveau@users.noreply.hosted.weblate.org>\n"
 "Language-Team: French <https://hosted.weblate.org/projects/specify-7/dwca/"
 "fr/>\n"
@@ -187,7 +187,6 @@ msgstr "Les noms de fichiers doivent être uniques."
 
 #. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:2311
-#, fuzzy
 msgid "dwcaInvalidFileNames"
 msgstr ""
 "Les noms des fichiers de requête ne doivent pas être vides, contenir de "
@@ -196,28 +195,24 @@ msgstr ""
 #. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:1264
 #: components/DwcaDefinition/DwcaDefinition.tsx:1278
-#, fuzzy
 msgid "dwcaStartFromScratch"
 msgstr "Partir de zéro"
 
 #. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:1262
 #: components/DwcaDefinition/DwcaDefinition.tsx:1914
-#, fuzzy
 msgid "dwcaChooseExtension"
 msgstr "Choisissez une extension"
 
 #. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:1672
-#, fuzzy
 msgid "dwcaChooseTerm"
 msgstr "Choisissez un terme"
 
 #. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:1706
-#, fuzzy
 msgid "dwcaUnmappedTerm"
-msgstr "Terme du noyau darwinien non cartographié"
+msgstr "Terme Darwin core non mappé"
 
 #. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:2243
@@ -242,13 +237,11 @@ msgstr "Choisissez un type de ligne"
 #. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:1277
 #: components/DwcaDefinition/DwcaDefinition.tsx:1962
-#, fuzzy
 msgid "dwcaChooseQuery"
 msgstr "Choisissez une requête"
 
 #. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:1307
-#, fuzzy
 msgid "dwcaNoDefaultOrSaved"
 msgstr ""
 "Aucun {default:string} ou {query:string} enregistré n'est disponible pour ce "
@@ -257,7 +250,6 @@ msgstr ""
 #. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:1275
 #: components/DwcaDefinition/DwcaDefinition.tsx:1940
-#, fuzzy
 msgid "dwcaChooseTemplateOrQuery"
 msgstr "Choisissez un modèle ou une requête"
 
