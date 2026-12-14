@@ -12,9 +12,16 @@ import * as ajaxModule from '../../../utils/ajax';
 import type { RA } from '../../../utils/types';
 import { LoadingContext } from '../../Core/Contexts';
 import { UnloadProtectsContext } from '../../Router/UnloadProtect';
+import type { SerializedResource } from '../../DataModel/helperTypes';
+import { serializeResource } from '../../DataModel/serializers';
 import { tables } from '../../DataModel/tables';
+import type { SpQuery } from '../../DataModel/types';
 import { userPreferences } from '../../Preferences/userPreferences';
-import type { QueryField } from '../../QueryBuilder/helpers';
+import {
+  augmentQueryFields,
+  unParseQueryFields,
+  type QueryField,
+} from '../../QueryBuilder/helpers';
 import type { MappingPath } from '../../WbPlanView/Mapper';
 import { formatTreeRank } from '../../WbPlanView/mappingHelpers';
 import { BatchEditFromQuery } from '../index';
@@ -48,7 +55,7 @@ const queryField = (mappingPath: MappingPath): QueryField => ({
   mappingPath,
   sortType: undefined,
   isDisplay: true,
-  filters: [],
+  filters: [{ type: 'any', startValue: '', isNot: false, isStrict: false }],
 });
 
 const buildQuery = (contextName: string = 'CollectionObject') =>
@@ -62,12 +69,14 @@ function render({
   saveRequired = false,
   baseTableName = 'CollectionObject' as const,
   fields = [queryField(['catalogNumber'])] as RA<QueryField>,
+  querySnapshot,
   contextName,
   needsSaved = false,
 }: {
   readonly saveRequired?: boolean;
   readonly baseTableName?: 'Collection' | 'CollectionObject' | 'Taxon';
   readonly fields?: RA<QueryField>;
+  readonly querySnapshot?: SerializedResource<SpQuery>;
   readonly contextName?: string;
   readonly needsSaved?: boolean;
 } = {}) {
@@ -87,6 +96,7 @@ function render({
                   baseTableName={baseTableName}
                   fields={fields}
                   query={query}
+                  querySnapshot={querySnapshot}
                   saveRequired={saveRequired}
                 />
               }
@@ -136,6 +146,43 @@ describe('the Batch Edit button', () => {
       );
       expect(await findByText('Data set opened')).toBeInTheDocument();
     });
+  });
+
+  test('posts original Locality fields rather than map-only snapshot fields', async () => {
+    const fields = [
+      queryField(['catalogNumber']),
+      queryField(['collectingEvent', 'locality', 'localityName']),
+    ];
+    const querySnapshot = {
+      ...serializeResource(buildQuery()),
+      searchSynonymy: true,
+      fields: unParseQueryFields(
+        'CollectionObject',
+        augmentQueryFields('CollectionObject', fields, false)
+      ),
+    };
+    const ajax = jest.spyOn(ajaxModule, 'ajax');
+    const { getByRole, findByText, user } = render({ fields, querySnapshot });
+    await withoutActWarnings(async () => {
+      await user.click(
+        getByRole('button', { name: batchEditText.batchEdit() })
+      );
+      expect(await findByText('Data set opened')).toBeInTheDocument();
+    });
+    expect(ajax).toHaveBeenCalledWith(
+      '/stored_query/batch_edit/',
+      expect.objectContaining({
+        body: expect.objectContaining({
+          searchsynonymy: true,
+          fields: [
+            expect.objectContaining({ isdisplay: true }),
+            expect.objectContaining({ isdisplay: true }),
+          ],
+          captions: ['Cat #', 'Locality'],
+        }),
+      })
+    );
+    ajax.mockRestore();
   });
 });
 
