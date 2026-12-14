@@ -216,13 +216,11 @@ msgstr "Terme Darwin core non mappé"
 
 #. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:2243
-#, fuzzy
 msgid "dwcaSaveWithUnmappedFields"
 msgstr "Enregistrer avec des champs non mappés ?"
 
 #. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:2244
-#, fuzzy
 msgid "dwcaSaveWithUnmappedFieldsDescription"
 msgstr ""
 "Les champs qui ne sont pas associés à un terme seront masqués dans la "
@@ -230,7 +228,6 @@ msgstr ""
 
 #. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:1915
-#, fuzzy
 msgid "dwcaChooseRowType"
 msgstr "Choisissez un type de ligne"
 
@@ -257,19 +254,16 @@ msgstr "Choisissez un modèle ou une requête"
 #: components/DwcaDefinition/DwcaDefinition.tsx:1987
 #: components/DwcaDefinition/DwcaDefinition.tsx:1989
 #: components/DwcaDefinition/DwcaDefinition.tsx:2009
-#, fuzzy
 msgid "dwcaMappingSettings"
-msgstr "Paramètres de cartographie"
+msgstr "Paramètres de mappage"
 
 #. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:1996
-#, fuzzy
 msgid "dwcaCheckFileNameInSettings"
 msgstr "Vérifiez le nom du fichier dans les paramètres"
 
 #. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:1012
-#, fuzzy
 msgid "dwcaRequiredTermsUnmapped"
 msgstr "{count:number} termes requis non mappés"
 
