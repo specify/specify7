@@ -505,7 +505,8 @@ msgid "bulkCarryForwardEnabled"
 msgstr "Show Bulk Carry Forward count"
 
 #: components/Forms/BulkCarryForward.tsx:254
-#. Used in: Components > Forms > Bulk Carry Forward
+#: components/Forms/__tests__/BulkCarryForward.test.tsx:116
+#. Used in: Components > Forms > Bulk Carry Forward ⬤ Forms > __tests__ > Bulk Carry Forward
 msgid "bulkCarryForwardCount"
 msgstr "Bulk Carry Forward count"
 
@@ -552,7 +553,9 @@ msgid "bulkCarryForwardRangeEnabled"
 msgstr "Show Bulk Carry Forward range"
 
 #: components/Forms/BulkCarryForward.tsx:309
-#. Used in: Components > Forms > Bulk Carry Forward
+#: components/Forms/__tests__/BulkCarryForward.test.tsx:231
+#: components/Forms/__tests__/BulkCarryForward.test.tsx:255
+#. Used in: Components > Forms > Bulk Carry Forward ⬤ Forms > __tests__ > Bulk Carry Forward
 msgid "bulkCarryForwardRangeErrorDescription"
 msgstr "Cannot carry forward record through the specified {field:string} range."
 
@@ -572,7 +575,10 @@ msgid "bulkCarryForwardRangeStart"
 msgstr "Carry Forward Range Start"
 
 #: components/Forms/BulkCarryForward.tsx:184
-#. Used in: Components > Forms > Bulk Carry Forward
+#: components/Forms/__tests__/BulkCarryForward.test.tsx:177
+#: components/Forms/__tests__/BulkCarryForward.test.tsx:223
+#: components/Forms/__tests__/BulkCarryForward.test.tsx:247
+#. Used in: Components > Forms > Bulk Carry Forward ⬤ Forms > __tests__ > Bulk Carry Forward
 msgid "bulkCarryForwardRangeEnd"
 msgstr "Carry Forward Range End"
 
