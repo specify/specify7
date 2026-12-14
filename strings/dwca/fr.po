@@ -269,65 +269,54 @@ msgstr "{count:number} termes requis non mappés"
 
 #. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:1011
-#, fuzzy
 msgid "dwcaRequiredTermUnmapped"
 msgstr "1 terme obligatoire non mappé"
 
 #. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:1280
-#, fuzzy
 msgid "dwcaTemplates"
 msgstr "Modèles"
 
 #. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:1828
-#, fuzzy
 msgid "dwcaGeneric"
 msgstr "Générique"
 
 #. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:1292
 #: components/DwcaDefinition/DwcaDefinition.tsx:1976
-#, fuzzy
 msgid "dwcaSavedQueries"
 msgstr "Requêtes enregistrées"
 
 #. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:2088
-#, fuzzy
 msgid "dwcaAddField"
 msgstr "Ajoutez un champ {query:string} pour commencer le mappage."
 
 #. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:950
 #: components/DwcaDefinition/DwcaDefinition.tsx:978
-#, fuzzy
 msgid "dwcaRequiredTerm"
 msgstr "{title:string} ({name:string})"
 
 #. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:362
-#, fuzzy
 msgid "dwcaTermWithQualifier"
 msgstr "{title:string} ({qualifier:string})"
 
 #. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:2252
-#, fuzzy
 msgid "dwcaMapRequiredTerms"
-msgstr ""
-"Cartographiez tous les termes requis avant d'enregistrer : {terms:string}"
+msgstr "Mapper tous les termes requis avant d'enregistrer : {terms:string}"
 
 #. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:1017
-#, fuzzy
 msgid "dwcaMapRequiredTermsHeading"
-msgstr "Identifiez tous les termes requis avant d'enregistrer :"
+msgstr "Mapper tous les termes requis avant d'enregistrer :"
 
 #. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:927
 #: components/DwcaDefinition/DwcaDefinition.tsx:929
 #: components/DwcaDefinition/DwcaDefinition.tsx:2512
-#, fuzzy
 msgid "dwcaCore"
-msgstr "Cœur"
+msgstr "Core"
