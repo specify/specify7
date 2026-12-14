@@ -33,7 +33,8 @@ export const dwcaText = createDictionary({
     'de-ch': 'Darwin-Core-Typ ändern und Zuordnungen zurücksetzen?',
     'es-es':
       '¿Cambiar el tipo de núcleo de Darwin y restablecer las asignaciones?',
-    'fr-fr': 'Modifier le type de noyau Darwin et réinitialiser les mappages ?',
+    'fr-fr':
+      'Changer le type de schéma Darwin core et réinitialiser les mappages ?',
     'hr-hr': 'Promijeniti tip Darwin Core-a i resetirati mapiranja?',
     nb: 'Endre Darwin Core-typen og tilbakestill tilordningene?',
     'pt-br': 'Alterar o tipo de Darwin Core e redefinir os mapeamentos?',
@@ -48,7 +49,7 @@ export const dwcaText = createDictionary({
     'es-es':
       'Modificar el núcleo cambia la tabla base de consultas y borrará las asignaciones actuales del núcleo y de las extensiones.',
     'fr-fr':
-      'Modifier le noyau modifie la table de base des requêtes et effacera les mappages actuels du noyau et des extensions.',
+      'Changer le type de schéma changera la table de base de la requête et écrasera le type de schéma et les extensions actuelles.',
     'hr-hr':
       'Promjena jezgre mijenja osnovnu tablicu upita i briše trenutna mapiranja jezgre i proširenja.',
     nb: 'Hvis du endrer kjernen, endres søke-basistabellen, og gjeldende kjerne- og utvidelsestilordninger slettes.',
@@ -93,7 +94,7 @@ export const dwcaText = createDictionary({
     'en-us': 'Replace mapping',
     'de-ch': 'Zuordnung ersetzen',
     'es-es': 'Reemplazar la asignación',
-    'fr-fr': 'Remplacer la cartographie',
+    'fr-fr': 'Remplacer le mappage',
     'hr-hr': 'Zamijeni mapiranje',
     nb: 'Erstatt tilordning',
     'pt-br': 'Substituir mapeamento',
@@ -104,7 +105,7 @@ export const dwcaText = createDictionary({
     'en-us': 'Darwin Core definition',
     'de-ch': 'Darwin Core Definition',
     'es-es': 'Definición de Darwin Core',
-    'fr-fr': 'Définition du noyau de Darwin',
+    'fr-fr': 'Définition Darwin Core',
     'hr-hr': 'Definicija Darwinove temeljne teorije',
     nb: 'Darwin Core definisjon',
     'pt-br': 'Definição do Darwin Core',
@@ -134,7 +135,7 @@ export const dwcaText = createDictionary({
     'en-us': 'Open XML Editor',
     'de-ch': 'XML-Editor öffnen',
     'es-es': 'Editor XML abierto',
-    'fr-fr': 'Éditeur XML ouvert',
+    'fr-fr': "Ouvrir l'éditeur XML",
     'hr-hr': 'Otvori XML uređivač',
     nb: 'Åpne XML-editor',
     'pt-br': 'Abra o editor XML',
@@ -187,7 +188,7 @@ export const dwcaText = createDictionary({
     'en-us': 'Specify Field',
     'de-ch': 'Feld angeben',
     'es-es': 'Especificar campo',
-    'fr-fr': 'Spécifiez le champ',
+    'fr-fr': 'Champ Specify',
     'hr-hr': 'Navedite polje',
     nb: 'Spesifiser felt',
     'pt-br': 'Especificar campo',
@@ -198,7 +199,7 @@ export const dwcaText = createDictionary({
     'en-us': 'Filter',
     'de-ch': 'Filter',
     'es-es': 'Filtrar',
-    'fr-fr': 'Filtre',
+    'fr-fr': 'Filtrer',
     'hr-hr': 'Filter',
     nb: 'Filter',
     'pt-br': 'Filtro',
