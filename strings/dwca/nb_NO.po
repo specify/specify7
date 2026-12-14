@@ -2,150 +2,151 @@ msgid ""
 msgstr ""
 "Content-Type: text/plain; charset=utf-8\n"
 "Report-Msgid-Bugs-To: support@specifysoftware.org\n"
-"PO-Revision-Date: 2026-12-14 08:51+0000\n"
+"PO-Revision-Date: 2026-12-14 12:54+0000\n"
 "Last-Translator: Gunnhild Marthinsen "
 "<gunnhilm@users.noreply.hosted.weblate.org>\n"
-"Language-Team: Norwegian Bokmål "
-"<https://hosted.weblate.org/projects/specify-7/dwca/nb/>\n"
+"Language-Team: Norwegian Bokmål <https://hosted.weblate.org/projects/specify-"
+"7/dwca/nb/>\n"
 "Language: nb_NO\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
 "X-Generator: Weblate 2027.1.0.dev0\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: components/DwcaDefinition/DwcaDefinition.tsx:2299
 #. Used in: Components > Dwca Definition > Dwca Definition
+#: components/DwcaDefinition/DwcaDefinition.tsx:2299
 msgid "dwcaQueryFieldsMustMatch"
 msgstr ""
 "Alle søk i en tilordning må eksportere de samme feltene og termene. "
 "Oppdater de andre søkene i XML-editoren før du lagrer."
 
-#: components/DwcaDefinition/DwcaDefinition.tsx:2107
 #. Used in: Components > Dwca Definition > Dwca Definition
+#: components/DwcaDefinition/DwcaDefinition.tsx:2107
 msgid "dwcaChangeCoreConfirmation"
 msgstr "Endre Darwin Core-typen og tilbakestill tilordningene?"
 
-#: components/DwcaDefinition/DwcaDefinition.tsx:2111
 #. Used in: Components > Dwca Definition > Dwca Definition
+#: components/DwcaDefinition/DwcaDefinition.tsx:2111
 msgid "dwcaChangeCoreConfirmationDescription"
 msgstr ""
 "Hvis du endrer kjernen, endres søke-basistabellen, og gjeldende kjerne- og "
 "utvidelsestilordninger slettes."
 
-#: components/DwcaDefinition/DwcaDefinition.tsx:2126
 #. Used in: Components > Dwca Definition > Dwca Definition
+#: components/DwcaDefinition/DwcaDefinition.tsx:2126
 msgid "dwcaReplaceMappingConfirmation"
 msgstr "Erstatt den nåværende kartleggingen?"
 
-#: components/DwcaDefinition/DwcaDefinition.tsx:2129
 #. Used in: Components > Dwca Definition > Dwca Definition
+#: components/DwcaDefinition/DwcaDefinition.tsx:2129
 msgid "dwcaReplaceMappingConfirmationDescription"
 msgstr ""
 "Det valgte templatet eller søket vil erstatte gjeldende felt-tilordninger "
 "og filtre. Et templat kan også erstatte filnavnet."
 
-#: components/DwcaDefinition/DwcaDefinition.tsx:2121
 #. Used in: Components > Dwca Definition > Dwca Definition
+#: components/DwcaDefinition/DwcaDefinition.tsx:2121
 msgid "dwcaReplaceMapping"
 msgstr "Erstatt tilordning"
 
+#. Used in: Components > App Resources > Types ⬤ Components > Dwca Definition > Dwca Definition
 #: components/AppResources/types.tsx:157
 #: components/DwcaDefinition/DwcaDefinition.tsx:430
-#. Used in: Components > App Resources > Types ⬤ Components > Dwca Definition > Dwca Definition
 msgid "dwcaDefinition"
 msgstr "Darwin Core definisjon"
 
-#: components/DwcaDefinition/DwcaDefinition.tsx:2143
 #. Used in: Components > Dwca Definition > Dwca Definition
+#: components/DwcaDefinition/DwcaDefinition.tsx:2143
 msgid "dwcaInvalidDefinition"
 msgstr ""
 "Denne definisjonen inneholder ugyldig XML. Rett dette i XML-editoren før du "
 "bruker den visuelle editoren."
 
-#: components/DwcaDefinition/DwcaDefinition.tsx:2148
 #. Used in: Components > Dwca Definition > Dwca Definition
+#: components/DwcaDefinition/DwcaDefinition.tsx:2148
 msgid "dwcaOpenXmlEditor"
 msgstr "Åpne XML-editor"
 
-#: components/DwcaDefinition/DwcaDefinition.tsx:2453
 #. Used in: Components > Dwca Definition > Dwca Definition
+#: components/DwcaDefinition/DwcaDefinition.tsx:2453
 msgid "dwcaMismatchedExtensionContext"
 msgstr "Et utvidet søk bruker en annen konteksttabell"
 
-#: components/DwcaDefinition/DwcaDefinition.tsx:2457
 #. Used in: Components > Dwca Definition > Dwca Definition
+#: components/DwcaDefinition/DwcaDefinition.tsx:2457
 msgid "dwcaMismatchedExtensionContextDescription"
 msgstr "Fjern utvidelsen nedenfor, eller korriger tabell-ID-en i XML-editoren."
 
+#. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:420
 #: components/DwcaDefinition/DwcaDefinition.tsx:1638
 #: components/DwcaDefinition/DwcaDefinition.tsx:2031
-#. Used in: Components > Dwca Definition > Dwca Definition
 msgid "dwcaTerm"
 msgstr "Term"
 
-#: components/DwcaDefinition/DwcaDefinition.tsx:2028
 #. Used in: Components > Dwca Definition > Dwca Definition
+#: components/DwcaDefinition/DwcaDefinition.tsx:2028
 msgid "dwcaSpecifyField"
 msgstr "Spesifiser felt"
 
-#: components/DwcaDefinition/DwcaDefinition.tsx:2029
 #. Used in: Components > Dwca Definition > Dwca Definition
+#: components/DwcaDefinition/DwcaDefinition.tsx:2029
 msgid "dwcaFilter"
 msgstr "Filter"
 
-#: components/DwcaDefinition/DwcaDefinition.tsx:2030
 #. Used in: Components > Dwca Definition > Dwca Definition
+#: components/DwcaDefinition/DwcaDefinition.tsx:2030
 msgid "dwcaOptions"
 msgstr "Alternativer"
 
+#. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:424
 #: components/DwcaDefinition/DwcaDefinition.tsx:1656
-#. Used in: Components > Dwca Definition > Dwca Definition
 msgid "dwcaVocabulary"
 msgstr "Vokabular"
 
-#: components/DwcaDefinition/DwcaDefinition.tsx:440
 #. Used in: Components > Dwca Definition > Dwca Definition
+#: components/DwcaDefinition/DwcaDefinition.tsx:440
 msgid "dwcaGroup"
 msgstr "Gruppe"
 
-#: components/DwcaDefinition/DwcaDefinition.tsx:441
 #. Used in: Components > Dwca Definition > Dwca Definition
+#: components/DwcaDefinition/DwcaDefinition.tsx:441
 msgid "dwcaNoGroupSpecified"
 msgstr "Ingen gruppe spesifisert."
 
-#: components/DwcaDefinition/DwcaDefinition.tsx:1630
 #. Used in: Components > Dwca Definition > Dwca Definition
+#: components/DwcaDefinition/DwcaDefinition.tsx:1630
 msgid "dwcaUnspecifiedGroup"
 msgstr "Uspesifisert gruppe"
 
-#: components/DwcaDefinition/DwcaDefinition.tsx:444
 #. Used in: Components > Dwca Definition > Dwca Definition
+#: components/DwcaDefinition/DwcaDefinition.tsx:444
 msgid "dwcaIri"
 msgstr "IRI"
 
-#: components/DwcaDefinition/DwcaDefinition.tsx:452
 #. Used in: Components > Dwca Definition > Dwca Definition
+#: components/DwcaDefinition/DwcaDefinition.tsx:452
 msgid "dwcaRequired"
 msgstr "Obligatorisk"
 
+#. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:456
 #: components/DwcaDefinition/DwcaDefinition.tsx:1695
-#. Used in: Components > Dwca Definition > Dwca Definition
 msgid "dwcaDescription"
 msgstr "Beskrivelse"
 
-#: components/DwcaDefinition/DwcaDefinition.tsx:465
 #. Used in: Components > Dwca Definition > Dwca Definition
+#: components/DwcaDefinition/DwcaDefinition.tsx:465
 msgid "dwcaExamples"
 msgstr "Eksempler"
 
+#. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:459
 #: components/DwcaDefinition/DwcaDefinition.tsx:1697
-#. Used in: Components > Dwca Definition > Dwca Definition
 msgid "dwcaNoDescriptionAvailable"
 msgstr "Ingen beskrivelse er tilgjengelig."
 
+#. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:428
 #: components/DwcaDefinition/DwcaDefinition.tsx:929
 #: components/DwcaDefinition/DwcaDefinition.tsx:1194
@@ -157,189 +158,163 @@ msgstr "Ingen beskrivelse er tilgjengelig."
 #: components/DwcaDefinition/DwcaDefinition.tsx:2511
 #: components/DwcaDefinition/DwcaDefinition.tsx:2518
 #: components/DwcaDefinition/DwcaDefinition.tsx:2520
-#. Used in: Components > Dwca Definition > Dwca Definition
 msgid "dwcaExtension"
 msgstr "Forlengelse"
 
+#. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:1874
 #: components/DwcaDefinition/DwcaDefinition.tsx:1880
 #: components/DwcaDefinition/DwcaDefinition.tsx:1929
-#. Used in: Components > Dwca Definition > Dwca Definition
 msgid "dwcaRowType"
 msgstr "Radtype"
 
-#: components/DwcaDefinition/DwcaDefinition.tsx:2340
 #. Used in: Components > Dwca Definition > Dwca Definition
+#: components/DwcaDefinition/DwcaDefinition.tsx:2340
 msgid "dwcaRowTypeRequired"
 msgstr "Radtype er obligatorisk."
 
-#: components/DwcaDefinition/DwcaDefinition.tsx:1931
 #. Used in: Components > Dwca Definition > Dwca Definition
+#: components/DwcaDefinition/DwcaDefinition.tsx:1931
 msgid "dwcaCustomRowTypePlaceholder"
 msgstr "http://rs.tdwg.org/dwc/terms/custom"
 
-#: components/DwcaDefinition/DwcaDefinition.tsx:2309
 #. Used in: Components > Dwca Definition > Dwca Definition
-#, fuzzy
+#: components/DwcaDefinition/DwcaDefinition.tsx:2309
 msgid "dwcaFileNamesMustBeUnique"
 msgstr "Filnavn må være unike."
 
-#: components/DwcaDefinition/DwcaDefinition.tsx:2311
 #. Used in: Components > Dwca Definition > Dwca Definition
-#, fuzzy
+#: components/DwcaDefinition/DwcaDefinition.tsx:2311
 msgid "dwcaInvalidFileNames"
 msgstr ""
-"Navn på spørrefiler må ikke være tomme, inneholde stier eller bruke de "
+"Navn på søkefiler må ikke være tomme, inneholde stier eller bruke de "
 "reserverte navnene meta.xml og eml.xml."
 
+#. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:1264
 #: components/DwcaDefinition/DwcaDefinition.tsx:1278
-#. Used in: Components > Dwca Definition > Dwca Definition
-#, fuzzy
 msgid "dwcaStartFromScratch"
-msgstr "Start fra bunnen av"
+msgstr "Start fra begynnelsen"
 
+#. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:1262
 #: components/DwcaDefinition/DwcaDefinition.tsx:1914
-#. Used in: Components > Dwca Definition > Dwca Definition
-#, fuzzy
 msgid "dwcaChooseExtension"
 msgstr "Velg en utvidelse"
 
+#. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:1672
-#. Used in: Components > Dwca Definition > Dwca Definition
-#, fuzzy
 msgid "dwcaChooseTerm"
-msgstr "Velg et begrep"
+msgstr "Velg en term"
 
+#. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:1706
-#. Used in: Components > Dwca Definition > Dwca Definition
-#, fuzzy
 msgid "dwcaUnmappedTerm"
-msgstr "Ukartlagt Darwin Core-begrep"
+msgstr "Ikke-tilordnet Darwin Core-term"
 
+#. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:2243
-#. Used in: Components > Dwca Definition > Dwca Definition
-#, fuzzy
 msgid "dwcaSaveWithUnmappedFields"
-msgstr "Lagre med umodifiserte felt?"
+msgstr "Lagre med ikke tilordnede felter?"
 
-#: components/DwcaDefinition/DwcaDefinition.tsx:2244
 #. Used in: Components > Dwca Definition > Dwca Definition
-#, fuzzy
+#: components/DwcaDefinition/DwcaDefinition.tsx:2244
 msgid "dwcaSaveWithUnmappedFieldsDescription"
 msgstr ""
-"Alle felt som ikke er tilordnet et begrep, vil bli skjult i spørringen og "
-"ikke inkludert i eksporten."
+"Felter som ikke er tilordnet til en term vil bli skjult i spørringen og ikke "
+"inkludert i eksporten."
 
-#: components/DwcaDefinition/DwcaDefinition.tsx:1915
 #. Used in: Components > Dwca Definition > Dwca Definition
-#, fuzzy
+#: components/DwcaDefinition/DwcaDefinition.tsx:1915
 msgid "dwcaChooseRowType"
 msgstr "Velg en radtype"
 
+#. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:1277
 #: components/DwcaDefinition/DwcaDefinition.tsx:1962
-#. Used in: Components > Dwca Definition > Dwca Definition
-#, fuzzy
 msgid "dwcaChooseQuery"
-msgstr "Velg en spørring"
+msgstr "Velg et søk"
 
-#: components/DwcaDefinition/DwcaDefinition.tsx:1307
 #. Used in: Components > Dwca Definition > Dwca Definition
-#, fuzzy
+#: components/DwcaDefinition/DwcaDefinition.tsx:1307
 msgid "dwcaNoDefaultOrSaved"
 msgstr ""
-"Ingen {default:string} eller lagret {query:string} er tilgjengelig for "
-"denne {extension:string}."
+"Ingen {default:string} eller lagret {query:string} er tilgjengelig for denne "
+"{extension:string}."
 
+#. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:1275
 #: components/DwcaDefinition/DwcaDefinition.tsx:1940
-#. Used in: Components > Dwca Definition > Dwca Definition
-#, fuzzy
 msgid "dwcaChooseTemplateOrQuery"
-msgstr "Velg mal eller spørring"
+msgstr "Velg Templat eller Søk"
 
+#. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:1987
 #: components/DwcaDefinition/DwcaDefinition.tsx:1989
 #: components/DwcaDefinition/DwcaDefinition.tsx:2009
-#. Used in: Components > Dwca Definition > Dwca Definition
-#, fuzzy
 msgid "dwcaMappingSettings"
-msgstr "Kartleggingsinnstillinger"
+msgstr "Tilordnings-innstillinger"
 
-#: components/DwcaDefinition/DwcaDefinition.tsx:1996
 #. Used in: Components > Dwca Definition > Dwca Definition
-#, fuzzy
+#: components/DwcaDefinition/DwcaDefinition.tsx:1996
 msgid "dwcaCheckFileNameInSettings"
 msgstr "Sjekk filnavnet i innstillingene"
 
+#. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:1012
-#. Used in: Components > Dwca Definition > Dwca Definition
-#, fuzzy
 msgid "dwcaRequiredTermsUnmapped"
-msgstr "{count:number} obligatoriske termer ikke kartlagt"
+msgstr "{count:number} obligatoriske termer ikke tilordnet"
 
+#. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:1011
-#. Used in: Components > Dwca Definition > Dwca Definition
-#, fuzzy
 msgid "dwcaRequiredTermUnmapped"
-msgstr "1 obligatorisk term ikke kartlagt"
+msgstr "1 obligatorisk term ikke tilordnet"
 
+#. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:1280
-#. Used in: Components > Dwca Definition > Dwca Definition
-#, fuzzy
 msgid "dwcaTemplates"
-msgstr "Maler"
+msgstr "Templater"
 
-#: components/DwcaDefinition/DwcaDefinition.tsx:1828
 #. Used in: Components > Dwca Definition > Dwca Definition
-#, fuzzy
+#: components/DwcaDefinition/DwcaDefinition.tsx:1828
 msgid "dwcaGeneric"
 msgstr "Generisk"
 
+#. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:1292
 #: components/DwcaDefinition/DwcaDefinition.tsx:1976
-#. Used in: Components > Dwca Definition > Dwca Definition
-#, fuzzy
 msgid "dwcaSavedQueries"
-msgstr "Lagrede spørringer"
+msgstr "Lagrede Søk"
 
-#: components/DwcaDefinition/DwcaDefinition.tsx:2088
 #. Used in: Components > Dwca Definition > Dwca Definition
-#, fuzzy
+#: components/DwcaDefinition/DwcaDefinition.tsx:2088
 msgid "dwcaAddField"
 msgstr "Legg til et {query:string}-felt for å starte tilordningen."
 
+#. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:950
 #: components/DwcaDefinition/DwcaDefinition.tsx:978
-#. Used in: Components > Dwca Definition > Dwca Definition
-#, fuzzy
 msgid "dwcaRequiredTerm"
 msgstr "{title:string} ({name:string})"
 
-#: components/DwcaDefinition/DwcaDefinition.tsx:362
 #. Used in: Components > Dwca Definition > Dwca Definition
-#, fuzzy
+#: components/DwcaDefinition/DwcaDefinition.tsx:362
 msgid "dwcaTermWithQualifier"
 msgstr "{title:string} ({qualifier:string})"
 
+#. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:2252
-#. Used in: Components > Dwca Definition > Dwca Definition
-#, fuzzy
 msgid "dwcaMapRequiredTerms"
-msgstr "Kartlegg alle nødvendige termer før lagring: {terms:string}"
+msgstr "Tilordne alle nødvendige termer før lagring: {terms:string}"
 
-#: components/DwcaDefinition/DwcaDefinition.tsx:1017
 #. Used in: Components > Dwca Definition > Dwca Definition
-#, fuzzy
+#: components/DwcaDefinition/DwcaDefinition.tsx:1017
 msgid "dwcaMapRequiredTermsHeading"
-msgstr "Kartlegg alle nødvendige termer før lagring:"
+msgstr "Tilordne alle nødvendige termer før lagring:"
 
+#. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:927
 #: components/DwcaDefinition/DwcaDefinition.tsx:929
 #: components/DwcaDefinition/DwcaDefinition.tsx:2512
-#. Used in: Components > Dwca Definition > Dwca Definition
-#, fuzzy
 msgid "dwcaCore"
 msgstr "Kjerne"
