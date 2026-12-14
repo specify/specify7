@@ -316,6 +316,5 @@ msgstr "Tilordne alle nødvendige termer før lagring:"
 #: components/DwcaDefinition/DwcaDefinition.tsx:927
 #: components/DwcaDefinition/DwcaDefinition.tsx:929
 #: components/DwcaDefinition/DwcaDefinition.tsx:2512
-#, fuzzy
 msgid "dwcaCore"
 msgstr "Kjerne"
