@@ -1,19 +1,20 @@
 msgid ""
 msgstr "Content-Type: text/plain; charset=utf-8\n"
 
-#: components/BatchEdit/index.tsx:221
-#: components/BatchEdit/__tests__/BatchEditFromQuery.test.tsx:110
-#: components/BatchEdit/__tests__/BatchEditFromQuery.test.tsx:119
-#: components/BatchEdit/__tests__/BatchEditFromQuery.test.tsx:127
-#: components/BatchEdit/__tests__/BatchEditFromQuery.test.tsx:135
+#: components/BatchEdit/index.tsx:241
+#: components/BatchEdit/__tests__/BatchEditFromQuery.test.tsx:120
+#: components/BatchEdit/__tests__/BatchEditFromQuery.test.tsx:129
+#: components/BatchEdit/__tests__/BatchEditFromQuery.test.tsx:137
 #: components/BatchEdit/__tests__/BatchEditFromQuery.test.tsx:145
-#: components/BatchEdit/__tests__/BatchEditFromQuery.test.tsx:154
-#: components/BatchEdit/__tests__/BatchEditFromQuery.test.tsx:164
-#: components/BatchEdit/__tests__/BatchEditFromQuery.test.tsx:209
-#: components/BatchEdit/__tests__/BatchEditFromQuery.test.tsx:241
-#: components/BatchEdit/__tests__/BatchEditFromQuery.test.tsx:259
-#: components/BatchEdit/__tests__/BatchEditFromQuery.test.tsx:271
+#: components/BatchEdit/__tests__/BatchEditFromQuery.test.tsx:168
+#: components/BatchEdit/__tests__/BatchEditFromQuery.test.tsx:192
+#: components/BatchEdit/__tests__/BatchEditFromQuery.test.tsx:201
+#: components/BatchEdit/__tests__/BatchEditFromQuery.test.tsx:211
+#: components/BatchEdit/__tests__/BatchEditFromQuery.test.tsx:256
 #: components/BatchEdit/__tests__/BatchEditFromQuery.test.tsx:288
+#: components/BatchEdit/__tests__/BatchEditFromQuery.test.tsx:306
+#: components/BatchEdit/__tests__/BatchEditFromQuery.test.tsx:318
+#: components/BatchEdit/__tests__/BatchEditFromQuery.test.tsx:335
 #: components/BatchEdit/__tests__/MissingRanks.test.tsx:110
 #: components/BatchEdit/__tests__/MissingRanks.test.tsx:144
 #: components/Header/menuItemDefinitions.ts:117
@@ -56,7 +57,7 @@ msgstr ""
 "The selected rank(s) are found in multiple trees. Pick tree(s) to batch "
 "edit with"
 
-#: components/BatchEdit/index.tsx:194
+#: components/BatchEdit/index.tsx:214
 #. Used in: Components > Batch Edit > Index
 msgid "datasetName"
 msgstr "{queryName:string} {datePart:string}"
@@ -67,7 +68,7 @@ msgid "errorInQuery"
 msgstr "Following errors were found in the query"
 
 #: components/BatchEdit/MissingRanks.tsx:48
-#: components/BatchEdit/__tests__/BatchEditFromQuery.test.tsx:244
+#: components/BatchEdit/__tests__/BatchEditFromQuery.test.tsx:291
 #. Used in: Components > Batch Edit > Missing Ranks ⬤ Batch Edit > __tests__ > Batch Edit From Query
 msgid "missingRanksInQuery"
 msgstr "Query requires additional ranks for batch editing"
@@ -191,8 +192,8 @@ msgstr ""
 "If true, invisible database fields will not be used for determining whether "
 "the record is empty or not. Default value is {default: boolean}"
 
-#: components/BatchEdit/index.tsx:215
-#: components/BatchEdit/__tests__/BatchEditFromQuery.test.tsx:121
+#: components/BatchEdit/index.tsx:235
+#: components/BatchEdit/__tests__/BatchEditFromQuery.test.tsx:131
 #. Used in: Components > Batch Edit > Index ⬤ Batch Edit > __tests__ > Batch Edit From Query
 msgid "batchEditDisabled"
 msgstr "Batch Edit is disabled for system tables and scoping hierarchy tables"

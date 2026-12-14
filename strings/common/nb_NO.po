@@ -1,15 +1,16 @@
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: support@specifysoftware.org\n"
-"PO-Revision-Date: 2026-12-07 21:53+0000\n"
-"Last-Translator: Google Translate <noreply-mt-google-translate@weblate.org>\n"
+"PO-Revision-Date: 2026-12-14 08:51+0000\n"
+"Last-Translator: Gunnhild Marthinsen "
+"<gunnhilm@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Norwegian Bokmål "
 "<https://hosted.weblate.org/projects/specify-7/common/nb/>\n"
 "Language: nb_NO\n"
 "Content-Type: text/plain; charset=utf-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 2026.12.2.dev0\n"
+"X-Generator: Weblate 2027.1.0.dev0\n"
 
 #: components/Core/SplashScreen.tsx:28
 #. 🟥This is an example of how to provide comments. Comments are visible to translators. Used in: Components > Core > Splash Screen
@@ -349,13 +350,11 @@ msgstr "Lukk"
 
 #: components/Molecules/CollapsibleAlert.tsx:32
 #. Used in: Components > Molecules > Collapsible Alert
-#, fuzzy
 msgid "showDetails"
 msgstr "Vis detaljer"
 
 #: components/Molecules/CollapsibleAlert.tsx:32
 #. Used in: Components > Molecules > Collapsible Alert
-#, fuzzy
 msgid "hideDetails"
 msgstr "Skjul detaljer"
 

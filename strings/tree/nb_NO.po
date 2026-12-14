@@ -1,15 +1,16 @@
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: support@specifysoftware.org\n"
-"PO-Revision-Date: 2026-12-08 17:12+0000\n"
-"Last-Translator: Google Translate <noreply-mt-google-translate@weblate.org>\n"
+"PO-Revision-Date: 2026-12-14 08:51+0000\n"
+"Last-Translator: Gunnhild Marthinsen "
+"<gunnhilm@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Norwegian Bokmål "
 "<https://hosted.weblate.org/projects/specify-7/tree/nb/>\n"
 "Language: nb_NO\n"
 "Content-Type: text/plain; charset=utf-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 2026.12.2.dev0\n"
+"X-Generator: Weblate 2027.1.0.dev0\n"
 
 #: components/Header/menuItemDefinitions.ts:51
 #: components/Router/OverlayRoutes.tsx:89
@@ -553,25 +554,22 @@ msgstr "Treadministrasjon"
 
 #: components/Preferences/CollectionDefinitions.tsx:94
 #. Used in: Components > Preferences > Collection Definitions
-#, fuzzy
 msgid "matchTaxonAuthorsOnMerge"
 msgstr "Match taksonforfattere ved sammenslåing"
 
 #: components/Preferences/CollectionDefinitions.tsx:95
 #. Used in: Components > Preferences > Collection Definitions
-#, fuzzy
 msgid "matchTaxonAuthorsOnMergeDescription"
 msgstr ""
-"Når man slår sammen taksonnoder, slås etterkommere med samme navn og rang "
-"bare sammen hvis forfatterne deres også samsvarer."
+"Når man slår sammen taksonnoder, slås node-mdlemmer med samme navn og rang "
+"bare sammen hvis autorene deres også samsvarer."
 
 #: components/TreeView/Actions.tsx:620
 #. Used in: Components > Tree View > Actions
-#, fuzzy
 msgid "taxonMergeAuthorMessage"
 msgstr ""
-"Etterkommere med forskjellige forfattere vil forbli separate under den "
-"sammenslåtte overordnede."
+"Artsnavn med forskjellige autorer vil forbli separate under den "
+"sammenslåtte forelder-noden."
 
 #: components/Preferences/CollectionDefinitions.tsx:91
 #. Used in: Components > Preferences > Collection Definitions
