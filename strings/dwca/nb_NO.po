@@ -3,7 +3,8 @@ msgstr ""
 "Content-Type: text/plain; charset=utf-8\n"
 "Report-Msgid-Bugs-To: support@specifysoftware.org\n"
 "PO-Revision-Date: 2026-12-14 12:54+0000\n"
-"Last-Translator: Google Translate <noreply-mt-google-translate@weblate.org>\n"
+"Last-Translator: Gunnhild Marthinsen "
+"<gunnhilm@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Norwegian Bokmål <https://hosted.weblate.org/projects/specify-"
 "7/dwca/nb/>\n"
 "Language: nb_NO\n"
@@ -179,74 +180,63 @@ msgstr "http://rs.tdwg.org/dwc/terms/custom"
 
 #. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:2309
-#, fuzzy
 msgid "dwcaFileNamesMustBeUnique"
 msgstr "Filnavn må være unike."
 
 #. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:2311
-#, fuzzy
 msgid "dwcaInvalidFileNames"
 msgstr ""
-"Navn på spørrefiler må ikke være tomme, inneholde stier eller bruke de "
+"Navn på søkefiler må ikke være tomme, inneholde stier eller bruke de "
 "reserverte navnene meta.xml og eml.xml."
 
 #. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:1264
 #: components/DwcaDefinition/DwcaDefinition.tsx:1278
-#, fuzzy
 msgid "dwcaStartFromScratch"
-msgstr "Start fra bunnen av"
+msgstr "Start fra begynnelsen"
 
 #. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:1262
 #: components/DwcaDefinition/DwcaDefinition.tsx:1914
-#, fuzzy
 msgid "dwcaChooseExtension"
 msgstr "Velg en utvidelse"
 
 #. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:1672
-#, fuzzy
 msgid "dwcaChooseTerm"
-msgstr "Velg et begrep"
+msgstr "Velg en term"
 
 #. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:1706
-#, fuzzy
 msgid "dwcaUnmappedTerm"
-msgstr "Ukartlagt Darwin Core-begrep"
+msgstr "Ikke-tilordnet Darwin Core-term"
 
 #. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:2243
-#, fuzzy
 msgid "dwcaSaveWithUnmappedFields"
-msgstr "Lagre med umodifiserte felt?"
+msgstr "Lagre med ikke tilordnede felter?"
 
 #. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:2244
-#, fuzzy
 msgid "dwcaSaveWithUnmappedFieldsDescription"
 msgstr ""
-"Alle felt som ikke er tilordnet et begrep, vil bli skjult i spørringen og "
-"ikke inkludert i eksporten."
+"Felter som ikke er tilordnet til en term vil bli skjult i spørringen og ikke "
+"inkludert i eksporten."
 
 #. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:1915
-#, fuzzy
 msgid "dwcaChooseRowType"
 msgstr "Velg en radtype"
 
 #. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:1277
 #: components/DwcaDefinition/DwcaDefinition.tsx:1962
-#, fuzzy
 msgid "dwcaChooseQuery"
-msgstr "Velg en spørring"
+msgstr "Velg et søk"
 
 #. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:1307
-#, fuzzy
 msgid "dwcaNoDefaultOrSaved"
 msgstr ""
 "Ingen {default:string} eller lagret {query:string} er tilgjengelig for denne "
@@ -255,85 +245,72 @@ msgstr ""
 #. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:1275
 #: components/DwcaDefinition/DwcaDefinition.tsx:1940
-#, fuzzy
 msgid "dwcaChooseTemplateOrQuery"
-msgstr "Velg mal eller spørring"
+msgstr "Velg Templat eller Søk"
 
 #. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:1987
 #: components/DwcaDefinition/DwcaDefinition.tsx:1989
 #: components/DwcaDefinition/DwcaDefinition.tsx:2009
-#, fuzzy
 msgid "dwcaMappingSettings"
-msgstr "Kartleggingsinnstillinger"
+msgstr "Tilordnings-innstillinger"
 
 #. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:1996
-#, fuzzy
 msgid "dwcaCheckFileNameInSettings"
 msgstr "Sjekk filnavnet i innstillingene"
 
 #. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:1012
-#, fuzzy
 msgid "dwcaRequiredTermsUnmapped"
-msgstr "{count:number} obligatoriske termer ikke kartlagt"
+msgstr "{count:number} obligatoriske termer ikke tilordnet"
 
 #. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:1011
-#, fuzzy
 msgid "dwcaRequiredTermUnmapped"
-msgstr "1 obligatorisk term ikke kartlagt"
+msgstr "1 obligatorisk term ikke tilordnet"
 
 #. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:1280
-#, fuzzy
 msgid "dwcaTemplates"
-msgstr "Maler"
+msgstr "Templater"
 
 #. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:1828
-#, fuzzy
 msgid "dwcaGeneric"
 msgstr "Generisk"
 
 #. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:1292
 #: components/DwcaDefinition/DwcaDefinition.tsx:1976
-#, fuzzy
 msgid "dwcaSavedQueries"
-msgstr "Lagrede spørringer"
+msgstr "Lagrede Søk"
 
 #. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:2088
-#, fuzzy
 msgid "dwcaAddField"
 msgstr "Legg til et {query:string}-felt for å starte tilordningen."
 
 #. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:950
 #: components/DwcaDefinition/DwcaDefinition.tsx:978
-#, fuzzy
 msgid "dwcaRequiredTerm"
 msgstr "{title:string} ({name:string})"
 
 #. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:362
-#, fuzzy
 msgid "dwcaTermWithQualifier"
 msgstr "{title:string} ({qualifier:string})"
 
 #. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:2252
-#, fuzzy
 msgid "dwcaMapRequiredTerms"
-msgstr "Kartlegg alle nødvendige termer før lagring: {terms:string}"
+msgstr "Tilordne alle nødvendige termer før lagring: {terms:string}"
 
 #. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:1017
-#, fuzzy
 msgid "dwcaMapRequiredTermsHeading"
-msgstr "Kartlegg alle nødvendige termer før lagring:"
+msgstr "Tilordne alle nødvendige termer før lagring:"
 
 #. Used in: Components > Dwca Definition > Dwca Definition
 #: components/DwcaDefinition/DwcaDefinition.tsx:927
