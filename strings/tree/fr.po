@@ -1,8 +1,8 @@
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: support@specifysoftware.org\n"
-"PO-Revision-Date: 2026-12-14 12:51+0000\n"
-"Last-Translator: Google Translate <noreply-mt-google-translate@weblate.org>\n"
+"PO-Revision-Date: 2026-12-14 14:37+0000\n"
+"Last-Translator: Maxime GRIVEAU <mgriveau@users.noreply.hosted.weblate.org>\n"
 "Language-Team: French <https://hosted.weblate.org/projects/specify-7/tree/"
 "fr/>\n"
 "Language: fr\n"
@@ -558,13 +558,11 @@ msgstr "Gestion des arbres"
 
 #. Used in: Components > Preferences > Collection Definitions
 #: components/Preferences/CollectionDefinitions.tsx:94
-#, fuzzy
 msgid "matchTaxonAuthorsOnMerge"
-msgstr "Faire correspondre les auteurs des taxons lors de la fusion"
+msgstr "Prendre en compte les auteurs des taxons lors de la fusion"
 
 #. Used in: Components > Preferences > Collection Definitions
 #: components/Preferences/CollectionDefinitions.tsx:95
-#, fuzzy
 msgid "matchTaxonAuthorsOnMergeDescription"
 msgstr ""
 "Lors de la fusion de nœuds de taxons, les descendants portant le même nom et "
@@ -572,10 +570,9 @@ msgstr ""
 
 #. Used in: Components > Tree View > Actions
 #: components/TreeView/Actions.tsx:620
-#, fuzzy
 msgid "taxonMergeAuthorMessage"
 msgstr ""
-"Les œuvres descendantes ayant des auteurs différents resteront séparées sous "
+"Les taxons descendants ayant des auteurs différents resteront séparées sous "
 "l'autorité parente fusionnée."
 
 #. Used in: Components > Preferences > Collection Definitions
