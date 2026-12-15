@@ -105,15 +105,14 @@ export function QuerySharingActions({
           <tr key={id}>
             <td className={resourceListClassNames.cell}>{name}</td>
             <td className={resourceListClassNames.actions}>
-              <Button.LikeLink
-                aria-label={queryText.removeQueryRecipient({ name })}
+              <Button.Icon
                 className={resourceListClassNames.action}
+                icon="x"
+                title={queryText.removeQueryRecipient({ name })}
                 onClick={(): void =>
                   setDraft(selected.filter((item) => item !== id))
                 }
-              >
-                <span aria-hidden>×</span>
-              </Button.LikeLink>
+              />
             </td>
           </tr>
         ))}
