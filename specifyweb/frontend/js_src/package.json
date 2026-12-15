@@ -191,7 +191,7 @@
       "postcss-selector-parser": "^7.1.6"
     },
     "typedoc": {
-      "minimatch": "^11.0.1"
+      "minimatch": "^11.0.9"
     },
     "form-data": ">=4.0.4",
     "braces": "^3.0.3"
