@@ -215,8 +215,8 @@ export function QueryListDialog({
   const [folderOverwriteRevision, setFolderOverwriteRevision] =
     React.useState<string>();
   const [moveSourceId, setMoveSourceId] = React.useState<number | null>();
-  const [queryOverwriteRevision, setQueryOverwriteRevision] =
-    React.useState<string>();
+  const [reviewedRecipientIds, setReviewedRecipientIds] =
+    React.useState<RA<number>>();
   const [moveSharingConflict, setMoveSharingConflict] = React.useState(false);
   const latestSharingRequest = React.useRef(0);
   const [sharingFolder, setSharingFolder] = React.useState<{
@@ -579,9 +579,7 @@ export function QueryListDialog({
                 ),
               }
             : {}),
-          ...(overwrite
-            ? { overwrite: true, overwriteRevision: queryOverwriteRevision }
-            : {}),
+          ...(overwrite ? { overwrite: true, reviewedRecipientIds } : {}),
         },
       })
         .then(({ status, response }) => {
@@ -589,9 +587,7 @@ export function QueryListDialog({
             const sourceId = response.headers.get('X-Source-Sharing-Id');
             if (sourceId !== null)
               setMoveSourceId(sourceId === 'null' ? null : Number(sourceId));
-            setQueryOverwriteRevision(
-              response.headers.get('X-Overwrite-Revision') ?? undefined
-            );
+            setReviewedRecipientIds(undefined);
             setSharedOwnedIds(undefined);
             setFolders(undefined);
             setSharingRefreshToken((token) => token + 1);
@@ -1069,7 +1065,7 @@ export function QueryListDialog({
                     ? undefined
                     : (): void => {
                         setMoveSourceId(undefined);
-                        setQueryOverwriteRevision(undefined);
+                        setReviewedRecipientIds(undefined);
                         setMoveSharingConflict(false);
                         setMovingQuery(query);
                       }
@@ -1221,6 +1217,7 @@ export function QueryListDialog({
               ? (onDirtyChange) => (
                   <QuerySharingActions
                     onDirtyChange={onDirtyChange}
+                    onRecipientsChange={setReviewedRecipientIds}
                     queryId={movingQuery.id}
                     onVersionChange={(): void =>
                       setSharingRefreshToken((token) => token + 1)
@@ -1231,13 +1228,16 @@ export function QueryListDialog({
           }
           pending={
             movePending ||
+            (moveSource === undefined &&
+              sharedOwnedIds?.includes(movingQuery.id) === true &&
+              reviewedRecipientIds === undefined) ||
             sharedOwnedIds === undefined ||
             folders === undefined ||
             foldersLoading
           }
           submitting={movePending}
           sharingConflict={moveSharingConflict}
-          overwriteRequested={queryOverwriteRevision !== undefined}
+          overwriteRequested={(reviewedRecipientIds?.length ?? 0) > 0}
           isShared={sharedOwnedIds?.includes(movingQuery.id) === true}
           isPersonal={movingSection === 'personal'}
           currentFolder={

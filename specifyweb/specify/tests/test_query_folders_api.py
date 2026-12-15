@@ -565,6 +565,20 @@ class UnifiedOwnedQueriesTests(SharedQueryFixture, ApiTests):
             [self.group_query.id],
         )
 
+    def test_move_confirms_reviewed_recipients_without_a_preliminary_conflict(self):
+        url = f"/stored_query/query/{self.query.id}/folder/"
+        data = {"folderId": self.group.id, "sourceSharing": None,
+                "destinationSharing": sharing_state(self.group), "overwrite": True,
+                "reviewedRecipientIds": [self.specifyuser.id]}
+        response = self.client.post(url, data=json.dumps(data), content_type="application/json")
+        self.assertEqual(response.status_code, 409)
+        self.assertTrue(self.query.share_grants.exists())
+
+        data["reviewedRecipientIds"] = [self.recipient.id]
+        response = self.client.post(url, data=json.dumps(data), content_type="application/json")
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertFalse(self.query.share_grants.exists())
+
     def test_move_individually_shared_query_preserves_or_confirms_grants(self):
         url = f"/stored_query/query/{self.query.id}/folder/"
         def move(folder, **extra):

@@ -62,9 +62,21 @@ beforeEach(() => {
   sharedParent = false;
   folderSharingSettings = {};
 });
-jest.mock('../../QueryBuilder/Share', () => ({
-  QuerySharingActions: () => null,
+overrideAjax('/stored_query/query/34/shares/', { recipientIds: [], version: 1 });
+overrideAjax('/stored_query/query/33/shares/', () => ({
+  recipientIds: sharedOwnedIds.includes(33) ? [42] : [],
+  users: [
+    { id: 42, name: 'Alice' },
+    { id: 43, name: 'Bob' },
+  ],
+  canAddRecipients: true,
+  version: 1,
 }));
+overrideAjax(
+  '/stored_query/query/33/shares/',
+  { recipientIds: [42, 43], version: 2 },
+  { method: 'PUT', body: { recipientIds: [42, 43], version: 1 } }
+);
 
 const folderActionName =
   (queryName: string) =>
@@ -939,6 +951,7 @@ test('refreshes folder sharing on return for the tree and move dialog', async ()
   });
   await waitFor(() => expect(move).toBeEnabled());
   fireEvent.click(move);
+  await screen.findByText(queryText.querySharingDescription());
   fireEvent.change(
     screen.getByRole('combobox', { name: queryText.folders() }),
     {
@@ -1732,65 +1745,110 @@ describe('sharing and folder move conflicts', () => {
     );
   });
 
-  test('moves an individually shared query into a private folder without replacing recipients', async () => {
-    sharedParent = true;
-    sharedOwnedIds = [33];
-    const query = serializeResource(
-      new tables.SpQuery.Resource<SpQuery>({
-        id: 33,
-        name: 'Individually shared',
-        contextName: 'CollectionObject',
-        contextTableId: tables.CollectionObject.tableId,
-        specifyUser: `/api/specify/specifyuser/${userInformation.id}/`,
-      })
-    );
-    jest.spyOn(collection, 'fetchCollection').mockResolvedValue({
-      records: [query],
-      totalCount: 1,
-    });
-    const ajax = jest.spyOn(ajaxUtils, 'ajax');
-    render(
-      <LoadingContext.Provider
-        value={(promise): void => {
-          void promise;
-        }}
-      >
-        <UnloadProtectsContext.Provider value={[]}>
-          <QueryListDialog
-            newQueryUrl="/specify/query/new/"
-            onClose={jest.fn()}
-          >
-            {({ children }) => children}
-          </QueryListDialog>
-        </UnloadProtectsContext.Provider>
-      </LoadingContext.Provider>
-    );
-    await screen.findByRole('img', { name: queryText.queryIsShared() });
-    fireEvent.click(
-      screen.getByRole('button', {
-        name: folderActionName(query.name),
-      })
-    );
-    expect(screen.queryByRole('radio')).not.toBeInTheDocument();
-    fireEvent.change(
-      screen.getByRole('combobox', { name: queryText.folders() }),
-      {
-        target: { value: '11' },
-      }
-    );
-    await act(async () => {
-      fireEvent.click(
-        screen.getByRole('button', { name: queryText.moveQuery() })
+  test.each([11, 9])(
+    'moves an individually shared query to folder %i with one confirmation at most',
+    async (folderId) => {
+      sharedParent = true;
+      sharedOwnedIds = [33];
+      const query = serializeResource(
+        new tables.SpQuery.Resource<SpQuery>({
+          id: 33,
+          name: 'Individually shared',
+          contextName: 'CollectionObject',
+          contextTableId: tables.CollectionObject.tableId,
+          specifyUser: `/api/specify/specifyuser/${userInformation.id}/`,
+        })
       );
-    });
-    expect(ajax).toHaveBeenCalledWith(
-      '/stored_query/query/33/folder/',
-      expect.objectContaining({
-        method: 'POST',
-        body: { folderId: 11, sourceSharing: null, destinationSharing: null },
-      })
-    );
-  });
+      jest.spyOn(collection, 'fetchCollection').mockResolvedValue({
+        records: [query],
+        totalCount: 1,
+      });
+      const ajax = jest.spyOn(ajaxUtils, 'ajax');
+      render(
+        <LoadingContext.Provider
+          value={(promise): void => {
+            void promise;
+          }}
+        >
+          <UnloadProtectsContext.Provider value={[]}>
+            <QueryListDialog
+              newQueryUrl="/specify/query/new/"
+              onClose={jest.fn()}
+            >
+              {({ children }) => children}
+            </QueryListDialog>
+          </UnloadProtectsContext.Provider>
+        </LoadingContext.Provider>
+      );
+      await screen.findByRole('img', { name: queryText.queryIsShared() });
+      fireEvent.click(
+        screen.getByRole('button', {
+          name: folderActionName(query.name),
+        })
+      );
+      await screen.findByRole('cell', { name: 'Alice' });
+      expect(screen.queryByRole('radio')).not.toBeInTheDocument();
+      fireEvent.change(
+        screen.getByRole('combobox', { name: queryText.folders() }),
+        {
+          target: { value: String(folderId) },
+        }
+      );
+      fireEvent.change(
+        screen.getByRole('combobox', { name: queryText.addQueryRecipient() }),
+        { target: { value: '43' } }
+      );
+      await act(async () => {
+        fireEvent.click(
+          screen.getByRole('button', { name: queryText.saveQuerySharing() })
+        );
+      });
+      await waitFor(() =>
+        expect(
+          screen.getByRole('button', { name: queryText.moveQuery() })
+        ).toBeEnabled()
+      );
+      expect(
+        screen.getByRole('combobox', { name: queryText.folders() })
+      ).toHaveValue(String(folderId));
+      await act(async () => {
+        fireEvent.click(
+          screen.getByRole('button', { name: queryText.moveQuery() })
+        );
+      });
+      if (folderId === 9) {
+        expect(
+          screen.getByText(queryText.queryMoveReplacesRecipients())
+        ).toBeVisible();
+        await act(async () => {
+          fireEvent.click(
+            screen.getByRole('button', { name: commonText.proceed() })
+          );
+        });
+      }
+      expect(ajax).toHaveBeenCalledWith(
+        '/stored_query/query/33/folder/',
+        expect.objectContaining({
+          method: 'POST',
+          body: {
+            folderId,
+            sourceSharing: null,
+            ...(folderId === 9
+              ? {
+                  destinationSharing: {
+                    id: 7,
+                    group: 'everyone',
+                    scopeId: null,
+                  },
+                  overwrite: true,
+                  reviewedRecipientIds: [42, 43],
+                }
+              : { destinationSharing: null }),
+          },
+        })
+      );
+    }
+  );
 });
 
 describe('query move audience changes', () => {

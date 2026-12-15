@@ -29,9 +29,11 @@ type QueryShares = QuerySharesUpdate & {
 export function QuerySharingActions({
   queryId,
   onDirtyChange,
+  onRecipientsChange,
   onVersionChange,
 }: {
   readonly queryId: number;
+  readonly onRecipientsChange?: (ids: RA<number>) => void;
   readonly onDirtyChange?: (dirty: boolean) => void;
   readonly onVersionChange: (version: number) => void;
 }): JSX.Element {
@@ -56,6 +58,9 @@ export function QuerySharingActions({
   React.useEffect(() => {
     onDirtyChange?.(changed);
   }, [changed, onDirtyChange]);
+  React.useEffect(() => {
+    if (shares !== undefined) onRecipientsChange?.(shares.recipientIds);
+  }, [shares, onRecipientsChange]);
   if (shares === undefined) return <p>{commonText.loading()}</p>;
   if (shares.folderSharing === true)
     return <p>{queryText.folderSharingManaged()}</p>;

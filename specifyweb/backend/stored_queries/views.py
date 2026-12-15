@@ -196,11 +196,18 @@ def query_folders(request: HttpRequest) -> JsonResponse | HttpResponseBadRequest
     return JsonResponse(folder_json(folder), status=201)
 
 
-def move_overwrite_conflict(grants, data, destination, sharing_folder):
+def move_overwrite_conflict(grants, data, destination, sharing_folder, *, single_query=False):
     """Compare the reviewed audience while the owner and affected queries are locked."""
     recipients = list(grants.order_by('query_id', 'recipient_id').values_list(
         'query_id', 'recipient_id'
     ))
+    # Only single-query moves can review recipients in the sharing dialog.
+    if single_query and data.get('overwrite') is True and 'reviewedRecipientIds' in data:
+        reviewed = data['reviewedRecipientIds']
+        if (isinstance(reviewed, list) and all(type(pk) is int for pk in reviewed)
+                and sorted(reviewed) == [recipient for _, recipient in recipients]):
+            return None
+        return HttpResponseConflict('Review the current query recipients.')
     expected = data.get('overwriteRevision')
     if not recipients and expected is None:
         return None
@@ -572,7 +579,9 @@ def move_query_to_folder(request: HttpRequest, id: int) -> HttpResponse:
                 ).exists():
                     return HttpResponseBadRequest('Restore this query before sharing it.')
                 grants = locked_query.share_grants.all()
-                conflict = move_overwrite_conflict(grants, data, current_folder, shared_folder)
+                conflict = move_overwrite_conflict(
+                    grants, data, current_folder, shared_folder, single_query=True
+                )
                 if conflict is not None:
                     return conflict
                 removed_grants = grants.delete()[0] > 0
