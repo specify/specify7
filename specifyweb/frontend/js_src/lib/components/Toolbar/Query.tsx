@@ -48,6 +48,7 @@ import {
 import type { QueryFolderValues } from './QueryFolderDialogs';
 import {
   flattenQueryFolders,
+  FolderNameIcon,
   folderSharing,
   organizeQueryFolders,
   QueryFolderTree,
@@ -946,6 +947,7 @@ export function QueryListDialog({
         <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden pl-3 max-sm:pl-0">
           {selectedFolder !== undefined && (
             <div className="flex items-center gap-2 px-2 pb-1.5 text-sm font-semibold">
+              <FolderNameIcon darkMode={darkMode} folder={selectedFolder} />
               <h2 className="min-w-0 truncate" title={selectedFolder.name}>
                 {selectedFolder.name}
               </h2>

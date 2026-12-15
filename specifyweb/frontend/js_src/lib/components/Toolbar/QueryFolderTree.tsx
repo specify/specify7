@@ -270,20 +270,11 @@ export function QueryFolderTree({
                 }`}
                 onClick={(): void => onSelect(folder.id)}
               >
-                <span className="flex h-5 w-5 shrink-0 items-center justify-center">
-                  <QueryFolderIcon
-                    icon={folder.icon}
-                    color={
-                      folder.iconColor !== undefined
-                        ? folderIconDisplayColor(
-                            folder.iconColor,
-                            darkMode,
-                            selected
-                          )
-                        : undefined
-                    }
-                  />
-                </span>
+                <FolderNameIcon
+                  folder={folder}
+                  darkMode={darkMode}
+                  selected={selected}
+                />
                 <span className="min-w-0 truncate" title={folder.name}>
                   {folder.name}
                 </span>
@@ -333,5 +324,31 @@ export function QueryFolderTree({
         );
       })}
     </ul>
+  );
+}
+
+export function FolderNameIcon({
+  folder,
+  darkMode,
+  selected = false,
+}: {
+  readonly folder: QueryFolder;
+  readonly darkMode: boolean;
+  readonly selected?: boolean;
+}): JSX.Element {
+  return (
+    <span
+      aria-hidden
+      className="flex h-5 w-5 shrink-0 items-center justify-center"
+    >
+      <QueryFolderIcon
+        icon={folder.icon}
+        color={
+          folder.iconColor === undefined
+            ? undefined
+            : folderIconDisplayColor(folder.iconColor, darkMode, selected)
+        }
+      />
+    </span>
   );
 }
