@@ -234,8 +234,8 @@ export const queryText = createDictionary({
     'en-us': 'Share with Institution',
   },
   queryPeopleWithAccess: { 'en-us': 'People with access' },
-  addQueryRecipient: { 'en-us': 'Add a person' },
-  selectQueryRecipient: { 'en-us': 'Select a user' },
+  addQueryRecipient: { 'en-us': 'Share with a User' },
+  selectQueryRecipient: { 'en-us': 'Select a User' },
   queryMoveReplacesRecipients: {
     'en-us':
       'Folder sharing will replace individual sharing. Moving the query back won’t restore the recipient list.',
@@ -247,7 +247,7 @@ export const queryText = createDictionary({
   },
   querySharingDescription: {
     'en-us':
-      'Recipients can run this query with their existing data permissions. Only you can edit the original.',
+      'Recipients can run this query with their permissions. Only you can edit the original.',
   },
   selectionCount: {
     'en-us': '{selected:string} of {total:string} result rows selected',
