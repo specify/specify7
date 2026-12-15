@@ -717,10 +717,10 @@ export function QueryListDialog({
         .finally(() => setFolderSharingPending(false))
     );
   };
-  const handleFavoriteQuery = (
-    queryId: number,
-    action: 'favorite' | 'unfavorite'
-  ): void => {
+  const isFavorite = (queryId: number): boolean =>
+    showFavorites || (!showArchive && favoriteIds?.includes(queryId) === true);
+  const handleFavoriteQuery = (queryId: number): void => {
+    const action = isFavorite(queryId) ? 'unfavorite' : 'favorite';
     setFavoritePendingIds((current) => [...current, queryId]);
     loading(
       ajax(`/stored_query/query/${queryId}/${action}/`, {
@@ -735,7 +735,7 @@ export function QueryListDialog({
               : current?.filter((id) => id !== queryId)
           );
           setFavoriteRefreshToken((token) => token + 1);
-          if (action === 'unfavorite') setData(undefined);
+          if (showFavorites) setData(undefined);
           setRefreshToken((token) => token + 1);
         })
         .finally(() =>
@@ -1070,11 +1070,7 @@ export function QueryListDialog({
                         setMovingQuery(query);
                       }
                 }
-                isFavorite={
-                  showFavorites ||
-                  (!showArchive && favoriteIds?.includes(query.id) === true)
-                }
-                canRemoveFavorite={showFavorites}
+                isFavorite={isFavorite(query.id)}
                 favoritePending={favoritePendingIds.includes(query.id)}
                 onFavorite={
                   showArchive ||
@@ -1082,11 +1078,7 @@ export function QueryListDialog({
                   favoriteIds === undefined ||
                   archivePendingIds.includes(query.id)
                     ? undefined
-                    : (): void =>
-                        handleFavoriteQuery(
-                          query.id,
-                          showFavorites ? 'unfavorite' : 'favorite'
-                        )
+                    : (): void => handleFavoriteQuery(query.id)
                 }
                 archivePending={
                   archivePendingIds.includes(query.id) ||

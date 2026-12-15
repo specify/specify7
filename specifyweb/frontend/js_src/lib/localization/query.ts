@@ -102,9 +102,6 @@ export const queryText = createDictionary({
   removeFavoriteQuery: {
     'en-us': 'Remove "{queryName}" from favorites',
   },
-  favoritedQuery: {
-    'en-us': '"{queryName}" is in your favorites',
-  },
   archive: {
     'en-us': 'Archive',
   },

@@ -47,7 +47,6 @@ export function QueryList({
   isFavorite = false,
   favoritePending = false,
   onFavorite,
-  canRemoveFavorite = false,
   archivePending = false,
   onArchive,
   isArchived = false,
@@ -69,7 +68,6 @@ export function QueryList({
   readonly isFavorite?: boolean;
   readonly favoritePending?: boolean;
   readonly onFavorite?: () => void;
-  readonly canRemoveFavorite?: boolean;
   readonly archivePending?: boolean;
   readonly onArchive?: () => void;
   readonly isArchived?: boolean;
@@ -197,14 +195,12 @@ export function QueryList({
                 ? '!text-amber-700 enabled:hover:!text-amber-700 disabled:!text-amber-700 dark:!text-yellow-300 dark:enabled:hover:!text-yellow-300 dark:disabled:!text-yellow-300'
                 : ''
             }`}
-            disabled={(isFavorite && !canRemoveFavorite) || favoritePending}
+            disabled={favoritePending}
             icon="star"
             title={
-              isFavorite && canRemoveFavorite
+              isFavorite
                 ? queryText.removeFavoriteQuery({ queryName: query.name })
-                : isFavorite
-                  ? queryText.favoritedQuery({ queryName: query.name })
-                  : queryText.favoriteQuery({ queryName: query.name })
+                : queryText.favoriteQuery({ queryName: query.name })
             }
             onClick={onFavorite}
           />

@@ -822,7 +822,7 @@ test.each([true, false])(
     );
     const initialStar = await screen.findByRole('button', {
       name: initiallyFavorite
-        ? queryText.favoritedQuery({ queryName: query.name })
+        ? queryText.removeFavoriteQuery({ queryName: query.name })
         : queryText.favoriteQuery({ queryName: query.name }),
     });
     await waitFor(() =>
@@ -836,7 +836,7 @@ test.each([true, false])(
     const refreshedStar = await screen.findByRole('button', {
       name: initiallyFavorite
         ? queryText.favoriteQuery({ queryName: query.name })
-        : queryText.favoritedQuery({ queryName: query.name }),
+        : queryText.removeFavoriteQuery({ queryName: query.name }),
     });
     expect(refreshedStar).toHaveAttribute(
       'aria-pressed',
@@ -903,7 +903,7 @@ test('refreshes the query list after favoriting while keeping its rows mounted',
     );
     expect(
       screen.getByRole('button', {
-        name: queryText.favoritedQuery({ queryName: query.name }),
+        name: queryText.removeFavoriteQuery({ queryName: query.name }),
       })
     ).toHaveAttribute('aria-pressed', 'true');
   } finally {
@@ -991,10 +991,6 @@ test.each([false, true])(
       </LoadingContext.Provider>
     );
     await screen.findByText('Parent');
-    if (removing)
-      fireEvent.click(
-        screen.getByRole('button', { name: queryText.favorites() })
-      );
     const star = await screen.findByRole('button', {
       name: removing
         ? queryText.removeFavoriteQuery({ queryName: query.name })
@@ -1029,15 +1025,9 @@ test.each([false, true])(
       await waitFor(() =>
         expect(savedFavoriteIds).toEqual(removing ? [] : [query.id])
       );
-      if (removing)
-        await act(async () =>
-          fireEvent.click(
-            screen.getByRole('button', { name: queryText.yourQueries() })
-          )
-        );
       const expectedName = removing
         ? queryText.favoriteQuery({ queryName: query.name })
-        : queryText.favoritedQuery({ queryName: query.name });
+        : queryText.removeFavoriteQuery({ queryName: query.name });
       await screen.findByRole('button', { name: expectedName });
       await act(async () => release());
       const finalStar = screen.getByRole('button', { name: expectedName });
@@ -1109,9 +1099,11 @@ test('favorites include queries from folders and different types and persist aft
     name: queryText.favoriteQuery({ queryName: shared.name }),
   });
   await waitFor(() => expect(star).toBeEnabled());
-  fireEvent.click(star);
+  await act(async () => {
+    fireEvent.click(star);
+  });
   await waitFor(() => expect(star).toHaveAttribute('aria-pressed', 'true'));
-  expect(star).toBeDisabled();
+  await waitFor(() => expect(star).toBeEnabled());
   expect(screen.getByRole('link', { name: /Shared favorite/ })).toBeVisible();
   await act(async () => {
     fireEvent.click(
