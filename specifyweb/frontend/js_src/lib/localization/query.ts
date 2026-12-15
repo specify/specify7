@@ -159,7 +159,7 @@ export const queryText = createDictionary({
     'en-us': 'Destination audience: {audience:string}.',
   },
   queryMovePrivateAudience: { 'en-us': 'Private (only you)' },
-  queryMoveIndividualAudience: { 'en-us': 'Existing individual recipients' },
+  queryMoveIndividualAudience: { 'en-us': 'Same people as before' },
   queryMoveUnchangedAudience: { 'en-us': 'Unchanged' },
   folderName: {
     'en-us': 'Folder Name',
@@ -236,13 +236,14 @@ export const queryText = createDictionary({
   queryPeopleWithAccess: { 'en-us': 'People with access' },
   addQueryRecipient: { 'en-us': 'Add a person' },
   selectQueryRecipient: { 'en-us': 'Select a user' },
-  querySharingMethod: { 'en-us': 'Share Through a Folder or With People' },
-  querySharingFolderTab: { 'en-us': 'Folder' },
-  querySharingPeopleTab: { 'en-us': 'People' },
+  queryMoveReplacesRecipients: {
+    'en-us':
+      'Folder sharing will replace individual sharing. Moving the query back won’t restore the recipient list.',
+  },
   removeQueryRecipient: { 'en-us': 'Remove access for {name:string}' },
   saveQuerySharing: { 'en-us': 'Save Sharing' },
   manageQueryFolderAndSharing: {
-    'en-us': 'Manage Sharing · {queryName:string}',
+    'en-us': 'Folder and Sharing · {queryName:string}',
   },
   querySharingDescription: {
     'en-us':

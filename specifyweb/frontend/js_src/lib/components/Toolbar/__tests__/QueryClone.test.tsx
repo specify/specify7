@@ -188,7 +188,9 @@ test('ignores a superseded folder response while the latest sharing dialog stays
     })[0];
     fireEvent.click(firstShareButton);
     fireEvent.click(
-      within(latest).getAllByRole('button', { name: queryText.shareFolder() })[0]
+      within(latest).getAllByRole('button', {
+        name: queryText.shareFolder(),
+      })[0]
     );
     expect(await screen.findByRole('alert')).toHaveTextContent(
       queryText.folderSharingWarning()
@@ -1650,7 +1652,9 @@ describe('sharing and folder move conflicts', () => {
       fireEvent.click(
         screen.getByRole('button', { name: queryText.moveQuery() })
       );
-      expect(screen.getByText(queryText.folderSharingWarning())).toBeVisible();
+      expect(
+        screen.getByText(queryText.queryMoveReplacesRecipients())
+      ).toBeVisible();
       expect(moveCalls()).toHaveLength(1);
       expect(handleError).not.toHaveBeenCalled();
     }
@@ -1767,12 +1771,7 @@ describe('sharing and folder move conflicts', () => {
         name: folderActionName(query.name),
       })
     );
-    expect(
-      screen.getByRole('radio', { name: queryText.querySharingPeopleTab() })
-    ).toBeChecked();
-    fireEvent.click(
-      screen.getByRole('radio', { name: queryText.querySharingFolderTab() })
-    );
+    expect(screen.queryByRole('radio')).not.toBeInTheDocument();
     fireEvent.change(
       screen.getByRole('combobox', { name: queryText.folders() }),
       {
@@ -1842,7 +1841,47 @@ describe('query move audience changes', () => {
       sharingGroup: 'admins',
     },
   ];
+  test('keeps people visible when moving between personal folders', () => {
+    const onMove = jest.fn();
+    const currentFolder: QueryFolder = {
+      id: 9,
+      name: 'Mine',
+      parentId: null,
+      section: 'personal',
+    };
+    render(
+      <UnloadProtectsContext.Provider value={[]}>
+        <MoveQueryToFolderDialog
+          currentFolder={currentFolder}
+          currentSharingFolder={undefined}
+          folders={[currentFolder, ...folders].map((folder) => ({
+            folder,
+            depth: 0,
+          }))}
+          isPersonal
+          isShared
+          pending={false}
+          queryName="Query"
+          sharing={() => <span>Alice</span>}
+          onClose={jest.fn()}
+          onMove={onMove}
+        />
+      </UnloadProtectsContext.Provider>
+    );
+    fireEvent.change(
+      screen.getByRole('combobox', { name: queryText.folders() }),
+      { target: { value: '3' } }
+    );
+    expect(screen.getByText('Alice')).toBeVisible();
+    fireEvent.click(
+      screen.getByRole('button', { name: queryText.moveQuery() })
+    );
+    expect(onMove).toHaveBeenCalledWith(3, false);
+  });
+
   test.each([
+    [undefined, true, true, 3, false, false, 'Same people as before'],
+    [undefined, true, true, 2, true, true, 'Shared with everyone'],
     [undefined, false, true, 3, false, false, 'Private (only you)'],
     [undefined, false, true, 2, true, false, 'Shared with everyone'],
     [everyone, true, true, 2, false, false, 'Shared with everyone'],

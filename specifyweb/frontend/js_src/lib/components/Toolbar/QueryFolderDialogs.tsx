@@ -279,16 +279,12 @@ export function MoveQueryToFolderDialog({
   readonly currentFolder?: QueryFolder;
   readonly currentSharingFolder: QueryFolder | undefined;
   readonly onClose: () => void;
-  readonly sharing?: JSX.Element;
+  readonly sharing?: (onDirtyChange: (dirty: boolean) => void) => JSX.Element;
   readonly onMove: (folderId: number | null, overwrite: boolean) => void;
 }): JSX.Element {
+  const [sharingDirty, setSharingDirty] = React.useState(false);
   const individuallyShared =
     isPersonal && isShared && currentSharingFolder === undefined;
-  const [view, setView] = React.useState<'folder' | 'people'>(() =>
-    sharing !== undefined && individuallyShared ? 'people' : 'folder'
-  );
-  const canChoosePeople =
-    sharing !== undefined && currentSharingFolder === undefined;
   const [folderId, setFolderId] = React.useState('');
   const [confirmSharing, setConfirmSharing] = React.useState(false);
   const allFolders = folders.map(({ folder }) => folder);
@@ -360,7 +356,7 @@ export function MoveQueryToFolderDialog({
           ? queryText.moveQueryToFolder({ queryName })
           : queryText.manageQueryFolderAndSharing({ queryName })
       }
-      icon={view === 'people' ? icons.users : icons.folder}
+      icon={icons.folder}
       onClose={(): void => {
         if (!submitting) onClose();
       }}
@@ -369,7 +365,7 @@ export function MoveQueryToFolderDialog({
           <Button.DialogClose disabled={submitting}>
             {commonText.cancel()}
           </Button.DialogClose>
-          {view === 'people' ? null : confirmSharing ? (
+          {confirmSharing ? (
             <Button.Warning
               disabled={pending || cannotMove}
               onClick={(): void =>
@@ -380,7 +376,7 @@ export function MoveQueryToFolderDialog({
             </Button.Warning>
           ) : (
             <Button.Info
-              disabled={cannotMove || pending}
+              disabled={cannotMove || pending || sharingDirty}
               onClick={(): void => {
                 if (sharingChanges) setConfirmSharing(true);
                 else onMove(isUnfiled ? null : Number(folderId), false);
@@ -394,85 +390,62 @@ export function MoveQueryToFolderDialog({
         </>
       }
     >
-      {canChoosePeople && !confirmSharing && (
-        <fieldset className="flex flex-wrap gap-x-4" disabled={pending}>
-          <legend>{queryText.querySharingMethod()}</legend>
-          {(['folder', 'people'] as const).map((method) => (
-            <label className="flex items-center gap-2" key={method}>
-              <input
-                checked={view === method}
-                type="radio"
-                onChange={(): void => setView(method)}
-              />
-              {method === 'folder'
-                ? queryText.querySharingFolderTab()
-                : queryText.querySharingPeopleTab()}
-            </label>
-          ))}
-        </fieldset>
+      {!pending && (
+        <p>
+          {queryText.queryCurrentLocation({
+            location:
+              currentFolder?.name ??
+              (isPersonal
+                ? queryText.yourQueries()
+                : queryText.sharedQueries()),
+          })}
+        </p>
       )}
-      {view === 'folder' && (
+      {sharingConflict && <p role="alert">{queryText.queryMoveConflict()}</p>}
+      {confirmSharing ? (
+        <div role="alert">
+          <p>{queryText.queryMoveAudienceWarning()}</p>
+          <p>{destinationAudience}</p>
+          {overwrite && <p>{queryText.queryMoveReplacesRecipients()}</p>}
+        </div>
+      ) : pending && folders.length === 0 ? (
+        loadingGif
+      ) : folders.length === 0 && currentFolder === undefined && isPersonal ? (
+        <p>{queryText.noFolders()}</p>
+      ) : (
         <>
-          {!pending && (
-            <p>
-              {queryText.queryCurrentLocation({
-                location:
-                  currentFolder?.name ??
-                  (isPersonal
-                    ? queryText.yourQueries()
-                    : queryText.sharedQueries()),
-              })}
-            </p>
-          )}
-          {sharingConflict && (
-            <p role="alert">{queryText.queryMoveConflict()}</p>
-          )}
-          {confirmSharing ? (
-            <div role="alert">
-              <p>{queryText.queryMoveAudienceWarning()}</p>
-              <p>{destinationAudience}</p>
-              {overwrite && <p>{queryText.folderSharingWarning()}</p>}
-            </div>
-          ) : pending && folders.length === 0 ? (
-            loadingGif
-          ) : folders.length === 0 &&
-            currentFolder === undefined &&
-            isPersonal ? (
-            <p>{queryText.noFolders()}</p>
-          ) : (
-            <>
-              <Label.Block>
-                {queryText.folders()}
-                <Select
-                  value={folderId}
-                  disabled={pending}
-                  onValueChange={setFolderId}
+          <Label.Block>
+            {queryText.folders()}
+            <Select
+              value={folderId}
+              disabled={pending}
+              onValueChange={setFolderId}
+            >
+              <option value="">{queryText.chooseFolder()}</option>
+              {currentFolder !== undefined && (
+                <option value="unfiled">{queryText.noFolder()}</option>
+              )}
+              {folders.map(({ folder, depth }) => (
+                <option
+                  disabled={isDestinationDisabled(folder.id)}
+                  key={folder.id}
+                  value={folder.id}
                 >
-                  <option value="">{queryText.chooseFolder()}</option>
-                  {currentFolder !== undefined && (
-                    <option value="unfiled">{queryText.noFolder()}</option>
-                  )}
-                  {folders.map(({ folder, depth }) => (
-                    <option
-                      disabled={isDestinationDisabled(folder.id)}
-                      key={folder.id}
-                      value={folder.id}
-                    >
-                      {`${'-- '.repeat(depth)}${folder.name}`}
-                    </option>
-                  ))}
-                </Select>
-              </Label.Block>
-              {folderId !== '' && <p>{destinationAudience}</p>}
-            </>
-          )}
-          {currentSharing !== undefined && !confirmSharing && (
-            <p>{sharingTitle(currentSharing)}</p>
-          )}
+                  {`${'-- '.repeat(depth)}${folder.name}`}
+                </option>
+              ))}
+            </Select>
+          </Label.Block>
+          {folderId !== '' && <p>{destinationAudience}</p>}
         </>
       )}
-      {canChoosePeople && !confirmSharing && (
-        <div hidden={view !== 'people'}>{sharing}</div>
+      {currentSharing !== undefined && !confirmSharing && (
+        <p>{sharingTitle(currentSharing)}</p>
+      )}
+      {currentSharingFolder === undefined && sharing !== undefined && (
+        <div className="border-t pt-3" hidden={confirmSharing}>
+          {sharing(setSharingDirty)}
+        </div>
       )}
     </Dialog>
   );

@@ -1217,14 +1217,17 @@ export function QueryListDialog({
           }
           queryName={movingQuery.name}
           sharing={
-            movingSection === 'personal' ? (
-              <QuerySharingActions
-                queryId={movingQuery.id}
-                onVersionChange={(): void =>
-                  setSharingRefreshToken((token) => token + 1)
-                }
-              />
-            ) : undefined
+            movingSection === 'personal'
+              ? (onDirtyChange) => (
+                  <QuerySharingActions
+                    onDirtyChange={onDirtyChange}
+                    queryId={movingQuery.id}
+                    onVersionChange={(): void =>
+                      setSharingRefreshToken((token) => token + 1)
+                    }
+                  />
+                )
+              : undefined
           }
           pending={
             movePending ||

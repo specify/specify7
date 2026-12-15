@@ -28,9 +28,11 @@ type QueryShares = QuerySharesUpdate & {
 
 export function QuerySharingActions({
   queryId,
+  onDirtyChange,
   onVersionChange,
 }: {
   readonly queryId: number;
+  readonly onDirtyChange?: (dirty: boolean) => void;
   readonly onVersionChange: (version: number) => void;
 }): JSX.Element {
   const url = `/stored_query/query/${queryId}/shares/`;
@@ -46,6 +48,14 @@ export function QuerySharingActions({
   const [ascending, setAscending] = React.useState(true);
   const [conflict, setConflict] = React.useState(false);
   const loading = React.useContext(LoadingContext);
+  const changed =
+    draft !== undefined &&
+    shares !== undefined &&
+    (draft.length !== shares.recipientIds.length ||
+      draft.some((id) => !shares.recipientIds.includes(id)));
+  React.useEffect(() => {
+    onDirtyChange?.(changed);
+  }, [changed, onDirtyChange]);
   if (shares === undefined) return <p>{commonText.loading()}</p>;
   if (shares.folderSharing === true)
     return <p>{queryText.folderSharingManaged()}</p>;
@@ -60,9 +70,6 @@ export function QuerySharingActions({
         : right.name.localeCompare(left.name)
     );
   const available = users.filter(({ id }) => !selected.includes(id));
-  const changed =
-    selected.length !== shares.recipientIds.length ||
-    selected.some((id) => !shares.recipientIds.includes(id));
   return (
     <section className="flex min-w-0 flex-col gap-2">
       <p className="text-sm">{queryText.querySharingDescription()}</p>
