@@ -182,7 +182,11 @@ export function QueryList({
                     color={
                       folder.iconColor === undefined
                         ? undefined
-                        : folderIconDisplayColor(folder.iconColor, darkMode, true)
+                        : folderIconDisplayColor(
+                            folder.iconColor,
+                            darkMode,
+                            true
+                          )
                     }
                   />
                 </span>
