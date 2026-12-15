@@ -4,6 +4,7 @@ from unittest.mock import patch
 from django.test import Client
 
 from specifyweb.backend.businessrules import uniqueness_rules
+from specifyweb.backend.permissions.models import UserPolicy
 from specifyweb.specify import models
 from specifyweb.specify.tests.test_api import ApiTests
 from specifyweb.backend.businessrules.exceptions import BusinessRuleException
@@ -200,6 +201,48 @@ class UniquenessTests(ApiTests):
         response_content = json.loads(response.content.decode())
 
         self.assertEqual(response_content, expected_response)
+
+    def test_validation_rejects_fields_and_scopes_not_available_in_rule_editor(self):
+        self.client.force_login(self.specifyuser)
+        for rule in (
+            {"fields": ["collection__collectionname"], "scopes": []},
+            {"fields": ["text1"], "scopes": ["collection__collectionname"]},
+            {"fields": ["determinations"], "scopes": []},
+        ):
+            with self.subTest(rule=rule):
+                response = self.client.post(
+                    '/businessrules/uniqueness_rules/validate/',
+                    data=json.dumps({
+                        "table": "Collectionobject",
+                        "rule": rule,
+                    }),
+                    content_type='application/json',
+                )
+                self.assertEqual(response.status_code, 400)
+
+    def test_validate_uniqueness_requires_table_read_permission(self):
+        self.client.force_login(self.specifyuser)
+        UserPolicy.objects.filter(specifyuser=self.specifyuser).delete()
+        UserPolicy.objects.create(
+            specifyuser=self.specifyuser,
+            collection=self.collection,
+            resource='/system/sp7/collection',
+            action='access',
+        )
+
+        response = self.client.post(
+            '/businessrules/uniqueness_rules/validate/',
+            data=json.dumps({
+                "table": "Collectionobject",
+                "rule": {
+                    "fields": ["text1"],
+                    "scopes": [],
+                },
+            }),
+            content_type='application/json',
+        )
+
+        self.assertEqual(response.status_code, 403)
 
     def test_creating_uniqueness_rule(self):
         c = Client()

@@ -14,7 +14,7 @@ from django.db.models.lookups import Exact
 from django.db.migrations.recorder import MigrationRecorder
 from django.core.exceptions import ObjectDoesNotExist, FieldDoesNotExist
 from specifyweb.specify.api.crud import get_model
-from specifyweb.specify.datamodel import datamodel
+from specifyweb.specify.datamodel import Relationship, datamodel
 from specifyweb.middleware.general import serialize_django_obj
 from specifyweb.backend.cache.thread import ThreadCache
 from specifyweb.specify.utils.scoping import in_same_scope
@@ -295,6 +295,40 @@ class UniquenessCheck(TypedDict):
     fields: list[ViolatedUniquenessCheck]
 
 
+def _resolve_uniqueness_field(table, field_path: str) -> str | None:
+    field = table.get_field(field_path)
+    if field is None or field not in (*table.fields, *table.relationships):
+        return None
+    if isinstance(field, Relationship) and field.type not in (
+        "one-to-one",
+        "many-to-one",
+    ):
+        return None
+    return field.name.lower()
+
+
+def _resolve_uniqueness_scope(table, field_path: str) -> str | None:
+    current_table = table
+    resolved_path = []
+    for part in field_path.lower().split("__"):
+        relationship = next(
+            (
+                relationship
+                for relationship in current_table.relationships
+                if relationship.name.lower() == part
+                and relationship.type in ("one-to-one", "many-to-one")
+            ),
+            None,
+        )
+        if relationship is None:
+            return None
+        current_table = datamodel.get_table(relationship.relatedModelName)
+        if current_table is None:
+            return None
+        resolved_path.append(relationship.name.lower())
+    return "__".join(resolved_path) if resolved_path else None
+
+
 def check_uniqueness(model_name: str, raw_fields: list[str], raw_scopes: list[str], registry=None) \
         -> UniquenessCheck | None:
     """
@@ -306,8 +340,14 @@ def check_uniqueness(model_name: str, raw_fields: list[str], raw_scopes: list[st
     django_model = get_model(model_name, registry or apps)
     if table is None or django_model is None:
         return None
-    fields = [field.lower() for field in raw_fields]
-    scopes = [scope.lower() for scope in raw_scopes]
+    fields = [_resolve_uniqueness_field(table, field) for field in raw_fields]
+    scopes = [_resolve_uniqueness_scope(table, scope) for scope in raw_scopes]
+    if not fields or any(field is None for field in fields) or any(
+        scope is None for scope in scopes
+    ):
+        return None
+    fields = [field for field in fields if field is not None]
+    scopes = [scope for scope in scopes if scope is not None]
 
     required_fields = {field: table.get_field(
         field).required for field in fields}
