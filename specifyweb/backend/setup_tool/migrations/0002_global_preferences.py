@@ -157,19 +157,24 @@ def migrate_global_preferences(apps, schema_editor):
     Spappresourcedata = apps.get_model('specify', 'Spappresourcedata')
 
     resource_owner = SpecifyUser.objects.order_by('id').first()
-    directory, _ = Spappresourcedir.objects.get_or_create(
+    directory_filters = dict(
         collection=None,
         discipline=None,
         usertype='Global Prefs',
         ispersonal=False,
-        defaults={'specifyuser': resource_owner},
     )
-    resource_owner = directory.specifyuser or resource_owner
-
+    directories = Spappresourcedir.objects.filter(**directory_filters)
     target = Spappresource.objects.filter(
-        spappresourcedir=directory,
+        spappresourcedir__in=directories,
         name='GlobalPreferences',
     ).first()
+    directory = target.spappresourcedir if target is not None else directories.first()
+    if directory is None:
+        directory = Spappresourcedir.objects.create(
+            **directory_filters, specifyuser=resource_owner,
+        )
+    resource_owner = directory.specifyuser or resource_owner
+
     legacy_resources = list(Spappresourcedata.objects.filter(
         spappresource__spappresourcedir__usertype='Prefs',
         spappresource__name='preferences',
