@@ -6,6 +6,7 @@ import type { RA } from '../../utils/types';
 import { Button } from '../Atoms/Button';
 import { Input } from '../Atoms/Form';
 import { icons } from '../Atoms/Icons';
+import { useDialogSizeFloor } from './Dialog';
 import { loadingGif } from './index';
 import { SortIndicator, type SortConfig } from './Sorting';
 import { TableIcon } from './TableIcon';
@@ -67,6 +68,7 @@ export function ResourceListTable<FIELD extends string>({
   readonly sortConfig: SortConfig<FIELD>;
   readonly tableClassName?: string;
 }): JSX.Element {
+  useDialogSizeFloor(search !== undefined);
   return (
     // Fill the available space and keep scrolling inside the table body.
     <div

@@ -336,7 +336,6 @@ export function Dialog({
   );
 
   const isFullScreen = containerClassName.includes(dialogClassNames.fullScreen);
-  useDialogSizeFloor(container, isOpen && !isFullScreen);
 
   const draggableContainer: Props['contentElement'] = React.useCallback(
     (props: React.ComponentPropsWithRef<'div'>, children: React.ReactNode) => (
@@ -570,7 +569,11 @@ export function Dialog({
           id={id('content')}
           ref={contentRef}
         >
-          {children}
+          <DialogSizeContext.Provider
+            value={isOpen && !isFullScreen ? container : null}
+          >
+            {children}
+          </DialogSizeContext.Provider>
         </div>
         {buttons !== undefined && (
           <div
@@ -592,10 +595,10 @@ export function Dialog({
   );
 }
 
-function useDialogSizeFloor(
-  container: HTMLElement | null,
-  enabled: boolean
-): void {
+const DialogSizeContext = React.createContext<HTMLElement | null>(null);
+
+export function useDialogSizeFloor(enabled: boolean): void {
+  const container = React.useContext(DialogSizeContext);
   React.useLayoutEffect(() => {
     if (!enabled || container === null) return undefined;
 
