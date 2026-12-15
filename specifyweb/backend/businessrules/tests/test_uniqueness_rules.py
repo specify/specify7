@@ -202,11 +202,57 @@ class UniquenessTests(ApiTests):
 
         self.assertEqual(response_content, expected_response)
 
+    def test_zero_to_one_scopes_produce_duplicate_results(self):
+        self.client.force_login(self.specifyuser)
+        locality = models.Locality.objects.create(
+            discipline=self.discipline,
+            localityname="Test locality",
+            srclatlongunit=0,
+        )
+        locality_detail = models.Localitydetail.objects.create(locality=locality)
+        geo_coord_detail = models.Geocoorddetail.objects.create(locality=locality)
+        for _ in range(2):
+            models.Collectingevent.objects.create(
+                discipline=self.discipline,
+                locality=locality,
+                text1="duplicate",
+            )
+
+        for scope, related_detail in (
+            ("locality__localityDetails", locality_detail),
+            ("locality__geoCoordDetails", geo_coord_detail),
+        ):
+            with self.subTest(scope=scope):
+                response = self.client.post(
+                    '/businessrules/uniqueness_rules/validate/',
+                    data=json.dumps({
+                        "table": "Collectingevent",
+                        "rule": {
+                            "fields": ["text1"],
+                            "scopes": [scope],
+                        },
+                    }),
+                    content_type='application/json',
+                )
+
+                self.assertEqual(response.status_code, 200, response.content)
+                self.assertEqual(response.json(), {
+                    "totalDuplicates": 2,
+                    "fields": [{
+                        "duplicates": 2,
+                        "fields": {
+                            "text1": "duplicate",
+                            scope.lower(): related_detail.id,
+                        },
+                    }],
+                })
+
     def test_validation_rejects_fields_and_scopes_not_available_in_rule_editor(self):
         self.client.force_login(self.specifyuser)
         for rule in (
             {"fields": ["collection__collectionname"], "scopes": []},
             {"fields": ["text1"], "scopes": ["collection__collectionname"]},
+            {"fields": ["text1"], "scopes": ["collectionobjectattachments"]},
             {"fields": ["determinations"], "scopes": []},
         ):
             with self.subTest(rule=rule):

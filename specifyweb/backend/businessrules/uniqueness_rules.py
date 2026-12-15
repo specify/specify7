@@ -316,7 +316,8 @@ def _resolve_uniqueness_scope(table, field_path: str) -> str | None:
                 relationship
                 for relationship in current_table.relationships
                 if relationship.name.lower() == part
-                and relationship.type in ("one-to-one", "many-to-one")
+                and relationship.type
+                in ("one-to-one", "many-to-one", "zero-to-one")
             ),
             None,
         )
