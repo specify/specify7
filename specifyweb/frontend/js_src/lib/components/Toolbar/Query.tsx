@@ -260,7 +260,8 @@ export function QueryListDialog({
             ? {}
             : backendFilter('name').caseInsensitiveContains(searchFilter)),
         },
-        { waitForPendingGet }
+        // Archive and sharing changes use separate URLs from the query list.
+        { cache: 'no-store', waitForPendingGet }
       ),
     [
       filters,

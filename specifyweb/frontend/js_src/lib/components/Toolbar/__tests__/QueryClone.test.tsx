@@ -62,7 +62,10 @@ beforeEach(() => {
   sharedParent = false;
   folderSharingSettings = {};
 });
-overrideAjax('/stored_query/query/34/shares/', { recipientIds: [], version: 1 });
+overrideAjax('/stored_query/query/34/shares/', {
+  recipientIds: [],
+  version: 1,
+});
 overrideAjax('/stored_query/query/33/shares/', () => ({
   recipientIds: sharedOwnedIds.includes(33) ? [42] : [],
   users: [
@@ -1296,6 +1299,12 @@ describe('archiving personal queries', () => {
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: label }));
     });
+    const search = screen.getByRole('textbox', {
+      name: commonText.searchFor({ resource: queryText.queries() }),
+    });
+    await act(async () => {
+      fireEvent.change(search, { target: { value: 'a' } });
+    });
     const box = screen.getByRole('button', {
       name: queryText.archiveQuery({ queryName }),
     });
@@ -1308,6 +1317,16 @@ describe('archiving personal queries', () => {
         })
       ).not.toBeInTheDocument()
     );
+    expect(fetch.mock.calls.at(-1)?.[2]).toMatchObject({
+      name__icontains: 'a',
+    });
+    expect(fetch.mock.calls.at(-1)?.[3]).toEqual({
+      cache: 'no-store',
+      waitForPendingGet: true,
+    });
+    await act(async () => {
+      fireEvent.change(search, { target: { value: '' } });
+    });
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: folderName }));
     });
@@ -3240,7 +3259,10 @@ test('visibility refresh ignores an older in-flight shared query result', async 
   expect(fetch).toHaveBeenCalledTimes(2);
   fireEvent(document, new Event('visibilitychange'));
   expect(fetch).toHaveBeenCalledTimes(3);
-  expect(fetch.mock.calls[2][3]).toEqual({ waitForPendingGet: true });
+  expect(fetch.mock.calls[2][3]).toEqual({
+    cache: 'no-store',
+    waitForPendingGet: true,
+  });
   fireEvent(document, new Event('visibilitychange'));
   expect(fetch).toHaveBeenCalledTimes(4);
 

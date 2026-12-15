@@ -63,6 +63,7 @@ export const fetchCollection = async <
    */
   advancedFilters: IR<number | string> = {},
   options: {
+    readonly cache?: RequestCache;
     readonly waitForPendingGet?: boolean;
     readonly errorMode?: AjaxErrorMode;
   } = {}
