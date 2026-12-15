@@ -440,8 +440,9 @@ export function QueryListDialog({
     if (
       selectedFolderId !== null &&
       folders !== undefined &&
-      !folders.some(({ id, section: folderSection }) =>
-        id === selectedFolderId && folderSection === section
+      !folders.some(
+        ({ id, section: folderSection }) =>
+          id === selectedFolderId && folderSection === section
       )
     ) {
       setSelectedFolderId(null);
