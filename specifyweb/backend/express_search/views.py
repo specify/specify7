@@ -141,7 +141,7 @@ def search(request):
     collection = request.specify_collection
     user = request.specify_user
     express_search_config = get_express_search_config(collection, request.specify_user)
-    terms = parse_search_str(collection, form.cleaned_data['q'])
+    terms = parse_search_str(collection, form.cleaned_data['q'], request.specify_user)
     specific_table = form.cleaned_data['name'].lower()
     limit = form.cleaned_data['limit']
     offset = form.cleaned_data['offset']
@@ -170,7 +170,7 @@ def related_search(request):
     related_search = getattr(related_searches, form.cleaned_data['name'])
 
     config = get_express_search_config(request.specify_collection, request.specify_user)
-    terms = parse_search_str(request.specify_collection, form.cleaned_data['q'])
+    terms = parse_search_str(request.specify_collection, form.cleaned_data['q'], request.specify_user)
 
     with models.session_context() as session:
         result = related_search.execute(session, config, terms,
@@ -200,7 +200,7 @@ def querycbx_search(request, modelname):
     filters = []
     for field in fields:
         filters_for_field = []
-        terms = parse_search_str(collection, request.GET[field.name.lower()])
+        terms = parse_search_str(collection, request.GET[field.name.lower()], request.specify_user)
         logger.debug("found terms: %s for %s", terms, field)
         for term in terms:
             filter_for_term = term.create_filter(table, field)

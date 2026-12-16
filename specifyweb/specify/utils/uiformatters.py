@@ -558,3 +558,53 @@ def get_catalognumber_format(
         formatter._replace(model_name='CollectionObject', field_name='CatalogNumber')
         if formatter is not None else None
     )
+
+
+def catalog_formats(collection, user, *, validate=True):
+    """Resolve each assigned catalog format once, including type overrides."""
+    xml, _, _ = get_app_resource(collection, user, 'UIFormatters')
+    root = ElementTree.XML(xml)
+    default = _catalog_default(collection)
+    by_name = {default: resolve_formatter(root, default, validate=validate)}
+    by_type = {None: by_name[default]}
+    for cot in collection.cotypes.all():
+        name = cot.catalognumberformatname
+        if name and name != default:
+            if name not in by_name:
+                by_name[name] = resolve_formatter(root, name, default, validate=validate)
+            by_type[cot.id] = by_name[name]
+    return by_type
+
+
+def catalog_search_values(formatter: UIFormatter | None, term: str) -> set[str]:
+    """Expand exact search terms without inventing editable parts like a year."""
+    values = {term}
+    if formatter is None:
+        return values
+    for variant in formatter.variants():
+        try:
+            parts = variant._match(term) or variant._match(term, abbreviated=True)
+        except FormatMismatch:
+            # An invalid legacy regex must not suppress literal or sibling lookups.
+            continue
+        if parts and not variant.needs_autonumber(parts):
+            values.add(variant.canonicalize(parts))
+        if not term.isascii() or not term.isdigit():
+            continue
+        editable = [f for f in variant.fields if not isinstance(f, (ConstantField, SeparatorField))]
+        if len(editable) == 1 and isinstance(editable[0], NumericField) and len(term) <= editable[0].size:
+            values.add(''.join(term.zfill(f.size) if f is editable[0] else f.value for f in variant.fields))
+    return values
+
+
+def numeric_catalog_format(formatter: UIFormatter | None) -> bool:
+    # Only the built-in numeric field defines insignificant leading zeros.
+    # Fixed-width custom identifiers must retain theirs in text exports.
+    return formatter is not None and all(
+        len(variant.fields) == 1 and isinstance(variant.fields[0], CNNField)
+        for variant in formatter.variants()
+    )
+
+
+def all_numeric_catnum_formats(collection, user=None) -> bool:
+    return all(map(numeric_catalog_format, catalog_formats(collection, user).values()))

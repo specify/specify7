@@ -83,6 +83,17 @@ class CatalogFormats(TestCase):
         self.assertEqual(formatter('1').parse_input('11111')[1], ('11', '1', '11'))
         self.assertEqual(formatter('-').parse_input('1-11')[1], ('01', '-', '11'))
 
+    @patch('specifyweb.specify.utils.uiformatters.get_app_resource')
+    def test_express_search_loads_valid_alternatives_to_an_invalid_regex(self, resource):
+        from specifyweb.backend.express_search.search_terms import parse_search_str
+        from specifyweb.specify.utils.uiformatters import catalog_search_values, catalog_formats
+        resource.return_value = definitions('<field type="regex" value="(?&lt;tag&gt;[A-Z]+)"/>', PREFIXED)
+        collection = SimpleNamespace(catalognumformatname='test', discipline=True, cotypes=SimpleNamespace(all=list))
+        term = parse_search_str(collection, '7')[0]
+        self.assertEqual(catalog_search_values(term.catalog_formats()[None], term.term), {'7', 'HERP-000000007'})
+        with self.assertRaises(FormatMismatch):
+            catalog_formats(collection, None)
+
     def test_sibling_reservations_include_overlapping_masks(self):
         from specifyweb.specify.utils.autonumbering import AutonumberingLockDispatcher
         locks = AutonumberingLockDispatcher()
@@ -117,6 +128,23 @@ class CatalogFormats(TestCase):
                           '<field type="numeric" size="3" inc="true"/>', PREFIXED)[0]
         formatter = read_formatter(ElementTree.fromstring(xml)[0])
         self.assertEqual(formatter.autonumber_placeholder(), 'HERP-#########')
+
+    def test_invalid_search_regex_only_skips_its_own_expansion(self):
+        from specifyweb.specify.utils.uiformatters import catalog_search_values
+        xml = definitions('<field type="regex" value="(?&lt;tag&gt;[A-Z]+)"/>', PREFIXED)[0]
+        formatter = read_formatter(ElementTree.fromstring(xml)[0])
+        self.assertEqual(catalog_search_values(formatter, 'ABC'), {'ABC'})
+        self.assertEqual(catalog_search_values(formatter, '7'), {'7', 'HERP-000000007'})
+
+    @patch('specifyweb.specify.utils.uiformatters.get_app_resource', return_value=definitions(NUMERIC))
+    def test_search_retains_default_and_literal_when_every_type_overrides(self, resource):
+        from specifyweb.specify.utils.uiformatters import catalog_formats, catalog_search_values
+        cot = SimpleNamespace(id=1, catalognumberformatname='CatalogNumberString')
+        collection = SimpleNamespace(catalognumformatname='test', cotypes=SimpleNamespace(all=lambda: [cot]))
+        formats = catalog_formats(collection, None)
+        self.assertEqual(set(formats), {None, 1})
+        self.assertEqual(catalog_search_values(formats[None], 'abc'), {'abc'})
+        self.assertEqual(catalog_search_values(formats[1], 'abc'), {'abc'})
 
     def test_only_requested_parts_advance(self):
         digits = '<field type="numeric" size="2" inc="true"/>'
@@ -190,6 +218,24 @@ class CatalogFormats(TestCase):
         self.assertIsNone(get_catalognumber_format(collection, 'CatalogNumberString', None))
         self.assertEqual(get_catalognumber_format(collection, None, None).value(), '#########')
         self.assertEqual(get_catalognumber_format(collection, 'missing', None).value(), '#########')
+
+    @patch('specifyweb.specify.utils.uiformatters.get_app_resource')
+    def test_portal_declares_mixed_catalog_numbers_as_strings(self, resource):
+        from specifyweb.backend.stored_queries.web_portal_export import _portal_solr_type
+        types = []
+        collection = SimpleNamespace(catalognumformatname='test', cotypes=SimpleNamespace(all=lambda: types))
+        spec = SimpleNamespace(table=SimpleNamespace(name='CollectionObject'),
+                               get_field=lambda: SimpleNamespace(name='catalogNumber', is_relationship=False))
+        field = SimpleNamespace(fieldspec=spec, format_name='test')
+        resource.return_value = definitions(NUMERIC, PREFIXED)
+        self.assertEqual(_portal_solr_type(field, collection, None), 'string')
+        resource.return_value = definitions(NUMERIC)
+        self.assertEqual(_portal_solr_type(field, collection, None), 'pint')
+        types.append(SimpleNamespace(id=1, catalognumberformatname='CatalogNumberString'))
+        self.assertEqual(_portal_solr_type(field, collection, None), 'string')
+        types.clear()
+        resource.return_value = definitions('<field type="numeric" size="12"/>')
+        self.assertEqual(_portal_solr_type(field, collection, None), 'string')
 
 
 class TestCatalogNumberFormats(ApiTests):
@@ -604,6 +650,20 @@ class TestFieldFormats(ApiTests):
         self.assertEqual(create('MNHN########'), 'MNHN00000001')
         self.assertEqual(create('G-###'), 'G-001')
         self.assertEqual(create('MNHN########'), 'MNHN00000002')
+
+    def test_query_formatter_overrides_field_assignment(self):
+        from specifyweb.backend.stored_queries.query_ops import QueryOps
+
+        with patch('specifyweb.specify.utils.uiformatters.get_app_resource', return_value=("""
+            <formats><format name="Other" class="Accession" fieldname="accessionNumber">
+              <field type="constant" size="2" value="B-"/>
+              <field type="numeric" size="4"/>
+            </format></formats>
+        """, 'text/xml', None)):
+            selected = get_uiformatter(self.collection, 'Accession', 'accessionNumber', 'Other')
+            self.assertEqual(QueryOps(selected).format('B-7'), 'B-0007')
+        default = get_uiformatter(self.collection, 'Accession', 'accessionNumber')
+        self.assertEqual(QueryOps(default).format('OLD-7'), 'OLD-007')
 
     def test_reused_formatter_validates_the_edited_field(self):
         obj = post_resource(self.collection, self.agent, "accession", {
