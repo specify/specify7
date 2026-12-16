@@ -170,7 +170,13 @@ class ScopedUploadTable(NamedTuple):
             return self
 
         return self._replace(
-            match_payload=batch_edit_pack["self"],
+            match_payload=batch_edit_pack.get("self"),
+            # Batch edits must be able to clear a field without requesting a number.
+            wbcols={
+                name: opts._replace(default=None)
+                if opts.auto_default and (batch_edit_pack.get("self") or {}).get("id") is not None else opts
+                for name, opts in self.wbcols.items()
+            },
             toOne={
                 fieldname: uploadable.apply_batch_edit_pack(
                     # The batch-edit pack is very compressed, and contains only necessary data.

@@ -127,6 +127,16 @@ class CatalogFormats(TestCase):
             self.assertEqual(''.join(result), expected)
 
     @patch('specifyweb.specify.utils.uiformatters.get_app_resource', return_value=definitions(NUMERIC))
+    def test_workbench_respects_unrestricted_type(self, resource):
+        from specifyweb.backend.workbench.upload.scoping import get_or_defer_formatter
+        cot = SimpleNamespace(name='Legacy', catalognumberformatname='CatalogNumberString')
+        collection = SimpleNamespace(catalognumformatname='test', cotypes=SimpleNamespace(all=lambda: [cot]))
+        mapping = {'collectionobjecttype': SimpleNamespace(wbcols={'name': parse_column_options('Type')})}
+        self.assertIsNone(get_or_defer_formatter(
+            collection, 'CollectionObject', 'catalogNumber', {'Type': 'Legacy'}, mapping
+        ))
+
+    @patch('specifyweb.specify.utils.uiformatters.get_app_resource', return_value=definitions(NUMERIC))
     @patch('specifyweb.specify.utils.uiformatters.Item.objects.filter')
     def test_missing_collection_default_uses_schema_assignment(self, items, resource):
         items.return_value.values_list.return_value.first.return_value = 'test'
@@ -233,6 +243,57 @@ class TestCatalogNumberFormats(ApiTests):
         self.assertEqual(self.create_object('MNHN########').catalognumber, 'MNHN00000002')
         self.assertFalse(formatter.needs_autonumber(formatter.parse_input('MNHN########\n')[1]))
 
+    def test_blank_optional_child_does_not_request_a_number(self):
+        child = UploadTable(name="Collectionobject", wbcols={
+            "catalognumber": parse_column_options("Number"), "text1": parse_column_options("Code"),
+        }, static={}, toOne={}, toMany={})
+        plan = UploadTable(name="Preparation", wbcols={}, static={}, toOne={"collectionobject": child}, toMany={})
+        for code, expected in [(" ", None), ("sample", "MNHN-IC-#########")]:
+            scoped = plan.apply_scoping(self.collection, row={"Number": "", "Code": code})
+            self.assertEqual(scoped.toOne["collectionobject"].wbcols["catalognumber"].default, expected)
+
+    def test_configured_child_default_keeps_implicit_number(self):
+        child = UploadTable(name="Collectionobject", wbcols={
+            "catalognumber": parse_column_options("Number")._replace(nullAllowed=False),
+            "text1": parse_column_options("Code")._replace(default="sample"),
+        }, static={}, toOne={}, toMany={})
+        plan = UploadTable(name="Preparation", wbcols={}, static={}, toOne={"collectionobject": child}, toMany={})
+        scoped = plan.apply_scoping(self.collection, row={"Number": "", "Code": ""})
+        options = scoped.toOne["collectionobject"].wbcols
+        self.assertEqual(options["text1"].default, "sample")
+        self.assertEqual(options["catalognumber"].default, "MNHN-IC-#########")
+
+    def test_descendant_default_keeps_parent_number(self):
+        attribute = UploadTable(name="Collectionobjectattribute", wbcols={
+            "text1": parse_column_options("Code")._replace(default="sample"),
+        }, static={}, toOne={}, toMany={})
+        child = UploadTable(name="Collectionobject", wbcols={
+            "catalognumber": parse_column_options("Number")._replace(nullAllowed=False),
+        }, static={}, toOne={"collectionobjectattribute": attribute}, toMany={})
+        plan = UploadTable(name="Preparation", wbcols={}, static={}, toOne={"collectionobject": child}, toMany={})
+        scoped = plan.apply_scoping(self.collection, row={"Number": "", "Code": ""})
+        self.assertEqual(scoped.toOne["collectionobject"].wbcols["catalognumber"].default, "MNHN-IC-#########")
+
+    def test_batch_edit_only_clears_implicit_defaults_for_existing_records(self):
+        plan = UploadTable(name="Collectionobject", wbcols={"catalognumber": parse_column_options("Number")},
+                           static={}, toOne={}, toMany={})
+        scoped = plan.apply_scoping(self.collection, row={"Number": ""})
+        # The stored-query pack producer omits self for a new child.
+        self.assertEqual(scoped.apply_batch_edit_pack({}).wbcols["catalognumber"].default, "MNHN-IC-#########")
+        for record_id, expected in [(None, "MNHN-IC-#########"), (123, None)]:
+            pack = {"self": {"id": record_id, "version": None, "ordernumber": None}}
+            edited = scoped.apply_batch_edit_pack(pack)
+            self.assertEqual(edited.wbcols["catalognumber"].default, expected)
+
+    def test_sibling_bindings_reserve_distinct_numbers(self):
+        from specifyweb.specify.utils.autonumbering import AutonumberingLockDispatcher
+        with AutonumberingLockDispatcher() as locks:
+            options = extend_columnoptions(parse_column_options("Number"), self.collection,
+                                           "CollectionObject", "catalognumber", lock_dispatcher=lambda: locks)
+            numbers = [parse_value("CollectionObject", "catalognumber", "", options).upload["catalognumber"]
+                       for _ in range(2)]
+            self.assertEqual(numbers, ["MNHN-IC-000000001", "MNHN-IC-000000002"])
+
     @patch('specifyweb.specify.utils.uiformatters.get_app_resource', return_value=definitions(NUMERIC))
     def test_empty_numeric_prior_does_not_start_a_sequence(self, resource):
         obj = Collectionobject.objects.create(collection=self.collection, catalognumber='')
@@ -242,6 +303,20 @@ class TestCatalogNumberFormats(ApiTests):
         Collectionobject.objects.create(collection=self.collection, catalognumber='9')
         Collectionobject.objects.create(collection=self.collection, catalognumber='000000010')
         self.assertEqual(self.create_object('#########').catalognumber, '000000011')
+
+    def test_padded_create_update_and_workbench(self):
+        with patch('specifyweb.specify.utils.uiformatters.get_app_resource',
+                   return_value=definitions(NUMERIC, PREFIXED)):
+            obj = self.create_object('HERP-10')
+            self.assertEqual(obj.catalognumber, 'HERP-000000010')
+            edited = put_resource(self.collection, self.agent, 'collectionobject', obj.id, obj.version, {
+                'catalognumber': 'HERP-11',
+            })
+            self.assertEqual(edited.catalognumber, 'HERP-000000011')
+            options = extend_columnoptions(parse_column_options("Catalog Number"), self.collection,
+                                           "CollectionObject", "catalognumber")
+            result = parse_value("CollectionObject", "catalognumber", "HERP-12", options)
+            self.assertEqual(result.upload, {"catalognumber": "HERP-000000012"})
 
     def test_legacy_numbers_do_not_advance_the_primary_sequence(self):
         Collectionobject.objects.create(
@@ -277,6 +352,37 @@ class TestCatalogNumberFormats(ApiTests):
             self.create_object("MNHN-AC-1893-41")
         with self.assertRaises(FormatMismatch):
             self.create_object("MNHN-AC-1893-0412\n")
+
+    def test_workbench_preserves_an_alternative_number_and_rejects_partial_matches(self):
+        options = extend_columnoptions(parse_column_options("Catalog Number"), self.collection,
+                                       "CollectionObject", "catalognumber")
+        alternative = parse_value("CollectionObject", "catalognumber", "MNHN-AC-1893-0412", options)
+        self.assertEqual(alternative.upload, {"catalognumber": "MNHN-AC-1893-0412"})
+        rejected = parse_value("CollectionObject", "catalognumber", "X-MNHN-AC-1893-0412", options)
+        self.assertIsInstance(rejected, WorkBenchParseFailure)
+        self.assertEqual(rejected.message, "formatMismatch")
+
+    def test_workbench_numbers_blank_rows_in_order_without_reserving_during_validation(self):
+        plan = UploadTable(
+            name="Collectionobject",
+            wbcols={"catalognumber": parse_column_options("Catalog Number")},
+            static={}, toOne={}, toMany={},
+        )
+        rows = [
+            {"Catalog Number": ""},
+            {"Catalog Number": "MNHN-IC-99999999"},
+            {"Catalog Number": "MNHN-AC-1893-41"},
+            {"Catalog Number": ""},
+        ]
+        preview = do_upload(self.collection, rows, plan, self.agent.id, no_commit=True)
+        self.assertIsInstance(preview[2].record_result, ParseFailures)
+        self.assertFalse(Collectionobject.objects.filter(collection=self.collection, catalognumber__startswith="MNHN-").exists())
+
+        results = do_upload(self.collection, rows, plan, self.agent.id)
+        self.assertIsInstance(results[2].record_result, ParseFailures)
+        numbers = [Collectionobject.objects.get(pk=results[i].record_result.get_id()).catalognumber
+                   for i in (0, 1, 3)]
+        self.assertEqual(numbers, ["MNHN-IC-000000001", "MNHN-IC-99999999", "MNHN-IC-000000002"])
 
     def test_next_catalog_number_preview_does_not_reserve_a_number(self):
         self.create_object("MNHN-IC-99999999")
@@ -572,6 +678,18 @@ class TestFieldFormats(ApiTests):
         })
         self.assertEqual((edited.accessionnumber, edited.text1), ("ACC-501", "OLD-001"))
 
+    def test_workbench_numbers_the_mapped_field_and_preserves_manual_values(self):
+        plan = UploadTable(
+            name="Accession",
+            wbcols={"accessionnumber": parse_column_options("Number"), "text1": parse_column_options("Code")},
+            static={}, toOne={}, toMany={},
+        )
+        rows = [{"Number": "", "Code": "OLD-007"}, {"Number": "ACC-701", "Code": "ACC-###"}]
+        results = do_upload(self.collection, rows, plan, self.agent.id)
+        records = [Accession.objects.get(pk=result.record_result.get_id()) for result in results]
+        self.assertEqual([(obj.accessionnumber, obj.text1) for obj in records],
+                         [("ACC-501", "OLD-007"), ("ACC-701", "ACC-021")])
+
     def test_preview_and_save_second_sequence_on_reused_field(self):
         Accession.objects.create(division=self.division, accessionnumber="OLD-008", text1="OLD-050")
         self.client.force_login(self.specifyuser)
@@ -584,6 +702,17 @@ class TestFieldFormats(ApiTests):
             "accessionnumber": "OLD-###", "text1": "OLD-###",
         })
         self.assertEqual((obj.accessionnumber, obj.text1), ("OLD-009", "OLD-051"))
+
+    def test_interleaved_workbench_sequences(self):
+        plan = UploadTable(
+            name="Accession", wbcols={"accessionnumber": parse_column_options("Code")},
+            static={}, toOne={}, toMany={},
+        )
+        rows = [{"Code": code} for code in ("OLD-###", "", "OLD-###", "ACC-###")]
+        results = do_upload(self.collection, rows, plan, self.agent.id)
+        numbers = [Accession.objects.get(id=result.record_result.get_id()).accessionnumber
+                   for result in results]
+        self.assertEqual(numbers, ["OLD-001", "ACC-501", "OLD-002", "ACC-502"])
 
     def test_reject_overlapping_definitions_before_allocation(self):
         for other in (
