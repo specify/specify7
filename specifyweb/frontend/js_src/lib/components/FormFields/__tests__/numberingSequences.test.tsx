@@ -27,8 +27,8 @@ const layouts = {
       <alternative><field type="constant" size="4" value="REF-"/><field type="regex" size="3" value="[0-9]{1,3}" pattern="999"/></alternative>
       <alternative><field type="constant" size="9" value="DEMO-TOL-"/><field type="regex" size="3" value="[0-9]{1,3}" pattern="999"/></alternative>
       <alternative><field type="constant" size="3" value="YR-"/><field type="year" size="4" value="YEAR"/><field type="separator" size="1" value="/"/><field type="numeric" size="3" inc="true"/></alternative>
-      <alternative><field type="constant" size="3" value="AB-"/><field type="numeric" size="3"/></alternative>
-      <alternative><field type="constant" size="3" value="AB-"/><field type="numeric" size="3"/><field type="alpha" size="2" value="AA"/></alternative>
+      <alternative><field type="constant" size="3" value="AB-"/><field type="numeric" size="3" inc="true"/></alternative>
+      <alternative><field type="constant" size="3" value="AB-"/><field type="numeric" size="3" inc="true"/><field type="alpha" size="2" value="AA"/></alternative>
       <alternative><field type="constant" size="5" value="HERP-"/><field type="numeric" size="9" value="#########" pattern="123" inc="true"/></alternative>
       <alternative><field type="constant" size="4" value="BOX-"/><field type="numeric" size="3"/><field type="separator" size="1" value="/"/><field type="numeric" size="2"/></alternative>`,
   nested: `

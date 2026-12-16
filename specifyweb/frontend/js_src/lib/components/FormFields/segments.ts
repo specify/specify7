@@ -152,27 +152,20 @@ export function switchSegments(formats: Formats, values: RA<string>) {
       return { format, values };
   }
   const format = formats[0];
-  // A different layout can also have editable defaults before the number.
-  if (
-    format.slots.length !== values.length &&
-    format.slots.some((part) => part.canAutonumber())
-  ) {
-    const defaults = format.split(format.label);
-    if (defaults)
-      return {
-        format,
-        values: defaults.map((text, index) =>
-          !format.automatic && format.slots[index].canAutonumber() ? '' : text
-        ),
-      };
-  }
+  const sequenceIndex = format.slots.findIndex((part) => part.canAutonumber());
+  const defaults =
+    format.slots.length !== values.length && sequenceIndex > 0
+      ? format.split(format.label)
+      : undefined;
   return {
     format,
     values: format.slots.map((part, index) => {
       const old = values[index] ?? '';
       // eslint-disable-next-line require-unicode-regexp
       if (new RegExp(`^(?:${part.regex})$`).test(old)) return old;
-      return format.automatic && part.canAutonumber() ? part.defaultValue : '';
+      if (part.canAutonumber())
+        return format.automatic ? part.defaultValue : '';
+      return index < sequenceIndex ? (defaults?.[index] ?? '') : '';
     }),
   };
 }
