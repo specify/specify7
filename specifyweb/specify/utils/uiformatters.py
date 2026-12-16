@@ -583,7 +583,14 @@ def catalog_search_values(formatter: UIFormatter | None, term: str) -> set[str]:
         return values
     for variant in formatter.variants():
         try:
-            parts = variant._match(term) or variant._match(term, abbreviated=True)
+            parts = variant._match(term)
+            if parts and not variant.needs_autonumber(parts) and variant.canonicalize(parts) == term:
+                return values
+        except FormatMismatch:
+            continue
+    for variant in formatter.variants():
+        try:
+            parts = variant._match(term, abbreviated=True)
         except FormatMismatch:
             # An invalid legacy regex must not suppress literal or sibling lookups.
             continue

@@ -35,6 +35,13 @@ def definitions(primary, alternative=''):
 
 
 class CatalogFormats(TestCase):
+    def test_exact_search_does_not_expand_another_series(self):
+        from specifyweb.specify.utils.uiformatters import catalog_search_values
+        xml = definitions('<field type="numeric" size="3"/>', '<field type="numeric" size="5"/>')[0]
+        formatter = read_formatter(ElementTree.fromstring(xml)[0])
+        self.assertEqual(catalog_search_values(formatter, '123'), {'123'})
+        self.assertEqual(catalog_search_values(formatter, '1'), {'1', '001', '00001'})
+
     def test_single_manual_year_defaults_to_current_year(self):
         from datetime import date
         xml = definitions('<field type="year" value="YEAR" size="4" byYear="false"/>'
