@@ -20,22 +20,22 @@ export const batchIdentifyText = createDictionary({
   },
   instructions: {
     'en-us':
-      'Enter catalog numbers using any non-numeric delimiters (commas, spaces, text prefixes, etc.). Use a dash to declare numeric ranges like 0001 - 0150.',
+      'Enter complete catalog numbers, including prefixes, one per line or separated by commas. Use a spaced dash for numeric ranges like 0001 - 0150.',
     'de-ch':
-      'Geben Sie Katalognummern mit beliebigen nicht-numerischen Trennzeichen (Kommas, Leerzeichen, Textpräfixe usw.) ein. Verwenden Sie einen Bindestrich, um numerische Bereiche wie 0001–0150 anzugeben.',
+      'Geben Sie vollständige Katalognummern einschliesslich Präfixen ein, eine pro Zeile oder durch Kommas getrennt. Verwenden Sie für Zahlenbereiche einen Bindestrich mit Leerzeichen auf beiden Seiten, z. B. 0001 - 0150.',
     'es-es':
-      'Introduzca los números de catálogo utilizando cualquier delimitador no numérico (comas, espacios, prefijos de texto, etc.). Utilice un guion para indicar rangos numéricos como 0001 - 0150.',
+      'Introduzca los números de catálogo completos, incluidos los prefijos, uno por línea o separados por comas. Para los intervalos numéricos, utilice un guion con espacios a ambos lados, como en 0001 - 0150.',
     'fr-fr':
-      "Saisissez les numéros de catalogue en utilisant n'importe quel délimiteur non numérique (virgules, espaces, préfixes textuels, etc.). Utilisez un tiret pour indiquer les plages numériques, par exemple 0001 - 0150.",
+      'Saisissez les numéros de catalogue complets, préfixes compris, un par ligne ou séparés par des virgules. Pour les plages numériques, utilisez un trait d’union entouré d’espaces, par exemple 0001 - 0150.',
     'hr-hr':
-      'Unesite kataloške brojeve koristeći nenumeričke razdjelnike (zareze, razmake, tekstualne prefikse itd.). Koristite crticu za označavanje numeričkih raspona poput 0001 - 0150.',
-    nb: 'Skriv katalognumre med et skilletegn (komma, mellomrom, tekstprefikser osv.). Bruk en bindestrek for å angi numeriske intervaller som 0001−0150.',
+      'Unesite potpune kataloške brojeve s prefiksima, svaki u zasebnom retku ili odvojene zarezima. Za brojčane raspone upotrijebite crticu s razmacima s obje strane, npr. 0001 - 0150.',
+    nb: 'Skriv inn fullstendige katalognumre med prefikser, ett per linje eller atskilt med komma. Bruk bindestrek med mellomrom på begge sider for tallintervaller, for eksempel 0001 - 0150.',
     'pt-br':
-      'Insira os números de catálogo usando quaisquer delimitadores não numéricos (vírgulas, espaços, prefixos de texto, etc.). Use um hífen para declarar intervalos numéricos, como 0001 - 0150.',
+      'Insira os números de catálogo completos, incluindo os prefixos, um por linha ou separados por vírgulas. Para intervalos numéricos, use um hífen com espaços dos dois lados, como em 0001 - 0150.',
     'ru-ru':
-      'Вводите каталожные номера, используя любые нечисловые разделители (запятые, пробелы, текстовые префиксы и т. д.). Используйте дефис для обозначения числовых диапазонов, например, 0001 - 0150.',
+      'Вводите полные каталожные номера с префиксами, по одному в строке или через запятую. Для числовых диапазонов используйте дефис с пробелами с обеих сторон, например 0001 - 0150.',
     'uk-ua':
-      'Вводьте каталожні номери, використовуючи будь-які нечислові роздільники (коми, пробіли, текстові префікси тощо). Використовуйте тире для позначення числових діапазонів, наприклад, 0001–0150.',
+      'Вводьте повні каталожні номери з префіксами, по одному в рядку або через кому. Для числових діапазонів використовуйте дефіс із пробілами з обох боків, наприклад 0001 - 0150.',
   },
   catalogNumbersNotFound: {
     'en-us': 'Catalog Numbers Not Found',
@@ -81,17 +81,6 @@ export const batchIdentifyText = createDictionary({
     'pt-br': 'Identificar em lote os registros atualizados',
     'ru-ru': 'Пакетная идентификация обновленных записей',
     'uk-ua': 'Пакетна ідентифікація оновлених записів',
-  },
-  noCatalogNumbersParsed: {
-    'en-us': 'Enter at least one numeric catalog number.',
-    'de-ch': 'Geben Sie mindestens eine numerische Katalognummer ein.',
-    'es-es': 'Introduzca al menos un número de catálogo numérico.',
-    'fr-fr': 'Veuillez saisir au moins un numéro de catalogue numérique.',
-    'hr-hr': 'Unesite barem jedan numerički kataloški broj.',
-    nb: 'Skriv inn minst ett numerisk katalognummer.',
-    'pt-br': 'Insira pelo menos um número de catálogo.',
-    'ru-ru': 'Введите как минимум один числовой каталожный номер.',
-    'uk-ua': 'Введіть принаймні один числовий каталожний номер.',
   },
   validatingCatalogNumbers: {
     'en-us': 'Validating catalog numbers...',
