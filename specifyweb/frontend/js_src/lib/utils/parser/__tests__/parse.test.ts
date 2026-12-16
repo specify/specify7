@@ -10,6 +10,17 @@ import { parseBoolean, parseValue } from '../parse';
 
 requireContext();
 
+test('validate the assembled length including fixed parts and padding', () => {
+  const parser = { fieldFormats: [], minLength: 5, maxLength: 6 };
+  expect(parseValue(parser, undefined, 'A-1').isValid).toBe(false);
+  expect(parseValue(parser, undefined, 'A-123').isValid).toBe(true);
+  expect(parseValue(parser, undefined, 'LONG-12').isValid).toBe(false);
+  expect(
+    parseValue({ ...parser, parser: () => 'A-00001' }, undefined, 'A-1').isValid
+  ).toBe(false);
+  expect(parseValue(parser, undefined, '').isValid).toBe(true);
+});
+
 const ensureValid = (
   parser: Parser | (() => Parser),
   values: IR<unknown>

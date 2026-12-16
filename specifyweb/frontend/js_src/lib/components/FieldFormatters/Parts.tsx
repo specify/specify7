@@ -1,25 +1,37 @@
 import React from 'react';
+import { isDisjointWith, JS, NFA } from 'refa';
 import type { LocalizedString } from 'typesafe-i18n';
 
 import { useTriggerState } from '../../hooks/useTriggerState';
 import { commonText } from '../../localization/common';
 import { formsText } from '../../localization/forms';
 import { resourcesText } from '../../localization/resources';
-import type { GetSet } from '../../utils/types';
+import type { GetSet, RA } from '../../utils/types';
 import { localized } from '../../utils/types';
 import { removeItem, replaceItem } from '../../utils/utils';
+import { ErrorMessage } from '../Atoms';
 import { Button } from '../Atoms/Button';
 import { className } from '../Atoms/className';
 import { Input, Label, Select } from '../Atoms/Form';
 import { icons } from '../Atoms/Icons';
 import { ReadOnlyContext } from '../Core/Contexts';
 import type { SpecifyTable } from '../DataModel/specifyTable';
-import { fieldFormatterLocalization } from '.';
+import { fieldFormatterLocalization, resolveFieldFormatter } from '.';
 import type { FieldFormatter, FieldFormatterPart } from './spec';
 import {
   fieldFormatterTypesWithForcedSize,
   normalizeFieldFormatterPart,
+  regexSequenceMask,
 } from './spec';
+
+const emptyPart: FieldFormatterPart = {
+  type: 'constant',
+  size: 1,
+  placeholder: localized(''),
+  regexPlaceholder: undefined,
+  byYear: false,
+  autoIncrement: false,
+};
 
 export function FieldFormatterParts({
   fieldFormatter: [fieldFormatter, setFieldFormatter],
@@ -28,34 +40,94 @@ export function FieldFormatterParts({
 }): JSX.Element {
   const isReadOnly = React.useContext(ReadOnlyContext);
 
-  const { parts } = fieldFormatter;
-
-  const setParts = (newParts: typeof parts): void =>
+  const { parts, alternatives, external } = fieldFormatter;
+  const table =
+    fieldFormatter.table ?? resolveFieldFormatter(fieldFormatter, 0)?.table;
+  const formats: FieldFormatter['alternatives'] = [{ parts }, ...alternatives];
+  const conflict = React.useMemo(
+    () => formatConflict(fieldFormatter),
+    [fieldFormatter]
+  );
+  const update = (next: typeof formats): void =>
     setFieldFormatter({
       ...fieldFormatter,
-      parts: newParts,
+      parts: next[0].parts,
+      alternatives: next.slice(1),
     });
+  return (
+    <div className="flex w-[46rem] max-w-full min-w-0 flex-col gap-3">
+      {formats.map((format, index) => (
+        <div
+          className="rounded-lg border border-gray-300 bg-white/60 p-3 dark:border-neutral-600 dark:bg-neutral-900/50"
+          key={index}
+        >
+          {index === 0 && external !== undefined ? (
+            <strong>{formsText.catalogNumberNumericFormatter()}</strong>
+          ) : (
+            <FormatParts
+              table={table}
+              onRemove={
+                formats.length > 1
+                  ? () => update(removeItem(formats, index))
+                  : undefined
+              }
+              conflict={index === conflict?.index ? conflict.message : ''}
+              value={[
+                format.parts,
+                (parts) =>
+                  update(
+                    parts.length === 0 && formats.length > 1
+                      ? removeItem(formats, index)
+                      : replaceItem(formats, index, { ...format, parts })
+                  ),
+              ]}
+            />
+          )}
+        </div>
+      ))}
+      {!isReadOnly && (
+        <Button.Secondary
+          className="flex items-center justify-center gap-1"
+          disabled={formats.some(
+            (format, index) =>
+              (index > 0 || external === undefined) && format.parts.length === 0
+          )}
+          onClick={() => update([...formats, { parts: [emptyPart] }])}
+        >
+          {icons.plus}
+          {resourcesText.addFormat()}
+        </Button.Secondary>
+      )}
+    </div>
+  );
+}
 
+function FormatParts({
+  value: [parts, setParts],
+  onRemove: handleRemove,
+  table,
+  conflict,
+}: {
+  readonly value: GetSet<FieldFormatter['parts']>;
+  readonly onRemove: (() => void) | undefined;
+  readonly table: SpecifyTable | undefined;
+  readonly conflict: string;
+}): JSX.Element {
+  const isReadOnly = React.useContext(ReadOnlyContext);
   return (
     <>
       {parts.length === 0 ? undefined : (
-        <table
-          className={`
-            grid-table
-            grid-cols-[auto_4rem_auto_auto_min-content]
-            gap-2 [&_td]:!items-stretch
-          `}
-        >
-          <thead>
+        <table className="formatter-parts block w-full text-left [container-type:inline-size]">
+          <thead className="block text-sm text-gray-600 dark:text-gray-300">
             <tr>
               <th>{resourcesText.type()}</th>
               <th>{commonText.size()}</th>
               <th>{resourcesText.value()}</th>
-              <th />
+              <th>{resourcesText.formatOptions()}</th>
               <th />
             </tr>
           </thead>
-          <tbody>
+          <tbody className="block">
             {parts.map((part, index) => (
               <Part
                 key={index}
@@ -63,32 +135,28 @@ export function FieldFormatterParts({
                   part,
                   (part): void => setParts(replaceItem(parts, index, part)),
                 ]}
-                table={fieldFormatter.table}
+                table={table}
+                conflict={index === 0 ? conflict : ''}
                 onRemove={(): void => setParts(removeItem(parts, index))}
               />
             ))}
           </tbody>
         </table>
       )}
+      {conflict !== '' && <ErrorMessage>{conflict}</ErrorMessage>}
       {isReadOnly ? undefined : (
-        <div className="flex gap-2 pt-2">
-          <Button.Secondary
-            onClick={(): void =>
-              setParts([
-                ...parts,
-                {
-                  type: 'constant',
-                  size: 1,
-                  placeholder: localized(''),
-                  regexPlaceholder: undefined,
-                  byYear: false,
-                  autoIncrement: false,
-                },
-              ])
-            }
-          >
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+          <Button.Small onClick={(): void => setParts([...parts, emptyPart])}>
             {resourcesText.addField()}
-          </Button.Secondary>
+          </Button.Small>
+          {handleRemove !== undefined && (
+            <Button.Small
+              variant={className.dangerButton}
+              onClick={handleRemove}
+            >
+              {resourcesText.removeFormat()}
+            </Button.Small>
+          )}
         </div>
       )}
     </>
@@ -97,30 +165,37 @@ export function FieldFormatterParts({
 
 function Part({
   part: [part, handleChange],
+  conflict,
   onRemove: handleRemove,
   table,
 }: {
   readonly part: GetSet<FieldFormatterPart>;
+  readonly conflict: string;
   readonly onRemove: () => void;
   readonly table: SpecifyTable | undefined;
 }): JSX.Element {
   const isReadOnly = React.useContext(ReadOnlyContext);
 
+  const mask =
+    part.type === 'regex' ? regexSequenceMask(part.placeholder) : undefined;
   const enforcePlaceholderSize = fieldFormatterTypesWithForcedSize.has(
     part.type as 'constant'
   );
 
   return (
-    <tr>
+    <tr className="pt-2">
       <td>
         <Select
           aria-label={resourcesText.type()}
           disabled={isReadOnly}
+          forwardRef={(select) => select?.setCustomValidity(conflict)}
           value={part.type ?? 'constant'}
           onValueChange={(newType): void =>
             handleChange(
               normalizeFieldFormatterPart({
                 ...part,
+                autoIncrement: false,
+                byYear: false,
                 type: newType as keyof typeof fieldFormatterLocalization,
               })
             )
@@ -136,7 +211,9 @@ function Part({
       <td>
         <Input.Integer
           aria-label={commonText.size()}
-          disabled={enforcePlaceholderSize}
+          disabled={
+            enforcePlaceholderSize || (mask !== undefined && part.autoIncrement)
+          }
           isReadOnly={isReadOnly}
           max={maxSize}
           min={1}
@@ -187,17 +264,32 @@ function Part({
         )}
       </td>
       <td>
-        {part.type === 'numeric' ? (
+        {part.type === 'regex' && (
+          <Input.Text
+            aria-label={resourcesText.pattern()}
+            isReadOnly={isReadOnly}
+            placeholder={resourcesText.pattern()}
+            required={!part.autoIncrement}
+            disabled={part.autoIncrement}
+            value={part.autoIncrement ? mask : (part.regexPlaceholder ?? '')}
+            onValueChange={(regexPlaceholder): void =>
+              handleChange({
+                ...part,
+                regexPlaceholder,
+              })
+            }
+          />
+        )}
+        {part.type === 'numeric' || mask !== undefined ? (
           <Label.Inline>
             <Input.Checkbox
               checked={part.autoIncrement}
               disabled={table?.getScopingRelationship() === undefined}
               isReadOnly={isReadOnly}
               onValueChange={(autoIncrement): void =>
-                handleChange({
-                  ...part,
-                  autoIncrement,
-                })
+                handleChange(
+                  normalizeFieldFormatterPart({ ...part, autoIncrement })
+                )
               }
             />
             {formsText.autoNumber()}
@@ -216,32 +308,16 @@ function Part({
             />
             {formsText.autoNumberByYear()}
           </Label.Inline>
-        ) : part.type === 'regex' ? (
-          <Input.Text
-            aria-label={resourcesText.pattern()}
-            isReadOnly={isReadOnly}
-            placeholder={resourcesText.pattern()}
-            required
-            value={part.regexPlaceholder ?? ''}
-            onValueChange={(regexPlaceholder): void =>
-              handleChange({
-                ...part,
-                regexPlaceholder,
-              })
-            }
-          />
         ) : undefined}
       </td>
       <td>
         {isReadOnly ? undefined : (
-          <Button.Small
-            aria-label={commonText.remove()}
+          <Button.Icon
+            className="justify-center p-1 text-gray-500 hover:bg-red-50 enabled:hover:!text-red-700 dark:hover:bg-red-950 dark:enabled:hover:!text-red-300"
+            icon="trash"
             title={commonText.remove()}
-            variant={className.dangerButton}
             onClick={handleRemove}
-          >
-            {icons.trash}
-          </Button.Small>
+          />
         )}
       </td>
     </tr>
@@ -285,4 +361,91 @@ function RegexField({
       onValueChange={setPendingValue}
     />
   );
+}
+
+// Empty alternatives are skipped by resolveFieldFormatter but remain in the editor.
+function formatRow(
+  { parts }: FieldFormatter['alternatives'][number],
+  index: number
+): RA<number> {
+  return parts.some((part) => part.type !== undefined) ? [index + 1] : [];
+}
+
+function hasUnsupportedRegex({
+  parts,
+}: FieldFormatter['alternatives'][number]): boolean {
+  return parts.some((part) => {
+    if (part.type !== 'regex') return false;
+    // Ignore escaped tokens and character classes. Lookbehind is not a named group.
+    const tokens = part.placeholder.matchAll(
+      /\[(?:\\.|[^\\\]])*\]|\\(?<reference>[1-9])|\\.|\(\?<(?<name>[^!=])/gu
+    );
+    return Array.from(tokens).some(
+      ({ groups }) =>
+        groups?.name !== undefined ||
+        (parts.length > 1 && groups?.reference !== undefined)
+    );
+  });
+}
+
+// Compare accepted languages, including placeholders. Checking examples alone
+// misses partial intersections such as ACC-### and ACC-1##.
+function formatConflict(definition: FieldFormatter):
+  | {
+      readonly index: number;
+      readonly message: string;
+    }
+  | undefined {
+  const unsupported = [definition, ...definition.alternatives].findIndex(
+    hasUnsupportedRegex
+  );
+  if (unsupported >= 0)
+    return {
+      index: unsupported,
+      message: resourcesText.unsupportedFormatRegex(),
+    };
+  return definition.alternatives.length === 0
+    ? undefined
+    : checkOverlap(definition);
+}
+
+function checkOverlap(
+  definition: FieldFormatter
+): ReturnType<typeof formatConflict> {
+  const variants = resolveFieldFormatter(definition, 0)?.variants ?? [];
+  const rows = [0, ...definition.alternatives.flatMap(formatRow)];
+  try {
+    const machines = variants.map(({ inputPattern }) => {
+      // eslint-disable-next-line require-unicode-regexp
+      const parsed = JS.Parser.fromLiteral(new RegExp(inputPattern)).parse({
+        // The server cannot prove disjointness for backreferences.
+        maxBackreferenceWords: 0,
+        backreferences: 'throw',
+      });
+      return NFA.fromRegex(
+        parsed.expression,
+        { maxCharacter: parsed.maxCharacter },
+        {},
+        new NFA.LimitedNodeFactory(2048)
+      );
+    });
+    for (const [right, machine] of machines.entries()) {
+      for (let left = 0; left < right; left++) {
+        if (!isDisjointWith(machines[left], machine, 10000))
+          return {
+            index: rows[right],
+            message: resourcesText.overlappingFormats({
+              first: rows[left] + 1,
+              second: rows[right] + 1,
+            }),
+          };
+      }
+    }
+    return undefined;
+  } catch {
+    return {
+      index: rows[1] ?? 0,
+      message: resourcesText.unverifiableFormats(),
+    };
+  }
 }

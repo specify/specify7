@@ -67,6 +67,7 @@
     "react-new-window": "^1.0.1",
     "react-router-dom": "^7.18.0",
     "react-zoom-pan-pinch": "^3.6.1",
+    "refa": "^0.11.0",
     "typesafe-i18n": "^5.17.1",
     "typesafe-reducer": "^1.0.3",
     "underscore": "~1.13.8",

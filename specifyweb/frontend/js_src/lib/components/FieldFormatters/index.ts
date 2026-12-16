@@ -20,7 +20,11 @@ import { error } from '../Errors/assert';
 import { load } from '../InitialContext';
 import { xmlToSpec } from '../Syncer/xmlUtils';
 import type { FieldFormatter, FieldFormatterPart } from './spec';
-import { fieldFormattersSpec, trimRegexString } from './spec';
+import {
+  fieldFormattersSpec,
+  regexSequenceMask,
+  trimRegexString,
+} from './spec';
 
 let uiFormatters: IR<UiFormatter>;
 let uiFormattersGeneration = 0;
@@ -72,41 +76,83 @@ export const refreshUiFormatters = async (): Promise<
 export const getUiFormatters = (): typeof uiFormatters =>
   uiFormatters ?? error('Tried to access UI formatters before fetching them');
 
+function resolveParts(parts: FieldFormatter['parts']): RA<Part> {
+  return filterArray(
+    parts.map((part) =>
+      typeof part.type === 'string'
+        ? new fieldFormatterTypeMapper[part.type](part)
+        : undefined
+    )
+  );
+}
+
 export function resolveFieldFormatter(
   formatter: FieldFormatter,
   index: number
 ): UiFormatter | undefined {
+  const alternatives = formatter.alternatives
+    .map(({ parts }) => resolveParts(parts))
+    .filter((parts) => parts.length > 0);
   if (typeof formatter.external === 'string') {
-    return parseJavaClassName(formatter.external) ===
-      'CatalogNumberUIFieldFormatter'
-      ? new CatalogNumberNumeric()
-      : parseJavaClassName(formatter.external) ===
-          'CatalogNumberStringUIFieldFormatter'
-        ? new CatalogNumberString()
-        : undefined;
-  } else {
-    const parts = filterArray(
-      formatter.parts.map((part) =>
-        typeof part.type === 'string'
-          ? new fieldFormatterTypeMapper[part.type](part)
-          : undefined
-      )
-    );
-    return new UiFormatter(
-      formatter.isSystem,
-      // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
-      formatter.title || formatter.name,
-      parts,
-      formatter.table,
-      formatter.field,
-      formatter.name,
-      index
-    );
+    switch (parseJavaClassName(formatter.external)) {
+      case 'CatalogNumberUIFieldFormatter':
+        return new CatalogNumberNumeric(alternatives);
+      case 'CatalogNumberStringUIFieldFormatter':
+        return new CatalogNumberString();
+      default:
+        return undefined;
+    }
   }
+  return new UiFormatter(
+    formatter.isSystem,
+    localized(formatter.title || formatter.name),
+    resolveParts(formatter.parts),
+    formatter.table,
+    formatter.field,
+    formatter.name,
+    index,
+    alternatives
+  );
+}
+
+function buildPattern(parts: RA<Part>, abbreviated: boolean): string {
+  // A standalone regex may contain numbered backreferences. Only add
+  // named captures when we need to separate multiple editable parts.
+  const capture =
+    parts.filter((part) => !(part instanceof ConstantPart)).length > 1;
+  return parts
+    .map((part, index) => {
+      // Only shorten slots whose boundaries the server can also identify.
+      const numeric =
+        abbreviated &&
+        part instanceof NumericPart &&
+        [-1, 1].every((step) => {
+          for (let j = index + step; j >= 0 && j < parts.length; j += step) {
+            const other = parts[j];
+            if (other instanceof ConstantPart) {
+              if (/\D/u.test(other.placeholder)) return true;
+            } else if (!(other instanceof YearPart))
+              return other instanceof AlphaPart;
+          }
+          return true;
+        });
+      const pattern = numeric
+        ? `${part.placeholderOrValueAsRegex}|[0-9]{1,${part.size}}`
+        : part.placeholderOrValueAsRegex;
+      return capture && !(part instanceof ConstantPart)
+        ? `(?<part${index}>${pattern})`
+        : `(?:${pattern})`;
+    })
+    .join('');
 }
 
 /* eslint-disable functional/no-class */
 export class UiFormatter {
+  readonly #alternatives: RA<UiFormatter>;
+  readonly #inputRegex: RegExp | undefined;
+
+  readonly #abbreviatedRegex: RegExp | undefined;
+
   public constructor(
     public readonly isSystem: boolean,
     public readonly title: LocalizedString,
@@ -115,11 +161,134 @@ export class UiFormatter {
     // The field which this formatter is formatting
     public readonly field: LiteralField | undefined,
     public readonly name: string,
-    public readonly originalIndex = 0
-  ) {}
+    public readonly originalIndex = 0,
+    alternatives: RA<RA<Part>> = []
+  ) {
+    try {
+      const pattern = buildPattern(parts, false);
+      const short = buildPattern(parts, true);
+      // eslint-disable-next-line require-unicode-regexp
+      this.#inputRegex = new RegExp(`^${pattern}$`);
+      if (short !== pattern)
+        // eslint-disable-next-line require-unicode-regexp
+        this.#abbreviatedRegex = new RegExp(`^${short}$`);
+    } catch {
+      // Keep the editor available while a regex is incomplete.
+      this.#inputRegex = undefined;
+    }
+    this.#alternatives = alternatives.map(
+      (parts) =>
+        new UiFormatter(
+          isSystem,
+          title,
+          parts,
+          table,
+          field,
+          name,
+          originalIndex
+        )
+    );
+  }
+
+  public get variants(): RA<UiFormatter> {
+    return [this, ...this.#alternatives];
+  }
+
+  private get template(): string {
+    return this.parts
+      .map((part) =>
+        part.type === 'regex' && part.regexPlaceholder
+          ? part.regexPlaceholder
+          : part.defaultValue
+      )
+      .join('');
+  }
+
+  public get formatLabel(): string {
+    return this.template || this.inputPattern;
+  }
+
+  private requestsNumber(values: RA<string>): boolean {
+    return this.parts.some(
+      (part, index) =>
+        part.canAutonumber() && values[index] === part.placeholder
+    );
+  }
+
+  public get sequencePlaceholders(): RA<string> {
+    return this.variants.flatMap((variant) => {
+      const template = variant.template;
+      const values = variant.parse(template);
+      return values && variant.requestsNumber(values) ? [template] : [];
+    });
+  }
+
+  public fieldFormats(autoNumberingEnabled: boolean) {
+    return this.variants.map((variant) => {
+      const automatic =
+        autoNumberingEnabled &&
+        variant.parts.some((part) => part.canAutonumber());
+      // Keep fixed text between editable slots separate from their values.
+      const literals = [''];
+      const slots = variant.parts.filter((part) => {
+        if (!(part instanceof ConstantPart)) {
+          literals.push('');
+          return true;
+        }
+        literals[literals.length - 1] += part.placeholder;
+        return false;
+      });
+      return {
+        label: variant.formatLabel,
+        automatic,
+        literals,
+        slots,
+        split(value: string) {
+          return variant
+            .parse(value)
+            ?.filter(
+              (_, index) => !(variant.parts[index] instanceof ConstantPart)
+            );
+        },
+      };
+    });
+  }
+
+  public get inputPattern(): string {
+    return buildPattern(this.parts, false);
+  }
+
+  public get supportsCatalogRanges(): boolean {
+    return this.variants.some(
+      ({ parts }) =>
+        (parts.length === 1 && parts[0] instanceof NumericPart) ||
+        (parts.length === 3 &&
+          parts[0] instanceof YearPart &&
+          parts[1] instanceof SeparatorPart &&
+          parts[2] instanceof NumericPart)
+    );
+  }
+
+  public get usesSegmentedInput(): boolean {
+    return (
+      this.hasAlternatives ||
+      this.parts.some(
+        (part) =>
+          part.type === 'numeric' ||
+          (part.type === 'regex' && part.autoIncrement)
+      )
+    );
+  }
+
+  public get hasAlternatives(): boolean {
+    return this.#alternatives.length > 0;
+  }
 
   public get defaultValue(): string {
-    return this.parts.map((part) => part.defaultValue).join('');
+    return (
+      this.sequencePlaceholders[0] ??
+      this.parts.map((part) => part.defaultValue).join('')
+    );
   }
 
   public get placeholder(): string {
@@ -128,11 +297,15 @@ export class UiFormatter {
   }
 
   public get regex(): RegExp {
+    const { parts } = this;
+    const capture = !parts.some((part) => part.type === 'regex');
     // Regex may be coming from the user, thus disable strict mode
     // eslint-disable-next-line require-unicode-regexp
     return new RegExp(
-      `^${this.parts
-        .map((part) => `(${part.placeholderOrValueAsRegex})`)
+      `^${parts
+        .map(
+          (part) => `(${capture ? '' : '?:'}${part.placeholderOrValueAsRegex})`
+        )
         .join('')}$`
     );
   }
@@ -149,22 +322,74 @@ export class UiFormatter {
     return placeholders.length > 0 ? localized(placeholders) : undefined;
   }
 
-  public parse(value: string): RA<string> | undefined {
-    const match = this.regex.exec(value);
-    return match?.slice(1);
+  public parse(value: string, abbreviated = false): RA<string> | undefined {
+    const match = (
+      abbreviated ? this.#abbreviatedRegex : this.#inputRegex
+    )?.exec(value);
+    if (match?.[0] !== value) return undefined;
+    const { parts } = this;
+    return parts.map((part, index) => {
+      if (part instanceof ConstantPart) return part.placeholder;
+      const captured = match.groups?.[`part${index}`];
+      if (captured !== undefined) return captured;
+      // A lone editable slot needs no wrapper capture around its regex.
+      const start = parts
+        .slice(0, index)
+        .reduce((sum, fixed) => sum + fixed.placeholder.length, 0);
+      const end = parts
+        .slice(index + 1)
+        .reduce((end, fixed) => end - fixed.placeholder.length, value.length);
+      return value.slice(start, end);
+    });
   }
 
   public canAutonumber(): boolean {
-    return this.parts.some((part) => part.canAutonumber());
+    return this.sequencePlaceholders.length > 0;
   }
 
   public canAutoIncrement(): boolean {
-    return this.parts.some((part) => part.autoIncrement);
+    return this.variants.some((variant) =>
+      variant.parts.some((part) => part.autoIncrement)
+    );
   }
 
-  public format(value: string): LocalizedString | undefined {
-    const parsed = this.parse(value);
-    return parsed === undefined ? undefined : this.canonicalize(parsed);
+  // Like the server, prefer an exact match and never guess between variants.
+  public resolve(value: string, allowAbbreviation = false) {
+    for (const abbreviated of allowAbbreviation ? [false, true] : [false]) {
+      let match:
+        | { readonly variant: UiFormatter; readonly values: RA<string> }
+        | undefined;
+      for (const variant of this.variants) {
+        const values = variant.parse(value, abbreviated);
+        if (!values) continue;
+        if (match) return undefined;
+        match = { variant, values };
+      }
+      if (match) return match;
+    }
+    return undefined;
+  }
+
+  public format(
+    value: string,
+    allowAbbreviation = false
+  ): LocalizedString | undefined {
+    const match = this.resolve(value, allowAbbreviation);
+    return match?.variant.canonicalize(match.values);
+  }
+
+  public isValidRange(start: string, end: string): boolean {
+    if (start === '' || end === '') return false;
+    const first = this.resolve(start, true);
+    const last = this.resolve(end, true);
+    if (!first || !last || first.variant !== last.variant) return false;
+    const { variant } = first;
+    return (
+      variant.parts.some((part) => part.autoIncrement) &&
+      !variant.requestsNumber(first.values) &&
+      !variant.requestsNumber(last.values) &&
+      variant.canonicalize(first.values) < variant.canonicalize(last.values)
+    );
   }
 
   public canonicalize(values: RA<string>): LocalizedString {
@@ -204,6 +429,22 @@ abstract class Part {
     this.regexPlaceholder = regexPlaceholder;
   }
 
+  public acceptsPartial(value: string): boolean {
+    if (this.canAutonumber() && this.placeholder.startsWith(value)) return true;
+    switch (this.type) {
+      case 'numeric':
+      case 'year':
+        return /^[0-9]*$/u.test(value);
+      case 'alpha':
+        return /^[a-zA-Z]*$/u.test(value);
+      case 'alphanumeric':
+        return /^[a-zA-Z0-9]*$/u.test(value);
+      default:
+        // Validate free-form expressions against the complete field.
+        return true;
+    }
+  }
+
   public get placeholderAsRegex(): LocalizedString {
     return localized(escapeRegExp(this.placeholder));
   }
@@ -219,7 +460,7 @@ abstract class Part {
   }
 
   public get defaultValue(): LocalizedString {
-    return this.placeholder === YearPart.placeholder
+    return !this.byYear && this.placeholder === YearPart.placeholder
       ? localized(new Date().getFullYear().toString())
       : this.placeholder;
   }
@@ -265,6 +506,10 @@ class NumericPart extends Part {
     return localized(`\\d{${this.size}}`);
   }
 
+  public canonicalize(value: string): LocalizedString {
+    return localized(value === '' ? '' : value.padStart(this.size, '0'));
+  }
+
   public static buildPlaceholder(size = 1): LocalizedString {
     return localized(''.padStart(size, '#'));
   }
@@ -281,7 +526,7 @@ class YearPart extends Part {
 }
 
 class AlphaNumberPart extends Part {
-  public readonly type = 'alpha';
+  public readonly type = 'alphanumeric';
 
   public get regex(): LocalizedString {
     return localized(`[a-zA-Z0-9]{${this.size}}`);
@@ -322,12 +567,27 @@ class VariableLengthAnyCharPart extends Part {
 class RegexPart extends Part {
   public readonly type = 'regex';
 
+  readonly #regex: LocalizedString;
+
   public get regex(): LocalizedString {
-    /*
-     * In UiFormatter.getRegex() we are adding ^ and $ as necessary, so trim
-     * them if they were present here
-     */
-    return trimRegexString(this.placeholder) as LocalizedString;
+    return this.#regex;
+  }
+
+  public constructor(options: PartOptions) {
+    const mask = options.autoIncrement
+      ? regexSequenceMask(options.placeholder)
+      : undefined;
+    super(
+      mask === undefined
+        ? { ...options, autoIncrement: false }
+        : {
+            ...options,
+            placeholder: mask,
+            regexPlaceholder: undefined,
+            size: mask.length,
+          }
+    );
+    this.#regex = localized(trimRegexString(options.placeholder));
   }
 }
 
@@ -337,15 +597,11 @@ class CatalogNumberNumericField extends NumericPart {
   public get regex(): LocalizedString {
     return localized(`\\d{0,${this.size}}`);
   }
-
-  public canonicalize(value: string): LocalizedString {
-    return localized(value === '' ? '' : value.padStart(this.size, '0'));
-  }
 }
 
 // REFACTOR: tables.CollectionObject is always undefined in the global scope
 export class CatalogNumberNumeric extends UiFormatter {
-  public constructor() {
+  public constructor(alternatives?: RA<RA<Part>>) {
     super(
       true,
       formsText.catalogNumberNumericFormatter(),
@@ -359,7 +615,9 @@ export class CatalogNumberNumeric extends UiFormatter {
       ],
       tables.CollectionObject,
       tables.CollectionObject?.getLiteralField('catalogNumber'),
-      'CatalogNumberNumeric'
+      'CatalogNumberNumeric',
+      0,
+      alternatives
     );
   }
 }
