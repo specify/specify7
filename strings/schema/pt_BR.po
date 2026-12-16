@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: support@specifysoftware.org\n"
-"PO-Revision-Date: 2026-12-15 16:51+0000\n"
+"PO-Revision-Date: 2026-12-16 07:52+0000\n"
 "Last-Translator: Google Translate <noreply-mt-google-translate@weblate.org>\n"
 "Language-Team: Portuguese (Brazil) <https://hosted.weblate.org/projects/"
 "specify-7/schema/pt_BR/>\n"
@@ -543,7 +543,7 @@ msgstr "{tableName:string} Regras de Unicidade"
 #: components/SchemaConfig/Table.tsx:93
 #, fuzzy
 msgid "uniquenessRules"
-msgstr "Regras de singularidade"
+msgstr "Regras de Unicidade"
 
 #. Used in: Components > Schema Config > Table Uniqueness Rules ⬤ Components > Schema Config > Uniqueness Rule Row
 #: components/SchemaConfig/TableUniquenessRules.tsx:178
