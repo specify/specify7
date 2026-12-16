@@ -120,6 +120,11 @@ def cleanData(model, data: dict[str, Any], parent_relationship: Relationship | N
         except FieldDoesNotExist:
             logger.warning('field "%s" does not exist in %s', field_name, model)
         else:
+            field = model._meta.get_field(db_field_name)
+            if (field.one_to_one and not field.concrete
+                    and model.specify_model.get_field(db_field_name) is None):
+                logger.warning('field "%s" is not in the Specify datamodel for %s', field_name, model)
+                continue
             if _is_circular_relationship(model, db_field_name, parent_relationship): 
                 parent_name: str = getattr(parent_relationship, 'name', '')
                 """If this would add a redundant resource - e.g., 
