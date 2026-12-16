@@ -412,9 +412,10 @@ def bump_version(obj, version: int | None) -> None:
     logger.info("Incrementing version of %s object %d from %d.", obj.__class__.__name__, obj.id, version)
     manager = obj.__class__._base_manager
     updated = manager.filter(pk=obj.pk, version=version).update(version=version+1)
-    if not updated:
-        return _raise_stale(obj)
-    obj.version = version + 1
+    if updated:
+        obj.version = version + 1
+    else:
+        _raise_stale(obj)
 
 def set_fields_from_data(obj: Model, data: dict[str, Any]) -> list[FieldChangeInfo]:
      from specifyweb.specify.api.serializers import prepare_value
