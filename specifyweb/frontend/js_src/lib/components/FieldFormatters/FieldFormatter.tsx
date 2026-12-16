@@ -25,7 +25,7 @@ import { ResourcePreview } from '../Formatters/Preview';
 import { hasTablePermission } from '../Permissions/helpers';
 import type { MappingLineData } from '../WbPlanView/navigator';
 import type { UiFormatter } from '.';
-import { resolveFieldFormatter } from '.';
+import { getUiFormatters, resolveFieldFormatter } from '.';
 import { FieldFormatterParts } from './Parts';
 import type { FieldFormatter } from './spec';
 
@@ -109,6 +109,15 @@ const excludeNonLiteral = (mappingData: MappingLineData): MappingLineData => ({
   ),
 });
 
+// The server previews the saved definition by name, never the editor draft.
+function sequenceDefinition(formatter: UiFormatter): string {
+  return JSON.stringify(
+    formatter.variants.map(({ parts }) =>
+      parts.map((part) => [part, part.regex])
+    )
+  );
+}
+
 function FieldFormatterPreview({
   fieldFormatter,
 }: {
@@ -118,6 +127,13 @@ function FieldFormatterPreview({
     () => resolveFieldFormatter(fieldFormatter, 0),
     [fieldFormatter]
   );
+  const saved = getUiFormatters()[fieldFormatter.name];
+  const canPreviewSequence =
+    saved !== undefined &&
+    resolvedFormatter !== undefined &&
+    saved.table === fieldFormatter.table &&
+    saved.field === fieldFormatter.field &&
+    sequenceDefinition(saved) === sequenceDefinition(resolvedFormatter);
   const doFormatting = React.useCallback(
     (resources: RA<SpecifyResource<AnySchema>>) =>
       resources.map((resource) =>
@@ -128,7 +144,8 @@ function FieldFormatterPreview({
   return typeof fieldFormatter.table === 'object' &&
     hasTablePermission(fieldFormatter.table.name, 'read') ? (
     <>
-      {fieldFormatter.field !== undefined &&
+      {canPreviewSequence &&
+        fieldFormatter.field !== undefined &&
         resolvedFormatter?.sequencePlaceholders.map((placeholder, index) => (
           <NextValuePreview
             key={JSON.stringify([
