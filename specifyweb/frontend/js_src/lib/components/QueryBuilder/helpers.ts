@@ -56,12 +56,10 @@ export type QueryField = {
     /**
      * Can either be a Record Formatter (for formatted/aggregated query fields)
      * or a Field Formatter that can be set for each filter
-     *
-     * Currently the only configurable Field Formatter in the UI is
-     * CollectionObject -> catalogNumber
-     * See https://github.com/specify/specify7/issues/5474
      */
     readonly fieldFormat?: string;
+    // Only the named formatter is stored. Its variants share a parser.
+    readonly fieldFormatIndex?: number;
   }>;
 };
 

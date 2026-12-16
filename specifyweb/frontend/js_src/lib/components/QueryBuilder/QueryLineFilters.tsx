@@ -16,7 +16,7 @@ import {
 import type { QueryFieldFilter } from './FieldFilterSpec';
 import { filtersWithDefaultValue } from './FieldFilterSpec';
 import { FieldFilterTool } from './FieldFilterTool';
-import { CatalogNumberFormatSelection } from './Formatter';
+import { QueryFieldFormatSelection } from './Formatter';
 import type { QueryField } from './helpers';
 import type { QueryLineFieldMeta } from './Line';
 import { QueryLineFilter } from './QueryLineFilter';
@@ -147,11 +147,24 @@ function QueryLineFilterWrapper({
       ? terminatingField.getFormat()
       : undefined);
 
-  const parser =
+  const baseParser =
     (terminatingField === undefined || fieldFormatter === undefined
       ? undefined
       : fieldFormatterToParser(terminatingField, fieldFormatter)) ??
     fieldMeta.parser;
+  // Saved queries store the definition name. Recover the example from the first value.
+  const formats = baseParser?.fieldFormats ?? [];
+  const firstValue = filter.startValue.split(',')[0].trim();
+  const variant =
+    filter.fieldFormatIndex ??
+    Math.max(
+      0,
+      formats.findIndex((format) => format.split(firstValue) !== undefined)
+    );
+  const parser =
+    formats.length > 1 && formats[variant] && baseParser
+      ? { ...baseParser, placeholder: formats[variant].label }
+      : baseParser;
   const hasFilterValue =
     queryFieldFilterSpecs[filter.type].component !== undefined;
 
@@ -280,27 +293,26 @@ function QueryLineFilterWrapper({
             }
           />
         )}
-        {/**
-         * The CO catalogNumber format can be determined by the
-         * Collection Object Type (COT) catalogNumberFormatName
-         *
-         * This format selection allows selecting which COT
-         * field formatter is being used for this query filter
-         */}
-        {fieldMeta.tableName === 'CollectionObject' &&
-        terminatingField?.name === 'catalogNumber' &&
+        {terminatingField?.isRelationship === false &&
         queryFieldFilterSpecs[filter.type].hasParser ? (
-          <CatalogNumberFormatSelection
+          <QueryFieldFormatSelection
+            field={terminatingField}
             formatter={filter.fieldFormat}
+            variant={variant}
             onChange={
               handleQueryFieldChange === undefined
                 ? undefined
-                : (formatName): void => {
+                : (fieldFormat, fieldFormatIndex) =>
                     handleFilterChange(index, {
                       ...filter,
-                      fieldFormat: (formatName ?? '') || undefined,
-                    });
-                  }
+                      fieldFormat,
+                      fieldFormatIndex,
+                      startValue:
+                        filter.startValue === parser?.value &&
+                        parser?.fieldFormats
+                          ? ''
+                          : filter.startValue,
+                    })
             }
           />
         ) : undefined}
