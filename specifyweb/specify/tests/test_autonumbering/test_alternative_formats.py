@@ -685,6 +685,10 @@ class TestFieldFormats(ApiTests):
         from specifyweb.specify.api.exceptions import StaleObjectException
 
         Accession.objects.create(division=self.division, accessionnumber='ACC-999')
+        with self.assertRaises(AutonumberOverflowException):
+            post_resource(self.collection, self.agent, 'accession', {
+                'division': uri_for_model('division', self.division.id), 'accessionnumber': 'ACC-###',
+            })
         obj = Accession.objects.get(accessionnumber='ACC-500')
         original = obj.version
         with self.assertRaises(StaleObjectException):

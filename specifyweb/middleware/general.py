@@ -60,7 +60,11 @@ class GeneralMiddleware:
 
     def process_exception(self, request, exception) -> http.HttpResponse | None:
         from specifyweb.backend.permissions.permissions import PermissionsException
-        from specifyweb.specify.utils.uiformatters import FormatMismatch
+        from specifyweb.specify.utils.uiformatters import AutonumberOverflowException, FormatMismatch
+        if isinstance(exception, AutonumberOverflowException):
+            return http.JsonResponse({
+                'exception': type(exception).__name__, 'message': str(exception),
+            }, status=400)
         if isinstance(exception, FormatMismatch):
             return http.JsonResponse({
                 'exception': type(exception).__name__,

@@ -20,7 +20,6 @@ from specifyweb.specify.utils.field_change_info import FieldChangeInfo
 from specifyweb.specify.api.filter_by_col import filter_by_collection
 from specifyweb.specify.models_utils.models_by_table_id import get_model_by_table_id
 from specifyweb.specify.models_utils.relationships import get_recordset_info, get_related_or_none, handle_fk_fields, handle_to_many, is_dependent_field
-from specifyweb.specify.utils.uiformatters import AutonumberOverflowException
 from specifyweb.specify.api.validators import GetCollectionForm, cleanData, fld_change_info
 
 logger = logging.getLogger(__name__)
@@ -78,14 +77,9 @@ def create_obj(collection, agent, model, data: dict[str, Any], parent_obj=None, 
     set_fields_from_data(obj, data)
     set_field_if_exists(obj, 'createdbyagent', agent)
     set_field_if_exists(obj, 'collectionmemberid', collection.id)
-    try:
-        autonumber_and_save(collection, agent.specifyuser, obj)
-    except AutonumberOverflowException as e:
-        logger.warn("autonumbering overflow: %s", e)
-
-    if obj.id is not None: # was the object actually saved?
-        check_table_permissions(collection, agent, obj, "create")
-        auditlog.insert(obj, agent, parent_obj)
+    autonumber_and_save(collection, agent.specifyuser, obj)
+    check_table_permissions(collection, agent, obj, "create")
+    auditlog.insert(obj, agent, parent_obj)
 
     handle_remote_to_ones(obj)
     handle_to_many(collection, agent, obj, data)
