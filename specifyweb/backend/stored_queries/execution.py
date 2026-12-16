@@ -1071,7 +1071,7 @@ def filter_query_by_recordset(
     tableid: int,
     recordsetid: int
 ):
-    recordset = session.query(models.RecordSet).get(recordsetid)
+    recordset = session.get(models.RecordSet, recordsetid)
     if recordset is None:
         raise AssertionError(
             f"Unexpected recordset id '{recordsetid}' in request. Recordset not found.",

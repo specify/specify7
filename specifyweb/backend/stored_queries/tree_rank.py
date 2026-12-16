@@ -73,7 +73,9 @@ def rank_path(spec):
     """
     For each relationship in the QueryFieldSpec's join path, stop at the first
     TreeRankQuery (Tree Rank) in the join path and return the path leading up
-    to the rank, the rank, and the path after the rank
+    to the rank, the rank, and the path after the rank.
+    Note that this only considers specific ranks and does not consider the
+    direct relationship to the tree, i.e., the "special" rank (any rank).
     """
     for index, part in enumerate(spec.join_path):
         if (

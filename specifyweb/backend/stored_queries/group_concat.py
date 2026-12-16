@@ -45,6 +45,8 @@ def _group_concat_mysql(element, compiler, **kwargs):
 
 def group_by_displayed_fields(query: Any, fields, ignore_cat_num=False):
     for field in fields:
+        # FIXME: The condition in this if statement can never happen at the
+        # moment
         if (
             ignore_cat_num
             and hasattr(field, "clause")

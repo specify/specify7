@@ -42,6 +42,8 @@ def build_primary_query(session, searchtable, terms, collection, user, as_scalar
     fields = [table.get_field(fn.text)
               for fn in searchtable.findall('.//searchfield/fieldName')]
 
+    # FIXME: Check if Express Search can handle SQLAlchemy 1.4/2.0+ Select
+    # constructs rather than SQLAlchemy 1.x Query constructs
     query = QueryConstruct(
         collection=collection,
         objectformatter=ObjectFormatter(collection, user, False, props=DefaultQueryFormatterProps()),
