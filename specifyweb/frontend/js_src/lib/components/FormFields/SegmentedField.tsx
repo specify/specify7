@@ -281,6 +281,7 @@ export function SegmentedField({
                         { format, values },
                         index,
                         text,
+                        required,
                         maxLength
                       ),
                       true

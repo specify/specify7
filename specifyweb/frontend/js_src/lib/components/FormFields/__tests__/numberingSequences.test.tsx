@@ -261,6 +261,13 @@ test('clearing a required number restores the sequence without inserting editabl
   expect(resource.get('text1')).toBe('DEMO-TOL-####');
 });
 
+test('clearing an optional number leaves the field empty on blur', async () => {
+  const { user, resource } = renderField('DEMO-TOL-0800', { layout: 'single' });
+  await user.clear(screen.getByRole('textbox'));
+  await user.tab();
+  expect(resource.get('text1')).toBeNull();
+});
+
 test('a format with an adjacent extra part remains selectable while incomplete', async () => {
   const { resource, user } = renderField('AB-012');
   const layout = screen.getAllByRole('combobox')[1];
@@ -311,7 +318,7 @@ test('only regex slots use stored pattern examples after a type change', async (
 });
 
 test('preview zeros stay outside the input while the record is ready to save', async () => {
-  const { user, resource } = renderField();
+  const { user, resource } = renderField(undefined, { required: true });
   await user.selectOptions(screen.getAllByRole('combobox')[0], 'HERP-');
   const input = screen.getByRole('textbox');
   await user.type(input, '10');

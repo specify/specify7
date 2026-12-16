@@ -30,14 +30,17 @@ export function editSegment(
   { format, values }: SegmentEdit,
   index: number,
   text: string,
+  required = false,
   maxLength = Infinity
 ): SegmentEdit {
+  const updated = replaceItem(values, index, text);
   const sequence = format.automatic
     ? format
     : compatible.find((other) => other.automatic);
   const slot = sequence?.slots[index];
   if (
     text === '' &&
+    (required || updated.some(Boolean)) &&
     sequence &&
     (slot?.type === 'numeric' || slot?.type === 'regex') &&
     slot.canAutonumber()
@@ -47,7 +50,6 @@ export function editSegment(
       values: replaceItem(values, index, slot.placeholder),
     };
 
-  const updated = replaceItem(values, index, text);
   const draft = { format, values: updated };
   if (!/^[0-9]+$/u.test(text)) return draft;
 
