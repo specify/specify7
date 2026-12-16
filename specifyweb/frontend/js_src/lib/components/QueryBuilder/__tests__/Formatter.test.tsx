@@ -198,12 +198,12 @@ test('query inputs offer only formatters for their field', () => {
   fireEvent.click(
     screen.getByRole('button', { name: queryText.chooseFormatter() })
   );
-  expect(screen.getByRole('option', { name: 'YEAR-AA-AAA' })).toHaveValue(
-    'AccessionNumberByYear'
-  );
+  const option = screen.getByRole<HTMLOptionElement>('option', {
+    name: 'YEAR-AA-AAA',
+  });
   expect(screen.getByRole('combobox')).not.toHaveTextContent('AccessionNumber');
   fireEvent.change(screen.getByRole('combobox'), {
-    target: { value: 'AccessionNumberByYear' },
+    target: { value: option.value },
   });
   expect(onChange).toHaveBeenCalledWith('AccessionNumberByYear', 0);
 });
@@ -226,7 +226,6 @@ test('only Basic View constrains the catalogue format picker and keeps the full 
   const select = screen.getByRole('combobox');
   expect(select.parentElement).toHaveClass('min-w-0', 'max-w-[min(45%,22rem)]');
   expect(select).toHaveClass('truncate');
-  expect(select).toHaveValue('CatalogNumberNumericRegex');
   expect(select).toHaveAttribute('title', '####[-A] (Tissue)');
   expect(select).toHaveDisplayValue('####[-A] (Tissue)');
   expect(
@@ -257,6 +256,10 @@ test('alternative inputs save the shared formatter name', () => {
   ).fieldFormatters;
   const mock = jest.spyOn(fieldFormatters, 'getUiFormatters').mockReturnValue({
     GiftNumber: fieldFormatters.resolveFieldFormatter(definition, 0)!,
+    'GiftNumber:1': fieldFormatters.resolveFieldFormatter(
+      { ...definition, parts: definition.parts.slice(1), alternatives: [] },
+      1
+    )!,
   });
   try {
     const onChange = jest.fn();
@@ -278,6 +281,13 @@ test('alternative inputs save the shared formatter name', () => {
       target: { value: option.value },
     });
     expect(onChange).toHaveBeenCalledWith('GiftNumber', 1);
+    const other = screen.getByRole<HTMLOptionElement>('option', {
+      name: '###',
+    });
+    fireEvent.change(screen.getByRole('combobox'), {
+      target: { value: other.value },
+    });
+    expect(onChange).toHaveBeenLastCalledWith('GiftNumber:1', 0);
     const [fieldFormat, fieldFormatIndex] = onChange.mock.calls[0];
     const [saved] = unParseQueryFields('Gift', [
       {

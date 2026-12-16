@@ -120,7 +120,7 @@ export function QueryFieldFormatSelection({
         ? definition.variants.map((variant) => variant.formatLabel)
         : [definition?.placeholder || commonText.none()];
       return labels.map((label, index) => ({
-        name: index === 0 ? name : `${name}:${index}`,
+        name: JSON.stringify([name, index]),
         title: typeNames ? `${label} (${typeNames})` : label,
         isDefault: name === defaultName && index === 0,
         formatter: name,
