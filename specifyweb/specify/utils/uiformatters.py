@@ -380,7 +380,7 @@ def resolve_formatter(root, formatter_name, fallback=None, *, validate=True):
 
 def read_formatter(node: ElementTree.Element) -> UIFormatter | None:
     name = node.attrib['name']
-    external = node.findtext('external')
+    external = (node.findtext('external') or '').strip()
     if external:
         if external.split('.')[-1] != 'CatalogNumberUIFieldFormatter':
             return None
