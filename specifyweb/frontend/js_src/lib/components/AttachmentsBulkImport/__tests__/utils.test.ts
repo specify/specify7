@@ -95,6 +95,7 @@ const fileNameTestSpec: TestDefinition = {
     testCases: [
       ['45265.jpg', '45265'],
       ['45622AB.jpg', '45622AB'],
+      ['45622AB (2).jpg', '45622AB'],
       ['45622AB', '45622AB'],
       ['45622787ABCDEF.jpg', undefined],
     ],

@@ -384,7 +384,7 @@ export function resolveFileNames(
     formatter &&
     original !== stem &&
     formatter.resolve(stem) === undefined &&
-    formatter.resolve(original)?.variant.size === original.length
+    formatter.format(original) === original
   )
     return getFormatted(original);
 
