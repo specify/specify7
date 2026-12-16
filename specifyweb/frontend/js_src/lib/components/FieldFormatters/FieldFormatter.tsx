@@ -235,7 +235,10 @@ export function FieldFormatterPreviewField({
     () =>
       resolvedFormatter === undefined
         ? { type: 'text' as const }
-        : fieldFormatterToParser(field ?? {}, resolvedFormatter),
+        : {
+            ...fieldFormatterToParser(field ?? {}, resolvedFormatter),
+            whiteSpaceSensitive: field?.whiteSpaceSensitive,
+          },
     [field, resolvedFormatter]
   );
 
