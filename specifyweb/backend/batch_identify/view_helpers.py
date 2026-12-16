@@ -81,8 +81,9 @@ def resolve_catalog_entries(collection, user, entries: list[str]):
     formats = catalog_formats(collection, user)
     # Check whole lines first so embedded delimiters in real identifiers
     # survive. A pasted list can also contain several identifiers per line.
-    tokens = {entry: _split_catalog_line(entry) for entry in entries}
-    terms = set(entries).union(*tokens.values())
+    groups = {line: [part.strip() for part in line.split(',')] for line in entries}
+    tokens = {part: _split_catalog_line(part) for parts in groups.values() for part in parts}
+    terms = set(entries).union(tokens, *tokens.values())
     candidates = {}
     formatted = set()
     for entry in terms:
@@ -117,9 +118,13 @@ def resolve_catalog_entries(collection, user, entries: list[str]):
 
     ranges, missing, matches = [], [], set()
     mixed = any(fmt and fmt.alternatives for fmt in formats.values())
-    for line, parts in tokens.items():
-        if line.casefold() in exact or line in formatted:
-            parts = [line]
+    def resolved(term):
+        return term.casefold() in exact or term in formatted
+
+    for line, groups_on_line in groups.items():
+        parts = [line] if resolved(line) else [
+            token for part in groups_on_line for token in ([part] if resolved(part) else tokens[part])
+        ]
         for entry in parts:
             if not entry:
                 continue

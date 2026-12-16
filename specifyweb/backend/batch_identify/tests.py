@@ -240,13 +240,13 @@ class TestBatchIdentify(ApiTests):
         def create(number):
             return Collectionobject.objects.create(collection=self.collection, catalognumber=number,
                                                    collectionobjecttype=self.collectionobjecttype)
-        targets = [create(number) for number in ('HERP-000000010', '10-20', 'ABC')]
+        targets = [create(number) for number in ('HERP-000000010', '10-20', 'ABC 123')]
         create('000000010')
         create('000000011')
         with patch('specifyweb.specify.utils.uiformatters.get_app_resource',
                    return_value=definitions(NUMERIC, PREFIXED)):
             response = self._post_json('/api/specify/batch_identify/resolve/', {
-                'catalogNumbers': ['HERP-10, ABC', '10-20', 'HERP-11'], 'validateOnly': True,
+                'catalogNumbers': ['HERP-10, ABC 123', '10-20', 'HERP-11'], 'validateOnly': True,
             })
         self.assertEqual(response.status_code, 200)
         self.assertCountEqual(response.json()['collectionObjectIds'], [obj.id for obj in targets])
