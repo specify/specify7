@@ -390,7 +390,7 @@ export const schemaText = createDictionary({
   },
   setScope: {
     'en-us': 'Set Scope',
-    'de-ch': 'Zielbereich festlegen',
+    'de-ch': 'Zielbereich einstellen',
     'es-es': 'Establecer alcance',
     'fr-fr': 'Définir le périmètre',
     'ru-ru': 'Установить область действия',
@@ -495,7 +495,7 @@ export const schemaText = createDictionary({
     'uk-ua': 'Один до багатьох',
     'de-ch': 'Eins zu vielen',
     'pt-br': 'Um para muitos',
-    'hr-hr': 'Jedan-na-mnogo',
+    'hr-hr': 'Jedan prema mnogima',
     nb: 'En-til-mange',
   },
   manyToOne: {
@@ -868,7 +868,7 @@ export const schemaText = createDictionary({
     'fr-fr': "Règles d'unicité",
     'ru-ru': 'Правила уникальности',
     'uk-ua': 'Правила унікальності',
-    'pt-br': 'Regras de singularidade',
+    'pt-br': 'Regras de Unicidade',
     'hr-hr': 'Pravila jedinstvenosti',
     nb: 'Unikhetsregler',
   },
