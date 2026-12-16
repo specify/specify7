@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: support@specifysoftware.org\n"
-"PO-Revision-Date: 2026-12-15 16:52+0000\n"
+"PO-Revision-Date: 2026-12-16 07:52+0000\n"
 "Last-Translator: Google Translate <noreply-mt-google-translate@weblate.org>\n"
 "Language-Team: Croatian <https://hosted.weblate.org/projects/specify-7/"
 "schema/hr/>\n"
@@ -321,7 +321,7 @@ msgstr "Jedan na jedan"
 #: components/SchemaConfig/helpers.ts:89
 #, fuzzy
 msgid "oneToMany"
-msgstr "Jedan-na-mnogo"
+msgstr "Jedan prema mnogima"
 
 #. Used in: Components > Schema Config > Helpers
 #: components/SchemaConfig/helpers.ts:90
