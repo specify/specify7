@@ -290,6 +290,12 @@ class TestCatalogNumberFormats(ApiTests):
         self.assertEqual(self.create_object('MNHN########').catalognumber, 'MNHN00000002')
         self.assertFalse(formatter.needs_autonumber(formatter.parse_input('MNHN########\n')[1]))
 
+    def test_blank_tree_rank_does_not_request_a_number(self):
+        with patch('specifyweb.backend.workbench.upload.scoping.get_or_defer_formatter',
+                   return_value=get_catalognumber_format(self.collection, 'test', self.specifyuser)):
+            options = extend_columnoptions(parse_column_options('Code'), self.collection, 'Taxon', 'name')
+            self.assertIsNone(options.default)
+
     def test_blank_optional_child_does_not_request_a_number(self):
         child = UploadTable(name="Collectionobject", wbcols={
             "catalognumber": parse_column_options("Number"), "text1": parse_column_options("Code"),

@@ -130,7 +130,9 @@ def extend_columnoptions(
     ui_formatter = get_or_defer_formatter(collection, tablename, fieldname, row, toOne, context)
     parser = scoped_formatter(ui_formatter, collection, lock_dispatcher)
     default = colopts.default
-    if default is None and ui_formatter and ui_formatter.alternatives:
+    # Tree ranks don't suppress inferred defaults for blank cells and batch edits.
+    if (default is None and ui_formatter and ui_formatter.alternatives
+            and not is_tree_table(datamodel.get_table_strict(tablename))):
         default = ui_formatter.autonumber_placeholder()
 
     if tablename.lower() == "collectionobjecttype" and fieldname.lower() == "name":
