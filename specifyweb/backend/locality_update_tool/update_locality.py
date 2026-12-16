@@ -14,7 +14,7 @@ from specifyweb.celery_tasks import LogErrorsTask, app
 from specifyweb.specify.datamodel import datamodel
 from specifyweb.backend.notifications.models import LocalityUpdate, LocalityUpdateRowResult, Message
 from specifyweb.backend.workbench.upload.parse import ParseFailureKey, parse_field as _parse_field, ParseFailure as BaseParseFailure, ParseSucess as BaseParseSuccess
-from specifyweb.specify.utils.autonumbering import scoped_formatter
+from specifyweb.specify.utils.autonumbering import assign_autonumbers, prepare_formatted_fields, scoped_formatter
 from specifyweb.specify.utils.uiformatters import get_uiformatter
 
 LocalityParseErrorMessageKey = Literal[
@@ -401,7 +401,7 @@ def parse_locality_set(collection, raw_headers: list[str], data: list[list[str]]
 
 def parse_field(collection, table_name: UpdateModel, field_name: str, field_value: str, locality_id: int | None, row_number: int):
     ui_formatter = get_uiformatter(collection, table_name, field_name)
-    parsed = _parse_field(table_name, field_name, field_value, scoped_formatter(ui_formatter, collection))
+    parsed = _parse_field(table_name, field_name, field_value, scoped_formatter(ui_formatter, collection, defer_numbering=True))
 
     if isinstance(parsed, BaseParseFailure):
         return ParseError.from_parse_failure(parsed, field_name, row_number)
@@ -443,10 +443,17 @@ def upload_locality_set(
             "errors": errors
         }
 
-    return upload_from_parsed(to_upload, progress)
+    return upload_from_parsed(collection, to_upload, progress)
 
 
-def upload_from_parsed(uploadables: list[ParsedRow], progress: Progress | None = None) -> UploadSuccess:
+def upload_from_parsed(collection, uploadables: list[ParsedRow], progress: Progress | None = None) -> UploadSuccess:
+    def save_row(obj, fields):
+        # Keep the request mask until earlier rows are visible inside this transaction.
+        pending, _ = prepare_formatted_fields(collection, None, obj, set(fields))
+        if pending:
+            assign_autonumbers(collection, obj, pending)
+        obj.save()
+
     processed = 0
     total = len(uploadables)
 
@@ -466,16 +473,14 @@ def upload_from_parsed(uploadables: list[ParsedRow], progress: Progress | None =
             # Queryset.update() is not used here as it does not send pre/post save signals
             for field, value in parsed_row['locality'].items():
                 setattr(locality, field, value)
-            locality.save()
+            save_row(locality, parsed_row['locality'])
             uploaded[parsed_row['row_number'] -
                      1]["locality"] = locality_id
 
             if parsed_row['geocoorddetail'] is not None:
                 locality.geocoorddetails.get_queryset().delete()
-                geoCoordDetail = spmodels.Geocoorddetail.objects.create(
-                    **parsed_row['geocoorddetail'])
-                geoCoordDetail.locality = locality
-                geoCoordDetail.save()
+                geoCoordDetail = spmodels.Geocoorddetail(locality=locality, **parsed_row['geocoorddetail'])
+                save_row(geoCoordDetail, parsed_row['geocoorddetail'])
                 uploaded[parsed_row["row_number"] -
                          1]["geocoorddetail"] = geoCoordDetail.pk
 

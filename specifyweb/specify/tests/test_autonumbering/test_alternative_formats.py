@@ -773,6 +773,16 @@ class TestFieldFormats(ApiTests):
         self.assertEqual([(obj.accessionnumber, obj.text1) for obj in records],
                          [("ACC-501", "OLD-007"), ("ACC-701", "ACC-021")])
 
+    def test_locality_upload_allocates_each_reference_at_save(self):
+        from specifyweb.backend.locality_update_tool.update_locality import upload_locality_set
+        from specifyweb.specify.models import Locality, Geocoorddetail
+        container = Splocalecontainer.objects.create(discipline=self.discipline, schematype=0, name='geocoorddetail')
+        Splocalecontaineritem.objects.create(container=container, name='georefdetref', format='AccDemo')
+        sites = [Locality.objects.create(discipline=self.discipline, guid=f'site-{i}') for i in range(2)]
+        upload_locality_set(self.collection, ['guid', 'geoRefDetRef'], [[site.guid, 'OLD-###'] for site in sites])
+        self.assertCountEqual(Geocoorddetail.objects.filter(locality__in=sites).values_list('georefdetref', flat=True),
+                              ['OLD-001', 'OLD-002'])
+
     def test_preview_and_save_second_sequence_on_reused_field(self):
         Accession.objects.create(division=self.division, accessionnumber="OLD-008", text1="OLD-050")
         self.client.force_login(self.specifyuser)

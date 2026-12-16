@@ -170,13 +170,14 @@ def scoped_formatter(
     formatter: UIFormatter | None,
     collection,
     get_lock_dispatcher: Callable[[], AutonumberingLockDispatcher] | None = None,
+    *, defer_numbering: bool = False,
 ) -> ScopedFormatter | None:
     if formatter is None:
         return None
 
     def parse(table: Table, value: str) -> str:
         selected, parts = formatter.parse_input(value)
-        if not selected.needs_autonumber(parts):
+        if defer_numbering or not selected.needs_autonumber(parts):
             return selected.canonicalize(parts)
         return highest_autonumbering_value(
             collection, getattr(models, table.django_name), selected, parts,

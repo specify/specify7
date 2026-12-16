@@ -38,6 +38,8 @@ class ScopeInfo(NamedTuple):
     django_id_field: str
 
 def get_autonumber_group_filter(model, collection, format_name: str):
+    if model._meta.model_name == 'geocoorddetail':
+        return lambda objs: objs.filter(locality__discipline=collection.discipline)
     default = lambda objs: filter_by_collection(objs, collection)
 
     scope_info = (
