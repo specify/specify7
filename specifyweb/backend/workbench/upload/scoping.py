@@ -265,6 +265,8 @@ def get_or_defer_formatter(
 def _has_configured_default(plan: Uploadable) -> bool:
     if isinstance(plan, TreeRecord):
         return any(opt.default for rank in plan.ranks.values() for opt in rank.values())
+    if not isinstance(plan, UploadTable):
+        return False
     return (any(opt.default for opt in plan.wbcols.values())
             or any(map(_has_configured_default, plan.toOne.values()))
             or any(_has_configured_default(child) for group in plan.toMany.values() for child in group))
