@@ -1,8 +1,9 @@
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: support@specifysoftware.org\n"
-"PO-Revision-Date: 2026-12-16 13:52+0000\n"
-"Last-Translator: Google Translate <noreply-mt-google-translate@weblate.org>\n"
+"PO-Revision-Date: 2026-12-16 15:51+0000\n"
+"Last-Translator: Gunnhild Marthinsen "
+"<gunnhilm@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Norwegian Bokmål <https://hosted.weblate.org/projects/specify-"
 "7/backEnd/nb/>\n"
 "Language: nb_NO\n"
@@ -13,130 +14,110 @@ msgstr ""
 
 #. Used in: Components > Errors > Json Error
 #: components/Errors/JsonError.tsx:150
-#, fuzzy
 msgid "dwcaMissingRowType"
 msgstr "Definisjonen mangler en radtype."
 
 #. Used in: Components > Errors > Json Error
 #: components/Errors/JsonError.tsx:152
-#, fuzzy
 msgid "dwcaMissingQueries"
-msgstr "Definisjonen inkluderer ingen spørringer."
+msgstr "Definisjonen inkluderer ingen søk."
 
 #. Used in: Components > Errors > Json Error
 #: components/Errors/JsonError.tsx:154
-#, fuzzy
 msgid "dwcaConflictingFields"
-msgstr "Spørringsdefinisjoner har motstridende felt."
+msgstr "Søk-definisjonen har motstridende felt."
 
 #. Used in: Components > Errors > Json Error
 #: components/Errors/JsonError.tsx:156
-#, fuzzy
 msgid "dwcaMissingIdField"
-msgstr "Definisjonen inkluderer ikke ID-feltet."
+msgstr "Definisjonen inkluderer ikke ID-felt."
 
 #. Used in: Components > Errors > Json Error
 #: components/Errors/JsonError.tsx:158
-#, fuzzy
 msgid "dwcaMultipleIdFields"
 msgstr "Definisjonen inneholder flere ID-felt."
 
 #. Used in: Components > Errors > Json Error
 #: components/Errors/JsonError.tsx:160
-#, fuzzy
 msgid "dwcaMissingQueryTableOrFile"
-msgstr "Spørringen mangler tabell- eller filnavn."
+msgstr "Søket mangler tabell- eller filnavn."
 
 #. Used in: Components > Errors > Json Error
 #: components/Errors/JsonError.tsx:162
-#, fuzzy
 msgid "dwcaEmptyFileName"
-msgstr "Navnet på spørringsfilen må ikke være tomt."
+msgstr "Navnet på søk-filen må ikke være tomt."
 
 #. Used in: Components > Errors > Json Error
 #: components/Errors/JsonError.tsx:164
-#, fuzzy
 msgid "dwcaInvalidFileName"
-msgstr "Filnavnet på spørringen må være et filnavn uten sti."
+msgstr "Filnavnet på søk-fila må være et filnavn uten sti."
 
 #. Used in: Components > Errors > Json Error
 #: components/Errors/JsonError.tsx:166
-#, fuzzy
 msgid "dwcaInvalidQueryAttributes"
-msgstr "Spørringen inneholder ugyldige attributter."
+msgstr "Søket inneholder ugyldige attributter."
 
 #. Used in: Components > Errors > Json Error ⬤ Export Feed > __tests__ > Dwca
 #: components/Errors/JsonError.tsx:168
 #: components/ExportFeed/__tests__/Dwca.test.tsx:102
-#, fuzzy
 msgid "dwcaDuplicateCoreIdentifier"
 msgstr ""
-"Kjernespørringen returnerte dupliserte {identifierTerm:string}-verdier. Hver "
+"Kjernesøket returnerte dupliserte {identifierTerm:string}-verdier. Hver "
 "kjernerad må ha en unik {identifierTerm:string}."
 
 #. Used in: Components > Errors > Json Error
 #: components/Errors/JsonError.tsx:172
-#, fuzzy
 msgid "dwcaOneCoreRequired"
 msgstr "Definisjonen må inneholde nøyaktig én kjerne."
 
 #. Used in: Components > Errors > Json Error
 #: components/Errors/JsonError.tsx:174
-#, fuzzy
 msgid "dwcaInvalidCoreIdentifier"
 msgstr ""
 "Kjerneidentifikatoren må bruke identifikatortermen for sin kjerneradtype."
 
 #. Used in: Components > Errors > Json Error
 #: components/Errors/JsonError.tsx:176
-#, fuzzy
 msgid "dwcaMissingCoreFieldTerm"
 msgstr "Hvert viste kjernefelt må ha en term."
 
 #. Used in: Components > Errors > Json Error
 #: components/Errors/JsonError.tsx:178
-#, fuzzy
 msgid "dwcaInvalidExtensionIdentifier"
 msgstr "Alle utvidelsesidentifikatorer må bruke kjerneidentifikatortermen."
 
 #. Used in: Components > Errors > Json Error
 #: components/Errors/JsonError.tsx:180
-#, fuzzy
 msgid "dwcaMissingExtensionFieldTerm"
 msgstr "Hvert viste utvidelsesfelt må ha en term."
 
 #. Used in: Components > Errors > Json Error ⬤ Export Feed > __tests__ > Dwca
 #: components/Errors/JsonError.tsx:182
 #: components/ExportFeed/__tests__/Dwca.test.tsx:80
-#, fuzzy
 msgid "dwcaInvalidXml"
 msgstr "Definisjonen er ikke gyldig XML."
 
 #. Used in: Components > Errors > Json Error
 #: components/Errors/JsonError.tsx:184
-#, fuzzy
 msgid "dwcaInvalidDefinitionAttributes"
-msgstr "Definisjonen inneholder ugyldige spørreattributter."
+msgstr "Definisjonen inneholder ugyldige søk-attributter."
 
 #. Used in: Components > Errors > Json Error
 #: components/Errors/JsonError.tsx:186
-#, fuzzy
 msgid "dwcaIncorrectBaseTable"
 msgstr ""
-"Alle Darwin Core-spørringer må bruke basistabellen som er knyttet til "
+"Alle Darwin Core-søk må bruke basistabellen som er knyttet til "
 "kjerneradtypen."
 
 #. Used in: Components > Errors > Json Error
 #: components/Errors/JsonError.tsx:188
-#, fuzzy
 msgid "dwcaReservedFileName"
-msgstr "Filnavnet på spørringen er reservert for arkivmetadata."
+msgstr "Filnavnet på søk-fila er reservert for arkivmetadata."
 
 #. Used in: Components > Errors > Json Error
 #: components/Errors/JsonError.tsx:190
-#, fuzzy
 msgid "dwcaDuplicateFileName"
-msgstr "Arkivforespørsler må ha unike filnavn."
+msgstr "Arkiv-søk må ha unike filnavn."
 
 #. Used in: Components > Work Bench > Result Message Resolvers ⬤ Work Bench > __tests__ > Results Parser
 #: components/WorkBench/resultMessageResolvers.ts:24
