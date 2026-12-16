@@ -809,6 +809,9 @@ class TestFieldFormats(ApiTests):
             <alternative><field type="numeric" size="3" inc="true"/></alternative>
             <alternative><field type="regex" value="^[0-9]{1,4}$"/></alternative>
         </format></formats>"""
+        for invalid in (xml[:-1], xml.replace(b'type="numeric"', b'type="unknown"')):
+            with self.assertRaises(FormatMismatch):
+                Spappresourcedata.objects.create(spappresource=resource, data=invalid)
         with self.assertRaisesRegex(FormatMismatch, "Formats 2 and 3 overlap"):
             Spappresourcedata.objects.create(spappresource=resource, data=xml)
 

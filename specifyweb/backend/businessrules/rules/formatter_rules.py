@@ -11,15 +11,22 @@ def check_formatter_definitions(resource):
         return
     if isinstance(data, str):
         data = data.encode('utf-8')
-    if b'<alternative' not in bytes(data):
-        return
     if getattr(resource.spappresource, 'name', None) != 'UIFormatters':
         return
-    for node in ElementTree.fromstring(data).iter('format'):
+    try:
+        root = ElementTree.fromstring(data)
+    except (ElementTree.ParseError, LookupError) as exc:
+        raise FormatMismatch("Invalid UIFormatters XML", value='', formatter='') from exc
+    for node in root.iter('format'):
         if node.find('alternative') is not None:
             if (node.findtext('external') or '').strip().split('.')[-1] == 'CatalogNumberStringUIFieldFormatter':
                 raise FormatMismatch("Unrestricted catalog numbers cannot have alternative formats",
                                      value='', formatter=node.get('name', ''))
-            formatter = read_formatter(node)
-            if formatter is not None:
-                validate_formats(formatter)
+            try:
+                formatter = read_formatter(node)
+                if formatter is not None:
+                    validate_formats(formatter)
+            except FormatMismatch:
+                raise
+            except (KeyError, ValueError, TypeError, AttributeError) as exc:
+                raise FormatMismatch("Invalid field definition", value='', formatter=node.get('name', '')) from exc
