@@ -223,6 +223,21 @@
     @apply bg-brand-300 dark:bg-brand-400 rounded;
   }
 
+  @container (max-width: 16rem) {
+    .segmented-field > :is(input, select, button, span) {
+      @apply text-sm;
+    }
+
+    .segmented-field > span > :is(input, span) {
+      @apply !px-1;
+    }
+
+    .segmented-field > select {
+      @apply !pl-1 !pr-4;
+      background-size: 1rem;
+    }
+  }
+
   /* Keep columns aligned across formats, including those with regex inputs. */
   .formatter-parts tr {
     @apply grid items-center gap-2;
