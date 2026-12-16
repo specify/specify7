@@ -86,9 +86,10 @@ class CatalogFormats(TestCase):
     @patch('specifyweb.specify.utils.uiformatters.get_app_resource')
     def test_express_search_loads_valid_alternatives_to_an_invalid_regex(self, resource):
         from specifyweb.backend.express_search.search_terms import parse_search_str
-        from specifyweb.specify.utils.uiformatters import catalog_search_values, catalog_formats
+        from specifyweb.specify.utils.uiformatters import all_numeric_catnum_formats, catalog_search_values, catalog_formats
         resource.return_value = definitions('<field type="regex" value="(?&lt;tag&gt;[A-Z]+)"/>', PREFIXED)
         collection = SimpleNamespace(catalognumformatname='test', discipline=True, cotypes=SimpleNamespace(all=list))
+        self.assertFalse(all_numeric_catnum_formats(collection))
         term = parse_search_str(collection, '7')[0]
         self.assertEqual(catalog_search_values(term.catalog_formats()[None], term.term), {'7', 'HERP-000000007'})
         with self.assertRaises(FormatMismatch):

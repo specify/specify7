@@ -607,4 +607,4 @@ def numeric_catalog_format(formatter: UIFormatter | None) -> bool:
 
 
 def all_numeric_catnum_formats(collection, user=None) -> bool:
-    return all(map(numeric_catalog_format, catalog_formats(collection, user).values()))
+    return all(map(numeric_catalog_format, catalog_formats(collection, user, validate=False).values()))
