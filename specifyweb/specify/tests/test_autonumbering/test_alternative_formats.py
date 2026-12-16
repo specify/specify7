@@ -261,6 +261,11 @@ class TestCatalogNumberFormats(ApiTests):
             self.assertEqual(series(prefix + '10', prefix + '12').json()['values'],
                              [f'{prefix}{n:09d}' for n in range(10, 13)])
         self.assertEqual(series('10', 'HERP-12').status_code, 400)
+        resource.return_value = definitions(
+            '<field type="constant" size="1" value="R"/><field type="numeric" size="2" inc="true"/>'
+            '<field type="separator" size="1" value="-"/><field type="numeric" size="3" inc="true"/>')
+        self.assertEqual(series('R01-001', 'R02-001').status_code, 400)
+        self.assertEqual(series('R01-001', 'R02-002').json()['values'], ['R01-001', 'R02-002'])
 
     def setUp(self):
         super().setUp()

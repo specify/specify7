@@ -139,7 +139,10 @@ def series_autonumber_range(request: http.HttpRequest):
             # Needed since series entry currently relies on the first record being saved first.
             values = []
         while current_value < canonicalized_range_end:
-            current_value = ''.join(formatter.fill_vals_after(current_value))
+            next_value = ''.join(formatter.fill_vals_after(current_value))
+            if not current_value < next_value <= canonicalized_range_end:
+                return http.HttpResponseBadRequest('Range end cannot be reached by this sequence.')
+            current_value = next_value
             values.append(current_value)
             if len(values) >= limit:
                 return http.JsonResponse({

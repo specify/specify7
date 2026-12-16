@@ -167,6 +167,17 @@ test('plain input expands only unique abbreviations after exact matching', () =>
   });
 });
 
+test('series endpoints must advance all incrementing parts together', () => {
+  const definition =
+    parseFormatter(`<formats><format name="Series" class="Accession" fieldName="text1" system="false">
+    <field type="constant" size="1" value="R"/><field type="numeric" size="2" inc="true"/>
+    <field type="separator" size="1" value="-"/><field type="numeric" size="3" inc="true"/>
+  </format></formats>`);
+  const formatter = resolveFieldFormatter(definition, 0)!;
+  expect(formatter.isValidRange('R01-001', 'R02-002')).toBe(true);
+  expect(formatter.isValidRange('R01-001', 'R02-001')).toBe(false);
+});
+
 test('single sequence uses the configured regex example when selecting the default', () => {
   const definition =
     parseFormatter(`<formats><format name="Test" system="false" class="Accession" fieldName="text1">

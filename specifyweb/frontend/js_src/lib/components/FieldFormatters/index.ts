@@ -384,12 +384,32 @@ export class UiFormatter {
     const last = this.resolve(end, true);
     if (!first || !last || first.variant !== last.variant) return false;
     const { variant } = first;
-    return (
-      variant.parts.some((part) => part.autoIncrement) &&
-      !variant.requestsNumber(first.values) &&
-      !variant.requestsNumber(last.values) &&
-      variant.canonicalize(first.values) < variant.canonicalize(last.values)
-    );
+    if (
+      variant.requestsNumber(first.values) ||
+      variant.requestsNumber(last.values)
+    )
+      return false;
+
+    // Each step increments every automatic part and leaves the others unchanged.
+    let distance: bigint | undefined;
+    for (const [index, part] of variant.parts.entries()) {
+      const from = part.canonicalize(first.values[index]);
+      const to = part.canonicalize(last.values[index]);
+      if (!part.autoIncrement) {
+        if (from !== to) return false;
+        continue;
+      }
+      const offset = part.type === 'regex' ? part.placeholder.indexOf('#') : 0;
+      const startDigits = from.slice(offset);
+      const endDigits = to.slice(offset);
+      if (!/^[0-9]+$/u.test(startDigits) || !/^[0-9]+$/u.test(endDigits))
+        return false;
+      const step = BigInt(endDigits) - BigInt(startDigits);
+      if (step <= 0n || (distance !== undefined && distance !== step))
+        return false;
+      distance = step;
+    }
+    return distance !== undefined;
   }
 
   public canonicalize(values: RA<string>): LocalizedString {
