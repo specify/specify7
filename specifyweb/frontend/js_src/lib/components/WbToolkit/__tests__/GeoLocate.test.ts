@@ -1,4 +1,11 @@
+import { requireContext } from '../../../tests/helpers';
+import * as treeRanks from '../../InitialContext/treeRanks';
+import { geoLocateLevelForPath } from '../../Leaflet/geographyRanks';
+import { findLocalityColumnsInDataSet } from '../../Leaflet/wbLocalityDataExtractor';
+import { defaultColumnOptions } from '../../WbPlanView/linesGetter';
 import { buildGeoLocateData } from '../GeoLocate';
+
+requireContext();
 
 test('keeps geography and locality when coordinates are blank', () => {
   const headers = ['Country', 'State', 'County', 'Locality', 'Lat', 'Lon'];
@@ -45,4 +52,186 @@ test('includes formatted point data when coordinates are present', () => {
     locality: 'Prairie Park',
     points: '38.98|-95.24',
   });
+});
+
+test.each([undefined, '%France'])(
+  'extracts localized ranks with geography definition %s',
+  (treeName) => {
+    const [english] = treeRanks.getTreeDefinitions('Geography', 'all');
+    const localizedNames: Record<number, string> = {
+      200: 'Pays',
+      300: 'Région',
+      400: 'Département',
+    };
+    const french = {
+      definition: { ...english.definition, id: 2, name: 'France' },
+      ranks: [
+        ...english.ranks.map((rank) => ({
+          ...rank,
+          name: localizedNames[rank.rankId] ?? rank.name,
+        })),
+        { ...english.ranks[0], rankId: 250, name: 'Province' },
+      ],
+    };
+    const spy = jest
+      .spyOn(treeRanks, 'getTreeDefinitions')
+      .mockReturnValue([english, french]);
+    try {
+      const geographyPath = ['geography', ...(treeName ? [treeName] : [])];
+      const keyPrefix = treeName
+        ? 'locality.geography.%france'
+        : 'locality.geography';
+      const lines = (
+        [
+          ['Lat', ['latitude1']],
+          ['Lon', ['longitude1']],
+          ['Localité', ['localityName']],
+          ['Pays', [...geographyPath, '$Pays', 'name']],
+          ['Province', [...geographyPath, '$Province', 'name']],
+          ['Région', [...geographyPath, '$Région', 'name']],
+          ['Département', [...geographyPath, '$Département', 'name']],
+        ] as const
+      ).map(([headerName, mappingPath]) => ({
+        headerName,
+        mappingPath,
+        columnOptions: defaultColumnOptions,
+      }));
+      const [columns] = findLocalityColumnsInDataSet('Locality', lines);
+      expect(columns).toEqual({
+        'locality.latitude1': 'Lat',
+        'locality.longitude1': 'Lon',
+        'locality.localityname': 'Localité',
+        [`${keyPrefix}.$pays.name`]: 'Pays',
+        [`${keyPrefix}.$région.name`]: 'Région',
+        [`${keyPrefix}.$département.name`]: 'Département',
+      });
+      expect(
+        buildGeoLocateData(
+          ['', '', 'Paris', 'France', 'Province', 'Île-de-France', 'Paris'],
+          lines.map(({ headerName }) => headerName),
+          columns
+        )
+      ).toEqual({
+        country: 'France',
+        state: 'Île-de-France',
+        county: 'Paris',
+        locality: 'Paris',
+      });
+    } finally {
+      spy.mockRestore();
+    }
+  }
+);
+
+test('keeps mapped geography in its own locality group', () => {
+  const lines = ([1, 2] as const).flatMap((index) =>
+    (
+      [
+        [`Lat ${index}`, 'latitude1'],
+        [`Lon ${index}`, 'longitude1'],
+        [`Country ${index}`, ['geography', '$Country', 'name']],
+      ] as const
+    ).map(([headerName, field]) => ({
+      headerName,
+      mappingPath: [
+        'collectingEvents',
+        `#${index}`,
+        'locality',
+        ...(typeof field === 'string' ? [field] : field),
+      ],
+      columnOptions: defaultColumnOptions,
+    }))
+  );
+  expect(findLocalityColumnsInDataSet('CollectionObject', lines)).toEqual([
+    {
+      'locality.latitude1': 'Lat 1',
+      'locality.longitude1': 'Lon 1',
+      'locality.geography.$country.name': 'Country 1',
+    },
+    {
+      'locality.latitude1': 'Lat 2',
+      'locality.longitude1': 'Lon 2',
+      'locality.geography.$country.name': 'Country 2',
+    },
+  ]);
+});
+
+test('does not guess between conflicting unqualified geography ranks', () => {
+  const [english] = treeRanks.getTreeDefinitions('Geography', 'all');
+  const conflicting = {
+    definition: { ...english.definition, id: 2, name: 'Other' },
+    ranks: english.ranks.map((rank) => ({
+      ...rank,
+      name:
+        rank.rankId === 300
+          ? 'Country'
+          : rank.rankId === 200
+            ? 'Pays'
+            : rank.name,
+    })),
+  };
+  const spy = jest
+    .spyOn(treeRanks, 'getTreeDefinitions')
+    .mockReturnValue([english, conflicting]);
+  const warning = jest.spyOn(console, 'warn').mockImplementation(() => {});
+  try {
+    expect(
+      geoLocateLevelForPath(['locality', 'geography', '$country', 'name'])
+    ).toBeUndefined();
+    expect(warning).toHaveBeenCalled();
+    expect(
+      geoLocateLevelForPath([
+        'locality',
+        'geography',
+        '%other',
+        '$country',
+        'name',
+      ])
+    ).toBe('state');
+  } finally {
+    warning.mockRestore();
+    spy.mockRestore();
+  }
+});
+
+test('preserves coordinate mapping without access to the geography tree', () => {
+  const spy = jest
+    .spyOn(treeRanks, 'getTreeDefinitionItems')
+    .mockReturnValue(undefined);
+  try {
+    const lines = (
+      [
+        ['Lat', ['latitude1']],
+        ['Lon', ['longitude1']],
+      ] as const
+    ).map(([headerName, mappingPath]) => ({
+      headerName,
+      mappingPath,
+      columnOptions: defaultColumnOptions,
+    }));
+    expect(findLocalityColumnsInDataSet('Locality', lines)).toEqual([
+      { 'locality.latitude1': 'Lat', 'locality.longitude1': 'Lon' },
+    ]);
+  } finally {
+    spy.mockRestore();
+  }
+});
+
+test('recognizes English rank names with nonstandard rank IDs', () => {
+  const [english] = treeRanks.getTreeDefinitions('Geography', 'all');
+  const spy = jest.spyOn(treeRanks, 'getTreeDefinitions').mockReturnValue([
+    {
+      ...english,
+      ranks: english.ranks.map((rank) =>
+        rank.rankId === 200 ? { ...rank, rankId: 250 } : rank
+      ),
+    },
+  ]);
+  try {
+    expect(
+      geoLocateLevelForPath(['locality', 'geography', '$country', 'name'])
+    ).toBe('country');
+  } finally {
+    spy.mockRestore();
+  }
 });

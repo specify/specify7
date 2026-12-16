@@ -108,10 +108,11 @@ type AutoMapperFindMappingsQueueActions =
 
 // Find cases like `Phylum` and remap them to `Phylum > Name`
 const matchBaseRankName = (
-  label: string,
+  fieldName: string,
   stripedRankName: string,
   strippedHeaderName: string
-): boolean => label === 'name' && stripedRankName === strippedHeaderName;
+): boolean =>
+  fieldName.toLowerCase() === 'name' && stripedRankName === strippedHeaderName;
 
 const matchRankAndFieldName = (
   // Find cases like `Kingdom Author`
@@ -122,7 +123,8 @@ const matchRankAndFieldName = (
   fieldName: string
 ): boolean =>
   strippedHeaderName === `${stripedRankName} ${label}` ||
-  finalHeaderName === `${stripedRankName}${fieldName}`;
+  finalHeaderName ===
+    `${stripedRankName.replaceAll(' ', '')}${fieldName.toLowerCase()}`;
 
 const isFieldInDontMatch = (
   tableName: keyof Tables,
@@ -180,8 +182,16 @@ const regexReplaceWhiteSpace = /\s+/gu;
 
 const regexRemoveDuplicateHeaderIndexes = /\(\d+\)/gu;
 
-// Used to remove non letter characters
-const regexRemoveNonAz = /[^\sa-z]+/gu;
+// Used to remove non-letter characters
+const regexRemoveNonAz = /[^\s\p{L}\p{M}]+/gu;
+
+const normalizeRankName = (value: string): string =>
+  value
+    .normalize('NFC')
+    .toLowerCase()
+    .replaceAll(regexRemoveNonAz, ' ')
+    .replaceAll(regexReplaceWhiteSpace, ' ')
+    .trim();
 
 const regexRemoveParentheses = /\([^)]*\)|\[[^\]]*\]|\{[^}]*\}|<[^>]*>/gu;
 
@@ -308,6 +318,7 @@ export class AutoMapper {
         .map((originalName) => {
           const lowercaseName = handleOrdinalNumbers(
             originalName
+              .normalize('NFC')
               .toLowerCase()
               .replaceAll(regexReplaceWhiteSpace, ' ')
               .replaceAll(regexRemoveDuplicateHeaderIndexes, '')
@@ -628,7 +639,7 @@ export class AutoMapper {
     const label = table.label.toLowerCase();
 
     if (Array.isArray(ranksData)) {
-      let ranks = ranksData.map(({ name }) => name).slice(1);
+      let ranks = ranksData.map(({ name }) => name);
       const pushRankToPath =
         mappingPath.length <= 0 || !valueIsTreeRank(mappingPath.at(-1));
 
@@ -644,30 +655,30 @@ export class AutoMapper {
       });
 
       ranks.forEach((rankName) => {
-        const stripedRankName = rankName.toLowerCase();
+        const stripedRankName = normalizeRankName(rankName);
         const finalRankName = formatTreeRank(rankName);
         const rankSynonyms = [
           stripedRankName,
-          ...findRankSynonyms(treeTableName, stripedRankName).map(
-            (rankSynonym) => rankSynonym.toLowerCase()
+          ...findRankSynonyms(treeTableName, rankName.toLowerCase()).map(
+            normalizeRankName
           ),
         ];
 
         if (mode === 'synonymsAndMatches')
           rankSynonyms.forEach((stripedRankName) =>
             fields
-              .map((field) => [field.label.toLowerCase(), field.name])
+              .map((field) => [normalizeRankName(field.label), field.name])
               .forEach(([label, fieldName]) =>
                 this.getUnmappedHeaders().some(
                   ([headerName, { strippedHeaderName, finalHeaderName }]) =>
                     (matchBaseRankName(
-                      label,
+                      fieldName,
                       stripedRankName,
                       strippedHeaderName
                     ) ||
                       matchBaseRankName(
-                        label,
-                        stripedRankName,
+                        fieldName,
+                        stripedRankName.replaceAll(' ', ''),
                         finalHeaderName
                       ) ||
                       matchRankAndFieldName(

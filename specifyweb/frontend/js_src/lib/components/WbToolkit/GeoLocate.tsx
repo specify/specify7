@@ -11,11 +11,13 @@ import type { IR, RA } from '../../utils/types';
 import { filterArray } from '../../utils/types';
 import { sortFunction } from '../../utils/utils';
 import { Button } from '../Atoms/Button';
+import { geoLocateLevelForPath } from '../Leaflet/geographyRanks';
 import { getLocalityField } from '../Leaflet/helpers';
 import { getSelectedLocalityColumns } from '../Leaflet/wbLocalityDataExtractor';
 import type { GeoLocatePayload } from '../Molecules/GeoLocate';
 import { GenericGeoLocate } from '../Molecules/GeoLocate';
 import type { Dataset } from '../WbPlanView/Wrapped';
+import { splitJoinedMappingPath } from '../WbPlanView/mappingHelpers';
 import {
   getSelectedRegions,
   getVisualHeaders,
@@ -285,10 +287,19 @@ export function buildGeoLocateData(
   const parsedLatitude = parseCoordinate(latitude);
   const parsedLongitude = parseCoordinate(longitude);
 
+  const geography = Object.fromEntries(
+    filterArray(
+      Object.keys(localityColumns).map((fieldName) => {
+        const level = geoLocateLevelForPath(splitJoinedMappingPath(fieldName));
+        const value = getValue(fieldName);
+        return level === undefined || value === ''
+          ? undefined
+          : ([level, value] as const);
+      })
+    )
+  );
   const rawData = {
-    country: getValue('locality.geography.$country.name') || undefined,
-    state: getValue('locality.geography.$state.name') || undefined,
-    county: getValue('locality.geography.$county.name') || undefined,
+    ...geography,
     locality: getValue('locality.localityname') || undefined,
     points:
       parsedLatitude !== undefined && parsedLongitude !== undefined

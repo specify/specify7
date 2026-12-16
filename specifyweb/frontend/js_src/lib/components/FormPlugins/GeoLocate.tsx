@@ -12,6 +12,7 @@ import { LoadingContext } from '../Core/Contexts';
 import type { SpecifyResource } from '../DataModel/legacyTypes';
 import { tables } from '../DataModel/tables';
 import type { Geography, Locality } from '../DataModel/types';
+import { geoLocateLevel } from '../Leaflet/geographyRanks';
 import { Dialog } from '../Molecules/Dialog';
 import type { GeoLocatePayload } from '../Molecules/GeoLocate';
 import { GenericGeoLocate } from '../Molecules/GeoLocate';
@@ -158,11 +159,12 @@ async function getGeoLocateData(
         geographyDefinition: geography.rgetPromise('definitionItem', true),
       })
       .then(async ({ parent, geographyDefinition }) => {
-        const level = geographyDefinition.get('name').toLowerCase();
+        const level = geoLocateLevel(
+          geographyDefinition.get('rankId'),
+          geographyDefinition.get('name')
+        );
         return {
-          ...(['country', 'state', 'county'].includes(level)
-            ? { [level]: geography.get('name') }
-            : {}),
+          ...(level !== undefined ? { [level]: geography.get('name') } : {}),
           ...(parent === null ? {} : await constructGeography(parent)),
         };
       });
