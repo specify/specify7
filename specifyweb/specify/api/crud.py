@@ -129,6 +129,10 @@ def update_obj(collection, agent, name: str, id, version, data: dict[str, Any], 
     """
     obj = get_object_or_404(name, id=int(id))
     check_table_permissions(collection, agent, obj, "update")
+    # Check the loaded version before applying client data or allocating a number.
+    version = _parse_version(obj, version)
+    if version is not None and obj.version != version:
+        _raise_stale(obj)
 
     data = cleanData(obj.__class__, data, parent_relationship)
     dependents_to_delete, fk_dirty, handle_remote_to_ones = handle_fk_fields(collection, agent, obj, data)
@@ -173,7 +177,7 @@ def delete_obj(obj, deleter: Callable[[Any, Any], None] | None=None, version=Non
     ) if _f]
 
     if version is not None:
-        bump_version(obj, version)
+        bump_version(obj, _parse_version(obj, version))
 
     if clean_predelete:
         clean_predelete(obj)
@@ -382,14 +386,7 @@ def put_resource(collection, agent, name: str, id, version, data: dict[str, Any]
     return update_obj(collection, agent, name, id, version, data)
 
 
-def bump_version(obj, version) -> None:
-    """Implements the optimistic locking mechanism.
-
-    If the Django model resource 'obj' has a version field and it
-    does not match 'version' which comes from the client, an
-    OptimisticLockingException is raised. Otherwise the version
-    is incremented.
-    """
+def _parse_version(obj, version) -> int | None:
     # If the object has no version field, there's nothing to do.
     try:
         obj._meta.get_field('version')
@@ -397,19 +394,26 @@ def bump_version(obj, version) -> None:
         return
 
     try:
-        version = int(version)
+        return int(version)
     except (ValueError, TypeError):
         raise MissingVersionException("%s object cannot be updated without version info" % obj.__class__.__name__)
 
-    # Try to update a row with the PK and the version number we have.
-    # If our version is stale, the rows updated will be 0.
+
+def _raise_stale(obj) -> None:
+    # Allow multiple updates to the same collection object group join.
+    if obj._meta.model_name != 'collectionobjectgroupjoin':
+        raise StaleObjectException("%s object %d is out of date" % (obj.__class__.__name__, obj.id))
+
+
+def bump_version(obj, version: int | None) -> None:
+    """Check again at write time in case another transaction updated the record."""
+    if version is None:
+        return
     logger.info("Incrementing version of %s object %d from %d.", obj.__class__.__name__, obj.id, version)
     manager = obj.__class__._base_manager
     updated = manager.filter(pk=obj.pk, version=version).update(version=version+1)
     if not updated:
-        if obj._meta.model_name in {'collectionobjectgroupjoin'}:
-            return # TODO: temporary solution to allow for multiple updates to the same cojo object
-        raise StaleObjectException("%s object %d is out of date" % (obj.__class__.__name__, obj.id))
+        return _raise_stale(obj)
     obj.version = version + 1
 
 def set_fields_from_data(obj: Model, data: dict[str, Any]) -> list[FieldChangeInfo]:

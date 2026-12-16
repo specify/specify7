@@ -682,10 +682,15 @@ class TestFieldFormats(ApiTests):
 
     def test_overflow_preserves_version_for_direct_update_and_put(self):
         from specifyweb.specify.api.crud import update_obj
+        from specifyweb.specify.api.exceptions import StaleObjectException
 
         Accession.objects.create(division=self.division, accessionnumber='ACC-999')
         obj = Accession.objects.get(accessionnumber='ACC-500')
         original = obj.version
+        with self.assertRaises(StaleObjectException):
+            put_resource(self.collection, self.agent, 'accession', obj.pk, original - 1, {
+                'accessionnumber': 'ACC-###',
+            })
         for update in (put_resource, update_obj):
             with self.assertRaises(AutonumberOverflowException):
                 update(self.collection, self.agent, 'accession', obj.pk, original, {'accessionnumber': 'ACC-###'})
