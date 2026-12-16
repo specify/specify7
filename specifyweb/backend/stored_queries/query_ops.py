@@ -298,13 +298,12 @@ class QueryOps(namedtuple("QueryOps", "uiformatter")):
 
                 predicates = [field.in_(exact_values)] if len(exact_values) > 0 else []
                 for start, end in ranges:
-                    predicate = field.between(start, end)
-                    if self.uiformatter.alternatives:
-                        # Lexical BETWEEN alone includes unrelated series.
-                        variant = next(v for v in self._range_formats() if v._match(start) is not None)
-                        pattern = ''.join(part.value_regexp() for part in variant.fields)
-                        predicate = sqlalchemy.and_(predicate, field.op("REGEXP")(f"^{pattern}$"))
-                    predicates.append(predicate)
+                    # Keep the indexed range and exclude other shapes within its lexical bounds.
+                    variant = next(v for v in self._range_formats() if v._match(start) is not None)
+                    pattern = ''.join(part.value_regexp() for part in variant.fields)
+                    predicates.append(sqlalchemy.and_(
+                        field.between(start, end), field.op("REGEXP")(f"^{pattern}$")
+                    ))
                 if len(predicates) == 0:
                     return field.in_([])
                 if len(predicates) == 1:

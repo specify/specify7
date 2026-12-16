@@ -95,5 +95,9 @@ class TestCatalogAlternatives(TestCase):
     def test_custom_range_width_and_field_scope(self):
         from specifyweb.specify.utils.uiformatters import NumericField, UIFormatter
         formatter = UIFormatter('CollectionObject', 'catalogNumber', [NumericField(4)], 'custom')
-        self.assertEqual(QueryOps(formatter)._parse_catalog_number_range('10-12'), ('0010', '0012'))
+        from sqlalchemy import create_engine, literal, select
+        with create_engine('sqlite://').connect() as db:
+            for value, expected in [('0011', True), ('00101', False)]:
+                predicate = QueryOps(formatter).op_in(literal(value), '10-12')
+                self.assertEqual(db.scalar(select(predicate)), expected)
         self.assertIsNone(QueryOps(formatter._replace(field_name='text1'))._parse_catalog_number_range('10-12'))
