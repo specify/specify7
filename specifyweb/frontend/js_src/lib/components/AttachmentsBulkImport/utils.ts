@@ -374,25 +374,30 @@ export function resolveFileNames(
   getFormatted: (rawName: number | string | undefined) => string | undefined,
   formatter?: UiFormatter
 ): string | undefined {
-  // BUG: Won't catch if formatters begin or end with a space
-  const splitName = stripFileExtension(fileName).trim();
-  let nameToParse = splitName;
-  if (formatter?.parts.every((field) => field.type !== 'regex') === true) {
-    nameToParse = fileName.trim().slice(0, formatter.size);
-  }
-  let formatted = nameToParse === '' ? undefined : getFormatted(nameToParse);
-  const numericFields = formatter?.parts.filter(
-    (field) => field.type === 'numeric'
-  );
+  const stem = stripFileExtension(fileName).trim();
+  if (stem === '') return undefined;
+
+  // A type-specific identifier can be longer or shorter than the schema
+  // format. Only remove a numbered copy suffix after a complete identifier.
+  const original = stem.replace(/\s*\([0-9]+\)$/u, '');
   if (
-    formatter?.parts?.length === 1 &&
-    numericFields?.length === 1 &&
+    formatter &&
+    original !== stem &&
+    formatter.resolve(stem) === undefined &&
+    formatter.resolve(original)?.variant.size === original.length
+  )
+    return getFormatted(original);
+
+  const formatted = getFormatted(stem);
+  const part = formatter?.parts[0];
+  if (
     formatted === undefined &&
-    splitName !== ''
-  ) {
-    const numericValue = splitName.padStart(numericFields[0].size, '0');
-    formatted = getFormatted(numericValue);
-  }
+    formatter?.parts.length === 1 &&
+    part?.type === 'numeric' &&
+    /^[0-9]+$/u.test(stem) &&
+    stem.length < part.size
+  )
+    return getFormatted(stem.padStart(part.size, '0'));
   return formatted;
 }
 
