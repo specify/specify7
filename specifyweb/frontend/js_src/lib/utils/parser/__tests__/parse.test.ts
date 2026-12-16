@@ -16,7 +16,8 @@ test('validate the assembled length including fixed parts and padding', () => {
   expect(parseValue(parser, undefined, 'A-123').isValid).toBe(true);
   expect(parseValue(parser, undefined, 'LONG-12').isValid).toBe(false);
   expect(
-    parseValue({ ...parser, parser: () => 'A-00001' }, undefined, 'A-1').isValid
+    parseValue({ ...parser, parser: () => 'A-00001' }, undefined, 'A-123')
+      .isValid
   ).toBe(false);
   expect(parseValue(parser, undefined, '').isValid).toBe(true);
 });
