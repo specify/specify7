@@ -131,6 +131,40 @@ describe('sortFunction', () => {
       )
     ).toEqual([10, 1, 9, 2, 8, 3, 7, 4, 6, 5]);
   });
+  test('Empty values sort to the end', () => {
+    expect([3, null, 1, undefined, 2].sort(sortFunction(f.id))).toEqual([
+      1,
+      2,
+      3,
+      null,
+      undefined,
+    ]);
+  });
+  test('Empty values sort to the end (reversed)', () => {
+    expect([3, null, 1, undefined, 2].sort(sortFunction(f.id, true))).toEqual([
+      3,
+      2,
+      1,
+      null,
+      undefined,
+    ]);
+  });
+  test('Dates without a value sort after the most recent date', () => {
+    const determinations = [
+      { determinedDate: '2001-05-01' },
+      { determinedDate: null },
+      { determinedDate: '2019-03-12' },
+    ];
+    expect(
+      determinations.sort(
+        sortFunction(({ determinedDate }) => determinedDate, true)
+      )
+    ).toEqual([
+      { determinedDate: '2019-03-12' },
+      { determinedDate: '2001-05-01' },
+      { determinedDate: null },
+    ]);
+  });
 });
 
 test('multiSortFunction', () => {
@@ -152,6 +186,28 @@ test('multiSortFunction', () => {
     { type: 'c', priority: 3 },
     { type: 'd', priority: 4 },
     { type: 'd', priority: 3 },
+  ]);
+});
+
+test('multiSortFunction sorts empty values to the end', () => {
+  expect(
+    [
+      { type: 'c', priority: null },
+      { type: 'c', priority: 4 },
+      { type: null, priority: 1 },
+      { type: 'c', priority: 3 },
+    ].sort(
+      multiSortFunction(
+        ({ type }) => type,
+        ({ priority }) => priority,
+        true
+      )
+    )
+  ).toEqual([
+    { type: 'c', priority: 4 },
+    { type: 'c', priority: 3 },
+    { type: 'c', priority: null },
+    { type: null, priority: 1 },
   ]);
 });
 
