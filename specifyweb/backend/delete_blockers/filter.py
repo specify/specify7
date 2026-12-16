@@ -1,7 +1,7 @@
 from typing import TypedDict
 from functools import reduce
 
-from django.db.models import Model
+from django.db.models import Model, ManyToManyField, ManyToManyRel
 
 from specifyweb.specify.api.crud import get_model
 from specifyweb.specify.models_utils.load_datamodel import TableDoesNotExistError
@@ -57,6 +57,10 @@ class DeleteBlockerFilter:
             raise TableDoesNotExistError(f"Unable to find {table_name}")
         field_name = json["field"]
         field = model._meta.get_field(field_name)
+        # API filters name the referencing endpoint; the many-to-many adapter
+        # expects the relationship on the object being deleted.
+        if isinstance(field, (ManyToManyField, ManyToManyRel)):
+            field = field.remote_field
         blocker_field = django_field_to_blocker_field(field)
         Paginator = resolve_reference_paginator(obj, blocker_field)
         paginator_instance = Paginator(
