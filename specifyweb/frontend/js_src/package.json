@@ -65,7 +65,7 @@
     "react-draggable": "^4.4.5",
     "react-modal": "^3.16.1",
     "react-new-window": "^1.0.1",
-    "react-router-dom": "^7.18.0",
+    "react-router-dom": "^7.18.5",
     "react-zoom-pan-pinch": "^3.6.1",
     "typesafe-i18n": "^5.17.1",
     "typesafe-reducer": "^1.0.3",
@@ -191,7 +191,7 @@
       "postcss-selector-parser": "^7.1.6"
     },
     "typedoc": {
-      "minimatch": "^11.0.1"
+      "minimatch": "^11.0.9"
     },
     "form-data": ">=4.0.4",
     "braces": "^3.0.3"
