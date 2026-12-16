@@ -6,6 +6,12 @@ from unittest.mock import patch, Mock
 
 class TestParseField(ApiTests):
 
+    @patch("specifyweb.backend.locality_update_tool.update_locality.get_uiformatter", return_value=None)
+    def test_unformatted_locality_name(self, formatter):
+        parsed = parse_field(self.collection, "Locality", "localityname", "Site A", 1, 2)
+        self.assertIsInstance(parsed, ParseSuccess)
+        self.assertEqual(parsed.payload, {"localityname": "Site A"})
+
     def test_no_ui_formatter(self):
         parsed_no_value = parse_field(
             self.collection, "CollectionObject", "text1", "", 1, 2

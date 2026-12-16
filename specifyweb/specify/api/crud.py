@@ -14,7 +14,7 @@ from specifyweb.backend.businessrules.exceptions import BusinessRuleException
 from specifyweb.backend.workbench.upload.auditlog import auditlog
 from specifyweb.specify import models
 from specifyweb.specify.api.api_utils import objs_to_data_, CollectionPayload
-from specifyweb.specify.utils.autonumbering import autonumber_and_save
+from specifyweb.specify.utils.autonumbering import assign_autonumbers, autonumber_and_save, prepare_formatted_fields
 from specifyweb.specify.api.exceptions import FilterError, MissingVersionException, OrderByError, RecordSetException, StaleObjectException
 from specifyweb.specify.utils.field_change_info import FieldChangeInfo
 from specifyweb.specify.api.filter_by_col import filter_by_collection
@@ -122,6 +122,7 @@ def post_resource(collection, agent, name: str, data, recordsetid: int | None=No
         recordset.recordsetitems.create(recordid=obj.id)
     return obj
 
+@transaction.atomic
 def update_obj(collection, agent, name: str, id, version, data: dict[str, Any], parent_obj=None, parent_relationship=None):
     """Update the resource with 'id' in model named 'name' with given
     'data'.
@@ -133,14 +134,24 @@ def update_obj(collection, agent, name: str, id, version, data: dict[str, Any], 
     dependents_to_delete, fk_dirty, handle_remote_to_ones = handle_fk_fields(collection, agent, obj, data)
     dirty = fk_dirty + set_fields_from_data(obj, data)
 
-    check_field_permissions(collection, agent, obj, [d['field_name'] for d in dirty], "update")
+    changed_fields = [change['field_name'] for change in dirty]
+    check_field_permissions(collection, agent, obj, changed_fields, "update")
+    pending, normalized = prepare_formatted_fields(collection, agent.specifyuser, obj, set(changed_fields))
 
     if hasattr(obj, 'modifiedbyagent'):
         setattr(obj, 'modifiedbyagent', agent)
 
     data = _handle_special_update_priors(obj, data)
+    if pending:
+        # Lock the numbering scope before the record. Another allocator may
+        # need to lock this record to verify the current sequence maximum.
+        assign_autonumbers(collection, obj, pending)
     bump_version(obj, version)
     obj.save(force_update=True)
+    # Record normalized identifiers as well as generated sequence numbers.
+    for change in dirty:
+        if change['field_name'] in normalized:
+            change['new_value'] = getattr(obj, change['field_name'])
     auditlog.update(obj, agent, parent_obj, dirty)
     deleter = make_default_deleter(collection=collection, agent=agent)
     for dep in dependents_to_delete:
@@ -367,7 +378,6 @@ def prepare_discipline_for_delete(obj) -> None:
 
     delete_discipline_owned_setup_data(obj)
 
-@transaction.atomic
 def put_resource(collection, agent, name: str, id, version, data: dict[str, Any]):
     return update_obj(collection, agent, name, id, version, data)
 

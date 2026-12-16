@@ -5,11 +5,53 @@
 import json
 
 from django import http
-from django.views.decorators.http import require_POST
+from django.core.exceptions import FieldDoesNotExist
+from django.db.models import CharField, TextField
+from django.views.decorators.http import require_GET, require_POST
 
+from specifyweb.backend.permissions.permissions import check_field_permissions, check_table_permissions
 from specifyweb.specify.api.crud import get_model
-from specifyweb.specify.utils.uiformatters import get_uiformatter_by_name
+from specifyweb.specify.utils.autonumbering import highest_autonumbering_value
+from specifyweb.specify.utils.uiformatters import (
+    AutonumberOverflowException,
+    FormatMismatch,
+    get_uiformatter_by_name,
+)
 from specifyweb.specify.views import login_maybe_required, openapi
+
+
+@login_maybe_required
+@require_GET
+def next_autonumber(request: http.HttpRequest):
+    collection = request.specify_collection
+    formatter = get_uiformatter_by_name(collection, request.specify_user, request.GET.get('formatter', ''))
+    if formatter is None:
+        return http.JsonResponse({'value': None})
+    table_name = formatter.model_name.lower()
+    field_name = formatter.field_name.lower()
+
+    model = get_model(table_name)
+    if model is None:
+        return http.JsonResponse({'value': None})
+    try:
+        field = model._meta.get_field(field_name)
+    except FieldDoesNotExist:
+        return http.JsonResponse({'value': None})
+    if not isinstance(field, (CharField, TextField)):
+        return http.JsonResponse({'value': None})
+
+    check_table_permissions(collection, request.specify_user_agent, model, 'read')
+    check_field_permissions(collection, request.specify_user_agent, model, [field_name], 'read')
+    try:
+        formatter, parts = formatter.parse_input(request.GET.get('placeholder', ''))
+        value = (
+            highest_autonumbering_value(collection, model, formatter, parts)
+            if formatter.needs_autonumber(parts) else None
+        )
+    except (FormatMismatch, AutonumberOverflowException):
+        value = None
+    return http.JsonResponse({'value': value})
+
 
 @openapi(schema={
     "post": {
@@ -66,21 +108,24 @@ def series_autonumber_range(request: http.HttpRequest):
     field_name = request_data.get('fieldname')
     formatter_name = request_data.get('formattername')
     
-    formatter = get_uiformatter_by_name(request.specify_collection, request.specify_user, formatter_name)
-    
-    try: 
-        range_start_parsed = formatter.parse(range_start)
-        assert not formatter.needs_autonumber(range_start_parsed)
-        canonicalized_range_start = formatter.canonicalize(range_start_parsed)
-    except:
+    definition = get_uiformatter_by_name(request.specify_collection, request.specify_user, formatter_name)
+    if definition is None:
+        return http.HttpResponseBadRequest('Unknown formatter.')
+    try:
+        formatter, start = definition.parse_input(range_start, allow_manual=False)
+        canonicalized_range_start = formatter.canonicalize(start)
+    except FormatMismatch:
+        return http.HttpResponseBadRequest('Range start does not match format.')
+    if formatter.needs_autonumber(start):
         return http.HttpResponseBadRequest('Range start does not match format.')
     try:
-        range_end_parsed = formatter.parse(range_end)
-        assert not formatter.needs_autonumber(range_end_parsed)
-        canonicalized_range_end = formatter.canonicalize(range_end_parsed)
-    except:
+        end_formatter, end = definition.parse_input(range_end, allow_manual=False)
+        canonicalized_range_end = end_formatter.canonicalize(end)
+    except FormatMismatch:
         return http.HttpResponseBadRequest('Range end does not match format.')
-    
+    if end_formatter.fields != formatter.fields or formatter.needs_autonumber(end):
+        return http.HttpResponseBadRequest('Range end does not match format.')
+
     if canonicalized_range_end <= canonicalized_range_start:
         return http.HttpResponseBadRequest(f'Range end must be greater than range start.')
 
