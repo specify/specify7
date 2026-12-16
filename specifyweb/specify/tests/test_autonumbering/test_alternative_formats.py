@@ -449,6 +449,23 @@ class TestCatalogNumberFormats(ApiTests):
                    for i in (0, 1, 3)]
         self.assertEqual(numbers, ["MNHN-IC-000000001", "MNHN-IC-99999999", "MNHN-IC-000000002"])
 
+    def test_shared_preview_requires_access_to_the_other_collection(self):
+        from specifyweb.backend.permissions.permissions import NoMatchingRuleException
+        from specifyweb.specify.models import Autonumberingscheme, Collection
+
+        other = Collection.objects.create(collectionname='Other', discipline=self.discipline,
+                                          isembeddedcollectingevent=False)
+        scheme = Autonumberingscheme.objects.create(formatname='test', schemename='Shared', tablenumber=1)
+        scheme.collections.add(self.collection, other)
+        self.client.force_login(self.specifyuser)
+        with patch('specifyweb.backend.series.views.check_permission_targets',
+                   side_effect=NoMatchingRuleException([])) as check:
+            response = self.client.get('/series/next_autonumber/', {
+                'formatter': 'test', 'placeholder': 'MNHN-IC-#########',
+            })
+        self.assertEqual(check.call_args.args[0], other.pk)
+        self.assertEqual(response.status_code, 403)
+
     def test_next_catalog_number_preview_does_not_reserve_a_number(self):
         self.create_object("MNHN-IC-99999999")
         self.client.force_login(self.specifyuser)

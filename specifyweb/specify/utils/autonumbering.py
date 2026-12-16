@@ -129,6 +129,7 @@ def highest_autonumbering_value(
     collection, model, formatter: UIFormatter, values: Sequence[str],
     get_lock_dispatcher: Callable[[], AutonumberingLockDispatcher] | None = None,
     wait_for_lock=10,
+    *, check_shared: Callable[[str, set[int]], None] | None = None,
 ) -> str:
     """Preview the next identifier, or reserve it when given a dispatcher."""
     if not formatter.needs_autonumber(values):
@@ -145,7 +146,7 @@ def highest_autonumbering_value(
             _lock_scope(scope)
         locks.acquire(model._meta.db_table, timeout=wait_for_lock)
 
-    candidates = formatter.autonumber_queryset(collection, model, request)
+    candidates = formatter.autonumber_queryset(collection, model, request, check_shared)
     if (locks is not None and connection.in_atomic_block and connection.vendor == 'mysql'
             and connection.isolation_level != 'read committed'):
         largest = _current_maximum(candidates, field, order_key)

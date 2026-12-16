@@ -9,7 +9,10 @@ from django.core.exceptions import FieldDoesNotExist
 from django.db.models import CharField, TextField
 from django.views.decorators.http import require_GET, require_POST
 
-from specifyweb.backend.permissions.permissions import check_field_permissions, check_table_permissions
+from specifyweb.backend.permissions.permissions import (
+    CollectionAccessPT, NoMatchingRuleException, check_field_permissions, check_permission_targets, check_table_permissions,
+)
+from specifyweb.specify.models import Collection
 from specifyweb.specify.api.crud import get_model
 from specifyweb.specify.utils.autonumbering import highest_autonumbering_value
 from specifyweb.specify.utils.uiformatters import (
@@ -40,12 +43,26 @@ def next_autonumber(request: http.HttpRequest):
     if not isinstance(field, (CharField, TextField)):
         return http.JsonResponse({'value': None})
 
-    check_table_permissions(collection, request.specify_user_agent, model, 'read')
-    check_field_permissions(collection, request.specify_user_agent, model, [field_name], 'read')
+    def check_read(source):
+        check_table_permissions(source, request.specify_user_agent, model, 'read')
+        check_field_permissions(source, request.specify_user_agent, model, [field_name], 'read')
+
+    def check_shared(scope, ids):
+        # Authorize the same membership snapshot used to calculate the maximum.
+        lookup = {'coll': 'pk', 'dsp': 'discipline_id', 'div': 'discipline__division_id'}[scope]
+        sources = Collection.objects.filter(**{lookup + '__in': ids}).values_list('pk', lookup)
+        if {scope_id for _, scope_id in sources} != ids:
+            # A shared division or discipline with no collection cannot be authorized.
+            raise NoMatchingRuleException([])
+        for source_id, _ in sources:
+            check_permission_targets(source_id, request.specify_user.id, [CollectionAccessPT.access])
+            check_read(source_id)
+
+    check_read(collection)
     try:
         formatter, parts = formatter.parse_input(request.GET.get('placeholder', ''))
         value = (
-            highest_autonumbering_value(collection, model, formatter, parts)
+            highest_autonumbering_value(collection, model, formatter, parts, check_shared=check_shared)
             if formatter.needs_autonumber(parts) else None
         )
     except (FormatMismatch, AutonumberOverflowException):

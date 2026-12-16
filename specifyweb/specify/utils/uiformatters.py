@@ -37,7 +37,7 @@ class ScopeInfo(NamedTuple):
     scope: str
     django_id_field: str
 
-def get_autonumber_group_filter(model, collection, format_name: str):
+def get_autonumber_group_filter(model, collection, format_name: str, check_shared=None):
     if model._meta.model_name == 'geocoorddetail':
         return lambda objs: objs.filter(locality__discipline=collection.discipline)
     default = lambda objs: filter_by_collection(objs, collection)
@@ -70,7 +70,10 @@ def get_autonumber_group_filter(model, collection, format_name: str):
         cursor.close()
 
     if len(rows) > 0:
-        an_filter = {scope_info.django_id_field + '__in': [r[0] for r in rows]}
+        ids = [row[0] for row in rows]
+        if check_shared and len(ids) > 1:
+            check_shared(scope_info.scope, set(ids) - {scope_info.id})
+        an_filter = {scope_info.django_id_field + '__in': ids}
         logger.debug("using %s for autonumber filtering", an_filter)
         return lambda objs: objs.filter(**an_filter)
     else:
@@ -213,9 +216,9 @@ class UIFormatter(NamedTuple):
             for field, val in zip(self.fields, vals)
         ]
 
-    def autonumber_queryset(self, collection, model, with_year: list[str]):
+    def autonumber_queryset(self, collection, model, with_year: list[str], check_shared=None):
         fieldname = self.field_name.lower()
-        group_filter = get_autonumber_group_filter(model, collection, self.format_name)
+        group_filter = get_autonumber_group_filter(model, collection, self.format_name, check_shared)
         # SQL's $ can match before a final newline. Only full primary matches
         # are candidates for the sequence.
         sequence_pattern = self.autonumber_regexp(with_year)[:-1] + r'\z'
