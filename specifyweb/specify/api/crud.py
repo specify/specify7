@@ -391,7 +391,7 @@ def _parse_version(obj, version) -> int | None:
     try:
         obj._meta.get_field('version')
     except FieldDoesNotExist:
-        return
+        return None
 
     try:
         return int(version)
