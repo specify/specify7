@@ -1136,23 +1136,12 @@ def add_fields_to_query(
     query_fields: list[QueryField],
     series: bool = False,
     formatauditobjs: bool = False,
-    use_implicit_ors: bool = True
+    use_implicit_ors: bool = True,
+    search_on_synonyms: bool = False
 ):
     query_fields = list(query_fields)
-    ordinary_predicates = defaultdict(list)
     # BUG: for Queries based on tree tables, #8560 might still occur
     # See https://github.com/specify/specify7/pull/8670
-    # Not a tree table but contains relationships to tree tables
-    if not is_tree_table(query.base_table) and any(rank_path(f.fieldspec) is not None for f in query_fields):
-        for query_field in query_fields:
-            if (rank_path(query_field.fieldspec) is None
-                    and (query_field.op_num != QueryfieldOperation.ANY.value or query_field.negate)):
-                query, _, predicate = query_field.add_to_query(
-                    query, formatauditobjs=formatauditobjs, collection=collection, user=user)
-                if predicate is not None:
-                    ordinary_predicates[query_field.fieldspec].append(predicate)
-        query = apply_where_condition_to_query(query, ordinary_predicates, use_implicit_ors)
-        query = prepare_tree_ranks(query, query_fields)
     order_by_exprs = []
     selected_fields = []
     predicates_by_fieldspec = defaultdict(list)
@@ -1160,13 +1149,21 @@ def add_fields_to_query(
         sort_type = QuerySort.by_id(query_field.sort_type)
 
         if series and query_field.fieldspec.get_field() and query_field.fieldspec.get_field().name.lower() == 'catalognumber':
-            _, _, predicate = query_field.add_to_query(query, formatauditobjs=formatauditobjs)
-            if predicate is not None and query_field.fieldspec not in ordinary_predicates:
+            _, _, predicate = query_field.add_to_query(
+                query,
+                formatauditobjs=formatauditobjs,
+                search_synonyms=search_on_synonyms
+            )
+            if predicate is not None:
                 predicates_by_fieldspec[query_field.fieldspec].append(predicate)
             continue
 
         query, field, predicate = query_field.add_to_query(
-            query, formatauditobjs=formatauditobjs, collection=collection, user=user
+            query,
+            formatauditobjs=formatauditobjs,
+            collection=collection,
+            user=user,
+            search_synonyms=search_on_synonyms
         )
 
         if field is None:
@@ -1186,7 +1183,7 @@ def add_fields_to_query(
         if sort_type is not None:
             order_by_exprs.append(sort_type(field))
 
-        if predicate is not None and query_field.fieldspec not in ordinary_predicates:
+        if predicate is not None:
             predicates_by_fieldspec[query_field.fieldspec].append(predicate)
     query = apply_where_condition_to_query(query, predicates_by_fieldspec, use_implicit_ors)
     return query, selected_fields, order_by_exprs
@@ -1282,9 +1279,6 @@ def build_query(
             recordsetid=props.recordsetid
         )
 
-    if props.search_synonymy:
-        query = new_search_on_synonyms(query, query_fields, base_table)
-
     query, selected_fields, order_by_exprs = add_fields_to_query(
         collection=collection,
         user=user,
@@ -1292,7 +1286,8 @@ def build_query(
         query_fields=query_fields,
         series=props.series,
         formatauditobjs=props.formatauditobjs,
-        use_implicit_ors=props.implicit_or
+        use_implicit_ors=props.implicit_or,
+        search_on_synonyms=props.search_synonymy
     )
 
     if props.series:

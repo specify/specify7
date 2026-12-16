@@ -72,7 +72,7 @@ class QueryField(NamedTuple):
             strict=field.isStrict,
         )
 
-    def add_to_query(self, query, no_filter=False, formatauditobjs=False, collection=None, user=None):
+    def add_to_query(self, query, no_filter=False, formatauditobjs=False, collection=None, user=None, search_synonyms=False):
         logger.info("adding field %s", self)
         value_required_for_filter = QueryOps.OPERATIONS[self.op_num] not in (
             "op_true",  # 6
@@ -96,4 +96,5 @@ class QueryField(NamedTuple):
             strict=self.strict,
             collection=collection,
             user=user,
+            search_synonyms=search_synonyms
         )
