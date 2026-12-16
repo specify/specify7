@@ -165,6 +165,18 @@ describe('sortFunction', () => {
       { determinedDate: null },
     ]);
   });
+  test.each([false, true])(
+    'Undefined keys sort to the end (reversed: %s)',
+    (reverse) => {
+      const items = [{ key: 2 }, { key: undefined }, { key: 1 }, { key: 3 }];
+      expect(items.sort(sortFunction(({ key }) => key, reverse))).toEqual([
+        ...(reverse
+          ? [{ key: 3 }, { key: 2 }, { key: 1 }]
+          : [{ key: 1 }, { key: 2 }, { key: 3 }]),
+        { key: undefined },
+      ]);
+    }
+  );
 });
 
 test('multiSortFunction', () => {
@@ -392,3 +404,41 @@ theories(formatTime, [
   { in: [70], out: '1:10' },
   { in: [125], out: '2:05' },
 ]);
+
+test.each([false, true])(
+  'multiSortFunction sorts undefined keys to the end (reversed: %s)',
+  (reverse) => {
+    const items = [
+      { type: 'c', priority: 1 },
+      { type: 'c', priority: undefined },
+      { type: undefined, priority: 1 },
+      { type: 'c', priority: 2 },
+    ];
+    expect(
+      items.sort(
+        reverse
+          ? multiSortFunction(
+              ({ type }) => type,
+              ({ priority }) => priority,
+              true
+            )
+          : multiSortFunction(
+              ({ type }) => type,
+              ({ priority }) => priority
+            )
+      )
+    ).toEqual([
+      ...(reverse
+        ? [
+            { type: 'c', priority: 2 },
+            { type: 'c', priority: 1 },
+          ]
+        : [
+            { type: 'c', priority: 1 },
+            { type: 'c', priority: 2 },
+          ]),
+      { type: 'c', priority: undefined },
+      { type: undefined, priority: 1 },
+    ]);
+  }
+);
