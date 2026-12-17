@@ -788,7 +788,7 @@ export class AutoMapper {
         }
       }
 
-      const label = field.label.toLowerCase();
+      const label = field.label.normalize('NFC').toLowerCase();
       const headerFieldSynonyms = this.findFormattedHeaderFieldSynonyms(
         tableName,
         field.name
