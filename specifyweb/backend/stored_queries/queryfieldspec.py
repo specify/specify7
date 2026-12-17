@@ -673,7 +673,6 @@ class QueryFieldSpec(
             orm_field = getattr(orm_model, field_name)
         except AttributeError:
             if table.name in PRECALCULATED_FIELDS:
-                field_name = PRECALCULATED_FIELDS[table.name]
                 # Replace with recordId, future just remove column from results
                 orm_field = orm_model._id
             else:
