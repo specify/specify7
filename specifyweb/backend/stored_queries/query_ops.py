@@ -1,6 +1,5 @@
 import re
 from datetime import date
-from enum import IntEnum, unique
 import sqlalchemy
 from sqlalchemy.orm.query import Query
 from collections import namedtuple

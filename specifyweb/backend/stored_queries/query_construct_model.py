@@ -336,7 +336,6 @@ class QueryConstruct(
         return query, model, table, field
 
     # To make things "simpler", it doesn't apply any filters, but returns a single predicate
-    # @model is an input parameter, because cannot guess if it is aliased or not (callers are supposed to know that)
     def get_internal_filters(self):
         # If nothing to filter on, return TRUE so .where(...) can run safely
         if not self.internal_filters:

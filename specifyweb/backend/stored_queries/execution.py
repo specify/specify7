@@ -22,7 +22,7 @@ from sqlalchemy.sql.expression import insert, literal
 
 from specifyweb.backend.inheritance.api import DefaultQueryProcessors
 from specifyweb.backend.stored_queries.series import contains_catalog_number, get_catalog_number_sorttype, resolve_count_series_query, series_post_query
-from specifyweb.backend.stored_queries.utils import QuerySort, QueryfieldOperation, log_sqlalchemy_query
+from specifyweb.backend.stored_queries.utils import QuerySort, log_sqlalchemy_query
 from specifyweb.specify.utils.field_change_info import FieldChangeInfo
 from specifyweb.specify.models_utils.models_by_table_id import get_table_id_by_model_name
 from specifyweb.backend.trees.utils import get_treedef_scope_filters
@@ -34,8 +34,7 @@ from specifyweb.backend.workbench.upload.auditlog import auditlog
 from specifyweb.backend.stored_queries.group_concat import group_by_displayed_fields
 from specifyweb.backend.stored_queries.queryfield import fields_from_json, QueryField
 from specifyweb.backend.stored_queries.query_construct_model import QueryConstruct
-from specifyweb.backend.stored_queries.tree_rank import prepare_tree_ranks, rank_path
-from specifyweb.specify.datamodel import datamodel, is_tree_table
+from specifyweb.specify.datamodel import datamodel
 from specifyweb.specify.models_utils.load_datamodel import Table
 from . import models
 from .format import ObjectFormatter, ObjectFormatterProps
@@ -828,7 +827,7 @@ def return_loan_preps(collection, user, agent, data):
 
         query, __ = build_query(
             session=session,
-            colection=collection,
+            collection=collection,
             user=user,
             tableid=tableid,
             query_fields=field_specs

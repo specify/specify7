@@ -386,27 +386,31 @@ class QueryFieldSpec(
         For more informaiton on Search Synonyms, see:
             https://github.com/specify/specify7/issues/8847
         """
+        field_name = original_field.key
+        # original_table is a reference to the alias of the tree table for the
+        # "current node"
+        original_table = original_field.class_
         synonym_table = aliased(self.sql_table)
-        synonym_field = getattr(synonym_table, original_field.key)
+        synonym_field = getattr(synonym_table, field_name)
         synonym_filter = (
             select(literal("1"))
             .select_from(synonym_table)
             .where(
                 and_(
-                    synonym_table.AcceptedID == original_field.class_._id,
+                    synonym_table.AcceptedID == original_table._id,
                     operation_function(synonym_field, filter_value)
                 )
             )
             .exists()
         )
         accepted_table = aliased(self.sql_table)
-        accepted_field = getattr(accepted_table, original_field.key)
+        accepted_field = getattr(accepted_table, field_name)
         accepted_filter = (
             select(literal("1"))
             .select_from(accepted_table)
             .where(
                 and_(
-                    accepted_table._id == original_field.class_.AcceptedID,
+                    accepted_table._id == original_table.AcceptedID,
                     operation_function(accepted_field, filter_value)
                 )
             )
@@ -525,7 +529,6 @@ class QueryFieldSpec(
             uiformatter = field and get_uiformatter(
                 query.collection, table.name, field.name, formatter, user
             )
-            value = value
 
         query_op = QueryOps(uiformatter)
         op = query_op.by_op_num(op_num)
