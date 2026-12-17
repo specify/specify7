@@ -26,7 +26,11 @@ from specifyweb.specify.views import login_maybe_required, openapi
 @require_GET
 def next_autonumber(request: http.HttpRequest):
     collection = request.specify_collection
-    formatter = get_uiformatter_by_name(collection, request.specify_user, request.GET.get('formatter', ''))
+    try:
+        formatter = get_uiformatter_by_name(collection, request.specify_user, request.GET.get('formatter', ''))
+    except KeyError:
+        # Non-field definitions such as SearchDate have no fieldName.
+        return http.JsonResponse({'value': None})
     if formatter is None:
         return http.JsonResponse({'value': None})
     table_name = formatter.model_name.lower()
