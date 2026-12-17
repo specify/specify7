@@ -462,6 +462,14 @@ class TestCatalogNumberFormats(ApiTests):
         scheme.collections.add(self.collection, other)
         self.client.force_login(self.specifyuser)
         obj = self.create_object('MNHN-IC-000000007')
+        from specifyweb.backend.workbench.upload.upload import get_ds_upload_plan
+        plan = UploadTable(name='Collectionobject', wbcols={'catalognumber': parse_column_options('Code')},
+                           static={}, toOne={}, toMany={})
+        with patch('specifyweb.backend.workbench.upload.upload.get_raw_ds_upload_plan', return_value=(None, plan, None)):
+            _, scoped = get_ds_upload_plan(self.collection, None, self.specifyuser)
+        parse = scoped.wbcols['catalognumber'].uiformatter
+        self.assertEqual(parse(Collectionobject.specify_model, 'MNHN-IC-#########'), 'MNHN-IC-000000008')
+
         denial = PermRequest(other.pk, self.specifyuser.pk, '/system/sp7/collection', 'access')
         def deny_other(source, user, targets):
             if source == other.pk:
@@ -473,8 +481,8 @@ class TestCatalogNumberFormats(ApiTests):
             })
             with self.assertRaises(NoMatchingRuleException):
                 self.create_object('MNHN-IC-#########')
-            plan = UploadTable(name='Collectionobject', wbcols={'catalognumber': parse_column_options('Code')},
-                               static={}, toOne={}, toMany={})
+            with self.assertRaises(NoMatchingRuleException):
+                parse(Collectionobject.specify_model, 'MNHN-IC-#########')
             with self.assertRaises(NoMatchingRuleException):
                 do_upload(self.collection, [{'Code': ''}], plan, self.agent.pk)
             with self.assertRaises(NoMatchingRuleException) as error:

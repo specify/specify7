@@ -313,9 +313,9 @@ def get_raw_ds_upload_plan(ds: Spdataset) -> tuple[Table, Uploadable, BatchEditP
     return base_table, plan, batchEditPrefs
 
 
-def get_ds_upload_plan(collection, ds: Spdataset) -> tuple[Table, ScopedUploadable]:
+def get_ds_upload_plan(collection, ds: Spdataset, user=None) -> tuple[Table, ScopedUploadable]:
     base_table, plan, _ = get_raw_ds_upload_plan(ds)
-    return base_table, plan.apply_scoping(collection)
+    return base_table, plan.apply_scoping(collection, ScopeContext(user=user))
 
 def do_upload(
     collection,
