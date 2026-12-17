@@ -364,7 +364,7 @@ def parse_locality_set(collection, raw_headers: list[str], data: list[list[str]]
 
     for row_number, row in enumerate(data, start=1):
         guid = row[guid_index]
-        locality_query = spmodels.Locality.objects.filter(guid=guid)
+        locality_query = spmodels.Locality.objects.filter(guid=guid, discipline=collection.discipline)
         if len(locality_query) == 0:
             errors.append(ParseError(message='noLocalityMatchingGuid', field='guid',
                           payload={'guid': guid}, row_number=row_number))
@@ -477,7 +477,7 @@ def upload_from_parsed(collection, uploadables: list[ParsedRow], progress: Progr
                 raise ValueError(
                     f"No matching Locality found on row {parsed_row['row_number']}")
 
-            locality = spmodels.Locality.objects.get(id=locality_id)
+            locality = spmodels.Locality.objects.get(id=locality_id, discipline=collection.discipline)
 
             # Queryset.update() is not used here as it does not send pre/post save signals
             for field, value in parsed_row['locality'].items():
