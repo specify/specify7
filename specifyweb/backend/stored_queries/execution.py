@@ -34,7 +34,6 @@ from specifyweb.backend.workbench.upload.auditlog import auditlog
 from specifyweb.backend.stored_queries.group_concat import group_by_displayed_fields
 from specifyweb.backend.stored_queries.queryfield import fields_from_json, QueryField
 from specifyweb.backend.stored_queries.query_construct_model import QueryConstruct
-from specifyweb.backend.stored_queries.synonomy import synonymize_tree_query
 from specifyweb.backend.stored_queries.tree_rank import prepare_tree_ranks, rank_path
 from specifyweb.specify.datamodel import datamodel, is_tree_table
 from specifyweb.specify.models_utils.load_datamodel import Table
@@ -1201,23 +1200,6 @@ def _pick_synonymy_table(query_fields: list[QueryField], base_table):
             return query_field.fieldspec.table
 
     return None
-
-# REFACTOR: Clean up this and the other QueryConstruct functions
-# Make it easier to use for external callers (e.g., tests) and make sure it's
-# pure
-# Maybe add or merge these to QueryConstruct?
-def search_on_synonyms(
-    query: QueryConstruct,
-    query_fields: list[QueryField],
-    base_table: Table,
-):
-    synonymy_table = _pick_synonymy_table(query_fields, base_table)
-    if synonymy_table is None:
-        logger.info("search_synonymy requested but no tree table found... skipping")
-    else:
-        synonymized_query = synonymize_tree_query(query.query, synonymy_table)
-        query = query._replace(query=synonymized_query)
-    return query
 
 # REFACTOR: We don't need session for build_query. Let the caller manage the
 # session/connection specifics: this function should only construct the
