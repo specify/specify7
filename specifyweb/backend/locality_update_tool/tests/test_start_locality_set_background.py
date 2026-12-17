@@ -15,21 +15,15 @@ class TestStartLocalityBackground(ApiTests):
 
         static_uuid = str(base_uuid4())
         uuid4.return_value = static_uuid
-        task_mock = Mock()
-        task_mock.id = static_uuid
-
-        task.apply_async.return_value = task_mock
         column_headers = ["localityname"]
         data = [["TestName"]]
 
-        result = start_locality_set_background(
-            self.collection,
-            self.specifyuser,
-            self.agent,
-            column_headers,
-            data,
-            parse_only=parse_only
-        )
+        with self.captureOnCommitCallbacks(execute=True):
+            result = start_locality_set_background(
+                self.collection, self.specifyuser, self.agent, column_headers, data, parse_only=parse_only
+            )
+            task.apply_async.assert_not_called()
+            self.assertTrue(LocalityUpdate.objects.filter(taskid=static_uuid).exists())
 
         self.assertEqual(result, static_uuid)
         task.apply_async.assert_called_once()

@@ -5,6 +5,7 @@ from typing import Any
 from uuid import uuid4
 
 from django import http
+from django.db import transaction
 from specifyweb.backend.merge.record_merging import record_merge_task
 from specifyweb.backend.notifications.models import Message, LocalityUpdate
 from django.views.decorators.cache import cache_control
@@ -155,6 +156,7 @@ def upload_locality_set(request: http.HttpRequest):
     return http.JsonResponse(result, status=201 if run_in_background else 200, safe=False)
 
 
+@transaction.atomic
 def start_locality_set_background(collection, specify_user, agent, column_headers: list[str], data: list[list[str]], create_recordset: bool = False, parse_only: bool = False) -> str:
     task_id = str(uuid4())
     args = [collection.id, column_headers, data]
@@ -162,10 +164,8 @@ def start_locality_set_background(collection, specify_user, agent, column_header
         args.append(create_recordset)
     task_function = parse_locality_task.apply_async if parse_only else update_locality_task.apply_async
 
-    task = task_function(args, task_id=task_id)
-
-    lu = LocalityUpdate.objects.create(
-        taskid=task.id,
+    LocalityUpdate.objects.create(
+        taskid=task_id,
         status=LocalityUpdateStatus.PENDING,
         collection=collection,
         specifyuser=specify_user,
@@ -175,10 +175,20 @@ def start_locality_set_background(collection, specify_user, agent, column_header
 
     Message.objects.create(user=specify_user, content=json.dumps({
         'type': 'localityupdate-starting',
-        'taskid': task.id
+        'taskid': task_id
     }))
 
-    return task.id
+    # The worker must be able to see the status row even on immediate failure.
+    def publish():
+        try:
+            task_function(args, task_id=task_id)
+        except Exception:
+            LocalityUpdate.objects.filter(taskid=task_id, status=LocalityUpdateStatus.PENDING).update(
+                status=LocalityUpdateStatus.FAILED)
+            raise
+
+    transaction.on_commit(publish)
+    return task_id
 
 
 def upload_locality_set_foreground(collection, specify_user, agent, column_headers: list[str], data: list[list[str]], create_recordset: bool):
