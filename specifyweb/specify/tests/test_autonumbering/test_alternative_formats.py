@@ -820,18 +820,27 @@ class TestFieldFormats(ApiTests):
         from specifyweb.specify.models import Locality, Geocoorddetail
         container = Splocalecontainer.objects.create(discipline=self.discipline, schematype=0, name='geocoorddetail')
         Splocalecontaineritem.objects.create(container=container, name='georefdetref', format='AccDemo')
-        sites = [Locality.objects.create(discipline=self.discipline, guid=f'site-{i}') for i in range(2)]
         from django.db import connection
         from django.test.utils import CaptureQueriesContext
 
+        sites = [Locality.objects.create(discipline=self.discipline, guid=f'site-{i}') for i in range(3)]
         Geocoorddetail.objects.create(locality=sites[0], georefdetref='OLD-010')
         with CaptureQueriesContext(connection) as queries:
-            upload_locality_set(self.collection, ['guid', 'geoRefDetRef'], [[site.guid, 'OLD-###'] for site in sites])
+            upload_locality_set(self.collection, ['guid', 'geoRefDetRef'], [
+                [sites[0].guid, 'ACC-001'], [sites[1].guid, 'OLD-###'], [sites[2].guid, 'OLD-###'],
+            ])
         sql = [query['sql'].upper() for query in queries]
         self.assertLess(next(i for i, query in enumerate(sql) if 'FOR UPDATE' in query),
                         next(i for i, query in enumerate(sql) if 'DELETE FROM' in query and 'GEOCOORDDETAIL' in query))
         self.assertCountEqual(Geocoorddetail.objects.filter(locality__in=sites).values_list('georefdetref', flat=True),
-                              ['OLD-001', 'OLD-002'])
+                              ['ACC-001', 'OLD-011', 'OLD-012'])
+
+        Geocoorddetail.objects.create(locality=sites[0], georefdetref='OLD-999')
+        with self.assertRaisesRegex(AutonumberOverflowException, 'Row 2, georefdetref'):
+            upload_locality_set(self.collection, ['guid', 'geoRefDetRef'], [
+                [sites[0].guid, 'ACC-002'], [sites[1].guid, 'OLD-###'],
+            ])
+        self.assertFalse(Geocoorddetail.objects.filter(georefdetref='ACC-002').exists())
 
     def test_preview_and_save_second_sequence_on_reused_field(self):
         Accession.objects.create(division=self.division, accessionnumber="OLD-008", text1="OLD-050")

@@ -450,11 +450,16 @@ def upload_locality_set(
 
 
 def upload_from_parsed(collection, uploadables: list[ParsedRow], progress: Progress | None = None) -> UploadSuccess:
-    def save_row(obj, fields):
+    def save_row(obj, fields, row_number):
         # Keep the request mask until earlier rows are visible inside this transaction.
         pending, _ = prepare_formatted_fields(collection, None, obj, set(fields))
-        if pending:
-            assign_autonumbers(collection, obj, pending)
+        for formatter, parts in pending:
+            try:
+                assign_autonumbers(collection, obj, [(formatter, parts)])
+            except AutonumberOverflowException as exc:
+                raise AutonumberOverflowException(
+                    f"Row {row_number}, {formatter.field_name}: automatic numbering exhausted"
+                ) from exc
         obj.save()
 
     processed = 0
@@ -466,10 +471,13 @@ def upload_from_parsed(collection, uploadables: list[ParsedRow], progress: Progr
     with transaction.atomic():
         # Even a manual replacement can lock rows needed by a later allocation.
         detail_fields = {key for row in uploadables for key in (row['geocoorddetail'] or {})}
+        replacements = {}
+        defer_deletes = False
         if detail_fields:
             formats = get_uiformatters(collection, spmodels.Geocoorddetail(), None, detail_fields)
             if any(part.can_autonumber() for fmt in formats for variant in fmt.variants() for part in variant.fields):
                 lock_numbering_scope(collection, spmodels.Geocoorddetail)
+                defer_deletes = True
 
         for parsed_row in uploadables:
             locality_id = parsed_row["locality_id"]
@@ -483,20 +491,27 @@ def upload_from_parsed(collection, uploadables: list[ParsedRow], progress: Progr
             # Queryset.update() is not used here as it does not send pre/post save signals
             for field, value in parsed_row['locality'].items():
                 setattr(locality, field, value)
-            save_row(locality, parsed_row['locality'])
+            save_row(locality, parsed_row['locality'], parsed_row['row_number'])
             uploaded[parsed_row['row_number'] -
                      1]["locality"] = locality_id
 
             if parsed_row['geocoorddetail'] is not None:
-                locality.geocoorddetails.get_queryset().delete()
+                if not defer_deletes:
+                    locality.geocoorddetails.get_queryset().delete()
                 geoCoordDetail = spmodels.Geocoorddetail(locality=locality, **parsed_row['geocoorddetail'])
-                save_row(geoCoordDetail, parsed_row['geocoorddetail'])
+                save_row(geoCoordDetail, parsed_row['geocoorddetail'], parsed_row['row_number'])
+                if defer_deletes:
+                    replacements[locality_id] = geoCoordDetail.pk
                 uploaded[parsed_row["row_number"] -
                          1]["geocoorddetail"] = geoCoordDetail.pk
 
             if progress is not None:
                 processed += 1
                 progress(LocalityUpdateStatus.PROGRESS, processed, total)
+
+        # Keep previous maxima visible until all rows have received their numbers.
+        for locality_id, replacement in replacements.items():
+            spmodels.Geocoorddetail.objects.filter(locality_id=locality_id).exclude(pk=replacement).delete()
 
     return {
         "type": "Uploaded",
