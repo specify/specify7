@@ -3,16 +3,18 @@ Supports autonumbering mechanism
 """
 
 
+import json
 import logging
 import re
+import subprocess
+import sys
 from datetime import date
 from functools import lru_cache
-from itertools import combinations
+from pathlib import Path
 from typing import NamedTuple
 from collections.abc import Callable, Iterator, Sequence
 from xml.etree import ElementTree
 
-import interegular
 from django.core.exceptions import ObjectDoesNotExist
 from django.db import connection
 from django.db.models import IntegerField
@@ -418,34 +420,19 @@ def read_formatter(node: ElementTree.Element) -> UIFormatter | None:
     return base._replace(alternatives=alternatives)
 
 
-def _expansion_size(node) -> int:
-    # Interegular expands the base before applying an outer star or assertion.
-    if hasattr(node, 'base'):
-        count = node.max if node.max is not None else node.min + 1
-        return max(1, count) * _expansion_size(node.base)
-    if hasattr(node, 'inner'):
-        return _expansion_size(node.inner)
-    if hasattr(node, 'options'):
-        return sum(map(_expansion_size, node.options))
-    if hasattr(node, 'parts'):
-        return sum(map(_expansion_size, node.parts))
-    return 1
-
-
 @lru_cache(maxsize=256)
 def format_conflict(patterns: tuple[str, ...]) -> tuple[int, int] | None:
-    """Check full languages, including wildcard inputs, once per definition."""
-    machines = []
-    for pattern in patterns:
-        parsed = interegular.parse_pattern(pattern)
-        # Avoid expanding oversized counted repetitions into a state per digit.
-        if _expansion_size(parsed) > 2048:
-            raise ValueError("Format too large to check")
-        machines.append(parsed.to_fsm())
-    for left, right in combinations(range(len(patterns)), 2):
-        if not machines[left].isdisjoint(machines[right]):
-            return left + 1, right + 1
-    return None
+    """Bound conversion and intersection together, once per distinct definition."""
+    worker = Path(__file__).with_name('format_overlap.py')
+    try:
+        result = subprocess.run(
+            [sys.executable, '-I', str(worker)], input=json.dumps(patterns), text=True,
+            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, check=True, timeout=2,
+        )
+    except (OSError, subprocess.SubprocessError) as exc:
+        raise ValueError("Format too large to check or unsupported") from exc
+    conflict = json.loads(result.stdout)
+    return tuple(conflict) if conflict else None
 
 
 def validate_formats(formatter: UIFormatter) -> None:
@@ -457,7 +444,7 @@ def validate_formats(formatter: UIFormatter) -> None:
         for variant in formatter.variants():
             re.compile(variant.parse_regexp())
         conflict = format_conflict(patterns)
-    except (interegular.Unsupported, interegular.InvalidSyntax, ValueError, RecursionError, re.error, OverflowError) as exc:
+    except (ValueError, RecursionError, re.error, OverflowError) as exc:
         raise FormatMismatch("Cannot check formats for overlap", value=formatter.format_name,
                              formatter=formatter.format_name) from exc
     if conflict:

@@ -131,6 +131,12 @@ class CatalogFormats(TestCase):
                 format_conflict((pattern, 'B'))
         self.assertIsNone(format_conflict(('A*', 'B')))
 
+    def test_state_expansion_is_bounded_even_for_small_repetition_counts(self):
+        from specifyweb.specify.utils.uiformatters import validate_formats
+        xml = definitions('<field type="regex" value="[ab]*a[ab]{26}"/>', PREFIXED)[0]
+        with self.assertRaisesRegex(FormatMismatch, 'Cannot check formats for overlap'):
+            validate_formats(read_formatter(ElementTree.fromstring(xml)[0]))
+
     def test_invalid_sequence_example_does_not_hide_later_default(self):
         xml = definitions('<field type="regex" value="[A-Z]{2}" pattern="Two letters"/>'
                           '<field type="numeric" size="3" inc="true"/>', PREFIXED)[0]
