@@ -470,6 +470,10 @@ class TestCatalogNumberFormats(ApiTests):
             })
             with self.assertRaises(NoMatchingRuleException):
                 self.create_object('MNHN-IC-#########')
+            plan = UploadTable(name='Collectionobject', wbcols={'catalognumber': parse_column_options('Code')},
+                               static={}, toOne={}, toMany={})
+            with self.assertRaises(NoMatchingRuleException):
+                do_upload(self.collection, [{'Code': ''}], plan, self.agent.pk)
             with self.assertRaises(NoMatchingRuleException) as error:
                 put_resource(self.collection, self.agent, 'collectionobject', obj.pk, obj.version,
                              {'catalognumber': 'MNHN-IC-#########'})

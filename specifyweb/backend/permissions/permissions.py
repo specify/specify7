@@ -288,6 +288,8 @@ def check_field_permissions(collection, actor, obj, fields: Iterable[str], actio
 
 def shared_numbering_checker(user, model, field_name: str) -> Callable[[str, set[int]], None]:
     def check_shared(scope: str, ids: set[int]) -> None:
+        if user is None:
+            raise NoMatchingRuleException([])
         # Authorize the same membership snapshot used to calculate the maximum.
         lookup = {'coll': 'pk', 'dsp': 'discipline_id', 'div': 'discipline__division_id'}[scope]
         sources = models.Collection.objects.filter(**{lookup + '__in': ids}).values_list('pk', lookup)

@@ -128,7 +128,7 @@ def extend_columnoptions(
         picklist = picklists[0]
 
     ui_formatter = get_or_defer_formatter(collection, tablename, fieldname, row, toOne, context)
-    parser = scoped_formatter(ui_formatter, collection, lock_dispatcher)
+    parser = scoped_formatter(ui_formatter, collection, lock_dispatcher, user=context.user)
     default = colopts.default
     # Tree ranks don't suppress inferred defaults for blank cells and batch edits.
     if (default is None and ui_formatter and ui_formatter.alternatives

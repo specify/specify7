@@ -21,7 +21,8 @@ class ScopeContext:
     cache: ScopingCache
     _is_variable: bool = False
 
-    def __init__(self):
+    def __init__(self, user=None):
+        self.user = user
         self.cache = {}
         self.cache['cotypes'] = {}
         self.cache['date_format'] = None

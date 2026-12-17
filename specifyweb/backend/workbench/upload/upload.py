@@ -330,6 +330,7 @@ def do_upload(
     auditor_props: AuditorProps | None = None,
 ) -> list[UploadResult]:
     cache: dict = {}
+    agent = models.Agent.objects.select_related("specifyuser").get(id=uploading_agent_id)
     _auditor = Auditor(
         collection=collection,
         props=auditor_props or DEFAULT_AUDITOR_PROPS,
@@ -337,12 +338,12 @@ def do_upload(
         # Done to allow checking skipping write permission check
         # during validations
         skip_create_permission_check=no_commit,
-        agent=models.Agent.objects.get(id=uploading_agent_id),
+        agent=agent,
     )
     total = len(rows) if isinstance(rows, Sized) else None
     cached_scope_table = None
 
-    scope_context = ScopeContext()
+    scope_context = ScopeContext(user=agent.specifyuser)
 
     with (
         savepoint("main upload"),
