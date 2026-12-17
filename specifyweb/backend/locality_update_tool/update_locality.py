@@ -111,20 +111,22 @@ class LocalityUpdateStatus:
     FAILED = 'FAILED'
 
 
+@transaction.atomic
+def fail_pending_update(task_id, exc):
+    pending = LocalityUpdate.objects.filter(taskid=task_id, status=LocalityUpdateStatus.PENDING)
+    if pending.update(status=LocalityUpdateStatus.FAILED):
+        update = LocalityUpdate.objects.get(taskid=task_id)
+        Message.objects.create(user=update.specifyuser, content=json.dumps({
+            'type': 'localityupdate-failed',
+            'taskid': task_id,
+            'traceback': str(exc),
+        }))
+
+
 class LocalityUpdateTask(LogErrorsTask):
     def on_failure(self, exc, task_id, args, kwargs, einfo):
         if isinstance(exc, AutonumberOverflowException):
-            # The upload transaction has rolled back before this callback runs.
-            with transaction.atomic():
-                pending = LocalityUpdate.objects.filter(taskid=task_id, status=LocalityUpdateStatus.PENDING)
-                if pending.update(status=LocalityUpdateStatus.FAILED):
-                    update = LocalityUpdate.objects.get(taskid=task_id)
-                    Message.objects.create(user=update.specifyuser, content=json.dumps({
-                        'type': 'localityupdate-failed',
-                        'taskid': task_id,
-                        'traceback': str(exc),
-                    }))
-
+            fail_pending_update(task_id, exc)
         return super().on_failure(exc, task_id, args, kwargs, einfo)
 
 

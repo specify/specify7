@@ -13,7 +13,7 @@ from django.views.decorators.http import require_POST
 
 from specifyweb.middleware.general import require_GET
 from specifyweb.celery_tasks import app, CELERY_TASK_STATE
-from specifyweb.backend.locality_update_tool.update_locality import localityupdate_parse_success, localityupdate_parse_error, parse_locality_set as _parse_locality_set, upload_locality_set as _upload_locality_set, create_localityupdate_recordset, update_locality_task, parse_locality_task, LocalityUpdateStatus
+from specifyweb.backend.locality_update_tool.update_locality import fail_pending_update, localityupdate_parse_success, localityupdate_parse_error, parse_locality_set as _parse_locality_set, upload_locality_set as _upload_locality_set, create_localityupdate_recordset, update_locality_task, parse_locality_task, LocalityUpdateStatus
 from specifyweb.specify.views import login_maybe_required, openapi
 
 @openapi(schema={
@@ -182,9 +182,8 @@ def start_locality_set_background(collection, specify_user, agent, column_header
     def publish():
         try:
             task_function(args, task_id=task_id)
-        except Exception:
-            LocalityUpdate.objects.filter(taskid=task_id, status=LocalityUpdateStatus.PENDING).update(
-                status=LocalityUpdateStatus.FAILED)
+        except Exception as exc:
+            fail_pending_update(task_id, exc)
             raise
 
     transaction.on_commit(publish)

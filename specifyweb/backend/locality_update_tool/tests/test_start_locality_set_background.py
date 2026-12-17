@@ -9,6 +9,15 @@ from specifyweb.backend.locality_update_tool.views import start_locality_set_bac
 
 class TestStartLocalityBackground(ApiTests):
 
+    @patch('specifyweb.backend.locality_update_tool.views.update_locality_task')
+    def test_publication_failure_notifies_submitter(self, task):
+        task.apply_async.side_effect = RuntimeError('broker unavailable')
+        with self.assertRaisesRegex(RuntimeError, 'broker unavailable'), self.captureOnCommitCallbacks(execute=True):
+            task_id = start_locality_set_background(self.collection, self.specifyuser, self.agent, [], [])
+        self.assertEqual(LocalityUpdate.objects.get(taskid=task_id).status, LocalityUpdateStatus.FAILED)
+        self.assertTrue(Message.objects.filter(user=self.specifyuser, content__contains=task_id)
+                        .filter(content__contains='broker unavailable').exists())
+
     def _test_start_locality_set(self, parse_only: bool, task: Mock, uuid4: Mock):
         Message.objects.all().delete()
         LocalityUpdate.objects.all().delete()
