@@ -17,7 +17,7 @@ from specifyweb.backend.workbench.upload.parse import ParseFailureKey, parse_fie
 from specifyweb.specify.utils.autonumbering import (
     assign_autonumbers, lock_numbering_scope, prepare_formatted_fields, scoped_formatter,
 )
-from specifyweb.specify.utils.uiformatters import get_uiformatter, get_uiformatters
+from specifyweb.specify.utils.uiformatters import AutonumberOverflowException, get_uiformatter, get_uiformatters
 
 LocalityParseErrorMessageKey = Literal[
     'guidHeaderNotProvided',
@@ -113,16 +113,17 @@ class LocalityUpdateStatus:
 
 class LocalityUpdateTask(LogErrorsTask):
     def on_failure(self, exc, task_id, args, kwargs, einfo):
-        # with transaction.atomic():
-        #     locality_update = LocalityUpdate.objects.get(taskid=task_id)
-
-        #     Message.objects.create(user=locality_update.specifyuser, content=json.dumps({
-        #         'type': 'localityupdate-failed',
-        #         'taskid': task_id,
-        #         'traceback': str(einfo.traceback)
-        #     }))
-        #     locality_update.status = LocalityUpdateStatus.FAILED
-        #     locality_update.save()
+        if isinstance(exc, AutonumberOverflowException):
+            # The upload transaction has rolled back before this callback runs.
+            with transaction.atomic():
+                update = LocalityUpdate.objects.get(taskid=task_id)
+                update.status = LocalityUpdateStatus.FAILED
+                update.save(update_fields=['status'])
+                Message.objects.create(user=update.specifyuser, content=json.dumps({
+                    'type': 'localityupdate-failed',
+                    'taskid': task_id,
+                    'traceback': str(exc),
+                }))
 
         return super().on_failure(exc, task_id, args, kwargs, einfo)
 

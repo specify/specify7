@@ -31,6 +31,16 @@ class TestResolveLocalityUpdateResult(TestUpdateLocalityContext):
         )
         self.taskid = taskid
 
+    def test_numbering_overflow_marks_task_failed(self):
+        from specifyweb.backend.locality_update_tool.update_locality import update_locality_task
+        from specifyweb.backend.notifications.models import Message
+        from specifyweb.specify.utils.uiformatters import AutonumberOverflowException
+
+        update_locality_task.on_failure(AutonumberOverflowException('overflow'), self.taskid, (), {}, None)
+        self.lu.refresh_from_db()
+        self.assertEqual(self.lu.status, LocalityUpdateStatus.FAILED)
+        self.assertTrue(Message.objects.filter(user=self.specifyuser, content__contains=self.taskid).exists())
+
 
 def make_test(test_name, use_parse_locality_set=True):
 
