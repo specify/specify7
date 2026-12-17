@@ -27,7 +27,7 @@ export const backEndText = createDictionary({
     'es-es': 'La definición no incluye ninguna consulta.',
     'fr-fr': 'La définition ne comprend aucune requête.',
     'hr-hr': 'Definicija ne uključuje nikakve upite.',
-    nb: 'Definisjonen inkluderer ingen spørringer.',
+    nb: 'Definisjonen inkluderer ingen søk.',
     'pt-br': 'A definição não inclui nenhuma consulta.',
     'ru-ru': 'В определение не включены никакие запросы.',
     'uk-ua': 'Визначення не містить жодних запитів.',
@@ -38,7 +38,7 @@ export const backEndText = createDictionary({
     'es-es': 'Las definiciones de consulta tienen campos conflictivos.',
     'fr-fr': 'Les définitions de requêtes comportent des champs conflictuels.',
     'hr-hr': 'Definicije upita imaju konfliktna polja.',
-    nb: 'Spørringsdefinisjoner har motstridende felt.',
+    nb: 'Søk-definisjonen har motstridende felt.',
     'pt-br': 'As definições de consulta possuem campos conflitantes.',
     'ru-ru': 'В определениях запросов содержатся конфликтующие поля.',
     'uk-ua': 'Визначення запитів мають конфліктні поля.',
@@ -49,7 +49,7 @@ export const backEndText = createDictionary({
     'es-es': 'La definición no incluye el campo id.',
     'fr-fr': "La définition n'inclut pas le champ id.",
     'hr-hr': 'Definicija ne uključuje polje za identifikaciju.',
-    nb: 'Definisjonen inkluderer ikke ID-feltet.',
+    nb: 'Definisjonen inkluderer ikke ID-felt.',
     'pt-br': 'A definição não inclui o campo id.',
     'ru-ru': 'В определение не включено поле id.',
     'uk-ua': 'Визначення не містить поля ідентифікатора.',
@@ -71,7 +71,7 @@ export const backEndText = createDictionary({
     'es-es': 'La consulta no incluye el nombre de la tabla o del archivo.',
     'fr-fr': 'La requête ne contient pas de nom de table ou de fichier.',
     'hr-hr': 'Upitu nedostaje naziv tablice ili datoteke.',
-    nb: 'Spørringen mangler tabell- eller filnavn.',
+    nb: 'Søket mangler tabell- eller filnavn.',
     'pt-br': 'A consulta não inclui o nome da tabela ou do arquivo.',
     'ru-ru': 'В запросе отсутствует имя таблицы или файла.',
     'uk-ua': "У запиті відсутнє ім'я таблиці або файлу.",
@@ -82,7 +82,7 @@ export const backEndText = createDictionary({
     'es-es': 'El nombre del archivo de consulta no debe estar vacío.',
     'fr-fr': 'Le nom du fichier de requête ne doit pas être vide.',
     'hr-hr': 'Naziv datoteke upita ne smije biti prazan.',
-    nb: 'Navnet på spørringsfilen må ikke være tomt.',
+    nb: 'Navnet på søk-filen må ikke være tomt.',
     'pt-br': 'O nome do arquivo de consulta não pode estar vazio.',
     'ru-ru': 'Имя файла запроса не должно быть пустым.',
     'uk-ua': "Ім'я файлу запиту не повинно бути порожнім.",
@@ -95,7 +95,7 @@ export const backEndText = createDictionary({
     'fr-fr':
       "Le nom du fichier de requête doit être un nom de fichier sans chemin d'accès.",
     'hr-hr': 'Naziv datoteke upita mora biti naziv datoteke bez putanje.',
-    nb: 'Filnavnet på spørringen må være et filnavn uten sti.',
+    nb: 'Filnavnet på søk-fila må være et filnavn uten sti.',
     'pt-br':
       'O nome do arquivo de consulta deve ser um nome de arquivo sem caminho.',
     'ru-ru': 'Имя файла запроса должно быть именем файла без пути.',
@@ -107,7 +107,7 @@ export const backEndText = createDictionary({
     'es-es': 'La consulta contiene atributos no válidos.',
     'fr-fr': 'La requête contient des attributs non valides.',
     'hr-hr': 'Upit sadrži nevažeće atribute.',
-    nb: 'Spørringen inneholder ugyldige attributter.',
+    nb: 'Søket inneholder ugyldige attributter.',
     'pt-br': 'A consulta contém atributos inválidos.',
     'ru-ru': 'Запрос содержит недопустимые атрибуты.',
     'uk-ua': 'Запит містить недійсні атрибути.',
@@ -123,7 +123,7 @@ export const backEndText = createDictionary({
       'La requête principale a renvoyé des valeurs {identifierTerm:string} en double. Chaque ligne principale doit avoir une valeur {identifierTerm:string} unique.',
     'hr-hr':
       'Osnovni upit vratio je duplicirane vrijednosti {identifierTerm:string}. Svaki osnovni redak mora imati jedinstvenu vrijednost {identifierTerm:string}.',
-    nb: 'Kjernespørringen returnerte dupliserte {identifierTerm:string}-verdier. Hver kjernerad må ha en unik {identifierTerm:string}.',
+    nb: 'Kjernesøket returnerte dupliserte {identifierTerm:string}-verdier. Hver kjernerad må ha en unik {identifierTerm:string}.',
     'pt-br':
       'A consulta principal retornou valores {identifierTerm:string} duplicados. Cada linha principal deve ter um {identifierTerm:string} único.',
     'ru-ru':
@@ -217,7 +217,7 @@ export const backEndText = createDictionary({
     'es-es': 'La definición contiene atributos de consulta no válidos.',
     'fr-fr': 'La définition contient des attributs de requête invalides.',
     'hr-hr': 'Definicija sadrži nevažeće atribute upita.',
-    nb: 'Definisjonen inneholder ugyldige spørreattributter.',
+    nb: 'Definisjonen inneholder ugyldige søk-attributter.',
     'pt-br': 'A definição contém atributos de consulta inválidos.',
     'ru-ru': 'Определение содержит недопустимые атрибуты запроса.',
     'uk-ua': 'Визначення містить недійсні атрибути запиту.',
@@ -233,7 +233,7 @@ export const backEndText = createDictionary({
       'Toutes les requêtes Darwin Core doivent utiliser la table de base associée au type de ligne principal.',
     'hr-hr':
       'Svi Darwin Core upiti moraju koristiti osnovnu tablicu povezanu s tipom osnovnog retka.',
-    nb: 'Alle Darwin Core-spørringer må bruke basistabellen som er knyttet til kjerneradtypen.',
+    nb: 'Alle Darwin Core-søk må bruke basistabellen som er knyttet til kjerneradtypen.',
     'pt-br':
       'Todas as consultas do Darwin Core devem usar a tabela base associada ao tipo de linha principal.',
     'ru-ru':
@@ -249,7 +249,7 @@ export const backEndText = createDictionary({
     'fr-fr':
       "Le nom du fichier de requête est réservé aux métadonnées d'archive DwC.",
     'hr-hr': 'Naziv datoteke upita rezerviran je za metapodatke arhive.',
-    nb: 'Filnavnet på spørringen er reservert for arkivmetadata.',
+    nb: 'Filnavnet på søk-fila er reservert for arkivmetadata.',
     'pt-br':
       'O nome do arquivo de consulta é reservado para metadados do arquivo.',
     'ru-ru': 'Имя файла запроса зарезервировано для метаданных архива.',
@@ -262,7 +262,7 @@ export const backEndText = createDictionary({
     'fr-fr':
       "Les requêtes d'archives DwC doivent avoir des noms de fichiers uniques.",
     'hr-hr': 'Upiti za arhiviranje moraju imati jedinstvena imena datoteka.',
-    nb: 'Arkivforespørsler må ha unike filnavn.',
+    nb: 'Arkiv-søk må ha unike filnavn.',
     'pt-br': 'As consultas de arquivo devem ter nomes de arquivo exclusivos.',
     'ru-ru':
       'В архивных запросах необходимо использовать уникальные имена файлов.',

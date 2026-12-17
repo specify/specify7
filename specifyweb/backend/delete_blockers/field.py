@@ -1,3 +1,9 @@
+"""Adapt Django relationship metadata to deletion-blocker queries.
+
+See README.md for relationship direction, through-table deletion semantics,
+and the distinction between blocking references and deferred cascade edges.
+"""
+
 from typing_extensions import TypeIs
 from typing import Protocol, Any
 
@@ -9,36 +15,29 @@ from specifyweb.specify.models import protect_with_blockers
 
 
 def valid_blocker_field(field: Field | ForeignObjectRel) -> TypeIs[ForeignObjectRel | ManyToManyField]:
+    """Select incoming PROTECT/CASCADE edges that can affect deletion.
+
+    Hidden reverse relations are included by the caller. Through models are
+    represented by their many-to-many relationship, not exposed as API tables.
+    A cascading through FK deletes links only, so its surviving endpoints
+    must never be traversed as deferred deletion candidates.
+    """
     if not field.is_relation:
         return False
-    # The ManyToMany Join Tables do not exist on the Specify Datamodel, so
-    # currently this is a convient way to weed out fields on the through models
-    # Implementors of DeleteBlocker behavior should work with the
-    # ManyToManyField and ManyToManyRel objects directly instead and access
-    # these fields through ManyToManyRel.through
+    # Through models are not API resources; their many-to-many adapters
+    # represent protected links using Specify endpoint IDs instead.
     if not hasattr(field.related_model, "specify_model"):
         return False
-    # At this point we're generally only concerned with remote fields that
-    # reference the model we're trying to get references for.
-    # e.g., all relationships B -> A, where A is the table we're getting
-    # blockers for.
-    # ManyToManyFields don't have non-concrete backreferences the way other
-    # fields do, and the FK referencing the table we care about was weeded out
-    # in the previous conditional.
-    # Because of this, we consider all remote fields AND many to
-    # many fields as valid. We'll worry about checking the ON_DELETE behavior
-    # later (see ManyToManyBlockerField)
+    # Ordinary FKs must point into the deletion target. Many-to-many links
+    # can be protected from either the concrete or reverse endpoint.
     many_to_many_or_remote = (field.many_to_many
                               or not getattr(field, "concrete", True))
     if not many_to_many_or_remote:
         return False
 
-    # Finally we check the ON_DELETE behavior of the FK. We're only concerned
-    # about ON_DELETE behavior of PROTECT or CASCADE: we can ignore fields
-    # with other delete behaviors
     field_with_delete_behavior = field
     if field.many_to_many:
-        field_with_delete_behavior = many_to_many_foreignkey(field)
+        return relationship_blocks_deletion(many_to_many_foreignkey(field))
     return (relationship_cascades_delete(field_with_delete_behavior)
             or relationship_blocks_deletion(field_with_delete_behavior))
 
@@ -83,6 +82,11 @@ def many_to_many_foreignkey(relationship: ManyToManyRel | ManyToManyField) -> Fo
     Otherwise a ManyToManyField is supplied which is the 'concrete' side of
     the ManyToMany relationship, in this case A -> B.
     This function will return the FK on the JOIN table pointing to A.
+
+    The deletion policy belongs to this FK, not to the related endpoint.
+    CASCADE removes the join row only; PROTECT prevents deleting the endpoint
+    while the link exists. The FK at the opposite end is irrelevant to
+    deleting the supplied relationship's base object.
     """
     # The through model can only be accessed from the remote side and the FK
     # names can only be retreived from the concrete side of the relationship
@@ -102,11 +106,10 @@ def many_to_many_foreignkey(relationship: ManyToManyRel | ManyToManyField) -> Fo
     # its models.py
     through_model = field_to_through_model.through
     # We got the name of the field on the through model earlier, so just look
-    # it up. This will return something like a ForwardManyToOneDescriptor
-    field_on_through_model = getattr(through_model, fk_name_on_through_model)
-    # Now we can finally resolve the field to the actual ForeignKey defined on
-    # the through model
-    fk_on_through_model = field_on_through_model.field
+    # it up through Django metadata rather than the attribute descriptor.
+    fk_on_through_model = through_model._meta.get_field(fk_name_on_through_model)
+    if not isinstance(fk_on_through_model, ForeignKey):
+        raise TypeError(f"Expected a through-table ForeignKey, got {fk_on_through_model}")
     return fk_on_through_model
 
 
@@ -136,10 +139,8 @@ class DeleteBlockerField(Protocol):
     field: Field | ForeignObjectRel
     db_table_name: str
     django_field_name: str
-    # Returns whether the field CASCADEs.
-    # If false, the field is assumed to PROTECT
-    # If needed, do validation that the field CASCADEs or PROTECTS during or
-    # before class initialization
+    # FK policy, validated by automatic discovery. For many-to-many links,
+    # CASCADE applies to through rows, not to the adapter's endpoint model.
     cascades: bool
     # Human friendly names (from the Specify datamodel) that are included in
     # the API responses
@@ -159,7 +160,11 @@ class DeleteBlockerField(Protocol):
 
     def get_queryset_filters(self, obj: Model) -> dict[str, Any]:
         """
-        REFACTOR: Might be better to make this a Q object rather than dict
+        Return ORM lookups for references to obj, before pagination.
+
+        Specialized paginators may add constraints to these lookups. For
+        cascading many-to-many links, get_queryset intentionally returns no
+        endpoints; these lookups alone do not imply endpoint deletion.
         """
         raise NotImplementedError
 
@@ -209,15 +214,14 @@ class ManyToManyBlockerField:
     """
     This is either the concrete (non-remote) ManyToMany field or the remote
     side of the ManyToMany field on the table we want to get blockers for.
-    We treat this similarly to RemoteBlockerField, and prepare this class to
-    filter on the related table.
+    The supplied field is on the object being deleted. Queries return the
+    other endpoints as a human-readable representation of protected links.
+    CASCADE affects only through rows and produces no endpoint query results,
+    including when this adapter is constructed from an explicit API filter.
     """
 
     def __init__(self, field: ManyToManyField | ManyToManyRel):
         through_table_fk = many_to_many_foreignkey(field)
-        # FIXME: We should invert this for to-many relationships. Or at least
-        # handle it better. Delete semantics are a little different than normal
-        # DeleteBlockers...
         self.cascades = relationship_cascades_delete(through_table_fk)
         remote_field = field.remote_field
         self.field = remote_field
@@ -236,6 +240,8 @@ class ManyToManyBlockerField:
         return {self.field.name: obj.pk}
 
     def get_queryset(self, obj: Model) -> QuerySet:
+        if self.cascades:
+            return self.model.objects.none()
         return self.model.objects.filter(
             **self.get_queryset_filters(obj)
         )
