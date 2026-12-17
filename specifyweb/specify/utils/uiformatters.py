@@ -566,6 +566,16 @@ def get_catalognumber_format(
 
 
 def catalog_formats(collection, user, *, validate=True):
+    try:
+        return _catalog_formats(collection, user, validate=validate)
+    except (KeyError, ValueError, ElementTree.ParseError):
+        if validate:
+            raise
+        # Read-only searches and their result columns can still use literal values.
+        return {None: None}
+
+
+def _catalog_formats(collection, user, *, validate):
     """Resolve each assigned catalog format once, including type overrides."""
     xml, _, _ = get_app_resource(collection, user, 'UIFormatters')
     root = ElementTree.XML(xml)

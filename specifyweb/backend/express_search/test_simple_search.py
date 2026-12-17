@@ -154,3 +154,6 @@ class SimpleSearchResultsTests(SQLAlchemySetup):
             self.assertEqual(self.ids('CollectionObject', '10'), [prefixed.id])
             self.assertEqual(self.ids('CollectionObject', 'HERP-10'), [prefixed.id])
             self.assertEqual(self.ids('CollectionObject', 'HERP-*'), [prefixed.id])
+        with patch('specifyweb.specify.utils.uiformatters.get_app_resource',
+                   return_value=('<formats><format name="test" class="CollectionObject"/></formats>', None, None)):
+            self.assertEqual(self.ids('CollectionObject', 'HERP-000000010'), [prefixed.id])
