@@ -116,14 +116,14 @@ class LocalityUpdateTask(LogErrorsTask):
         if isinstance(exc, AutonumberOverflowException):
             # The upload transaction has rolled back before this callback runs.
             with transaction.atomic():
-                update = LocalityUpdate.objects.get(taskid=task_id)
-                update.status = LocalityUpdateStatus.FAILED
-                update.save(update_fields=['status'])
-                Message.objects.create(user=update.specifyuser, content=json.dumps({
-                    'type': 'localityupdate-failed',
-                    'taskid': task_id,
-                    'traceback': str(exc),
-                }))
+                pending = LocalityUpdate.objects.filter(taskid=task_id, status=LocalityUpdateStatus.PENDING)
+                if pending.update(status=LocalityUpdateStatus.FAILED):
+                    update = LocalityUpdate.objects.get(taskid=task_id)
+                    Message.objects.create(user=update.specifyuser, content=json.dumps({
+                        'type': 'localityupdate-failed',
+                        'taskid': task_id,
+                        'traceback': str(exc),
+                    }))
 
         return super().on_failure(exc, task_id, args, kwargs, einfo)
 

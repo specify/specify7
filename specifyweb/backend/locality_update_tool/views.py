@@ -410,6 +410,9 @@ def localityupdate_status(request: http.HttpRequest, taskid: str):
 
     resolved_state = LocalityUpdateStatus.ABORTED if result.state == CELERY_TASK_STATE.REVOKED else LocalityUpdateStatus.FAILED if result.state == CELERY_TASK_STATE.FAILURE else result.state
 
+    if locality_update.status in (LocalityUpdateStatus.ABORTED, LocalityUpdateStatus.FAILED):
+        resolved_state = locality_update.status
+
     status = {
         'taskstatus': resolved_state,
         'taskinfo': result.info if isinstance(result.info, dict) else repr(result.info)
@@ -513,6 +516,7 @@ def localityupdate_status(request: http.HttpRequest, taskid: str):
 })
 @require_POST
 @login_maybe_required
+@transaction.atomic
 def abort_localityupdate_task(request: http.HttpRequest, taskid: str):
     "Aborts the merge task currently running and matching the given merge/task ID"
 
@@ -528,11 +532,10 @@ def abort_localityupdate_task(request: http.HttpRequest, taskid: str):
         "message": None
     }
 
-    if task.state in [LocalityUpdateStatus.PENDING, LocalityUpdateStatus.PARSING, LocalityUpdateStatus.PROGRESS]:
+    pending = LocalityUpdate.objects.filter(pk=locality_update.pk, status=LocalityUpdateStatus.PENDING)
+    if (task.state in [LocalityUpdateStatus.PENDING, LocalityUpdateStatus.PARSING, LocalityUpdateStatus.PROGRESS]
+            and pending.update(status=LocalityUpdateStatus.ABORTED)):
         app.control.revoke(locality_update.taskid, terminate=True)
-
-        locality_update.status = LocalityUpdateStatus.ABORTED
-        locality_update.save()
 
         Message.objects.create(user=request.specify_user, content=json.dumps({
             'type': 'localityupdate-aborted',
