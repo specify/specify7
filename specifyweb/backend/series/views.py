@@ -22,15 +22,19 @@ from specifyweb.specify.utils.uiformatters import (
 from specifyweb.specify.views import login_maybe_required, openapi
 
 
+def _field_formatter(request, name):
+    try:
+        return get_uiformatter_by_name(request.specify_collection, request.specify_user, name)
+    except KeyError:
+        # Non-field definitions such as SearchDate have no fieldName.
+        return None
+
+
 @login_maybe_required
 @require_GET
 def next_autonumber(request: http.HttpRequest):
     collection = request.specify_collection
-    try:
-        formatter = get_uiformatter_by_name(collection, request.specify_user, request.GET.get('formatter', ''))
-    except KeyError:
-        # Non-field definitions such as SearchDate have no fieldName.
-        return http.JsonResponse({'value': None})
+    formatter = _field_formatter(request, request.GET.get('formatter', ''))
     if formatter is None:
         return http.JsonResponse({'value': None})
     table_name = formatter.model_name.lower()
@@ -117,7 +121,7 @@ def series_autonumber_range(request: http.HttpRequest):
     field_name = request_data.get('fieldname', '').lower()
     formatter_name = request_data.get('formattername')
     
-    definition = get_uiformatter_by_name(request.specify_collection, request.specify_user, formatter_name)
+    definition = _field_formatter(request, formatter_name)
     if definition is None:
         return http.HttpResponseBadRequest('Unknown formatter.')
     try:

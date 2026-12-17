@@ -270,6 +270,10 @@ class TestCatalogNumberFormats(ApiTests):
         self.assertEqual(series('R01-001', 'R02-001').status_code, 400)
         self.assertEqual(series('R01-001', 'R02-002').json()['values'], ['R01-001', 'R02-002'])
 
+        resource.return_value = ('<formats><format name="test" class="SearchDate"/></formats>', None, None)
+        response = series('10', '12')
+        self.assertEqual((response.status_code, response.content), (400, b'Unknown formatter.'))
+
     def setUp(self):
         super().setUp()
         resource = patch(
