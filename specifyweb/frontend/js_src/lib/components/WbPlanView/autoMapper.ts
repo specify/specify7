@@ -184,12 +184,13 @@ const regexRemoveDuplicateHeaderIndexes = /\(\d+\)/gu;
 
 // Used to remove non-letter characters
 const regexRemoveNonAz = /[^\s\p{L}\p{M}]+/gu;
+const regexRemoveNonAzOrNumeric = /[^\s\p{L}\p{M}\p{N}]+/gu;
 
 const normalizeRankName = (value: string): string =>
   value
     .normalize('NFC')
     .toLowerCase()
-    .replaceAll(regexRemoveNonAz, ' ')
+    .replaceAll(regexRemoveNonAzOrNumeric, ' ')
     .replaceAll(regexReplaceWhiteSpace, ' ')
     .trim();
 
@@ -645,6 +646,23 @@ export class AutoMapper {
 
       if (!pushRankToPath)
         ranks = [getNameFromTreeRankName(mappingPath.at(-1)!)];
+      const normalizedRankNames = ranks.map(normalizeRankName);
+      const rankComparisons = ranks.map((rankName) => [
+        normalizeRankName(rankName),
+        ...findRankSynonyms(treeTableName, rankName.toLowerCase()).map(
+          normalizeRankName
+        ),
+      ]);
+      const uniqueRankComparisons = rankComparisons.map(
+        (rankSynonyms, rankIndex) =>
+          rankSynonyms.filter((rankSynonym) =>
+            rankComparisons.every(
+              (otherRankSynonyms, otherRankIndex) =>
+                otherRankIndex === rankIndex ||
+                !otherRankSynonyms.includes(rankSynonym)
+            )
+          )
+      );
 
       this.findMappingsInDefinitions({
         mappingPath,
@@ -654,15 +672,9 @@ export class AutoMapper {
         isTreeRank: true,
       });
 
-      ranks.forEach((rankName) => {
-        const stripedRankName = normalizeRankName(rankName);
+      ranks.forEach((rankName, rankIndex) => {
         const finalRankName = formatTreeRank(rankName);
-        const rankSynonyms = [
-          stripedRankName,
-          ...findRankSynonyms(treeTableName, rankName.toLowerCase()).map(
-            normalizeRankName
-          ),
-        ];
+        const rankSynonyms = uniqueRankComparisons[rankIndex];
 
         if (mode === 'synonymsAndMatches')
           rankSynonyms.forEach((stripedRankName) =>
@@ -670,34 +682,64 @@ export class AutoMapper {
               .map((field) => [normalizeRankName(field.label), field.name])
               .forEach(([label, fieldName]) =>
                 this.getUnmappedHeaders().some(
-                  ([headerName, { strippedHeaderName, finalHeaderName }]) =>
-                    (matchBaseRankName(
-                      fieldName,
-                      stripedRankName,
-                      strippedHeaderName
-                    ) ||
-                      matchBaseRankName(
+                  ([
+                    headerName,
+                    {
+                      lowercaseHeaderName,
+                      strippedHeaderName,
+                      finalHeaderName,
+                    },
+                  ]) => {
+                    const matchingRankIndexes = normalizedRankNames.flatMap(
+                      (normalizedRankName, index) =>
+                        normalizedRankName ===
+                        normalizeRankName(lowercaseHeaderName)
+                          ? [index]
+                          : []
+                    );
+                    const isExactRankMatch =
+                      fieldName.toLowerCase() === 'name' &&
+                      matchingRankIndexes.length === 1 &&
+                      matchingRankIndexes[0] === rankIndex;
+                    const isAmbiguousExactRankMatch =
+                      matchingRankIndexes.length > 1;
+                    const isFallbackMatch =
+                      matchingRankIndexes.length === 0 &&
+                      (matchBaseRankName(
                         fieldName,
-                        stripedRankName.replaceAll(' ', ''),
-                        finalHeaderName
-                      ) ||
-                      matchRankAndFieldName(
-                        strippedHeaderName,
                         stripedRankName,
-                        label,
-                        finalHeaderName,
-                        fieldName
-                      )) &&
-                    /*
-                     * Don't search for further mappings for this field if we can
-                     * only map a single header to this field
-                     */
-                    this.makeMapping(
-                      mappingPath,
-                      pushRankToPath ? [finalRankName, fieldName] : [fieldName],
-                      headerName,
-                      tableName
-                    )
+                        strippedHeaderName
+                      ) ||
+                        matchBaseRankName(
+                          fieldName,
+                          stripedRankName.replaceAll(' ', ''),
+                          finalHeaderName
+                        ) ||
+                        matchRankAndFieldName(
+                          strippedHeaderName,
+                          stripedRankName,
+                          label,
+                          finalHeaderName,
+                          fieldName
+                        ));
+
+                    return (
+                      !isAmbiguousExactRankMatch &&
+                      (isExactRankMatch || isFallbackMatch) &&
+                      /*
+                       * Don't search for further mappings for this field if we can
+                       * only map a single header to this field
+                       */
+                      this.makeMapping(
+                        mappingPath,
+                        pushRankToPath
+                          ? [finalRankName, fieldName]
+                          : [fieldName],
+                        headerName,
+                        tableName
+                      )
+                    );
+                  }
                 )
               )
           );

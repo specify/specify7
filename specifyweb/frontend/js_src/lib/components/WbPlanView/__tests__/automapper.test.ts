@@ -234,6 +234,18 @@ test('circular tables are calculated correctly', () =>
 ]
 `));
 
+const mockGeographyRanks = (rankNames: RA<string>) => {
+  const getItems = treeRanks.getTreeDefinitionItems;
+  return jest
+    .spyOn(treeRanks, 'getTreeDefinitionItems')
+    .mockImplementation((tableName, includeRoot, definitionId) => {
+      const ranks = getItems(tableName, includeRoot, definitionId);
+      return tableName === 'Geography' && ranks !== undefined
+        ? rankNames.map((name, index) => ({ ...ranks[index], name }))
+        : ranks;
+    });
+};
+
 test.each([
   ['Geography', 'Région'],
   ['Taxon', 'Famille'],
@@ -264,6 +276,48 @@ test.each([
     expect(results[rankName]).toEqual([[`$${rankName}`, 'name']]);
   } finally {
     fieldLabel.restore();
+    spy.mockRestore();
+  }
+});
+
+test('maps a numbered rank header only to the exact rank', () => {
+  const spy = mockGeographyRanks(['Level 1', 'Level 2']);
+  try {
+    const results = new AutoMapperConstructor({
+      headers: ['Level 2'],
+      baseTableName: 'Geography',
+      getMappedFields: () => [],
+    }).map();
+    expect(results['Level 2']).toEqual([['$Level 2', 'name']]);
+  } finally {
+    spy.mockRestore();
+  }
+});
+
+test('leaves a header unmapped when it cannot distinguish numbered ranks', () => {
+  const spy = mockGeographyRanks(['Level 1', 'Level 2']);
+  try {
+    const results = new AutoMapperConstructor({
+      headers: ['Level'],
+      baseTableName: 'Geography',
+      getMappedFields: () => [],
+    }).map();
+    expect(results.Level).toBeUndefined();
+  } finally {
+    spy.mockRestore();
+  }
+});
+
+test('leaves rank headers unmapped when their comparison is ambiguous', () => {
+  const spy = mockGeographyRanks(['Level-1', 'Level 1']);
+  try {
+    const results = new AutoMapperConstructor({
+      headers: ['Level 1'],
+      baseTableName: 'Geography',
+      getMappedFields: () => [],
+    }).map();
+    expect(results['Level 1']).toBeUndefined();
+  } finally {
     spy.mockRestore();
   }
 });
