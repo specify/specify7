@@ -10,6 +10,7 @@ from contextlib import closing
 
 from django.db import connection, transaction
 
+from specifyweb.backend.permissions.permissions import shared_numbering_checker
 from specifyweb.specify import models
 from specifyweb.specify.datamodel import Table
 from specifyweb.specify.models_utils.lock_tables import LockDispatcher
@@ -196,7 +197,9 @@ def do_autonumbering(
     obj.save()
 
 
-def assign_autonumbers(collection, obj, fields: list[tuple[UIFormatter, Sequence[str]]]) -> None:
+def assign_autonumbers(
+    collection, obj, fields: list[tuple[UIFormatter, Sequence[str]]], *, user=None
+) -> None:
     """Assign identifiers inside the caller's save transaction."""
     logger.debug("autonumbering %s fields: %s", obj, fields)
 
@@ -207,5 +210,8 @@ def assign_autonumbers(collection, obj, fields: list[tuple[UIFormatter, Sequence
                 obj.__class__,
                 formatter,
                 vals,
-                get_lock_dispatcher=lambda: locks)
+                get_lock_dispatcher=lambda: locks,
+                check_shared=shared_numbering_checker(user, obj.__class__, formatter.field_name.lower())
+                if user is not None else None,
+            )
             setattr(obj, formatter.field_name.lower(), new_field_value)

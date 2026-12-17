@@ -143,7 +143,7 @@ def update_obj(collection, agent, name: str, id, version, data: dict[str, Any], 
     if pending:
         # Lock the numbering scope before the record. Another allocator may
         # need to lock this record to verify the current sequence maximum.
-        assign_autonumbers(collection, obj, pending)
+        assign_autonumbers(collection, obj, pending, user=agent.specifyuser)
     bump_version(obj, version)
     obj.save(force_update=True)
     # Record normalized identifiers as well as generated sequence numbers.
