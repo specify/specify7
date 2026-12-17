@@ -659,46 +659,52 @@ class QueryFieldSpec(
                     aggregator or formatter,
                     cycle_detector,
                 )
-        else:
-            query, orm_model, table, field = self.build_join(query, self.join_path)
-            # We'll handle specific tree ranks after the primary query is
-            # constructed
-            # See handle_tree_ranks in the QueryConstruct class (in
-            # query_construct_model.py)
-            if isinstance(field, TreeRankQuery):
-                return query, orm_model, table, field
-            try:
-                field_name = self.get_field().name
-                orm_field = getattr(orm_model, field_name)
-            except AttributeError:
-                if table.name in PRECALCULATED_FIELDS:
-                    field_name = PRECALCULATED_FIELDS[table.name]
-                    # Replace with recordId, future just remove column from results
-                    orm_field = orm_model._id
-                else:
-                    raise
+                return query, orm_field, field, table
 
-            if field.is_temporal() and self.date_part != "Full Date":
-                precision_field_name = field.name + "Precision"
-                precision_field = getattr(orm_model, precision_field_name, None)
-                if precision_field is not None:
-                    if self.date_part == "Day":
-                        # only return day if precision is 1 (full date)
-                        orm_field = sql.case(
-                            [(precision_field == 1, sql.extract(self.date_part, orm_field))],
-                            else_=None
-                        )
-                    elif self.date_part == "Month":
-                        # return month only if precision is 1 (full date) or 2 (month precision)
-                        orm_field = sql.case(
-                            [(precision_field.in_([1, 2]), sql.extract(self.date_part, orm_field))],
-                            else_=None
-                        )
-                    else:
-                        # always return year as it's valid for all precision levels
-                        orm_field = sql.extract(self.date_part, orm_field)
-                else:
-                    orm_field = sql.extract(self.date_part, orm_field)
+        query, orm_model, table, field = self.build_join(query, self.join_path)
+        # We'll handle specific tree ranks after the primary query is
+        # constructed
+        # See handle_tree_ranks in the QueryConstruct class (in
+        # query_construct_model.py)
+        if isinstance(field, TreeRankQuery):
+            return query, orm_model, table, field
+        try:
+            field_name = self.get_field().name
+            orm_field = getattr(orm_model, field_name)
+        except AttributeError:
+            if table.name in PRECALCULATED_FIELDS:
+                field_name = PRECALCULATED_FIELDS[table.name]
+                # Replace with recordId, future just remove column from results
+                orm_field = orm_model._id
+            else:
+                raise
+
+        if (not field.is_temporal()) or (self.date_part == "Full Date"):
+            return query, orm_field, field, table
+
+        # We need to do some special handling when the field is temporal and
+        # the date part is not Full Date
+        precision_field_name = field.name + "Precision"
+        precision_field = getattr(orm_model, precision_field_name, None)
+
+        if precision_field is None:
+            orm_field = sql.extract(self.date_part, orm_field)
+        else:
+            if self.date_part == "Day":
+                # only return day if precision is 1 (full date)
+                orm_field = sql.case(
+                    [(precision_field == 1, sql.extract(self.date_part, orm_field))],
+                    else_=None
+                )
+            elif self.date_part == "Month":
+                # return month only if precision is 1 (full date) or 2 (month precision)
+                orm_field = sql.case(
+                    [(precision_field.in_([1, 2]), sql.extract(self.date_part, orm_field))],
+                    else_=None
+                )
+            else:
+                # always return year as it's valid for all precision levels
+                orm_field = sql.extract(self.date_part, orm_field)
 
         return query, orm_field, field, table
 
