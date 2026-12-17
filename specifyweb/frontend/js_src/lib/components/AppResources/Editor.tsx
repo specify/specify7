@@ -29,6 +29,7 @@ import type {
   SpAppResourceData,
   SpViewSetObj as SpViewSetObject,
 } from '../DataModel/types';
+import { refreshUiFormatters } from '../FieldFormatters';
 import { useResourceView } from '../Forms/BaseResourceView';
 import { SaveButton } from '../Forms/Save';
 import { AppTitle } from '../Molecules/AppTitle';
@@ -376,6 +377,7 @@ export function AppResourceEditor({
               await appResourceData.save();
               if (appResource.specifyTable.name === 'SpAppResource')
                 await clearUrlCache(getAppResourceUrl(appResource.get('name')));
+              if (subType === 'uiFormatters') await refreshUiFormatters();
               await cleanup?.();
 
               setResourceData(
