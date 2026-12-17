@@ -1,4 +1,5 @@
 import React from 'react';
+import { within } from '@testing-library/react';
 
 import { formsText } from '../../../localization/forms';
 import { requireContext } from '../../../tests/helpers';
@@ -76,4 +77,43 @@ test('toggles bulk carry forward options', async () => {
   expect(
     userPreferences.get('form', 'preferences', 'enableBulkCarryForwardRange')
   ).not.toContain('CollectionObject');
+});
+
+// [FormMeta] Keep required fields checked
+test('keeps required fields checked', async () => {
+  userPreferences.set(
+    'form',
+    'preferences',
+    'bulkCarryForwardShowHidden',
+    true
+  );
+  const { findByRole, getByRole, user } = renderCarryForward();
+
+  const count = getByRole('checkbox', {
+    name: formsText.bulkCarryForwardEnabled(),
+  });
+  await user.click(
+    within(count.closest('label')!).getByRole('button', {
+      name: formsText.bulkCarryForwardSettingsDescription(),
+    })
+  );
+
+  const requiredField =
+    tables.CollectionObject.strictGetLiteralField('collectionMemberId');
+  const requiredCheckbox = await findByRole('checkbox', {
+    name: requiredField.label,
+  });
+
+  expect(
+    requiredField.localization.isrequired || requiredField.overrides.isRequired
+  ).toBe(true);
+  expect(requiredCheckbox).toBeChecked();
+  expect(requiredCheckbox).toBeDisabled();
+
+  const optionalField =
+    tables.CollectionObject.strictGetLiteralField('remarks');
+  const optionalCheckbox = await findByRole('checkbox', {
+    name: optionalField.label,
+  });
+  expect(optionalCheckbox).toBeEnabled();
 });
