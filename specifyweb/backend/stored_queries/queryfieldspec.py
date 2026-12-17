@@ -380,7 +380,6 @@ class QueryFieldSpec(
         alongside searching the requested node we also search:
             - Nodes that are synonyms of the current node
             - The node the current node is a synonym of
-            - Nodes that are synonyms of the current node's synonym
         We return the current node if any four of the provided filters return a
         match.
 
@@ -413,20 +412,22 @@ class QueryFieldSpec(
             )
             .exists()
         )
-        accepted_siblings = aliased(self.sql_table)
-        accepted_siblings_field = getattr(accepted_siblings, original_field.key)
-        accepted_siblings_filter = (
-            select(literal("1"))
-            .select_from(accepted_siblings)
-            .where(
-                and_(
-                    accepted_siblings.AcceptedID == original_field.class_.AcceptedID,
-                    operation_function(accepted_siblings_field, filter_value)
-                )
-            )
-            .exists()
-        )
-        return [synonym_filter, accepted_filter, accepted_siblings_filter]
+        # FEAT: Uncomment the following to allow Search Synonyms to also check nodes that are synonyms of the current node's synonym.
+        # See #8847
+        # accepted_siblings = aliased(self.sql_table)
+        # accepted_siblings_field = getattr(accepted_siblings, original_field.key)
+        # accepted_siblings_filter = (
+        #     select(literal("1"))
+        #     .select_from(accepted_siblings)
+        #     .where(
+        #         and_(
+        #             accepted_siblings.AcceptedID == original_field.class_.AcceptedID,
+        #             operation_function(accepted_siblings_field, filter_value)
+        #         )
+        #     )
+        #     .exists()
+        # )
+        return [synonym_filter, accepted_filter]
 
     def validate(self):
         valid_date_parts = ("Full Date", "Day", "Month", "Year", None)
