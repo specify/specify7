@@ -14,8 +14,10 @@ from specifyweb.celery_tasks import LogErrorsTask, app
 from specifyweb.specify.datamodel import datamodel
 from specifyweb.backend.notifications.models import LocalityUpdate, LocalityUpdateRowResult, Message
 from specifyweb.backend.workbench.upload.parse import ParseFailureKey, parse_field as _parse_field, ParseFailure as BaseParseFailure, ParseSucess as BaseParseSuccess
-from specifyweb.specify.utils.autonumbering import assign_autonumbers, prepare_formatted_fields, scoped_formatter
-from specifyweb.specify.utils.uiformatters import get_uiformatter
+from specifyweb.specify.utils.autonumbering import (
+    assign_autonumbers, lock_numbering_scope, prepare_formatted_fields, scoped_formatter,
+)
+from specifyweb.specify.utils.uiformatters import get_uiformatter, get_uiformatters
 
 LocalityParseErrorMessageKey = Literal[
     'guidHeaderNotProvided',
@@ -461,6 +463,13 @@ def upload_from_parsed(collection, uploadables: list[ParsedRow], progress: Progr
         {"locality": None, "geocoorddetail": None} for _ in range(total)]
 
     with transaction.atomic():
+        # Even a manual replacement can lock rows needed by a later allocation.
+        detail_fields = {key for row in uploadables for key in (row['geocoorddetail'] or {})}
+        if detail_fields:
+            formats = get_uiformatters(collection, spmodels.Geocoorddetail(), None, detail_fields)
+            if any(part.can_autonumber() for fmt in formats for variant in fmt.variants() for part in variant.fields):
+                lock_numbering_scope(collection, spmodels.Geocoorddetail)
+
         for parsed_row in uploadables:
             locality_id = parsed_row["locality_id"]
 

@@ -87,7 +87,12 @@ class AutonumberingLockDispatcher(LockDispatcher):
         self.reserved[table_name, field_name, scope_name, scope_id].add(value)
 
 
-def _lock_scope(scope):
+def lock_numbering_scope(collection, model):
+    scope_type = Scoping.scope_type_from_class(model)
+    scope = Scoping.get_hierarchy_model(collection, scope_type)
+    if not connection.in_atomic_block:
+        return scope_type, scope
+
     # Hold the local scope and all its shared schemes until commit. Different
     # formatter names can allocate from the same mask, even on the first save.
     type(scope).objects.select_for_update().only('pk').get(pk=scope.pk)
@@ -96,6 +101,7 @@ def _lock_scope(scope):
         ids = list(schemes.values_list('pk', flat=True))
         list(models.Autonumberingscheme.objects.select_for_update()
              .filter(pk__in=ids).order_by('pk').values_list('pk', flat=True))
+    return scope_type, scope
 
 
 def _current_maximum(candidates, field_name, order_key):
@@ -141,10 +147,7 @@ def highest_autonumbering_value(
     request = formatter.fillin_year(values)
     order_key = int if formatter.numeric_catalog else str
     if locks is not None:
-        scope_type = Scoping.scope_type_from_class(model)
-        scope = Scoping.get_hierarchy_model(collection, scope_type)
-        if connection.in_atomic_block:
-            _lock_scope(scope)
+        scope_type, scope = lock_numbering_scope(collection, model)
         locks.acquire(model._meta.db_table, timeout=wait_for_lock)
 
     candidates = formatter.autonumber_queryset(collection, model, request, check_shared)

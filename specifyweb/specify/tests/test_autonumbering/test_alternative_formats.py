@@ -810,7 +810,15 @@ class TestFieldFormats(ApiTests):
         container = Splocalecontainer.objects.create(discipline=self.discipline, schematype=0, name='geocoorddetail')
         Splocalecontaineritem.objects.create(container=container, name='georefdetref', format='AccDemo')
         sites = [Locality.objects.create(discipline=self.discipline, guid=f'site-{i}') for i in range(2)]
-        upload_locality_set(self.collection, ['guid', 'geoRefDetRef'], [[site.guid, 'OLD-###'] for site in sites])
+        from django.db import connection
+        from django.test.utils import CaptureQueriesContext
+
+        Geocoorddetail.objects.create(locality=sites[0], georefdetref='OLD-010')
+        with CaptureQueriesContext(connection) as queries:
+            upload_locality_set(self.collection, ['guid', 'geoRefDetRef'], [[site.guid, 'OLD-###'] for site in sites])
+        sql = [query['sql'].upper() for query in queries]
+        self.assertLess(next(i for i, query in enumerate(sql) if 'FOR UPDATE' in query),
+                        next(i for i, query in enumerate(sql) if 'DELETE FROM' in query and 'GEOCOORDDETAIL' in query))
         self.assertCountEqual(Geocoorddetail.objects.filter(locality__in=sites).values_list('georefdetref', flat=True),
                               ['OLD-001', 'OLD-002'])
 
