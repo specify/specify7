@@ -18,6 +18,13 @@ class TestStartLocalityBackground(ApiTests):
         self.assertTrue(Message.objects.filter(user=self.specifyuser, content__contains=task_id)
                         .filter(content__contains='broker unavailable').exists())
 
+    @patch('specifyweb.backend.locality_update_tool.views.update_locality_task')
+    def test_cancel_before_publication(self, task):
+        with self.captureOnCommitCallbacks(execute=True):
+            task_id = start_locality_set_background(self.collection, self.specifyuser, self.agent, [], [])
+            LocalityUpdate.objects.filter(taskid=task_id).update(status=LocalityUpdateStatus.ABORTED)
+        task.apply_async.assert_not_called()
+
     def _test_start_locality_set(self, parse_only: bool, task: Mock, uuid4: Mock):
         Message.objects.all().delete()
         LocalityUpdate.objects.all().delete()

@@ -31,6 +31,16 @@ class TestResolveLocalityUpdateResult(TestUpdateLocalityContext):
         )
         self.taskid = taskid
 
+    def test_cancelled_upload_cannot_commit_a_late_result(self):
+        from celery.exceptions import Ignore
+
+        self.lu.status = LocalityUpdateStatus.ABORTED
+        self.lu.save()
+        with self.assertRaises(Ignore):
+            resolve_localityupdate_result(self.taskid, {'type': 'Uploaded', 'results': []}, self.collection)
+        self.lu.refresh_from_db()
+        self.assertEqual(self.lu.status, LocalityUpdateStatus.ABORTED)
+
     def test_overflow_after_cancellation_keeps_aborted_status(self):
         from specifyweb.backend.locality_update_tool.update_locality import update_locality_task
         from specifyweb.backend.notifications.models import Message

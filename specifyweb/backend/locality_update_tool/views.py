@@ -13,7 +13,7 @@ from django.views.decorators.http import require_POST
 
 from specifyweb.middleware.general import require_GET
 from specifyweb.celery_tasks import app, CELERY_TASK_STATE
-from specifyweb.backend.locality_update_tool.update_locality import fail_pending_update, localityupdate_parse_success, localityupdate_parse_error, parse_locality_set as _parse_locality_set, upload_locality_set as _upload_locality_set, create_localityupdate_recordset, update_locality_task, parse_locality_task, LocalityUpdateStatus
+from specifyweb.backend.locality_update_tool.update_locality import fail_pending_update, update_is_pending, localityupdate_parse_success, localityupdate_parse_error, parse_locality_set as _parse_locality_set, upload_locality_set as _upload_locality_set, create_localityupdate_recordset, update_locality_task, parse_locality_task, LocalityUpdateStatus
 from specifyweb.specify.views import login_maybe_required, openapi
 
 @openapi(schema={
@@ -180,6 +180,8 @@ def start_locality_set_background(collection, specify_user, agent, column_header
 
     # The worker must be able to see the status row even on immediate failure.
     def publish():
+        if not update_is_pending(task_id):
+            return
         try:
             task_function(args, task_id=task_id)
         except Exception as exc:

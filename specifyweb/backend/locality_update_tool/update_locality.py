@@ -111,6 +111,10 @@ class LocalityUpdateStatus:
     FAILED = 'FAILED'
 
 
+def update_is_pending(task_id):
+    return LocalityUpdate.objects.filter(taskid=task_id, status=LocalityUpdateStatus.PENDING).exists()
+
+
 @transaction.atomic
 def fail_pending_update(task_id, exc):
     pending = LocalityUpdate.objects.filter(taskid=task_id, status=LocalityUpdateStatus.PENDING)
@@ -139,6 +143,8 @@ def update_locality_task(self, collection_id: int, column_headers: list[str], da
     collection = spmodels.Collection.objects.get(id=collection_id)
 
     with transaction.atomic():
+        if not update_is_pending(self.request.id):
+            raise Ignore()
         results = upload_locality_set(
             collection, column_headers, data, progress)
 
@@ -186,6 +192,8 @@ def parse_locality_task(self, collection_id: int, column_headers: list[str], dat
     collection = spmodels.Collection.objects.get(id=collection_id)
 
     with transaction.atomic():
+        if not update_is_pending(self.request.id):
+            raise Ignore()
         to_upload, errors = parse_locality_set(
             collection, column_headers, data, progress)
 
@@ -286,7 +294,11 @@ def resolve_localityupdate_result(
     create_recordset: bool = False
 ) -> LocalityUpdate:
 
-    lu = LocalityUpdate.objects.get(taskid=taskid)
+    # Lock only at completion so cancellation can still interrupt a running upload.
+    # Ignore propagates through the worker transaction, rolling back its writes.
+    lu = LocalityUpdate.objects.select_for_update().get(taskid=taskid)
+    if lu.status != LocalityUpdateStatus.PENDING:
+        raise Ignore()
 
     lu.results.get_queryset().delete()
 
