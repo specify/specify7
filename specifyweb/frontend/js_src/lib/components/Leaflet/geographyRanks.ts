@@ -27,22 +27,26 @@ const geoLocateLevels: Partial<Record<number, GeoLocateLevel>> = {
   400: 'county',
 } as const;
 
-const getGeographyDefinitions = () =>
-  getTreeDefinitionItems('Geography', true, 'all') === undefined
-    ? []
-    : getTreeDefinitions('Geography', 'all');
+export const hasGeographyMetadata = (): boolean =>
+  getTreeDefinitionItems('Geography', true, 'all') !== undefined;
 
-export const geoLocateLevel = (
-  rankId: number,
+const getGeographyDefinitions = () =>
+  hasGeographyMetadata() ? getTreeDefinitions('Geography', 'all') : [];
+
+const geoLocateLevelForRankName = (
   rankName?: string
 ): GeoLocateLevel | undefined => {
-  const level = geoLocateLevels[rankId];
-  if (level !== undefined) return level;
   const name = rankName?.toLowerCase();
   return name === 'country' || name === 'state' || name === 'county'
     ? name
     : undefined;
 };
+
+export const geoLocateLevel = (
+  rankId: number,
+  rankName?: string
+): GeoLocateLevel | undefined =>
+  geoLocateLevels[rankId] ?? geoLocateLevelForRankName(rankName);
 
 export function geographyRankPaths(): RA<MappingPath> {
   return getGeographyDefinitions().flatMap(({ definition, ranks }) =>
@@ -75,6 +79,8 @@ export function geoLocateLevelForPath(
     return undefined;
 
   const rankName = getNameFromTreeRankName(path.at(-2)!).toLowerCase();
+  if (!hasGeographyMetadata()) return geoLocateLevelForRankName(rankName);
+
   const definitionName =
     path.length === 5
       ? getNameFromTreeDefinitionName(path[2]).toLowerCase()

@@ -194,7 +194,7 @@ test('does not guess between conflicting unqualified geography ranks', () => {
   }
 });
 
-test('preserves coordinate mapping without access to the geography tree', () => {
+test('maps English geography ranks without access to the geography tree', () => {
   const spy = jest
     .spyOn(treeRanks, 'getTreeDefinitionItems')
     .mockReturnValue(undefined);
@@ -203,15 +203,35 @@ test('preserves coordinate mapping without access to the geography tree', () => 
       [
         ['Lat', ['latitude1']],
         ['Lon', ['longitude1']],
+        ['Country', ['geography', '$Country', 'name']],
+        ['State', ['geography', '$State', 'name']],
+        ['County', ['geography', '$County', 'name']],
       ] as const
     ).map(([headerName, mappingPath]) => ({
       headerName,
       mappingPath,
       columnOptions: defaultColumnOptions,
     }));
-    expect(findLocalityColumnsInDataSet('Locality', lines)).toEqual([
-      { 'locality.latitude1': 'Lat', 'locality.longitude1': 'Lon' },
-    ]);
+    const [columns] = findLocalityColumnsInDataSet('Locality', lines);
+    expect(columns).toEqual({
+      'locality.latitude1': 'Lat',
+      'locality.longitude1': 'Lon',
+      'locality.geography.$country.name': 'Country',
+      'locality.geography.$state.name': 'State',
+      'locality.geography.$county.name': 'County',
+    });
+    expect(
+      buildGeoLocateData(
+        ['38:58:48 N', '95:14:24 W', 'USA', 'Kansas', 'Douglas'],
+        lines.map(({ headerName }) => headerName),
+        columns
+      )
+    ).toEqual({
+      country: 'USA',
+      state: 'Kansas',
+      county: 'Douglas',
+      points: '38.98|-95.24',
+    });
   } finally {
     spy.mockRestore();
   }
