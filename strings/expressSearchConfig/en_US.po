@@ -1,7 +1,7 @@
 msgid ""
 msgstr "Content-Type: text/plain; charset=utf-8\n"
 
-#: components/ExpressSearchConfig/ExpressSearchConfigEditor.tsx:252
+#: components/ExpressSearchConfig/ExpressSearchConfigEditor.tsx:254
 #. Used in: Components > Express Search Config > Express Search Config Editor
 msgid "loadingConfig"
 msgstr "Loading..."
@@ -16,18 +16,18 @@ msgstr "Loading metadata..."
 msgid "expressSearchConfigTitle"
 msgstr "Express Search Config"
 
-#: components/ExpressSearchConfig/ExpressSearchConfigEditor.tsx:256
+#: components/ExpressSearchConfig/ExpressSearchConfigEditor.tsx:258
 #: components/WbPlanView/FieldSearchComponent.tsx:164
 #. Used in: Components > Express Search Config > Express Search Config Editor ⬤ Components > Wb Plan View > Field Search Component
 msgid "searchFieldsTab"
 msgstr "Search Fields"
 
-#: components/ExpressSearchConfig/ExpressSearchConfigEditor.tsx:263
+#: components/ExpressSearchConfig/ExpressSearchConfigEditor.tsx:265
 #. Used in: Components > Express Search Config > Express Search Config Editor
 msgid "relatedTablesTab"
 msgstr "Related Tables"
 
-#: components/ExpressSearchConfig/ExpressSearchConfigEditor.tsx:272
+#: components/ExpressSearchConfig/ExpressSearchConfigEditor.tsx:274
 #. Used in: Components > Express Search Config > Express Search Config Editor
 msgid "resultsOrderingTab"
 msgstr "Results Ordering"
