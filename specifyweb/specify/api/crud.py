@@ -17,6 +17,7 @@ from specifyweb.specify.api.api_utils import objs_to_data_, CollectionPayload
 from specifyweb.specify.utils.autonumbering import assign_autonumbers, autonumber_and_save, prepare_formatted_fields
 from specifyweb.specify.api.exceptions import FilterError, MissingVersionException, OrderByError, RecordSetException, StaleObjectException
 from specifyweb.specify.utils.field_change_info import FieldChangeInfo
+from specifyweb.specify.utils.uiformatters import local_numbering_scope
 from specifyweb.specify.api.filter_by_col import filter_by_collection
 from specifyweb.specify.models_utils.models_by_table_id import get_model_by_table_id
 from specifyweb.specify.models_utils.relationships import get_recordset_info, get_related_or_none, handle_fk_fields, handle_to_many, is_dependent_field
@@ -142,11 +143,18 @@ def update_obj(collection, agent, name: str, id, version, data: dict[str, Any], 
 
     data = _handle_special_update_priors(obj, data)
     if pending:
+        # Shared schemes can contribute numbers without granting access to their records.
+        target = local_numbering_scope(obj.__class__.objects.filter(pk=obj.pk), collection)
+        if not target.exists():
+            raise Http404
         # Lock the numbering scope before the record. Another allocator may
         # need to lock this record to verify the current sequence maximum.
         assign_autonumbers(collection, obj, pending, user=agent.specifyuser)
     bump_version(obj, version)
     obj.save(force_update=True)
+    # A relationship edit in the same PUT can also move the record out of scope.
+    if pending and not target.exists():
+        raise Http404
     # Record normalized identifiers as well as generated sequence numbers.
     for change in dirty:
         if change['field_name'] in normalized:

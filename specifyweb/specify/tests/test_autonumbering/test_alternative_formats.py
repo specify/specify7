@@ -452,6 +452,19 @@ class TestCatalogNumberFormats(ApiTests):
                    for i in (0, 1, 3)]
         self.assertEqual(numbers, ["MNHN-IC-000000001", "MNHN-IC-99999999", "MNHN-IC-000000002"])
 
+    def test_update_cannot_number_a_record_in_another_collection(self):
+        from django.http import Http404
+        from specifyweb.specify.models import Collection
+
+        other = Collection.objects.create(collectionname='Other', discipline=self.discipline,
+                                          isembeddedcollectingevent=False)
+        obj = Collectionobject.objects.create(collection=other, catalognumber='OLD-1')
+        with self.assertRaises(Http404):
+            put_resource(self.collection, self.agent, 'collectionobject', obj.pk, obj.version,
+                         {'catalognumber': 'MNHN-IC-#########'})
+        obj.refresh_from_db()
+        self.assertEqual(obj.catalognumber, 'OLD-1')
+
     def test_shared_numbering_requires_access_to_the_other_collection(self):
         from specifyweb.backend.permissions.permissions import NoMatchingRuleException, PermRequest
         from specifyweb.specify.models import Autonumberingscheme, Collection

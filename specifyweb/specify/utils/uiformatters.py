@@ -37,10 +37,14 @@ class ScopeInfo(NamedTuple):
     scope: str
     django_id_field: str
 
+def local_numbering_scope(objs, collection):
+    if objs.model._meta.model_name == 'geocoorddetail':
+        return objs.filter(locality__discipline=collection.discipline)
+    return filter_by_collection(objs, collection)
+
+
 def get_autonumber_group_filter(model, collection, format_name: str, check_shared=None):
-    if model._meta.model_name == 'geocoorddetail':
-        return lambda objs: objs.filter(locality__discipline=collection.discipline)
-    default = lambda objs: filter_by_collection(objs, collection)
+    default = lambda objs: local_numbering_scope(objs, collection)
 
     scope_info = (
         ScopeInfo('collectionid', collection.id, 'coll', 'collectionmemberid') if hasattr(model, 'collectionmemberid') else
