@@ -261,6 +261,9 @@ class TestCatalogNumberFormats(ApiTests):
             self.assertEqual(series(prefix + '10', prefix + '12').json()['values'],
                              [f'{prefix}{n:09d}' for n in range(10, 13)])
         self.assertEqual(series('10', 'HERP-12').status_code, 400)
+        from specifyweb.backend.permissions.permissions import NoMatchingRuleException
+        with patch('specifyweb.backend.series.views.check_field_permissions', side_effect=NoMatchingRuleException([])):
+            self.assertEqual(series('HERP-10', 'HERP-12').status_code, 403)
         resource.return_value = definitions(
             '<field type="constant" size="1" value="R"/><field type="numeric" size="2" inc="true"/>'
             '<field type="separator" size="1" value="-"/><field type="numeric" size="3" inc="true"/>')

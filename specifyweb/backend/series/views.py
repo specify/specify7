@@ -114,7 +114,7 @@ def series_autonumber_range(request: http.HttpRequest):
     range_start = request_data.get('rangestart')
     range_end = request_data.get('rangeend')
     table_name = request_data.get('tablename')
-    field_name = request_data.get('fieldname')
+    field_name = request_data.get('fieldname', '').lower()
     formatter_name = request_data.get('formattername')
     
     definition = get_uiformatter_by_name(request.specify_collection, request.specify_user, formatter_name)
@@ -137,6 +137,18 @@ def series_autonumber_range(request: http.HttpRequest):
 
     if canonicalized_range_end <= canonicalized_range_start:
         return http.HttpResponseBadRequest(f'Range end must be greater than range start.')
+
+    table = get_model(table_name)
+    if table is None:
+        return http.HttpResponseBadRequest('Unknown table.')
+    try:
+        field = table._meta.get_field(field_name)
+    except FieldDoesNotExist:
+        return http.HttpResponseBadRequest('Unknown field.')
+    if not isinstance(field, (CharField, TextField)):
+        return http.HttpResponseBadRequest('Invalid field.')
+    check_table_permissions(request.specify_collection, request.specify_user_agent, table, 'read')
+    check_field_permissions(request.specify_collection, request.specify_user_agent, table, [field_name], 'read')
 
     try:
         # Repeatedly autonumber until the end is reached.
@@ -161,7 +173,6 @@ def series_autonumber_range(request: http.HttpRequest):
         
         # Check if any existing records use the values.
         # Not garanteed to be accurate at the time of saving, just serves as a warning for the frontend.
-        table = get_model(table_name)
         existing_records = table.objects.filter(**{f'{field_name}__in': values, 'collection': request.specify_collection})
         existing_values = list(existing_records.values_list(field_name, flat=True))
 
