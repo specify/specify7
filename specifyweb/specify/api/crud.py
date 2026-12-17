@@ -79,7 +79,8 @@ def create_obj(collection, agent, model, data: dict[str, Any], parent_obj=None, 
     set_field_if_exists(obj, 'collectionmemberid', collection.id)
     autonumber_and_save(collection, agent.specifyuser, obj)
     check_table_permissions(collection, agent, obj, "create")
-    auditlog.insert(obj, agent, parent_obj)
+    if obj.pk is not None:
+        auditlog.insert(obj, agent, parent_obj)
 
     handle_remote_to_ones(obj)
     handle_to_many(collection, agent, obj, data)
