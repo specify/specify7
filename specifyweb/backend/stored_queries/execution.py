@@ -971,43 +971,42 @@ def execute(
             count_query = select(func.count()).select_from(query.subquery())
             total_count = session.scalar(count_query)
             return {'count': total_count}
-    else:
 
-        if (
-            series and
-            tableid == get_table_id_by_model_name('Collectionobject')
-            and contains_catalog_number(query_fields)
-            ):
-            log_sqlalchemy_query(query, logger=logger)
-            catalog_number_sort_type = get_catalog_number_sorttype(query_fields)
-            series_results = series_post_query(
-                session=session,
-                query=query,
-                limit=limit,
-                offset=offset,
-                sort_type=catalog_number_sort_type
-            )
-            return {'results': series_results}
-        
-        logger.debug("order by: %s", order_by_exprs)
-        query = query.order_by(*order_by_exprs).offset(offset)
-        if limit:
-            query = query.limit(limit)
-
+    if (
+        series and
+        tableid == get_table_id_by_model_name('Collectionobject')
+        and contains_catalog_number(query_fields)
+        ):
         log_sqlalchemy_query(query, logger=logger)
-        results = list(
-            apply_special_post_query_processing(
-                session=session,
-                query=query,
-                processors=DefaultQueryProcessors(
-                    tableid=tableid,
-                    query_fields=query_fields,
-                    collection=collection,
-                    user=user
-                )
+        catalog_number_sort_type = get_catalog_number_sorttype(query_fields)
+        series_results = series_post_query(
+            session=session,
+            query=query,
+            limit=limit,
+            offset=offset,
+            sort_type=catalog_number_sort_type
+        )
+        return {'results': series_results}
+
+    logger.debug("order by: %s", order_by_exprs)
+    query = query.order_by(*order_by_exprs).offset(offset)
+    if limit:
+        query = query.limit(limit)
+
+    log_sqlalchemy_query(query, logger=logger)
+    results = list(
+        apply_special_post_query_processing(
+            session=session,
+            query=query,
+            processors=DefaultQueryProcessors(
+                tableid=tableid,
+                query_fields=query_fields,
+                collection=collection,
+                user=user
             )
         )
-        return {"results": results}
+    )
+    return {"results": results}
 
 
 # REFACTOR: Clean up this and the other QueryConstruct functions
