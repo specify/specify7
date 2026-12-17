@@ -1187,20 +1187,6 @@ def add_fields_to_query(
     query = apply_where_condition_to_query(query, predicates_by_fieldspec, use_implicit_ors)
     return query, selected_fields, order_by_exprs
 
-def _pick_synonymy_table(query_fields: list[QueryField], base_table):
-    if base_table is not None and is_tree_table(base_table):
-        return base_table
-
-    for query_field in query_fields:
-        if query_field.fieldspec.contains_tree_rank():
-            return query_field.fieldspec.table
-
-    for query_field in query_fields:
-        if is_tree_table(query_field.fieldspec.table):
-            return query_field.fieldspec.table
-
-    return None
-
 # REFACTOR: We don't need session for build_query. Let the caller manage the
 # session/connection specifics: this function should only construct the
 # desired SQLAlchemy construct (e.g., Select)
