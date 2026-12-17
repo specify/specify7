@@ -24,7 +24,7 @@ logger = logging.getLogger(__name__)
 def autonumber_and_save(collection, user, obj) -> None:
     pending, _ = prepare_formatted_fields(collection, user, obj)
     if pending:
-        do_autonumbering(collection, obj, pending)
+        do_autonumbering(collection, obj, pending, user=user)
     elif hasattr(obj, "_requires_collection_user"):
         obj.save(collection=collection, user=user)
     else:
@@ -194,9 +194,9 @@ def scoped_formatter(
 
 @transaction.atomic
 def do_autonumbering(
-    collection, obj, fields: list[tuple[UIFormatter, Sequence[str]]]
+    collection, obj, fields: list[tuple[UIFormatter, Sequence[str]]], *, user=None
 ) -> None:
-    assign_autonumbers(collection, obj, fields)
+    assign_autonumbers(collection, obj, fields, user=user)
     obj.save()
 
 
