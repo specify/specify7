@@ -1,5 +1,5 @@
 import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 
 import { overrideAjax } from '../../../tests/ajax';
 import { mount } from '../../../tests/reactUtils';
@@ -22,11 +22,26 @@ const renderOverlay = () =>
     <MemoryRouter initialEntries={['/specify/overlay/backup-database/']}>
       <UnloadProtectsContext.Provider value={[]}>
         <OverlayContext.Provider value={jest.fn()}>
-          <BackupDatabaseOverlay />
+          <Routes>
+            <Route
+              path="/specify/overlay/backup-database/"
+              element={<BackupDatabaseOverlay />}
+            />
+            <Route
+              path="/specify/overlay/backup-status/:taskId/"
+              element={<BackupStatus />}
+            />
+          </Routes>
         </OverlayContext.Provider>
       </UnloadProtectsContext.Provider>
     </MemoryRouter>
   );
+
+function BackupStatus(): JSX.Element {
+  return <div>{useLocation().pathname}</div>;
+}
+
+overrideAjax('/api/backup/start/', { taskid: 'task-123' }, { method: 'POST' });
 
 // [Toolbar] Show previous backup details
 test('shows previous backup details', async () => {
@@ -40,8 +55,19 @@ test('shows previous backup details', async () => {
   expect(
     getByRole('button', { name: notificationsText.download() })
   ).toBeInTheDocument();
+  expect(getByRole('button', { name: commonText.new() })).toBeInTheDocument();
+
+  unmount();
+});
+
+// [Toolbar] Start a new backup
+test('starts a new backup', async () => {
+  const { findByText, getByRole, user, unmount } = renderOverlay();
+
+  await user.click(getByRole('button', { name: commonText.new() }));
+
   expect(
-    getByRole('button', { name: commonText.new() })
+    await findByText('/specify/overlay/backup-status/task-123/')
   ).toBeInTheDocument();
 
   unmount();
