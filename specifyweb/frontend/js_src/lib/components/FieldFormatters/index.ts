@@ -28,6 +28,7 @@ import {
 
 let uiFormatters: IR<UiFormatter>;
 let uiFormattersGeneration = 0;
+let lastSuccessfulGeneration = 0;
 
 const loadUiFormatters = (refresh = false): Promise<IR<UiFormatter>> => {
   const generation = ++uiFormattersGeneration;
@@ -49,30 +50,32 @@ const loadUiFormatters = (refresh = false): Promise<IR<UiFormatter>> => {
         )
       )
     );
-    if (generation === uiFormattersGeneration) uiFormatters = result;
+    // Only a newer successful load can supersede this result.
+    if (generation > lastSuccessfulGeneration) {
+      lastSuccessfulGeneration = generation;
+      uiFormatters = result;
+      if (refresh) fetchContext = Promise.resolve(result);
+    }
     return result;
   });
 };
 
 export let fetchContext = loadUiFormatters();
 
-// Re-fetch UI formatters after the app resource is edited
-export const refreshUiFormatters = async (): Promise<
-  Awaited<typeof fetchContext>
-> => {
-  const previous = fetchContext;
-  const refreshed = loadUiFormatters(true);
-  const generation = uiFormattersGeneration;
-  try {
-    const result = await refreshed;
-    if (generation === uiFormattersGeneration) fetchContext = refreshed;
-    return result;
-  } catch (error) {
-    // Keep the previous UI formatters on failure rather than a rejected promise
-    if (generation === uiFormattersGeneration) fetchContext = previous;
-    throw error;
-  }
+let pendingRefresh: typeof fetchContext | undefined;
+
+// An overlay closing can use the editor's refresh. A new save always starts its own.
+export const refreshUiFormatters = ({
+  reusePending = false,
+} = {}): typeof fetchContext => {
+  if (reusePending && pendingRefresh !== undefined) return pendingRefresh;
+  const request = loadUiFormatters(true).finally(() => {
+    if (pendingRefresh === request) pendingRefresh = undefined;
+  });
+  pendingRefresh = request;
+  return request;
 };
+
 export const getUiFormatters = (): typeof uiFormatters =>
   uiFormatters ?? error('Tried to access UI formatters before fetching them');
 

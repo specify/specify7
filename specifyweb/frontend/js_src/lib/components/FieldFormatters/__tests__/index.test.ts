@@ -4,6 +4,7 @@ import { parseValue } from '../../../utils/parser/parse';
 import { localized } from '../../../utils/types';
 import { getField } from '../../DataModel/helpers';
 import { tables } from '../../DataModel/tables';
+import * as initialContext from '../../InitialContext';
 import { syncers } from '../../Syncer/syncers';
 import { toSimpleXmlNode, xmlToJson } from '../../Syncer/xmlToJson';
 import { updateXml } from '../../Syncer/xmlToString';
@@ -12,6 +13,7 @@ import {
   fetchContext,
   fieldFormatterTypeMapper,
   getUiFormatters,
+  refreshUiFormatters,
   resolveFieldFormatter,
   UiFormatter,
 } from '..';
@@ -414,4 +416,24 @@ test('a variable-width regex stays validation-only even with the increment flag'
   });
   expect(part.canAutonumber()).toBe(false);
   expect(part.placeholderOrValueAsRegex).toBe('MNHN[0-9]+');
+});
+
+test('a failed concurrent refresh keeps the successful formatter map', async () => {
+  const load = jest.spyOn(initialContext, 'load');
+  try {
+    load
+      .mockResolvedValueOnce(
+        new DOMParser().parseFromString('<formats/>', 'text/xml')
+          .documentElement
+      )
+      .mockRejectedValueOnce(new Error('reload failed'));
+    const successful = refreshUiFormatters();
+    expect(refreshUiFormatters({ reusePending: true })).toBe(successful);
+    await expect(refreshUiFormatters()).rejects.toThrow('reload failed');
+    const result = await successful;
+    expect(getUiFormatters()).toBe(result);
+    await expect(fetchContext).resolves.toBe(getUiFormatters());
+  } finally {
+    load.mockRestore();
+  }
 });
