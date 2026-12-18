@@ -14,7 +14,6 @@ import { requireContext } from '../../../tests/helpers';
 import { theories } from '../../../tests/utils';
 import { f } from '../../functools';
 import { localized } from '../../types';
-import { removeKey } from '../../utils';
 import type { Parser } from '../definitions';
 import {
   browserifyRegex,
@@ -114,30 +113,19 @@ describe('resolveParser', () => {
       required: false,
     });
   });
-  test('UiFormatter is converted to parser', () => {
-    const field = {
+  test('applies the field format when parsing a string', () => {
+    const parser = resolveParser({
       isRelationship: false,
       type: 'java.lang.String',
       getUiFormatter: () => uiFormatter,
-    } as unknown as LiteralField;
-    expect(
-      removeKey(
-        resolveParser(field),
-        'formatters',
-        'parser',
-        'validators',
-        'fieldFormats'
-      )
-    ).toEqual({
-      ...parserFromType('java.lang.String'),
-      required: false,
-      ...removeKey(
-        fieldFormatterToParser(field, uiFormatter),
-        'formatters',
-        'parser',
-        'validators',
-        'fieldFormats'
-      ),
+    });
+    expect(parseValue(parser, undefined, 'AB1')).toMatchObject({
+      isValid: true,
+      parsed: 'AB01',
+    });
+    expect(parseValue(parser, undefined, 'XY12')).toMatchObject({
+      isValid: false,
+      reason: title,
     });
   });
   test('relationship parser is resolved to a simple text field', () => {
@@ -241,47 +229,19 @@ describe('mergeParsers', () => {
 });
 
 describe('formatterToParser', () => {
-  test('a generated placeholder passes full-value pattern validation', () => {
+  test('the automatic default passes full-value validation', () => {
     const parser = fieldFormatterToParser({}, uiFormatter);
-    expect(parser.value).toBe('AB##');
+    expect(parser).toMatchObject({
+      fieldFormats: [{ label: 'AB##', automatic: true }],
+      pattern: uiFormatter.regex,
+      title,
+      placeholder: 'AB##',
+      value: 'AB##',
+    });
     expect(parseValue(parser, undefined, String(parser.value))).toMatchObject({
       isValid: true,
       parsed: 'AB##',
     });
-  });
-
-  test('with autonumbering', () => {
-    const {
-      formatters,
-      validators,
-      parser: parserFunction,
-      ...parser
-    } = fieldFormatterToParser({}, uiFormatter);
-    expect(parser).toEqual({
-      fieldFormats: [
-        expect.objectContaining({
-          label: uiFormatter.defaultValue,
-          automatic: true,
-        }),
-      ],
-      pattern: uiFormatter.regex,
-      title,
-      placeholder: uiFormatter.placeholder,
-      value: uiFormatter.defaultValue,
-    });
-
-    expect(formatters).toBeInstanceOf(Array);
-    expect(formatters).toHaveLength(1);
-    expect(formatters![0]('AB12')).toEqual(['AB', '12']);
-
-    expect(validators).toBeInstanceOf(Array);
-    expect(validators).toHaveLength(1);
-    expect(validators![0](undefined)).toBe(title);
-    expect(validators![0](null)).toBe(title);
-    expect(validators![0]('a')).toBeUndefined();
-
-    expect(parserFunction).toBeInstanceOf(Function);
-    expect(parserFunction!(['AB', '12'])).toBe('AB12');
   });
 
   test('without autonumbering', () => {

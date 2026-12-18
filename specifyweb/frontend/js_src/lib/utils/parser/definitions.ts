@@ -368,75 +368,57 @@ function resolveDate(
   return callback(...(values as RA<number | undefined>));
 }
 
-function formatInput(formatter: UiFormatter): (value: unknown) => unknown {
-  return stringGuard((value) =>
-    formatter.hasAlternatives
-      ? formatter.format(value, true)
-      : formatter.resolve(value, true)?.values
-  );
-}
-
 export function fieldFormatterToParser(
   field: Partial<LiteralField | Relationship>,
   formatter: UiFormatter
 ): Parser {
-  const { hasAlternatives } = formatter;
+  const { hasAlternatives, parts, placeholder } = formatter;
   const autoNumberingConfig = userPreferences.get(
     'form',
     'preferences',
     'autoNumbering'
   );
-  const tableName = field.table?.name;
-  const autoNumberingFields =
-    typeof tableName === 'string'
-      ? (autoNumberingConfig[tableName] as RA<string>)
-      : undefined;
+  const autoNumberingFields: RA<string> | undefined =
+    field.table && autoNumberingConfig[field.table.name];
   const autoNumberingEnabled =
-    autoNumberingFields === undefined ||
-    autoNumberingFields.includes(field.name ?? '');
-  const canAutoNumber = formatter.canAutonumber() && autoNumberingEnabled;
+    autoNumberingFields?.includes(field.name ?? '') ?? true;
+  const defaultValue = autoNumberingEnabled
+    ? formatter.sequencePlaceholders[0]
+    : undefined;
   const fieldFormats = formatter.usesSegmentedInput
     ? formatter.fieldFormats(autoNumberingEnabled)
     : undefined;
   // A standalone regex sequence restricts generation, not manual identifiers.
   if (
     !hasAlternatives &&
-    formatter.parts.length === 1 &&
-    formatter.parts[0].type === 'regex' &&
-    formatter.parts[0].autoIncrement
+    parts.length === 1 &&
+    parts[0].type === 'regex' &&
+    parts[0].autoIncrement
   )
-    return {
-      type: 'text',
-      placeholder: formatter.placeholder,
-      value: canAutoNumber ? formatter.defaultValue : undefined,
-      fieldFormats,
-    };
+    return { type: 'text', placeholder, value: defaultValue, fieldFormats };
   const title =
     hasAlternatives && fieldFormats
       ? [
           resourcesText.invalidFieldFormat(),
           ...fieldFormats.map(({ label }) => `• ${label}`),
         ].join('\n')
-      : formsText.requiredFormat({ format: formatter.placeholder });
+      : formsText.requiredFormat({ format: placeholder });
 
   return {
     // A native pattern for the primary format would reject other valid formats.
     pattern: hasAlternatives ? undefined : formatter.regex,
     title,
-    formatters: [formatInput(formatter)],
+    formatters: [stringGuard((value) => formatter.format(value, true))],
     validators: [
       (value): string | undefined =>
         value === undefined || value === null ? title : undefined,
     ],
-    placeholder: formatter.placeholder,
+    placeholder,
     type:
       field.type === undefined
         ? undefined
         : parserFromType(field.type as ExtendedJavaType).type,
-    parser: hasAlternatives
-      ? undefined
-      : (value: unknown): string => formatter.canonicalize(value as RA<string>),
-    value: canAutoNumber ? formatter.defaultValue : undefined,
+    value: defaultValue,
     ...(fieldFormats ? { fieldFormats } : {}),
   };
 }
