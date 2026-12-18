@@ -5,6 +5,7 @@ from typing import get_args as get_typing_args, Any, Literal, NamedTuple, TypedD
 from collections.abc import Callable
 from datetime import datetime
 from django.db import transaction
+from django.http import Http404
 from django.core.serializers.json import DjangoJSONEncoder
 from celery.exceptions import Ignore
 
@@ -364,7 +365,7 @@ def parse_locality_set(collection, raw_headers: list[str], data: list[list[str]]
 
     for row_number, row in enumerate(data, start=1):
         guid = row[guid_index]
-        locality_query = spmodels.Locality.objects.filter(guid=guid, discipline=collection.discipline)
+        locality_query = spmodels.Locality.objects.filter(guid=guid)
         if len(locality_query) == 0:
             errors.append(ParseError(message='noLocalityMatchingGuid', field='guid',
                           payload={'guid': guid}, row_number=row_number))
@@ -452,6 +453,8 @@ def upload_from_parsed(collection, uploadables: list[ParsedRow], progress: Progr
     def save_row(obj, fields, row_number):
         # Keep the request mask until earlier rows are visible inside this transaction.
         pending, _ = prepare_formatted_fields(collection, None, obj, set(fields))
+        if pending and locality.discipline_id != collection.discipline_id:
+            raise Http404("No matching locality in the numbering scope")
         for formatter, parts in pending:
             try:
                 assign_autonumbers(collection, obj, [(formatter, parts)])
@@ -474,7 +477,7 @@ def upload_from_parsed(collection, uploadables: list[ParsedRow], progress: Progr
         defer_deletes = False
         if detail_fields:
             formats = get_uiformatters(collection, spmodels.Geocoorddetail(), None, detail_fields)
-            if any(part.can_autonumber() for fmt in formats for variant in fmt.variants() for part in variant.fields):
+            if any(variant.is_automatic for fmt in formats for variant in fmt.variants()):
                 lock_numbering_scope(collection, spmodels.Geocoorddetail)
                 defer_deletes = True
 
@@ -485,7 +488,7 @@ def upload_from_parsed(collection, uploadables: list[ParsedRow], progress: Progr
                 raise ValueError(
                     f"No matching Locality found on row {parsed_row['row_number']}")
 
-            locality = spmodels.Locality.objects.get(id=locality_id, discipline=collection.discipline)
+            locality = spmodels.Locality.objects.get(id=locality_id)
 
             # Queryset.update() is not used here as it does not send pre/post save signals
             for field, value in parsed_row['locality'].items():
