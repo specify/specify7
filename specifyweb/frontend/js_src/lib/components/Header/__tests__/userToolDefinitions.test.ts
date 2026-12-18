@@ -1,0 +1,53 @@
+import { headerText } from '../../../localization/header';
+
+const mockHasPermission = jest.fn();
+const mockUserInformation = {
+  isadmin: false,
+  isauthenticated: true,
+};
+
+jest.mock('../../Permissions/helpers', () => ({
+  hasPermission: (resource: string, action: string) =>
+    mockHasPermission(resource, action),
+  hasTablePermission: () => true,
+  hasToolPermission: () => true,
+}));
+
+jest.mock('../../Permissions', () => ({
+  fetchContext: Promise.resolve(),
+}));
+
+jest.mock('../../InitialContext/userInformation', () => ({
+  userInformation: mockUserInformation,
+  fetchContext: Promise.resolve(),
+}));
+
+jest.mock('../../InitialContext/treeRanks', () => ({
+  getDisciplineTrees: () => [],
+}));
+
+beforeEach(() => {
+  mockHasPermission.mockReturnValue(true);
+  mockUserInformation.isadmin = false;
+});
+
+async function loadUserTools() {
+  let promise:
+    | ReturnType<typeof import('../userToolDefinitions').rawUserToolsPromise>
+    | undefined;
+  jest.isolateModules(() => {
+    const { rawUserToolsPromise } =
+      require('../userToolDefinitions') as typeof import('../userToolDefinitions');
+    promise = rawUserToolsPromise();
+  });
+  return promise!;
+}
+
+// [Header] Hide backup without permission
+test('hides backup without permission', async () => {
+  mockHasPermission.mockReturnValue(false);
+
+  const userTools = await loadUserTools();
+
+  expect(userTools[headerText.administration()].downloadDatabase).toBeUndefined();
+});
