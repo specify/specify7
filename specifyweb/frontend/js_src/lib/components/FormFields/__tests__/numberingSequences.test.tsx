@@ -224,9 +224,18 @@ test('saving a switch to automatic numbering requires confirmation', async () =>
   await user.click(screen.getByRole('button', { name: commonText.cancel() }));
   expect(save).not.toHaveBeenCalled();
   await submit();
-  await user.click(
-    screen.getByRole('button', { name: formsText.replaceAndSave() })
-  );
+  const confirm = () =>
+    user.click(
+      screen.getByRole('button', { name: formsText.replaceAndSave() })
+    );
+  // A pending rule changed the requested format while the dialog was open.
+  act(() => {
+    resource.set('text1', 'F-######');
+  });
+  await confirm();
+  expect(save).not.toHaveBeenCalled();
+  expect(screen.getByRole('dialog')).toHaveTextContent('F-######');
+  await confirm();
   expect(save).toHaveBeenCalledTimes(1);
 });
 
