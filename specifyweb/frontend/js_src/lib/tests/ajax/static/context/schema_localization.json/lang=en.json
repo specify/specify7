@@ -9272,7 +9272,7 @@
         "ishidden": true,
         "isuiformatter": false,
         "picklistname": null,
-        "type": null,
+        "type": "ManyToMany",
         "isrequired": false,
         "weblinkname": null,
         "name": "Treatment Events",
@@ -44310,16 +44310,16 @@
         "name": "Authorized By",
         "desc": "Authorized By"
       },
-      "collectionobject": {
+      "collectionobjects": {
         "format": null,
         "ishidden": false,
         "isuiformatter": false,
         "picklistname": null,
-        "type": null,
+        "type": "ManyToMany",
         "isrequired": false,
         "weblinkname": null,
-        "name": "Collection Object",
-        "desc": "Collection Object"
+        "name": "Collection Objects",
+        "desc": "Collection objects linked to this treatment event."
       },
       "createdbyagent": {
         "format": null,

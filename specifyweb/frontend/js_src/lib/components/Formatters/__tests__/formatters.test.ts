@@ -91,6 +91,47 @@ describe('formatField', () => {
   };
   overrideAjax(`/api/specify/agent/${agentId}/`, agent);
 
+  describe('many-to-many fields', () => {
+    const collectionObjectId = 710;
+    const resourceUrl = getResourceApiUrl(
+      'CollectionObject',
+      collectionObjectId
+    );
+    overrideAjax(resourceUrl, {
+      id: collectionObjectId,
+      resource_uri: resourceUrl,
+    });
+    const projects = ['Field Survey', 'Cabinet Inventory'].map(
+      (projectName, index) => ({
+        id: index + 1,
+        resource_uri: getResourceApiUrl('Project', index + 1),
+        projectname: projectName,
+      })
+    );
+    overrideAjax(
+      `/api/specify/project/?domainfilter=false&collectionobjects=${collectionObjectId}&offset=0&limit=0`,
+      { objects: projects, meta: { limit: 0, offset: 0, total_count: 2 } }
+    );
+
+    test('aggregates projects', async () =>
+      expect(
+        formatField(
+          {
+            field: [tables.CollectionObject.strictGetRelationship('projects')],
+            formatter: undefined,
+            aggregator: undefined,
+            fieldFormatter: undefined,
+            format: undefined,
+            separator: localized(''),
+            trimZeros: false,
+          },
+          new tables.CollectionObject.Resource({ id: collectionObjectId })
+        )
+      ).resolves.toMatchObject({
+        formatted: 'Field Survey; Cabinet Inventory',
+      }));
+  });
+
   test('handles distant picklist fields with a separator', async () => {
     const parentResource = new tables.Collector.Resource({
       id: collectorId,

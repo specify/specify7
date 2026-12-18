@@ -36,6 +36,21 @@ import uniqueFields from '../uniqueFields.json';
 mockTime();
 requireContext();
 
+test('adds several collection objects to a new treatment event', async () => {
+  const event = new tables.TreatmentEvent.Resource();
+  const objects = await event.rgetCollection('collectionObjects');
+  const first = new tables.CollectionObject.Resource({ id: 1 });
+  const second = new tables.CollectionObject.Resource({ id: 2 });
+  objects.add([first, second]);
+
+  expect(event.toJSON()).toMatchObject({
+    collectionobjects: {
+      update: [first.url(), second.url()],
+      remove: [],
+    },
+  });
+});
+
 describe('fetchResource', () => {
   const baseAgentRecord = {
     resource_uri: getResourceApiUrl('Agent', 1),
@@ -284,6 +299,7 @@ test('getFieldsToNotClone', () => {
     'collectionObjectAttachments',
     'currentDetermination',
     'projects',
+    'treatmentEvents',
   ]);
   expect(getFieldsToNotClone(tables.CollectionObject, false, false)).toEqual([
     'actualTotalCountAmt',
@@ -300,5 +316,6 @@ test('getFieldsToNotClone', () => {
     'collectionObjectAttachments',
     'currentDetermination',
     'projects',
+    'treatmentEvents',
   ]);
 });

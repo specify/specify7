@@ -88,7 +88,7 @@ def create_obj(collection, agent, model, data: dict[str, Any], parent_obj=None, 
         auditlog.insert(obj, agent, parent_obj)
 
     handle_remote_to_ones(obj)
-    handle_to_many(collection, agent, obj, data)
+    handle_to_many(collection, agent, obj, data, save_related=update_or_create_resource)
     _handle_special_update_posts(obj)
     return obj
 
@@ -146,7 +146,7 @@ def update_obj(collection, agent, name: str, id, version, data: dict[str, Any], 
     for dep in dependents_to_delete:
         delete_obj(dep, deleter, parent_obj=obj)
     handle_remote_to_ones(obj)
-    handle_to_many(collection, agent, obj, data)
+    handle_to_many(collection, agent, obj, data, save_related=update_or_create_resource)
     _handle_special_update_posts(obj)
     return obj
 
