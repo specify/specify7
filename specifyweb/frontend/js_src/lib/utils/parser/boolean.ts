@@ -1,3 +1,11 @@
+/**
+ * Form conditions can contain Yes/No labels saved in a different language.
+ * Recognize them regardless of the current UI language so switching languages
+ * doesn't change which panels appear. Return undefined for unrecognized input
+ * so an invalid condition can't accidentally match false.
+ *
+ * Keep these aliases in sync with parse_boolean in backend/workbench/upload/parse.py.
+ */
 const trueValues = [
   '1',
   'true',
