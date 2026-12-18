@@ -1013,7 +1013,6 @@ def execute(
 # pure
 # Maybe add or merge these to QueryConstruct?
 def build_query_construct_base(
-    session,
     collection,
     user,
     model,
@@ -1221,7 +1220,6 @@ def build_query(
         raise BadRequest("Record selection is not supported for grouped query results.")
     id_field = model._id
     query = build_query_construct_base(
-        session=session,
         collection=collection,
         user=user,
         base_table=base_table,
