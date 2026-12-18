@@ -134,31 +134,49 @@ export const caseInsensitiveHash = <
         ([key]) => (key as string).toLowerCase() === searchKey.toLowerCase()
       )?.[VALUE] as DICTIONARY[KEY]);
 
-/** Generate a sort function for Array.prototype.sort */
+type SortValue = Date | boolean | number | string | null | undefined;
+
+/**
+ * Compare two sort values. `null` and `undefined` always sort to the end,
+ * whether the order is reversed or not (like SQL's NULLS LAST)
+ */
+function compareSortValues(
+  left: SortValue,
+  right: SortValue,
+  reverse: boolean
+): -1 | 0 | 1 {
+  const isLeftEmpty = left === null || left === undefined;
+  const isRightEmpty = right === null || right === undefined;
+  if (isLeftEmpty || isRightEmpty)
+    return isLeftEmpty === isRightEmpty ? 0 : isLeftEmpty ? 1 : -1;
+  const [leftValue, rightValue] = reverse ? [right, left] : [left, right];
+  if (leftValue === rightValue) return 0;
+  return typeof leftValue === 'string' && typeof rightValue === 'string'
+    ? (leftValue.localeCompare(rightValue) as -1 | 0 | 1)
+    : leftValue > rightValue
+      ? 1
+      : -1;
+}
+
+/**
+ * Generate a sort function for Array.prototype.sort
+ * `null` and `undefined` values always sort to the end
+ */
 export const sortFunction =
-  <T, V extends Date | boolean | number | string | null | undefined>(
+  <T, V extends SortValue>(
     mapper: (value: T) => V,
     reverse = false
   ): ((left: T, right: T) => -1 | 0 | 1) =>
-  (left: T, right: T): -1 | 0 | 1 => {
-    const [leftValue, rightValue] = reverse
-      ? [mapper(right), mapper(left)]
-      : [mapper(left), mapper(right)];
-    if (leftValue === rightValue) return 0;
-    return typeof leftValue === 'string' && typeof rightValue === 'string'
-      ? (leftValue.localeCompare(rightValue) as -1 | 0 | 1)
-      : (leftValue ?? 0) > (rightValue ?? 0)
-        ? 1
-        : -1;
-  };
+  (left: T, right: T): -1 | 0 | 1 =>
+    compareSortValues(mapper(left), mapper(right), reverse);
 
-/** Like sortFunction, but can sort based on multiple fields */
+/**
+ * Like sortFunction, but can sort based on multiple fields
+ * `null` and `undefined` values always sort to the end
+ */
 export const multiSortFunction =
   <ORIGINAL_TYPE>(
-    ...payload: readonly (
-      | true
-      | ((value: ORIGINAL_TYPE) => Date | boolean | number | string)
-    )[]
+    ...payload: readonly (true | ((value: ORIGINAL_TYPE) => SortValue))[]
   ): ((left: ORIGINAL_TYPE, right: ORIGINAL_TYPE) => -1 | 0 | 1) =>
   (left: ORIGINAL_TYPE, right: ORIGINAL_TYPE): -1 | 0 | 1 => {
     const mappers = filterArray(
@@ -175,15 +193,8 @@ export const multiSortFunction =
     );
 
     for (const [mapper, isReverse] of mappers) {
-      const [leftValue, rightValue] = isReverse
-        ? [mapper(right), mapper(left)]
-        : [mapper(left), mapper(right)];
-      if (leftValue === rightValue) continue;
-      return typeof leftValue === 'string' && typeof rightValue === 'string'
-        ? (leftValue.localeCompare(rightValue) as -1 | 0 | 1)
-        : leftValue > rightValue
-          ? 1
-          : -1;
+      const result = compareSortValues(mapper(left), mapper(right), isReverse);
+      if (result !== 0) return result;
     }
     return 0;
   };
