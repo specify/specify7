@@ -83,6 +83,23 @@ For contributing to Specify 7, the recommended approach is a [Docker/Podman-base
 
 If you want to contribute to our code from an external institution, please reach out to a [member of our team](mailto:support@specifysoftware.org) for further guidance. We are always looking for new collaboration opportunities.
 
+### Local HTTPS, HTTP/2 and HTTP/3
+
+Local development uses HTTP by default. To enable HTTP/2 at
+[https://localhost:8443](https://localhost:8443) with the bundled asset server,
+first trust the local [mkcert](https://github.com/FiloSottile/mkcert) CA
+with `mkcert -install`. Then run the following commands.
+
+```sh
+mkdir -p .certs
+mkcert -cert-file .certs/fullchain.pem -key-file .certs/privkey.pem localhost 127.0.0.1
+docker compose -f docker-compose.yml -f docker-compose.https.yml up -d --build
+```
+
+To enable HTTP/3 as well (NGINX 1.29.3+), add `-f docker-compose.http3.yml`
+before `up`. Reload the page and check for `h2` or `h3` in the browser's
+Network panel under **Protocol**.
+
 ---
 
 # Tech Stack
