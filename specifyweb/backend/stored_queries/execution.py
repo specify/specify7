@@ -31,7 +31,7 @@ from specifyweb.backend.notifications.models import Message
 from specifyweb.backend.permissions.permissions import check_table_permissions
 from specifyweb.specify.models import Loan, Loanpreparation, Loanreturnpreparation, Taxontreedef
 from specifyweb.backend.workbench.upload.auditlog import auditlog
-from specifyweb.backend.stored_queries.group_concat import group_by_displayed_fields
+from specifyweb.backend.stored_queries.group_concat import group_by_fields
 from specifyweb.backend.stored_queries.queryfield import fields_from_json, QueryField
 from specifyweb.backend.stored_queries.query_construct_model import QueryConstruct
 from specifyweb.specify.datamodel import datamodel
@@ -1255,10 +1255,8 @@ def build_query(
         search_on_synonyms=props.search_synonymy
     )
 
-    if props.series:
-        query = group_by_displayed_fields(query, selected_fields, ignore_cat_num=True)
-    elif props.distinct:
-        query = group_by_displayed_fields(query, selected_fields)
+    if props.series or props.distinct:
+        query = group_by_fields(query, selected_fields)
 
     internal_predicate = query.get_internal_filters()
     query = query.where(internal_predicate)
