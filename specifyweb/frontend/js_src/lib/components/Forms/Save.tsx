@@ -30,6 +30,7 @@ import { error } from '../Errors/assert';
 import { crash } from '../Errors/Crash';
 import { errorHandledBy } from '../Errors/FormatError';
 import { InFormEditorContext } from '../FormEditor/Context';
+import { numberReplacements } from '../FormFields/renumbering';
 import { tableValidForBulkClone } from '../FormMeta/CarryForward';
 import { Dialog } from '../Molecules/Dialog';
 import { hasTablePermission } from '../Permissions/helpers';
@@ -100,6 +101,12 @@ export function SaveButton<SCHEMA extends AnySchema = AnySchema>({
     BlockerWithResource | undefined
   >(undefined);
   const [isSaveConflict, hasSaveConflict] = useBooleanState();
+  const [renumber, setRenumber] = React.useState<{
+    readonly changes: ReturnType<typeof numberReplacements>;
+    readonly resolve: (confirmed: boolean) => void;
+  }>();
+  // Navigating away while the prompt is open cancels this save.
+  React.useEffect(() => () => renumber?.resolve(false), [renumber, resource]);
 
   const [formId, setFormId] = React.useState(id('form'));
   React.useEffect(() => {
@@ -177,6 +184,14 @@ export function SaveButton<SCHEMA extends AnySchema = AnySchema>({
       if (await validationBlocked()) return;
 
       // Confirm before entering the loading state so the prompt remains interactive.
+      const changes = numberReplacements(resource);
+      if (changes.length > 0) {
+        const confirmed = await new Promise<boolean>((resolve) =>
+          setRenumber({ changes, resolve })
+        );
+        setRenumber(undefined);
+        if (!confirmed) return;
+      }
       if ((await handleBeforeSaving?.()) === false) return;
       if (await validationBlocked()) return;
 
@@ -365,6 +380,30 @@ export function SaveButton<SCHEMA extends AnySchema = AnySchema>({
         >
           {saveLabel}
         </SubmitComponent>
+      )}
+      {renumber && (
+        <Dialog
+          buttons={
+            <>
+              <Button.DialogClose>{commonText.cancel()}</Button.DialogClose>
+              <Button.Danger onClick={() => renumber.resolve(true)}>
+                {formsText.replaceAndSave()}
+              </Button.Danger>
+            </>
+          }
+          header={formsText.confirmRenumbering()}
+          onClose={() => renumber.resolve(false)}
+        >
+          {renumber.changes.map(({ field, original, value }, index) => (
+            <p key={index}>
+              {formsText.confirmRenumberingDescription({
+                field: field.label,
+                original,
+                format: value,
+              })}
+            </p>
+          ))}
+        </Dialog>
       )}
       {isSaveConflict ? (
         <Dialog

@@ -16,6 +16,7 @@ import { raise } from '../Errors/Crash';
 import { fetchPathAsString } from '../Formatters/formatters';
 import { collectionPreferences } from '../Preferences/collectionPreferences';
 import { userPreferences } from '../Preferences/userPreferences';
+import { rememberNumber } from './renumbering';
 import { SegmentedField } from './SegmentedField';
 
 export function UiField({
@@ -108,11 +109,17 @@ function Field({
   readonly parser?: Parser;
   readonly richFieldFormatting?: boolean;
 }): JSX.Element {
-  const { value, updateValue, validationRef, parser } = useResourceValue(
-    resource,
-    field,
-    defaultParser
-  );
+  const {
+    value,
+    updateValue: setValue,
+    validationRef,
+    parser,
+  } = useResourceValue(resource, field, defaultParser);
+  function updateValue(text: string, reportErrors = true): void {
+    if (resource && field && parser.fieldFormats)
+      rememberNumber(resource, field, parser.fieldFormats);
+    setValue(text, reportErrors);
+  }
 
   /*
    * REFACTOR: consider moving this into useResoruceValue
