@@ -659,7 +659,7 @@ class QueryFieldSpec(
                     aggregator or formatter,
                     cycle_detector,
                 )
-                return query, orm_field, field, table
+            return query, orm_field, field, table
 
         query, orm_model, table, field = self.build_join(query, self.join_path)
         # We'll handle specific tree ranks after the primary query is
