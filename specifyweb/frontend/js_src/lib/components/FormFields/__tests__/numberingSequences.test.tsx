@@ -22,6 +22,9 @@ const single = `
       <field type="numeric" size="4" inc="true"/>`;
 const layouts = {
   single,
+  overlapping: `
+      <field type="regex" value="^MNHN-(?:IC|ZA)-[0-9]+$" pattern="MNHN-IC-123"/>
+      <alternative><field type="constant" size="8" value="MNHN-IC-"/><field type="numeric" size="9" inc="true"/></alternative>`,
   multiple: `${single}
       <alternative><field type="constant" size="9" value="DEMO-OLD-"/><field type="numeric" size="3" inc="true"/></alternative>
       <alternative><field type="constant" size="4" value="REF-"/><field type="regex" size="3" value="[0-9]{1,3}" pattern="999"/></alternative>
@@ -365,6 +368,19 @@ test('a valid shorter alternative takes priority over numeric padding', async ()
   expect(resource.get('text1')).toBe('DEMO-TOL-10');
   await user.tab();
   expect(input).toHaveValue('10');
+  expect(input).toBeValid();
+});
+
+test('an automatic layout wins exact matches but preserves a short whole-field match', async () => {
+  const { user, resource } = renderField('MNHN-IC-000000001', {
+    layout: 'overlapping',
+  });
+  const input = screen.getByRole('textbox');
+  expect(input).toHaveValue('000000001');
+  await user.clear(input);
+  await user.type(input, '123');
+  await user.tab();
+  expect(resource.get('text1')).toBe('MNHN-IC-123');
   expect(input).toBeValid();
 });
 

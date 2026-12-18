@@ -277,6 +277,7 @@ export function SegmentedField({
                       return;
                     commit(
                       editSegment(
+                        formats,
                         compatible,
                         { format, values },
                         index,

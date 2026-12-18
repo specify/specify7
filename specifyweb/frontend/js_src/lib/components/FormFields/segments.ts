@@ -12,11 +12,16 @@ export function join(format: Format, values: RA<string>): string {
 }
 
 export function resolveSegments(formats: Formats, value: string) {
+  let manual: SegmentEdit | undefined;
   for (const format of formats) {
     const values = format.split(value);
-    if (values !== undefined) return { format, values };
+    if (values === undefined) continue;
+    // Disabling number generation does not change how an identifier is parsed.
+    if (format.slots.some((part) => part.canAutonumber()))
+      return { format, values };
+    manual ??= { format, values };
   }
-  return undefined;
+  return manual;
 }
 
 export type SegmentEdit = {
@@ -26,6 +31,7 @@ export type SegmentEdit = {
 };
 
 export function editSegment(
+  formats: Formats,
   compatible: Formats,
   { format, values }: SegmentEdit,
   index: number,
@@ -53,9 +59,16 @@ export function editSegment(
   const draft = { format, values: updated };
   if (!/^[0-9]+$/u.test(text)) return draft;
 
-  // A shorter exact match wins. Built-in catalog numbers can still need padding.
-  const exact = resolveSegments(compatible, join(format, updated));
-  if (exact && exact.format.slots[index].canonicalize(text) === text)
+  // A whole-field regex can accept the short value even though its layout
+  // differs. Do not let a different fixed prefix reinterpret a partial edit.
+  const exact = resolveSegments(formats, join(format, updated));
+  if (
+    exact &&
+    (compatible.includes(exact.format) || exact.format.literals[0] === '') &&
+    exact.format.slots.every(
+      (part, i) => part.canonicalize(exact.values[i]) === exact.values[i]
+    )
+  )
     return draft;
 
   let preview: SegmentEdit | undefined;
