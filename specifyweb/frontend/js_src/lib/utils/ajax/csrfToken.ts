@@ -18,7 +18,9 @@ export function parseDjangoDump<T>(id: string): T | undefined {
   return f.maybe(value, JSON.parse);
 }
 
-export const csrfToken =
+// Django can rotate the cookie when a user signs in from another tab.
+export const getCsrfToken = (): string =>
   readCookie('csrftoken') ?? parseDjangoDump<string>('csrf-token') ?? '';
 
+export const csrfToken = getCsrfToken();
 setDevelopmentGlobal('_csrf', csrfToken);
