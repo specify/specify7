@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: support@specifysoftware.org\n"
-"PO-Revision-Date: 2026-12-17 12:51+0000\n"
+"PO-Revision-Date: 2026-12-18 23:52+0000\n"
 "Last-Translator: Google Translate <noreply-mt-google-translate@weblate.org>\n"
 "Language-Team: German (Switzerland) <https://hosted.weblate.org/projects/"
 "specify-7/forms/de_CH/>\n"
@@ -85,7 +85,7 @@ msgstr "Keine verknüpften Datensätze"
 #: components/Molecules/LinkedRecords.tsx:138
 #, fuzzy
 msgid "recordUsedDescription"
-msgstr "Diese Ressource ist derzeit mit folgenden Datensätzen verknüpft:"
+msgstr "Diese Ressource ist derzeit mit den folgenden Datensätzen verknüpft:"
 
 #. Used in: Components > Forms > Delete Button
 #: components/Forms/DeleteButton.tsx:101
@@ -318,7 +318,7 @@ msgstr "Dieser Befehl ist für Specify 7 derzeit nicht verfügbar."
 #, fuzzy
 msgid "commandUnavailableSecondDescription"
 msgstr ""
-"Es wurde wahrscheinlich in dieser Version von Specify 6 übernommen und wird "
+"Es wurde wahrscheinlich in Specify 6 in dieses Formular aufgenommen und wird "
 "möglicherweise auch in Zukunft unterstützt."
 
 #. Used in: Components > Form Commands > Index
