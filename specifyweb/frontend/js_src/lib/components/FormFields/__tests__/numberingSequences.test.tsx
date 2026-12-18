@@ -517,40 +517,18 @@ test.each([true, false])(
   }
 );
 
+const regexTypeId = 3;
+
 test.each([undefined, 1])(
   'the catalogue number editor follows Collection Object Type changes (record id %s)',
   (id) => {
-    const resource = new tables.CollectionObject.Resource(
-      { id },
-      { noBusinessRules: true }
-    );
-    const field =
-      tables.CollectionObject.strictGetLiteralField('catalogNumber');
-    mount(
-      <UiField
-        field={field}
-        id="number"
-        name="catalogNumber"
-        resource={resource}
-      />
-    );
-    const switchType = (typeId: number) => {
-      act(() => {
-        resource.set(
-          'collectionObjectType',
-          new tables.CollectionObjectType.Resource({ id: typeId })
-        );
-        // Mirror the silent reset performed by the new-record business rule.
-        if (resource.isNew())
-          resource.set('catalogNumber', null, { silent: true });
-      });
-    };
+    const { switchType } = renderCatalogNumber(id);
     switchType(2);
     expect(screen.getAllByRole('textbox')[1]).toHaveAttribute(
       'placeholder',
       '######'
     );
-    switchType(3);
+    switchType(regexTypeId);
     expect(screen.getByRole('textbox')).toHaveAttribute(
       'placeholder',
       '####[-A]'
@@ -564,9 +542,9 @@ test.each([undefined, 1])(
   }
 );
 
-test('switching Collection Object Type rebuilds the validation parser', async () => {
+function renderCatalogNumber(id?: number) {
   const resource = new tables.CollectionObject.Resource(
-    { id: 1 },
+    { id },
     { noBusinessRules: true }
   );
   const field = tables.CollectionObject.strictGetLiteralField('catalogNumber');
@@ -578,18 +556,25 @@ test('switching Collection Object Type rebuilds the validation parser', async ()
       resource={resource}
     />
   );
-  const changeType = (id: number): void => {
+  const switchType = (typeId: number): void => {
     act(() => {
       resource.set(
         'collectionObjectType',
-        new tables.CollectionObjectType.Resource({ id })
+        new tables.CollectionObjectType.Resource({ id: typeId })
       );
+      // Mirror the silent reset performed by the new-record business rule.
+      if (resource.isNew())
+        resource.set('catalogNumber', null, { silent: true });
     });
   };
-  changeType(2);
+  return { user, switchType };
+}
+
+test('switching Collection Object Type rebuilds the validation parser', async () => {
+  const { user, switchType } = renderCatalogNumber(1);
+  switchType(2);
   expect(screen.getAllByRole('textbox')).toHaveLength(2);
-  const regexTypeId = 3;
-  changeType(regexTypeId);
+  switchType(regexTypeId);
   const input = screen.getByRole('textbox');
   await user.clear(input);
   await user.type(input, '1234-A');
@@ -605,14 +590,8 @@ test('switching layouts restores the automatic prefix and number', async () => {
   const { resource, user } = renderField(undefined, { layout: 'mixed' });
   expect(screen.getByRole('combobox')).toHaveDisplayValue('F-######');
   expect(screen.getAllByRole('textbox')[0]).toHaveValue('F');
-  await user.selectOptions(
-    screen.getByRole('combobox'),
-    screen.getByRole('option', { name: 'FISH-#########' })
-  );
-  await user.selectOptions(
-    screen.getByRole('combobox'),
-    screen.getByRole('option', { name: 'F-######' })
-  );
+  await user.selectOptions(screen.getByRole('combobox'), 'FISH-#########');
+  await user.selectOptions(screen.getByRole('combobox'), 'F-######');
   expect(resource.get('text1')).toBe('F-######');
   expect(screen.getAllByRole('textbox')[1]).toHaveValue('');
 });
@@ -628,10 +607,7 @@ test('switching formats respects disabled auto-numbering', async () => {
       layout: 'mixed',
     });
     expect(resource.get('text1')).toBeFalsy();
-    await user.selectOptions(
-      screen.getByRole('combobox'),
-      screen.getByRole('option', { name: 'FISH-#########' })
-    );
+    await user.selectOptions(screen.getByRole('combobox'), 'FISH-#########');
     const input = screen.getByRole('textbox');
     expect(resource.get('text1')).toBeFalsy();
     expect(input).toHaveValue('');
@@ -642,10 +618,7 @@ test('switching formats respects disabled auto-numbering', async () => {
     await user.type(input, '10');
     expect(resource.get('text1')).toBe('FISH-000000010');
     expect(input).toBeValid();
-    await user.selectOptions(
-      screen.getByRole('combobox'),
-      screen.getByRole('option', { name: 'F-######' })
-    );
+    await user.selectOptions(screen.getByRole('combobox'), 'F-######');
     expect(resource.get('text1')).toBe('F-');
     const number = screen.getAllByRole('textbox')[1];
     await user.type(number, '42');
@@ -713,18 +686,12 @@ test('Gift Number switches by complete templates with the separator inline', asy
   const picker = screen.getByRole('combobox');
   expect(picker).toHaveDisplayValue('G-###');
   expect(screen.getByText('-')).toBeInTheDocument();
-  await user.selectOptions(
-    picker,
-    screen.getByRole('option', { name: 'MNHN########' })
-  );
+  await user.selectOptions(picker, 'MNHN########');
   expect(screen.getByRole('textbox')).toHaveAttribute(
     'placeholder',
     'MNHN########'
   );
   expect(resource.get('giftNumber')).toBe('MNHN########');
-  await user.selectOptions(
-    picker,
-    screen.getByRole('option', { name: 'G-###' })
-  );
+  await user.selectOptions(picker, 'G-###');
   expect(resource.get('giftNumber')).toBe('G-###');
 });
