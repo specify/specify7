@@ -280,14 +280,3 @@ export const agentTypes = {
   OTHER: 2,
   GROUP: 3,
 } as const;
-
-// Older form XML uses English agent type names even when the UI is translated.
-export function resolveAgentTypeValue(
-  field: LiteralField | Relationship,
-  value: string
-): string {
-  if (field.table.name !== 'Agent' || field.name !== 'agentType') return value;
-  const name = value.toUpperCase();
-  const match = Object.entries(agentTypes).find(([key]) => key === name);
-  return match?.[1].toString() ?? value;
-}

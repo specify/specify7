@@ -10,7 +10,6 @@ import type { RA } from '../../utils/types';
 import { Button } from '../Atoms/Button';
 import { Select } from '../Atoms/Form';
 import { LoadingContext, ReadOnlyContext } from '../Core/Contexts';
-import { resolveAgentTypeValue } from '../DataModel/helpers';
 import type { AnySchema } from '../DataModel/helperTypes';
 import type { SpecifyResource } from '../DataModel/legacyTypes';
 import { getResourceApiUrl } from '../DataModel/resource';
@@ -23,7 +22,7 @@ import type {
 import { AutoComplete } from '../Molecules/AutoComplete';
 import { Dialog } from '../Molecules/Dialog';
 import { hasToolPermission } from '../Permissions/helpers';
-import { PickListTypes } from './definitions';
+import { PickListTypes, resolvePickListValue } from './definitions';
 
 export function PickListComboBox({
   id,
@@ -73,9 +72,11 @@ export function PickListComboBox({
       );
     return (
       defaultItem?.value ??
-      f.maybe(rawDefaultValue, (value) => resolveAgentTypeValue(field, value))
+      f.maybe(rawDefaultValue, (value) =>
+        resolvePickListValue(pickListName, value)
+      )
     );
-  }, [field, rawDefaultValue, items]);
+  }, [pickListName, rawDefaultValue, items]);
 
   const {
     value: rawValue,

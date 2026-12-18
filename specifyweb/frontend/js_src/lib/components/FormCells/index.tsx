@@ -10,11 +10,7 @@ import type { ValueOf } from '../../utils/types';
 import { filterArray } from '../../utils/types';
 import { DataEntry } from '../Atoms/DataEntry';
 import { ReadOnlyContext, SearchDialogContext } from '../Core/Contexts';
-import {
-  backboneFieldSeparator,
-  resolveAgentTypeValue,
-  toTable,
-} from '../DataModel/helpers';
+import { backboneFieldSeparator, toTable } from '../DataModel/helpers';
 import type { AnySchema } from '../DataModel/helperTypes';
 import type { SpecifyResource } from '../DataModel/legacyTypes';
 import { resourceOn } from '../DataModel/resource';
@@ -35,7 +31,7 @@ import { SpecifyForm } from '../Forms/SpecifyForm';
 import { SubView } from '../Forms/SubView';
 import { propsToFormMode } from '../Forms/useViewDefinition';
 import { TableIcon } from '../Molecules/TableIcon';
-import { PickListTypes } from '../PickLists/definitions';
+import { PickListTypes, resolvePickListValue } from '../PickLists/definitions';
 import { PickListEditor } from './PickListEditor';
 
 const cellRenderers: {
@@ -248,14 +244,19 @@ const cellRenderers: {
           const field = condition.field[condition.field.length - 1];
           const expected =
             condition.value === EMPTY_VALUE_CONDITION ? '' : condition.value;
-          // Legacy forms may reference a formatted label.
-          const matches =
+          const storedValue =
             field.type === 'java.lang.Boolean'
-              ? value === (parseBooleanString(expected)?.toString() ?? expected)
-              : value === resolveAgentTypeValue(field, expected) ||
-                (await fetchPathAsString(resource, condition.field)) ===
-                  expected;
-          if (matches) {
+              ? parseBooleanString(expected)?.toString() ?? expected
+              : field.isRelationship
+                ? expected
+                : resolvePickListValue(field.getPickList(), expected);
+          if (
+            value === storedValue ||
+            // Legacy forms may reference a formatted label.
+            (!field.isRelationship &&
+              field.type !== 'java.lang.Boolean' &&
+              (await fetchPathAsString(resource, condition.field)) === expected)
+          ) {
             foundIndex = Number.parseInt(index);
             break;
           }
