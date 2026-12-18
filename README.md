@@ -110,6 +110,9 @@ Omit `-f docker-compose.http3.yml` for HTTPS with HTTP/2 only.
 Open [https://localhost:8443](https://localhost:8443). Set `SPECIFY_HTTPS_PORT`
 to change the loopback port. HTTP/2 and HTTP/1.1 use TCP. The HTTP/3 overlay
 publishes UDP on the same port and advertises it via `Alt-Svc` for five minutes.
+This overlay needs NGINX 1.29.3 or later to forward the
+[original port](https://nginx.org/en/docs/http/ngx_http_core_module.html#var_request_port)
+to Django when HTTP/3 clients send only `:authority`.
 Check the browser's Network **Protocol** column on a second load. Clients can
 stay on `h2` when QUIC is unavailable. An untrusted certificate can prevent `h3`.
 
