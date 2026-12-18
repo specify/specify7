@@ -388,8 +388,6 @@ function hasUnsupportedRegex({
   });
 }
 
-// Compare accepted languages, including placeholders. Checking examples alone
-// misses partial intersections such as ACC-### and ACC-1##.
 function formatConflict(definition: FieldFormatter):
   | {
       readonly index: number;
@@ -414,8 +412,15 @@ function checkOverlap(
 ): ReturnType<typeof formatConflict> {
   const variants = resolveFieldFormatter(definition, 0)?.variants ?? [];
   const rows = [0, ...definition.alternatives.flatMap(formatRow)];
+  // Only automatic sequences must be disjoint, including their placeholders.
+  const sequences = variants.flatMap((variant, index) =>
+    variant.isAutomatic
+      ? [{ row: rows[index], inputPattern: variant.inputPattern }]
+      : []
+  );
+  if (sequences.length < 2) return undefined;
   try {
-    const machines = variants.map(({ inputPattern }) => {
+    const machines = sequences.map(({ inputPattern }) => {
       // eslint-disable-next-line require-unicode-regexp
       const parsed = JS.Parser.fromLiteral(new RegExp(inputPattern)).parse({
         // The server cannot prove disjointness for backreferences.
@@ -433,10 +438,10 @@ function checkOverlap(
       for (let left = 0; left < right; left++) {
         if (!isDisjointWith(machines[left], machine, 10000))
           return {
-            index: rows[right],
+            index: sequences[right].row,
             message: resourcesText.overlappingFormats({
-              first: rows[left] + 1,
-              second: rows[right] + 1,
+              first: sequences[left].row + 1,
+              second: sequences[right].row + 1,
             }),
           };
       }
@@ -444,7 +449,7 @@ function checkOverlap(
     return undefined;
   } catch {
     return {
-      index: rows[1] ?? 0,
+      index: sequences[1].row,
       message: resourcesText.unverifiableFormats(),
     };
   }

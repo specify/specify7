@@ -149,6 +149,22 @@ test.each([
   expect(parseValue(parser, undefined, full).isValid).toBe(true);
 });
 
+test('exact automatic matches win over manual formats, which win over padding', () => {
+  const definition =
+    parseFormatter(String.raw`<formats><format name="MNHN" system="false" class="CollectionObject" fieldName="catalogNumber">
+      <field type="regex" value="^MNHN-(?:IC|ZA)-(?:[A-Z]{1,4}-)?(?:\d{4}-)?\d+$"/>
+      <alternative><field type="regex" value="^MNHN-IC-\d+$"/></alternative>
+      <alternative><field type="constant" size="8" value="MNHN-IC-"/><field type="numeric" size="9" inc="true"/></alternative>
+    </format></formats>`);
+  const formatter = resolveFieldFormatter(definition, 0)!;
+  const [manual, , automatic] = formatter.variants;
+  expect(formatter.resolve('MNHN-IC-000000001')?.variant).toBe(automatic);
+  expect(formatter.resolve('MNHN-IC-123', true)?.variant).toBe(manual);
+  expect(formatter.format('MNHN-IC-123', true)).toBe('MNHN-IC-123');
+  expect(formatter.format('MNHN-ZA-AC-1893-0412')).toBe('MNHN-ZA-AC-1893-0412');
+  expect(formatter.format('MNHN-X-123')).toBeUndefined();
+});
+
 test('plain input expands only unique abbreviations after exact matching', () => {
   const definition =
     parseFormatter(`<formats><format name="Code" system="false" class="Accession" fieldName="text1">

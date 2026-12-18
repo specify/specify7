@@ -125,19 +125,21 @@ test('compound backreferences cannot silently target slot captures', () => {
   expect(screen.getByRole('alert')).toBeInTheDocument();
 });
 
-test('backreferences in alternatives cannot be checked for overlap', () => {
-  const formatter = parseFormatter(
-    '<formats><format name="CatalogNumberNumeric" system="true"><external>CatalogNumberUIFieldFormatter</external><alternative><field type="regex" value="(MNHN)-\\1-[0-9]{4}" pattern="MNHN-MNHN-0412" size="14"/></alternative></format></formats>'
-  );
+test('manual alternatives may overlap and require no disjointness check', () => {
+  const formatter = parseFormatter(String.raw`<formats>
+    <format name="CatalogNumberNumeric" system="true">
+      <external>CatalogNumberUIFieldFormatter</external>
+      <alternative><field type="regex" value="[0-9]+" pattern="12" size="2"/></alternative>
+      <alternative><field type="regex" value="([0-9])\1" pattern="11" size="2"/></alternative>
+    </format>
+  </formats>`);
   render(
     <form aria-label="Editor">
       <FieldFormatterParts fieldFormatter={[formatter, jest.fn()]} />
     </form>
   );
-  expect(screen.getByRole('form')).toBeInvalid();
-  expect(screen.getByRole('alert')).toHaveTextContent(
-    resourcesText.unverifiableFormats()
-  );
+  expect(screen.getByRole('form')).toBeValid();
+  expect(screen.queryByRole('alert')).toBeNull();
 });
 
 test('overlap prevents form submission even when placeholders differ', () => {
@@ -145,6 +147,7 @@ test('overlap prevents form submission even when placeholders differ', () => {
       <format name="Test" system="false" class="Accession" fieldName="accessionNumber">
         <field type="numeric" size="3" inc="true"/>
         <alternative/>
+        <alternative><field type="regex" value="[0-9]+" pattern="12" size="2"/></alternative>
         <alternative><field type="constant" value="1" size="1"/><field type="numeric" size="2" inc="true"/></alternative>
       </format>
     </formats>`);
@@ -155,7 +158,7 @@ test('overlap prevents form submission even when placeholders differ', () => {
   );
   expect(screen.getByRole('form')).toBeInvalid();
   expect(screen.getByRole('alert')).toHaveTextContent(
-    resourcesText.overlappingFormats({ first: 1, second: 3 })
+    resourcesText.overlappingFormats({ first: 1, second: 4 })
   );
   rerender(
     <form aria-label="Editor">

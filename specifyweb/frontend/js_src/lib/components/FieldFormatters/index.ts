@@ -218,6 +218,10 @@ export class UiFormatter {
     );
   }
 
+  public get isAutomatic(): boolean {
+    return this.parts.some((part) => part.canAutonumber());
+  }
+
   public get sequencePlaceholders(): RA<string> {
     return this.variants.flatMap((variant) => {
       const template = variant.template;
@@ -228,9 +232,7 @@ export class UiFormatter {
 
   public fieldFormats(autoNumberingEnabled: boolean) {
     return this.variants.map((variant) => {
-      const automatic =
-        autoNumberingEnabled &&
-        variant.parts.some((part) => part.canAutonumber());
+      const automatic = autoNumberingEnabled && variant.isAutomatic;
       // Keep fixed text between editable slots separate from their values.
       const literals = [''];
       const slots = variant.parts.filter((part) => {
@@ -356,16 +358,18 @@ export class UiFormatter {
     );
   }
 
-  // Like the server, prefer an exact match and never guess between variants.
+  // Exact sequences take priority, then the first exact manual match.
   public resolve(value: string, allowAbbreviation = false) {
     for (const abbreviated of allowAbbreviation ? [false, true] : [false]) {
       let match:
         | { readonly variant: UiFormatter; readonly values: RA<string> }
         | undefined;
       for (const variant of this.variants) {
+        if (match && !abbreviated && !variant.isAutomatic) continue;
         const values = variant.parse(value, abbreviated);
         if (!values) continue;
-        if (match) return undefined;
+        if (match && (abbreviated || match.variant.isAutomatic))
+          return undefined;
         match = { variant, values };
       }
       if (match) return match;
