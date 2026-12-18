@@ -266,6 +266,15 @@ export const commonText = createDictionary({
     'hr-hr': 'Otvoriti',
     nb: 'Åpne',
   },
+  working: {
+    'en-us': 'Working…',
+    'ru-ru': 'Работа…',
+    'es-es': 'Trabajando…',
+    'fr-fr': 'Travail…',
+    'uk-ua': 'Працює…',
+    'de-ch': 'Arbeiten…',
+    'pt-br': 'Trabalhando…',
+  },
   delete: {
     'en-us': 'Delete',
     'es-es': 'Borrar',

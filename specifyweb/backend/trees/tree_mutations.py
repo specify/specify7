@@ -9,6 +9,7 @@ class TaxonMutationPT(PermissionTarget):
     synonymize = PermissionTargetAction()
     desynonymize = PermissionTargetAction()
     repair = PermissionTargetAction()
+    rebuild_fullname = PermissionTargetAction()
 
 
 class GeographyMutationPT(PermissionTarget):
@@ -18,6 +19,7 @@ class GeographyMutationPT(PermissionTarget):
     synonymize = PermissionTargetAction()
     desynonymize = PermissionTargetAction()
     repair = PermissionTargetAction()
+    rebuild_fullname = PermissionTargetAction()
 
 
 class StorageMutationPT(PermissionTarget):
@@ -28,6 +30,7 @@ class StorageMutationPT(PermissionTarget):
     synonymize = PermissionTargetAction()
     desynonymize = PermissionTargetAction()
     repair = PermissionTargetAction()
+    rebuild_fullname = PermissionTargetAction()
 
 
 class GeologictimeperiodMutationPT(PermissionTarget):
@@ -37,6 +40,7 @@ class GeologictimeperiodMutationPT(PermissionTarget):
     synonymize = PermissionTargetAction()
     desynonymize = PermissionTargetAction()
     repair = PermissionTargetAction()
+    rebuild_fullname = PermissionTargetAction()
 
 
 class LithostratMutationPT(PermissionTarget):
@@ -46,6 +50,7 @@ class LithostratMutationPT(PermissionTarget):
     synonymize = PermissionTargetAction()
     desynonymize = PermissionTargetAction()
     repair = PermissionTargetAction()
+    rebuild_fullname = PermissionTargetAction()
 
 class TectonicunitMutationPT(PermissionTarget):
     resource = "/tree/edit/tectonicunit"
@@ -54,6 +59,7 @@ class TectonicunitMutationPT(PermissionTarget):
     synonymize = PermissionTargetAction()
     desynonymize = PermissionTargetAction()
     repair = PermissionTargetAction()
+    rebuild_fullname = PermissionTargetAction()
 
 def perm_target(tree):
     return {
