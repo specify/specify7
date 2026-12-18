@@ -223,6 +223,59 @@
     @apply bg-brand-300 dark:bg-brand-400 rounded;
   }
 
+  @container (max-width: 16rem) {
+    .segmented-field > :is(input, select, button, span) {
+      @apply text-sm;
+    }
+
+    .segmented-field > span > :is(input, span) {
+      @apply !px-1;
+    }
+
+    .segmented-field > select {
+      @apply !pl-1 !pr-4;
+      background-size: 1rem;
+    }
+  }
+
+  /* Keep columns aligned across formats, including those with regex inputs. */
+  .formatter-parts tr {
+    @apply grid items-center gap-2;
+    grid-template-columns: 11rem 4rem minmax(0, 3fr) minmax(0, 2fr) 2rem;
+  }
+
+  .formatter-parts :is(th, td) {
+    @apply min-w-0 p-0;
+  }
+
+  @container (max-width: 38rem) {
+    .formatter-parts tr {
+      grid-template-columns: minmax(0, 1fr) 4rem minmax(0, 1fr) 2rem;
+    }
+
+    .formatter-parts :is(th, td):nth-child(4) {
+      @apply order-last col-span-3 empty:hidden;
+    }
+
+    .formatter-parts th:nth-child(4) {
+      @apply hidden;
+    }
+  }
+
+  @container (max-width: 26rem) {
+    .formatter-parts tr {
+      grid-template-columns: minmax(0, 1fr) 4rem 2rem;
+    }
+
+    .formatter-parts th:nth-child(3) {
+      @apply hidden;
+    }
+
+    .formatter-parts td:nth-child(3) {
+      @apply order-last col-span-3;
+    }
+  }
+
   /*
    * Grid-based table implementation for increased flexibility
    * Does not sacrifice accessibility thanks to the [role] attributes

@@ -29,6 +29,8 @@ import type {
   SpAppResourceData,
   SpViewSetObj as SpViewSetObject,
 } from '../DataModel/types';
+import { raise } from '../Errors/Crash';
+import { refreshUiFormatters } from '../FieldFormatters';
 import { useResourceView } from '../Forms/BaseResourceView';
 import { SaveButton } from '../Forms/Save';
 import { AppTitle } from '../Molecules/AppTitle';
@@ -388,6 +390,8 @@ export function AppResourceEditor({
                 ...resourceDirectory,
                 scope: getScope(resourceDirectory),
               });
+              if (subType === 'uiFormatters')
+                await refreshUiFormatters().catch(raise);
             });
             // SaveButton reports rejections after awaiting this same promise.
             loading(savePromise.catch(() => undefined));

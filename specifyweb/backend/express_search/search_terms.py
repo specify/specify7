@@ -1,4 +1,7 @@
 import re, logging
+from functools import lru_cache
+from sqlalchemy import and_, or_
+from specifyweb.specify.utils.uiformatters import catalog_formats, catalog_search_values
 from collections import namedtuple
 from datetime import date, datetime
 
@@ -49,16 +52,19 @@ class Term(namedtuple("Term", "term is_suffix is_prefix is_number maybe_year is_
         if (table.name == 'CollectionObject' and
             field.name == 'catalogNumber' and
             self.discipline):
-            from specifyweb.specify.models import Splocalecontaineritem
-            fieldinfo = Splocalecontaineritem.objects.get(
-                container__schematype=0, # core schema
-                container__discipline=self.discipline,
-                name__iexact=field.name,
-                container__name__iexact=table.name)
-
-            if fieldinfo.format == 'CatalogNumberNumeric':
-                term = "%.9d" % int(self.term) if self.is_integer else self.term
-                return column == term
+            if self.is_prefix or self.is_suffix or '%' in self.term or '_' in self.term:
+                return self.create_text_filter(column)
+            formats = self.catalog_formats()
+            default = catalog_search_values(formats[None], self.term)
+            if len(formats) == 1:
+                return column.in_(default)
+            type_id = next(iter(model.collectionObjectType.property.local_columns))
+            overrides = [key for key in formats if key is not None]
+            return or_(
+                and_(or_(type_id.is_(None), ~type_id.in_(overrides)), column.in_(default)),
+                *(and_(type_id == key, column.in_(catalog_search_values(formats[key], self.term)))
+                  for key in overrides),
+            )
 
         filter_map = {
             'text': self.create_text_filter,
@@ -109,9 +115,15 @@ class Term(namedtuple("Term", "term is_suffix is_prefix is_number maybe_year is_
         if self.is_number:
             return column == float(self.term)
 
-def parse_search_str(collection, search_str):
+def parse_search_str(collection, search_str, user=None):
     class TermForCollection(Term):
         discipline = collection.discipline
+
+        @staticmethod
+        @lru_cache(maxsize=1)
+        def catalog_formats():
+            # Search expands each variant independently and always keeps the literal.
+            return catalog_formats(collection, user, validate=False)
 
     match_quoted = QUOTED_STR_RE.match(search_str)
     if match_quoted:

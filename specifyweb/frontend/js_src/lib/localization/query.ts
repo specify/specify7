@@ -1349,24 +1349,6 @@ export const queryText = createDictionary({
       '{componentTableName: string} & {collectionObjectTableName: string}',
     nb: '{komponenttabellnavn: streng} og {samlingObjekttabellnavn: streng}',
   },
-  formatInputAs: {
-    comment: `
-      Used to indicate a text field will be formatted with a specific format. If
-      a format can be identified/named in more than one way, names can be
-      displayed in a comma-separated format
-
-      Example: Format As: Ichthyology Example: Format As: Rock, Mineral
-    `,
-    'en-us': 'Format As: {commaSeparatedFormats:string}',
-    'de-ch': 'Format als: {commaSeparatedFormats:string}',
-    'es-es': 'Formatear como: {commaSeparatedFormats:string}',
-    'fr-fr': 'Formater comme : {commaSeparatedFormats:string}',
-    'pt-br': 'Formatar como: {commaSeparatedFormats:string}',
-    'ru-ru': 'Формат: {commaSeparatedFormats:string}',
-    'uk-ua': 'Форматувати як: {commaSeparatedFormats:string}',
-    'hr-hr': 'Format kao: {commaSeparatedFormats:string}',
-    nb: 'Formater som: {commaSeparatedFormats:string}',
-  },
   unsavedChangesInQuery: {
     'en-us': 'Query has unsaved changes',
     'de-ch': 'Die Abfrage enthält ungespeicherte Änderungen',

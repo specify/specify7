@@ -5,6 +5,7 @@ import { commonText } from '../../localization/common';
 import { ajax } from '../../utils/ajax';
 import type { Parser } from '../../utils/parser/definitions';
 import { getValidationAttributes } from '../../utils/parser/definitions';
+import { keysToLowerCase } from '../../utils/utils';
 import { Input } from '../Atoms/Form';
 import { ReadOnlyContext, SearchDialogContext } from '../Core/Contexts';
 import type { AnySchema } from '../DataModel/helperTypes';
@@ -15,7 +16,7 @@ import { raise } from '../Errors/Crash';
 import { fetchPathAsString } from '../Formatters/formatters';
 import { collectionPreferences } from '../Preferences/collectionPreferences';
 import { userPreferences } from '../Preferences/userPreferences';
-import { keysToLowerCase } from '../../utils/utils';
+import { SegmentedField } from './SegmentedField';
 
 export function UiField({
   field,
@@ -26,6 +27,7 @@ export function UiField({
   readonly resource: SpecifyResource<AnySchema> | undefined;
   readonly field: LiteralField | Relationship | undefined;
   readonly parser?: Parser;
+  readonly richFieldFormatting?: boolean;
 }): JSX.Element {
   return field?.isRelationship === true ? (
     <RelationshipField field={field} {...props} />
@@ -97,12 +99,14 @@ function Field({
   name,
   field,
   parser: defaultParser,
+  richFieldFormatting,
 }: {
   readonly resource: SpecifyResource<AnySchema> | undefined;
   readonly id: string | undefined;
   readonly name: string | undefined;
   readonly field: LiteralField | undefined;
   readonly parser?: Parser;
+  readonly richFieldFormatting?: boolean;
 }): JSX.Element {
   const { value, updateValue, validationRef, parser } = useResourceValue(
     resource,
@@ -119,7 +123,12 @@ function Field({
     React.useContext(ReadOnlyContext) ||
     (field?.isReadOnly === true && !isInSearchDialog);
 
-  const validationAttributes = getValidationAttributes(parser);
+  // Native pattern errors take precedence over the formatter's explanation.
+  const validationAttributes = getValidationAttributes(
+    parser.pattern && (parser.fieldFormats || field?.getUiFormatter(resource))
+      ? { ...parser, pattern: undefined }
+      : parser
+  );
   const rightAlignClassName = useRightAlignClassName(parser.type, isReadOnly);
 
   const isNew = resource?.isNew();
@@ -136,6 +145,24 @@ function Field({
     : false;
 
   const isCatNumberField = field?.name === 'catalogNumber';
+
+  // Type changes can replace the formatter without emitting a catalogNumber change.
+  const [, refreshFormatter] = React.useReducer(
+    (version: number) => version + 1,
+    0
+  );
+  React.useEffect(
+    () =>
+      isCO && isCatNumberField
+        ? resourceOn(
+            resource,
+            'change:collectionObjectType',
+            refreshFormatter,
+            false
+          )
+        : undefined,
+    [resource, isCO, isCatNumberField]
+  );
 
   // Check if collection pref wants to inherit primary cat num for empty CO cat num sibilings inside of a COG
   const [displayPrimaryCatNumberPref] = collectionPreferences.use(
@@ -217,7 +244,7 @@ function Field({
   const { placeholder: parserPlaceholder, ...restValidationAttributes } =
     validationAttributes;
 
-  return (
+  const input = (
     <Input.Generic
       forwardRef={validationRef}
       key={parser.title}
@@ -248,6 +275,28 @@ function Field({
          */
         updateValue(input.value, event.type === 'paste');
       }}
+    />
+  );
+  if (
+    richFieldFormatting === false ||
+    parser.fieldFormats === undefined ||
+    isReadOnly ||
+    isInSearchDialog
+  )
+    return input;
+  return (
+    <SegmentedField
+      key={`${resource?.cid}-${parser.title}`}
+      id={id}
+      name={name}
+      formats={parser.fieldFormats}
+      value={value?.toString() ?? ''}
+      validationRef={validationRef}
+      whiteSpaceSensitive={parser.whiteSpaceSensitive}
+      maxLength={parser.maxLength}
+      required={parser.required}
+      onChange={updateValue}
+      fallback={input}
     />
   );
 }

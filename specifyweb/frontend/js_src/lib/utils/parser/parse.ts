@@ -2,6 +2,7 @@ import { syncFieldFormat } from '../../components/Formatters/fieldFormat';
 import type { Input } from '../../components/Forms/validationHelpers';
 import { hasNativeErrors } from '../../components/Forms/validationHelpers';
 import { formsText } from '../../localization/forms';
+import { queryText } from '../../localization/query';
 import { f } from '../functools';
 import { mappedFind } from '../utils';
 import type { Parser } from './definitions';
@@ -55,17 +56,29 @@ export function parseValue(
     );
   }
 
-  return typeof errorMessage === 'string'
-    ? {
-        value,
-        isValid: false,
-        reason: errorMessage,
-      }
-    : {
-        value,
-        isValid: true,
-        parsed: parser.parser?.(formattedValue) ?? formattedValue,
-      };
+  if (typeof errorMessage === 'string')
+    return { value, isValid: false, reason: errorMessage };
+
+  const parsed = parser.parser?.(formattedValue) ?? formattedValue;
+  const reason = validateIdentifier(parser, parsed);
+  return reason === undefined
+    ? { value, isValid: true, parsed }
+    : { value, isValid: false, reason };
+}
+
+// Check the complete identifier after padding, even when only one slot has focus.
+function validateIdentifier(
+  { fieldFormats, pattern, minLength, maxLength }: Parser,
+  value: unknown
+): string | undefined {
+  if (fieldFormats === undefined || typeof value !== 'string') return undefined;
+  if (pattern !== undefined && pattern.exec(value)?.[0] !== value)
+    return formsText.requiredFormat({ format: pattern.source });
+  if (maxLength !== undefined && value.length > maxLength)
+    return queryText.tooLongErrorMessage({ maxLength });
+  if (minLength !== undefined && value.length < minLength)
+    return formsText.invalidValue();
+  return undefined;
 }
 
 const boolParser = f.store(() =>

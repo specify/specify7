@@ -411,7 +411,7 @@ function SaveBlockedDialog({
       onClose={handleClose}
     >
       <p>{formsText.saveBlockedDescription()}</p>
-      <p>
+      <p className="whitespace-pre-line">
         {commonText.colonLine({
           label: pathPreview,
           value: message,

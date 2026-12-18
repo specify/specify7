@@ -96,11 +96,10 @@ function useBulkCarryForwardRange<SCHEMA extends AnySchema>(
       ? async (): Promise<RA<SpecifyResource<SCHEMA>> | undefined> => {
           const carryForwardRangeStart = resource.get(field.name);
           if (
-            carryForwardRangeStart === null ||
-            !formatter.format(carryForwardRangeStart) ||
-            !formatter.format(carryForwardRangeEnd) ||
-            (formatter.format(carryForwardRangeStart) ?? '') >=
-              (formatter.format(carryForwardRangeEnd) ?? '')
+            !formatter.isValidRange(
+              carryForwardRangeStart ?? '',
+              carryForwardRangeEnd
+            )
           ) {
             setBulkCarryRangeBlocked('InvalidRange');
             return undefined;

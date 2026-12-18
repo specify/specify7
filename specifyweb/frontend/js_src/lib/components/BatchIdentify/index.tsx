@@ -1,6 +1,5 @@
 import React from 'react';
 
-import { useValidation } from '../../hooks/useValidation';
 import { batchIdentifyText } from '../../localization/batchIdentify';
 import { commonText } from '../../localization/common';
 import { queryText } from '../../localization/query';
@@ -38,10 +37,7 @@ import { TreeDefinitionContext } from '../QueryComboBox/useTreeData';
 import { OverlayContext } from '../Router/Router';
 import { useSearchDialog } from '../SearchDialog';
 import { RecordSetsDialog } from '../Toolbar/RecordSets';
-import {
-  parseCatalogNumberEntries,
-  parseCatalogNumberRanges,
-} from './parseCatalogNumbers';
+import { parseCatalogNumberEntries } from './parseCatalogNumbers';
 
 type BatchIdentifyResolveResponse = {
   readonly collectionObjectIds: RA<number>;
@@ -234,7 +230,6 @@ function BatchIdentifyDialog({
   readonly onClose: () => void;
 }): JSX.Element {
   const loading = React.useContext(LoadingContext);
-  const { validationRef, setValidation } = useValidation<HTMLTextAreaElement>();
   const recordSetLabel = tables.RecordSet.label;
   const canCreateRecordSet = hasToolPermission('recordSets', 'create');
 
@@ -293,10 +288,6 @@ function BatchIdentifyDialog({
   const catalogNumberEntries = React.useMemo(
     () => parseCatalogNumberEntries(catalogNumbers),
     [catalogNumbers]
-  );
-  const catalogNumberRanges = React.useMemo(
-    () => parseCatalogNumberRanges(catalogNumberEntries),
-    [catalogNumberEntries]
   );
   const previewFields = React.useMemo(
     () => buildPreviewFields(collectionObjectIds),
@@ -553,7 +544,8 @@ function BatchIdentifyDialog({
 
   const scheduleLiveValidation = React.useCallback(
     (immediate: boolean): void => {
-      if (step !== 'catalogNumbers' || catalogNumberRanges.length === 0) return;
+      if (step !== 'catalogNumbers' || catalogNumberEntries.length === 0)
+        return;
 
       if (liveValidationTimeoutRef.current !== undefined) {
         globalThis.clearTimeout(liveValidationTimeoutRef.current);
@@ -573,7 +565,6 @@ function BatchIdentifyDialog({
     },
     [
       step,
-      catalogNumberRanges,
       validatedCatalogNumbersKey,
       catalogNumbersKey,
       runLiveValidation,
@@ -592,7 +583,7 @@ function BatchIdentifyDialog({
       return;
     }
 
-    if (catalogNumberRanges.length === 0) {
+    if (catalogNumberEntries.length === 0) {
       setUnmatchedCatalogNumbers([]);
       setResolvedCollectionObjectIds([]);
       setHasMixedTaxonTrees(false);
@@ -601,14 +592,7 @@ function BatchIdentifyDialog({
       return;
     }
     scheduleLiveValidation(false);
-  }, [step, catalogNumberRanges, scheduleLiveValidation, catalogNumbersKey]);
-
-  React.useEffect(() => {
-    if (step !== 'catalogNumbers') return;
-    if (catalogNumbers.trim().length === 0 || catalogNumberRanges.length > 0)
-      setValidation([]);
-    else setValidation(batchIdentifyText.noCatalogNumbersParsed());
-  }, [step, catalogNumbers, catalogNumberRanges, setValidation]);
+  }, [step, catalogNumberEntries, scheduleLiveValidation, catalogNumbersKey]);
 
   React.useEffect(
     () => (): void => {
@@ -662,7 +646,7 @@ function BatchIdentifyDialog({
 
   const handleNext = React.useCallback((): void => {
     if (
-      catalogNumberRanges.length === 0 ||
+      catalogNumberEntries.length === 0 ||
       isLiveValidating ||
       !isCatalogNumbersVerified
     )
@@ -674,7 +658,7 @@ function BatchIdentifyDialog({
       taxonTreeGroups[0]?.taxonTreeDefId
     );
   }, [
-    catalogNumberRanges,
+    catalogNumberEntries,
     isLiveValidating,
     isCatalogNumbersVerified,
     unmatchedCatalogNumbers,
@@ -841,7 +825,7 @@ function BatchIdentifyDialog({
               </Button.Info>
               <Button.Info
                 disabled={
-                  catalogNumberRanges.length === 0 ||
+                  catalogNumberEntries.length === 0 ||
                   isLiveValidating ||
                   !isCatalogNumbersVerified ||
                   unmatchedCatalogNumbers.length > 0
@@ -883,7 +867,6 @@ function BatchIdentifyDialog({
             <p>{batchIdentifyText.instructions()}</p>
             <AutoGrowTextArea
               className="font-mono"
-              forwardRef={validationRef}
               placeholder={batchIdentifyText.placeholder()}
               rows={4}
               spellCheck={false}

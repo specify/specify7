@@ -1712,6 +1712,18 @@ export const preferencesText = createDictionary({
     'hr-hr': 'Koristite pristupačan alat za odabir mjeseca',
     nb: 'Bruk tilgjengelig månedsvelger',
   },
+  richFieldFormatting: {
+    'en-us': 'Use rich field formatting (segmented inputs)',
+    'de-ch': 'Erweiterte Feldformatierung verwenden (segmentierte Eingaben)',
+    'es-es': 'Usar formato avanzado de campos (entradas segmentadas)',
+    'fr-fr': 'Utiliser le formatage enrichi des champs (saisie par segments)',
+    'hr-hr': 'Koristi napredno oblikovanje polja (segmentirani unos)',
+    nb: 'Bruk utvidet feltformatering (segmentert inntasting)',
+    'pt-br': 'Usar formatação avançada de campos (entradas segmentadas)',
+    'ru-ru': 'Использовать расширенное форматирование полей (ввод по частям)',
+    'uk-ua':
+      'Використовувати розширене форматування полів (введення частинами)',
+  },
   rightAlignNumberFields: {
     'en-us': 'Right-Justify numeric fields',
     'ru-ru': 'Выравнивание числовых полей по правому краю',

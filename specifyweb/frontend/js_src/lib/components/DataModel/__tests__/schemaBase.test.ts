@@ -6,6 +6,11 @@ requireContext();
 test('domain data is fetched and parsed correctly', async () =>
   expect(fetchContext).resolves.toEqual({
     catalogNumFormatName: 'CatalogNumberNumeric',
+    collectionObjectTypeNames: {
+      '/api/specify/collectionobjecttype/1/': 'Voucher',
+      '/api/specify/collectionobjecttype/2/': 'Observation',
+      '/api/specify/collectionobjecttype/3/': 'Tissue',
+    },
     collectionObjectTypeCatalogNumberFormats: {
       '/api/specify/collectionobjecttype/1/': null,
       '/api/specify/collectionobjecttype/2/': 'CatalogNumber',
