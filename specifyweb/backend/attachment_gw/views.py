@@ -6,6 +6,7 @@ import time
 from threading import Lock
 from tempfile import mkdtemp
 from os.path import splitext
+from urllib.parse import urlsplit
 from uuid import uuid4
 from xml.etree import ElementTree
 from datetime import datetime
@@ -116,7 +117,15 @@ def get_settings(request):
         'collection': get_collection(request),
         'token_required_for_get': settings.WEB_ATTACHMENT_REQUIRES_KEY_FOR_GET
         }
-    data.update(server_urls)
+    # The bundled proxy serves assets on the browser's origin. Keep the
+    # internal service URLs for server-side downloads and token checks.
+    if getattr(settings, 'WEB_ATTACHMENT_USE_PROXY', False):
+        for key, url in server_urls.items():
+            data[key] = urlsplit(url)._replace(
+                scheme=request.scheme, netloc=request.get_host()
+            ).geturl()
+    else:
+        data.update(server_urls)
     return HttpResponse(json.dumps(data), content_type='application/json')
 
 @openapi(schema={
