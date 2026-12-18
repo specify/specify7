@@ -1,10 +1,11 @@
 /**
- * Form conditions can contain Yes/No labels saved in a different language.
+ * Form conditions can contain Yes/No or True/False labels in another language.
  * Recognize them regardless of the current UI language so switching languages
  * doesn't change which panels appear. Return undefined for unrecognized input
  * so an invalid condition can't accidentally match false.
  *
  * Workbench reads the same alias map when validating uploads and batch edits.
+ * Keep old aliases when translations change so existing data still parses.
  */
 import { escapeRegExp } from '../utils';
 import booleanAliases from './booleanAliases.json';
