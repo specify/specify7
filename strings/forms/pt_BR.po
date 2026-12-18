@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: support@specifysoftware.org\n"
-"PO-Revision-Date: 2026-12-17 12:51+0000\n"
+"PO-Revision-Date: 2026-12-18 13:51+0000\n"
 "Last-Translator: Google Translate <noreply-mt-google-translate@weblate.org>\n"
 "Language-Team: Portuguese (Brazil) <https://hosted.weblate.org/projects/"
 "specify-7/forms/pt_BR/>\n"
@@ -195,7 +195,7 @@ msgstr "Adicionar ao {pickListTable:string}?"
 #, fuzzy
 msgid "addToPickListConfirmationDescription"
 msgstr ""
-"Adicionar o valor \"{value:string}\" ao {pickListTable:string} nomeado \""
+"Adicionar o valor \"{value:string}\" ao {pickListTable:string} chamado \""
 "{pickListName:string}\"?"
 
 #. Used in: Components > Pick Lists > Index
