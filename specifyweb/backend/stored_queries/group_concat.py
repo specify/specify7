@@ -43,16 +43,8 @@ def _group_concat_mysql(element, compiler, **kwargs):
 
     return 'GROUP_CONCAT(%s)' % inner_expr
 
-def group_by_displayed_fields(query: Any, fields, ignore_cat_num=False):
+def group_by_fields(query: Any, fields):
     for field in fields:
-        if (
-            ignore_cat_num
-            and hasattr(field, "clause")
-            and field.clause is not None
-            and hasattr(field.clause, "key")
-            and field.clause.key == "CatalogNumber"
-        ):
-            continue
         query = query.group_by(field)
 
     return query

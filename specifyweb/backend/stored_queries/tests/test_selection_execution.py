@@ -201,5 +201,6 @@ class TestSelectionExecution(TestCase):
                 self.assertTrue(props.search_synonymy)
                 self.assertEqual(
                     insert.return_value.from_select.call_args.args[1],
-                    query.with_entities.return_value.distinct.return_value,
+
+                    query.with_only_columns.return_value.distinct.return_value,
                 )

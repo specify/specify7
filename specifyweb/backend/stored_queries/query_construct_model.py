@@ -12,7 +12,7 @@ from specifyweb.specify.models_utils.load_datamodel import Table
 from specifyweb.backend.trees.utils import get_tree_ranks_in_collection, get_treedef_scope_filters, get_treedef_model, SPECIFY_TREES
 
 from specifyweb.backend.stored_queries import models
-from specifyweb.backend.stored_queries.tree_rank import TreeRankQuery
+from specifyweb.backend.stored_queries.tree_rank import TreeRankQuery, TreeRanks
 
 logger = logging.getLogger(__name__)
 
@@ -222,7 +222,7 @@ class QueryConstruct(
         The general approach is to build a CTE that starts with the direct join
         to the node (e.g., a determination's taxon), and recurse up the tree to
         retrieve the required rank's information.
-        See prepare_tree_ranks and resolve_page in tree_ranks.py for a lot of
+        See prepare_tree_ranks in tree_ranks.py for a lot of
         the heavy-lifting when it comes to building the query.
 
         Additionally, see https://github.com/specify/specify7/pull/8670
@@ -258,20 +258,19 @@ class QueryConstruct(
             )
             return query, None, None, table
 
-        treedefitem_params = tuple(sorted(
+        treedefitem_ids = tuple(sorted(
             treedefitem_id for (_, treedefitem_id) in treedefs_with_ranks
         ))
-        defs_to_filter_on = [def_id for (def_id, _) in treedefs_with_ranks]
-        cache_key = (node, table, treedefitem_params, 'TreeRank')
-        ranks = query.join_cache.get("tree_ranks")
+        tree_defs_to_filter_on = [def_id for (def_id, _) in treedefs_with_ranks]
+        cache_key = (node, table, treedefitem_ids, 'TreeRank')
+        ranks: TreeRanks | None = query.join_cache.get("tree_ranks")
         if ranks is None:
             raise ValueError("expected tree_ranks to be in the join cache. Did you forget to call prepare_tree_ranks?")
-        ranks.current_rank = (node, table, treedefitem_params)
         if cache_key in query.join_cache:
             ancestor = query.join_cache[cache_key]
         else:
             ancestor = orm.aliased(getattr(models, table.name))
-            query = ranks.join(query, node, ancestor, table, treedefitem_params)
+            query = ranks.join(query, node, ancestor, table, treedefitem_ids)
             query = query._replace(join_cache=query.join_cache.copy())
             query.join_cache[cache_key] = ancestor
 
@@ -279,7 +278,7 @@ class QueryConstruct(
         new_filters = [
             *query.internal_filters,
             or_(
-                getattr(node, treedef_column).in_(defs_to_filter_on),
+                getattr(node, treedef_column).in_(tree_defs_to_filter_on),
                 getattr(node, treedef_column).is_(None),
             ),
         ]
@@ -337,7 +336,6 @@ class QueryConstruct(
         return query, model, table, field
 
     # To make things "simpler", it doesn't apply any filters, but returns a single predicate
-    # @model is an input parameter, because cannot guess if it is aliased or not (callers are supposed to know that)
     def get_internal_filters(self):
         # If nothing to filter on, return TRUE so .where(...) can run safely
         if not self.internal_filters:
@@ -356,5 +354,5 @@ def add_proxy_method(name):
     setattr(QueryConstruct, name, proxy)
 
 
-for name in "filter join outerjoin add_columns reset_joinpoint group_by".split():
+for name in "filter where join outerjoin add_columns group_by".split():
     add_proxy_method(name)

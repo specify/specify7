@@ -1,25 +1,19 @@
-from email.policy import strict
 import logging
-from collections import namedtuple
-from typing import Any, NamedTuple, Literal
+from typing import Any, NamedTuple
 
-from .query_ops import QueryOps, QUERYFIELD_OPERATION_NUMBER
+from specifyweb.backend.stored_queries.utils import QUREYFIELD_SORT_T, QueryfieldOperation
+
+from .query_ops import QueryOps
 from .queryfieldspec import QueryFieldSpec
 
 logger = logging.getLogger(__name__)
 
 
-QUREYFIELD_SORT_T = Literal[
-    0,  # NONE
-    1,  # Ascending
-    2  # Descending
-]
-
 # REFACTOR: Base QueryField from this class, or merge the two classes
 class EphemeralField(NamedTuple):
     stringId: str
     isRelFld: bool
-    operStart: QUERYFIELD_OPERATION_NUMBER
+    operStart: QueryfieldOperation
     startValue: str
     isNot: bool
     isDisplay: bool
@@ -49,7 +43,7 @@ def fields_from_json(json_fields) -> list["QueryField"]:
 
 class QueryField(NamedTuple):
     fieldspec: QueryFieldSpec
-    op_num: QUERYFIELD_OPERATION_NUMBER
+    op_num: QueryfieldOperation
     value: str | None
     negate: bool
     display: bool
@@ -78,7 +72,7 @@ class QueryField(NamedTuple):
             strict=field.isStrict,
         )
 
-    def add_to_query(self, query, no_filter=False, formatauditobjs=False, collection=None, user=None):
+    def add_to_query(self, query, no_filter=False, formatauditobjs=False, collection=None, user=None, search_synonyms=False):
         logger.info("adding field %s", self)
         value_required_for_filter = QueryOps.OPERATIONS[self.op_num] not in (
             "op_true",  # 6
@@ -102,4 +96,5 @@ class QueryField(NamedTuple):
             strict=self.strict,
             collection=collection,
             user=user,
+            search_synonyms=search_synonyms
         )

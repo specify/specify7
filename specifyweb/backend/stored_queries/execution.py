@@ -7,7 +7,7 @@ import os
 import re
 import traceback
 
-from typing import TYPE_CHECKING, Callable, Literal, NamedTuple, Iterable
+from typing import Callable, NamedTuple, Iterable
 import xml.dom.minidom
 from collections import namedtuple, defaultdict
 from functools import reduce
@@ -16,54 +16,34 @@ from django.conf import settings
 from django.core.exceptions import BadRequest
 from django.db import transaction
 from django.utils import timezone
-from specifyweb.backend.inheritance.api import DefaultQueryProcessors
-from specifyweb.backend.stored_queries.utils import log_sqlalchemy_query
-from specifyweb.specify.utils.field_change_info import FieldChangeInfo
-from sqlalchemy import sql, orm, func, text
-from sqlalchemy.sql.expression import asc, desc, insert, literal
+from sqlalchemy import sql, orm, func, select
+from sqlalchemy.sql.expression import insert, literal
 
+
+from specifyweb.backend.inheritance.api import DefaultQueryProcessors
+from specifyweb.backend.stored_queries.series import contains_catalog_number, get_catalog_number_sorttype, resolve_count_series_query, series_post_query
+from specifyweb.backend.stored_queries.utils import QuerySort, log_sqlalchemy_query
+from specifyweb.specify.utils.field_change_info import FieldChangeInfo
 from specifyweb.specify.models_utils.models_by_table_id import get_table_id_by_model_name
-from specifyweb.backend.stored_queries.group_concat import group_by_displayed_fields
 from specifyweb.backend.trees.utils import get_treedef_scope_filters
 
+from specifyweb.backend.notifications.models import Message
+from specifyweb.backend.permissions.permissions import check_table_permissions
+from specifyweb.specify.models import Loan, Loanpreparation, Loanreturnpreparation, Taxontreedef
+from specifyweb.backend.workbench.upload.auditlog import auditlog
+from specifyweb.backend.stored_queries.group_concat import group_by_fields
+from specifyweb.backend.stored_queries.queryfield import fields_from_json, QueryField
+from specifyweb.backend.stored_queries.query_construct_model import QueryConstruct
+from specifyweb.specify.datamodel import datamodel
+from specifyweb.specify.models_utils.load_datamodel import Table
 from . import models
 from .format import ObjectFormatter, ObjectFormatterProps
 from .selection import QuerySelection, apply_selection, parse_selection
 from .field_spec_maps import transform_field_specs
 from .query_path import tables_in_path
 from .web_portal_export import query_to_web_portal_zip as _query_to_web_portal_zip, WebportalQueryResultProcessors
-from specifyweb.backend.notifications.models import Message
-from specifyweb.backend.permissions.permissions import check_table_permissions
-from specifyweb.specify.models import Loan, Loanpreparation, Loanreturnpreparation, Taxontreedef
-from specifyweb.backend.workbench.upload.auditlog import auditlog
-from specifyweb.backend.stored_queries.group_concat import group_by_displayed_fields
-from specifyweb.backend.stored_queries.queryfield import fields_from_json, QUREYFIELD_SORT_T
-from specifyweb.backend.stored_queries.query_construct_model import QueryConstruct
-from specifyweb.backend.stored_queries.synonomy import synonymize_tree_query
-from specifyweb.backend.stored_queries.tree_rank import prepare_tree_ranks, rank_path, path_key, resolve_page
-from specifyweb.specify.datamodel import datamodel, is_tree_table
-from specifyweb.specify.models_utils.load_datamodel import Table
-
-# This likely isn't entirely needed, but there is little harm in this as
-# QueryField is only needed as a type, so in the case there would be a cyclical
-# import it would already be handled.
-if TYPE_CHECKING:
-    from specifyweb.backend.stored_queries.queryfield import QueryField
 
 logger = logging.getLogger(__name__)
-
-SERIES_MAX_ROWS = 10000
-
-class QuerySort:
-    SORT_TYPES = [None, asc, desc]
-
-    NONE: Literal[0] = 0
-    ASC: Literal[1] = 1
-    DESC: Literal[2] = 2
-
-    @staticmethod
-    def by_id(sort_id: QUREYFIELD_SORT_T):
-        return QuerySort.SORT_TYPES[sort_id]
 
 def DefaultQueryFormatterProps():
     return ObjectFormatterProps(
@@ -75,6 +55,25 @@ def DefaultQueryFormatterProps():
     )
 
 class BuildQueryProps(NamedTuple):
+    """
+    recordsetid = integer id of a row from the RecordSet table. Results
+    will be filtered to items from the given record set unless None.
+
+    replace_nulls = if True, replace null values with ""
+
+    distinct = if True, group by all display fields, and return all record IDs associated with a row
+
+    series = (only for CO) if True, group by all display fields.
+    Group catalog numbers that fall within the same range together.
+    Return all record IDs associated with a row.
+
+    search_synonymy = if True, search synonym nodes as well, and return all record IDs associated with parent node
+
+    FIXME: Remove these or add descriptions
+    implicit_or
+    formatter_props
+    selection
+    """
     recordsetid: int | None = None
     replace_nulls: bool = False
     formatauditobjs: bool = False
@@ -83,8 +82,6 @@ class BuildQueryProps(NamedTuple):
     search_synonymy: bool = False
     implicit_or: bool = True
     formatter_props: ObjectFormatterProps = DefaultQueryFormatterProps()
-    defer_tree_display: bool = False
-    count_only: bool = False
     selection: QuerySelection | None = None
 
 
@@ -95,21 +92,8 @@ def set_group_concat_max_len(connection):
     """
     connection.execute("SET group_concat_max_len = 1024 * 1024 * 1024")
 
-def _pick_synonymy_table(query_fields: list[QueryField], base_table):
-    if base_table is not None and is_tree_table(base_table):
-        return base_table
 
-    for query_field in query_fields:
-        if query_field.fieldspec.contains_tree_rank():
-            return query_field.fieldspec.table
-
-    for query_field in query_fields:
-        if is_tree_table(query_field.fieldspec.table):
-            return query_field.fieldspec.table
-
-    return None
-
-def filter_by_collection(model, query, collection):
+def filter_by_collection(model, query: QueryConstruct, collection):
     """Add predicates to the given query to filter result to items scoped
     to the given collection. The model argument indicates the "base"
     table of the query. E.g. If model was CollectingEvent, this
@@ -127,16 +111,16 @@ def filter_by_collection(model, query, collection):
     if model is models.Taxon:
         logger.info("filtering taxon to discipline: %s", collection.discipline.name)
         treedef_ids = Taxontreedef.objects.filter(get_treedef_scope_filters(collection, 'taxon')).values_list('id', flat=True)
-        return query.filter(model.TaxonTreeDefID.in_(tuple(treedef_ids)))
+        return query.where(model.TaxonTreeDefID.in_(tuple(treedef_ids)))
 
     if model is models.TaxonTreeDefItem:
         logger.info("filtering taxon rank to discipline: %s", collection.discipline.name)
         treedef_ids = Taxontreedef.objects.filter(get_treedef_scope_filters(collection, 'taxon')).values_list('id', flat=True)
-        return query.filter(model.TaxonTreeDefID.in_(tuple(treedef_ids)))
+        return query.where(model.TaxonTreeDefID.in_(tuple(treedef_ids)))
 
     if model is models.Geography:
         logger.info("filtering geography to discipline: %s", collection.discipline.name)
-        return query.filter(
+        return query.where(
             model.GeographyTreeDefID == collection.discipline.geographytreedef_id
         )
 
@@ -144,7 +128,7 @@ def filter_by_collection(model, query, collection):
         logger.info(
             "filtering geography rank to discipline: %s", collection.discipline.name
         )
-        return query.filter(
+        return query.where(
             model.GeographyTreeDefID == collection.discipline.geographytreedef_id
         )
 
@@ -152,7 +136,7 @@ def filter_by_collection(model, query, collection):
         logger.info(
             "filtering lithostrat to discipline: %s", collection.discipline.name
         )
-        return query.filter(
+        return query.where(
             model.LithoStratTreeDefID == collection.discipline.lithostrattreedef_id
         )
 
@@ -160,7 +144,7 @@ def filter_by_collection(model, query, collection):
         logger.info(
             "filtering lithostrat rank to discipline: %s", collection.discipline.name
         )
-        return query.filter(
+        return query.where(
             model.LithoStratTreeDefID == collection.discipline.lithostrattreedef_id
         )
 
@@ -169,7 +153,7 @@ def filter_by_collection(model, query, collection):
             "filtering geologic time period to discipline: %s",
             collection.discipline.name,
         )
-        return query.filter(
+        return query.where(
             model.GeologicTimePeriodTreeDefID
             == collection.discipline.geologictimeperiodtreedef_id
         )
@@ -179,25 +163,25 @@ def filter_by_collection(model, query, collection):
             "filtering geologic time period rank to discipline: %s",
             collection.discipline.name,
         )
-        return query.filter(
+        return query.where(
             model.GeologicTimePeriodTreeDefID
             == collection.discipline.geologictimeperiodtreedef_id
         )
 
     if model is models.TectonicUnit:
         logger.info("filtering tectonic unit to discipline: %s", collection.discipline.name)
-        return query.filter(model.TectonicUnitTreeDefID == collection.discipline.tectonicunittreedef_id)
+        return query.where(model.TectonicUnitTreeDefID == collection.discipline.tectonicunittreedef_id)
 
     if model is models.TectonicUnitTreeDefItem:
         logger.info("filtering tectonic unit rank to discipline: %s", collection.discipline.name)
-        return query.filter(model.TectonicUnitTreeDefID == collection.discipline.tectonicunittreedef_id)
+        return query.where(model.TectonicUnitTreeDefID == collection.discipline.tectonicunittreedef_id)
 
     if model is models.Storage:
         logger.info(
             "filtering storage to institution: %s",
             collection.discipline.division.institution.name,
         )
-        return query.filter(
+        return query.where(
             model.StorageTreeDefID
             == collection.discipline.division.institution.storagetreedef_id
         )
@@ -207,7 +191,7 @@ def filter_by_collection(model, query, collection):
             "filtering storage rank to institution: %s",
             collection.discipline.division.institution.name,
         )
-        return query.filter(
+        return query.where(
             model.StorageTreeDefID
             == collection.discipline.division.institution.storagetreedef_id
         )
@@ -220,7 +204,7 @@ def filter_by_collection(model, query, collection):
         models.ExchangeOut,
         models.ConservDescription,
     ):
-        return query.filter(model.DivisionID == collection.discipline.division_id)
+        return query.where(model.DivisionID == collection.discipline.division_id)
 
     for filter_col, scope, scope_name in (
         ("CollectionID", lambda collection: collection, lambda o: o.collectionname),
@@ -238,7 +222,7 @@ def filter_by_collection(model, query, collection):
         if hasattr(model, filter_col):
             o = scope(collection)
             logger.info("filtering query by %s: %s", filter_col, scope_name(o))
-            return query.filter(getattr(model, filter_col) == o.id)
+            return query.where(getattr(model, filter_col) == o.id)
 
     logger.warn("query not filtered by scope")
     return query
@@ -375,7 +359,11 @@ def query_to_web_portal_zip(
         field_specs=field_specs,
         path=path,
         captions=captions,
-        query_rows=apply_special_post_query_processing(query=query, processors=processors),
+        query_rows=apply_special_post_query_processing(
+            session=session,
+            query=query,
+            processors=processors
+        ),
         set_group_concat_max_len_fn=set_group_concat_max_len
     )
 
@@ -429,17 +417,24 @@ def query_to_csv(
     See build_query for details of the other accepted arguments.
     """
     set_group_concat_max_len(session.connection())
+    query_props = BuildQueryProps(
+        recordsetid=recordsetid,
+        replace_nulls=True,
+        distinct=distinct,
+        selection=selection,
+        search_synonymy=search_synonymy
+    )
     query, order_by_exprs = build_query(
-        session,
-        collection,
-        user,
-        tableid,
-        field_specs,
-        BuildQueryProps(recordsetid=recordsetid, replace_nulls=True, distinct=distinct,
-                        selection=selection, search_synonymy=search_synonymy),
+        session=session,
+        collection=collection,
+        user=user,
+        tableid=tableid,
+        query_fields=field_specs,
+        props=query_props,
     )
     query = query.order_by(*order_by_exprs)
     query_rows = apply_special_post_query_processing(
+        session=session,
         query=query,
         processors=DefaultQueryProcessors(
             tableid=tableid,
@@ -507,20 +502,26 @@ def query_to_kml(
     See build_query for details of the other accepted arguments.
     """
     set_group_concat_max_len(session.connection())
+    query_props = BuildQueryProps(
+        recordsetid=recordsetid,
+        replace_nulls=True,
+        selection=selection,
+        search_synonymy=search_synonymy
+    )
     query, __ = build_query(
-        session,
-        collection,
-        user,
-        tableid,
-        field_specs,
-        BuildQueryProps(recordsetid=recordsetid, replace_nulls=True,
-                        selection=selection, search_synonymy=search_synonymy),
+        session=session,
+        collection=collection,
+        user=user,
+        tableid=tableid,
+        query_fields=field_specs,
+        props=query_props,
     )
     if selected_rows:
         model = models.models_by_tableid[tableid]
-        query = query.filter(model._id.in_(selected_rows))
+        query = query.where(model._id.in_(selected_rows))
 
     query_rows = apply_special_post_query_processing(
+        session=session,
         query=query,
         processors=DefaultQueryProcessors(
             tableid=tableid,
@@ -780,19 +781,21 @@ def recordset(collection, user, user_agent, recordset_info): # pragma: no cover
 
         field_specs = fields_from_json(spquery["fields"])
 
-        query, __ = build_query(
-            session,
-            collection,
-            user,
-            tableid,
-            field_specs,
-            BuildQueryProps(
-                recordsetid=spquery.get("recordsetid", None),
-                search_synonymy=spquery.get("searchsynonymy", False),
-                selection=parse_selection(spquery.get("selection")),
-            ),
+        query_props = BuildQueryProps(
+            recordsetid=spquery.get("recordsetid", None),
+            search_synonymy=spquery.get("searchsynonymy", False),
+            selection=parse_selection(spquery.get("selection"))
         )
-        query = query.with_entities(model._id, literal(new_rs_id)).distinct()
+        query, __ = build_query(
+            session=session,
+            collection=collection,
+            user=user,
+            tableid=tableid,
+            query_fields=field_specs,
+            props=query_props
+        )
+
+        query = query.with_only_columns(model._id, literal(new_rs_id)).distinct()
         RSI = models.RecordSetItem
         ins = insert(RSI).from_select((RSI.recordId, RSI.RecordSetID), query)
         session.execute(ins)
@@ -820,7 +823,13 @@ def return_loan_preps(collection, user, agent, data):
 
         field_specs = fields_from_json(spquery["fields"])
 
-        query, __ = build_query(session, collection, user, tableid, field_specs)
+        query, __ = build_query(
+            session=session,
+            collection=collection,
+            user=user,
+            tableid=tableid,
+            query_fields=field_specs
+        )
         lrp = orm.aliased(models.LoanReturnPreparation)
         loan = orm.aliased(models.Loan)
         query = query.join(loan).outerjoin(lrp)
@@ -828,7 +837,8 @@ def return_loan_preps(collection, user, agent, data):
             sql.functions.coalesce(model.quantity, 0)
             - sql.functions.coalesce(sql.functions.sum(lrp.quantityResolved), 0)
         ).label("unresolved")
-        query = query.with_entities(
+
+        query = query.with_only_columns(
             model._id, unresolved, loan.loanId, loan.loanNumber
         ).group_by(model._id)
         to_return = [
@@ -935,9 +945,6 @@ def execute(
         series=series,
         search_synonymy=search_synonymy,
         formatter_props=formatter_props,
-        defer_tree_display=(count_only or bool(limit)) and not (
-            distinct or series or search_synonymy or formatauditobjs),
-        count_only=count_only,
         selection=selection,
     )
     query, order_by_exprs = build_query(
@@ -951,63 +958,52 @@ def execute(
 
     if count_only:
         if series:
-            cat_num_sort_type = 0
-            for query_field in query_fields:
-                if query_field.fieldspec.get_field() and query_field.fieldspec.get_field().name.lower() == 'catalognumber':
-                    cat_num_sort_type = query_field.sort_type
-                    break
-            series_query = series_post_query(query, limit=SERIES_MAX_ROWS, offset=0, sort_type=cat_num_sort_type, is_count=True)
-            return {'count': len(series_query)}
-        else:
-            return {'count': query.count()}
-    else:
-        cat_num_col_id = None
-        cat_num_sort_type = None
-        idx = 0
-        for query_field in query_fields:
-            if query_field.fieldspec.get_field() and query_field.fieldspec.get_field().name.lower() == 'catalognumber':
-                cat_num_col_id = idx
-                cat_num_sort_type = query_field.sort_type
-                break
-            idx += 1
-        is_valid_series_query = series and \
-            cat_num_col_id is not None \
-            and tableid == get_table_id_by_model_name('Collectionobject')
-
-        if is_valid_series_query:
-            # order_by_exprs.insert(0, text("MIN(IFNULL(CAST(`CatalogNumber` AS DECIMAL(65)), NULL))")) # doesn't work if there are non-numeric catalog numbers
-            # if cat_num_sort_type in {0, 1}:
-            #     order_by_exprs.insert(0, text("collectionobject.`CatalogNumber`"))
-            # elif cat_num_sort_type == 2:
-            #     order_by_exprs.insert(0, text("collectionobject.`CatalogNumber` DESC"))
-            order_by_exprs.insert(0, text("collectionobject.`CatalogNumber`"))
-
-            # query = query.limit(SERIES_MAX_ROWS)
-            log_sqlalchemy_query(query, logger=logger)
-            return {'results': series_post_query(query, limit=limit, offset=offset, sort_type=cat_num_sort_type)}
-        
-        logger.debug("order by: %s", order_by_exprs)
-        ranks = query.get_execution_options().get("specify_tree_ranks")
-        if ranks is not None:
-            query = resolve_page(query, order_by_exprs, ranks, limit, offset)
-        else:
-            query = query.order_by(*order_by_exprs).offset(offset)
-            if limit:
-                query = query.limit(limit)
-
-        log_sqlalchemy_query(query, logger=logger)
-        results = list(
-            apply_special_post_query_processing(
+            series_count = resolve_count_series_query(
+                session=session,
                 query=query,
-                processors=DefaultQueryProcessors(
-                    tableid=tableid,
-                    query_fields=query_fields,
-                    collection=collection,
-                    user=user
-                )
+                query_fields=query_fields
+            )
+            return {'count': series_count}
+        else:
+            count_query = select(func.count()).select_from(query.subquery())
+            total_count = session.scalar(count_query)
+            return {'count': total_count}
+
+    if (
+        series and
+        tableid == get_table_id_by_model_name('Collectionobject')
+        and contains_catalog_number(query_fields)
+        ):
+        log_sqlalchemy_query(query, logger=logger)
+        catalog_number_sort_type = get_catalog_number_sorttype(query_fields)
+        series_results = series_post_query(
+            session=session,
+            query=query,
+            limit=limit,
+            offset=offset,
+            sort_type=catalog_number_sort_type
+        )
+        return {'results': series_results}
+
+    logger.debug("order by: %s", order_by_exprs)
+    query = query.order_by(*order_by_exprs).offset(offset)
+    if limit:
+        query = query.limit(limit)
+
+    log_sqlalchemy_query(query, logger=logger)
+    results = list(
+        apply_special_post_query_processing(
+            session=session,
+            query=query,
+            processors=DefaultQueryProcessors(
+                tableid=tableid,
+                query_fields=query_fields,
+                collection=collection,
+                user=user
             )
         )
-        return {"results": results}
+    )
+    return {"results": results}
 
 
 # REFACTOR: Clean up this and the other QueryConstruct functions
@@ -1015,7 +1011,6 @@ def execute(
 # pure
 # Maybe add or merge these to QueryConstruct?
 def build_query_construct_base(
-    session,
     collection,
     user,
     model,
@@ -1025,9 +1020,9 @@ def build_query_construct_base(
 
     id_field = model._id
     catalognumber_field = model.catalogNumber if hasattr(model, 'catalogNumber') else None
-    query_construct_query = session.query(id_field)
+    query_construct_query = select(id_field)
     if props.series and catalognumber_field:
-        query_construct_query = session.query(
+        query_construct_query = select(
             func.group_concat(
                 func.concat(
                     id_field,
@@ -1038,8 +1033,12 @@ def build_query_construct_base(
             ).label('co_id_catnum_paired_values')
         )
     elif props.distinct:
-        query_construct_query = session.query(
-            func.group_concat(id_field.distinct(), separator=','))
+        query_construct_query = select(
+            func.group_concat(
+                id_field.distinct(),
+                separator=','
+            )
+        )
 
     query = QueryConstruct(
         collection=collection,
@@ -1066,7 +1065,7 @@ def filter_query_by_recordset(
     tableid: int,
     recordsetid: int
 ):
-    recordset = session.query(models.RecordSet).get(recordsetid)
+    recordset = session.get(models.RecordSet, recordsetid)
     if recordset is None:
         raise AssertionError(
             f"Unexpected recordset id '{recordsetid}' in request. Recordset not found.",
@@ -1096,7 +1095,7 @@ def filter_query_by_recordset(
         )
     return query.join(
         models.RecordSetItem, models.RecordSetItem.recordId == id_field
-    ).filter(models.RecordSetItem.recordSet == recordset)
+    ).where(models.RecordSetItem.recordSet == recordset)
 
 # REFACTOR: Clean up this and the other QueryConstruct functions
 # This could probably be folded into add_fields_to_query?
@@ -1112,12 +1111,12 @@ def apply_where_condition_to_query(
         ]
 
         if implicit_ors:
-            where = reduce(sql.and_, implicit_ors)
-            query = query.filter(where)
+            where_condition = reduce(sql.and_, implicit_ors)
+            query = query.where(where_condition)
     else:
         predicates = [p for ps in predicates_by_fieldspec.values() for p in ps]
         if predicates:
-            query = query.filter(reduce(sql.and_, predicates))
+            query = query.where(reduce(sql.and_, predicates))
     return query
 
 # REFACTOR: Clean up this and the other QueryConstruct functions
@@ -1132,51 +1131,34 @@ def add_fields_to_query(
     series: bool = False,
     formatauditobjs: bool = False,
     use_implicit_ors: bool = True,
-    defer_tree_display: bool = False,
-    count_only: bool = False,
+    search_on_synonyms: bool = False
 ):
     query_fields = list(query_fields)
-    ordinary_predicates = defaultdict(list)
     # BUG: for Queries based on tree tables, #8560 might still occur
     # See https://github.com/specify/specify7/pull/8670
-    if not is_tree_table(query.base_table) and any(rank_path(f.fieldspec) is not None for f in query_fields):
-        for query_field in query_fields:
-            if (rank_path(query_field.fieldspec) is None
-                    and (query_field.op_num != 8 or query_field.negate)):
-                query, _, predicate = query_field.add_to_query(
-                    query, formatauditobjs=formatauditobjs, collection=collection, user=user)
-                if predicate is not None:
-                    ordinary_predicates[query_field.fieldspec].append(predicate)
-        query = apply_where_condition_to_query(query, ordinary_predicates, use_implicit_ors)
-        tree_tables = {
-            rank_path(f.fieldspec)[1].relatedModelName
-            for f in query_fields if rank_path(f.fieldspec) is not None
-        }
-        # Grouped/formatted object queries retain eager resolution. A page may
-        # defer scalar ranks from one tree table without changing row semantics.
-        defer_tree_display = defer_tree_display and len(tree_tables) == 1 and all(
-            not f.fieldspec.is_relationship() and f.fieldspec.get_field() is not None
-            for f in query_fields
-        )
-        query = prepare_tree_ranks(query, query_fields, defer_tree_display, count_only)
-    ranks = query.join_cache.get("tree_ranks")
     order_by_exprs = []
     selected_fields = []
     predicates_by_fieldspec = defaultdict(list)
+
     for query_field in query_fields:
-        if ranks is not None:
-            ranks.current_field = query_field
-            ranks.current_rank = None
         sort_type = QuerySort.by_id(query_field.sort_type)
 
         if series and query_field.fieldspec.get_field() and query_field.fieldspec.get_field().name.lower() == 'catalognumber':
-            _, _, predicate = query_field.add_to_query(query, formatauditobjs=formatauditobjs)
-            if predicate is not None and query_field.fieldspec not in ordinary_predicates:
+            _, _, predicate = query_field.add_to_query(
+                query,
+                formatauditobjs=formatauditobjs,
+                search_synonyms=search_on_synonyms
+            )
+            if predicate is not None:
                 predicates_by_fieldspec[query_field.fieldspec].append(predicate)
             continue
 
         query, field, predicate = query_field.add_to_query(
-            query, formatauditobjs=formatauditobjs, collection=collection, user=user
+            query,
+            formatauditobjs=formatauditobjs,
+            collection=collection,
+            user=user,
+            search_synonyms=search_on_synonyms
         )
 
         if field is None:
@@ -1191,38 +1173,19 @@ def add_fields_to_query(
             formatted_field = query.objectformatter.fieldformat(query_field, field)
             query = query.add_columns(formatted_field)
             selected_fields.append(formatted_field)
-            if (ranks is not None and ranks.current_rank is not None
-                    and rank_path(query_field.fieldspec) is not None
-                    and path_key(query_field.fieldspec) in ranks.deferred):
-                ranks.displays[len(query.query.column_descriptions) - 1] = (
-                    query_field, ranks.current_rank, query.objectformatter)
 
 
         if sort_type is not None:
             order_by_exprs.append(sort_type(field))
 
-        if predicate is not None and query_field.fieldspec not in ordinary_predicates:
+        if predicate is not None:
             predicates_by_fieldspec[query_field.fieldspec].append(predicate)
     query = apply_where_condition_to_query(query, predicates_by_fieldspec, use_implicit_ors)
     return query, selected_fields, order_by_exprs
 
-# REFACTOR: Clean up this and the other QueryConstruct functions
-# Make it easier to use for external callers (e.g., tests) and make sure it's
-# pure
-# Maybe add or merge these to QueryConstruct?
-def search_on_synonyms(
-    query: QueryConstruct,
-    query_fields: list[QueryField],
-    base_table: Table,
-):
-    synonymy_table = _pick_synonymy_table(query_fields, base_table)
-    if synonymy_table is None:
-        logger.info("search_synonymy requested but no tree table found... skipping")
-    else:
-        synonymized_query = synonymize_tree_query(query.query, synonymy_table)
-        query = query._replace(query=synonymized_query)
-    return query
-
+# REFACTOR: We don't need session for build_query. Let the caller manage the
+# session/connection specifics: this function should only construct the
+# desired SQLAlchemy construct (e.g., Select)
 def build_query(
     session,
     collection,
@@ -1248,23 +1211,6 @@ def build_query(
 
     field_specs = [QueryField instances] defining the fields of
     the Specify query.
-
-    recordsetid = integer id of a row from the RecordSet table. Results
-    will be filtered to items from the given record set unless None.
-
-    replace_nulls = if True, replace null values with ""
-
-    distinct = if True, group by all display fields, and return all record IDs associated with a row
-
-    series = (only for CO) if True, group by all display fields.
-    Group catalog numbers that fall within the same range together.
-    Return all record IDs associated with a row.
-
-    search_synonymy = if True, search synonym nodes as well, and return all record IDs associated with parent node
-
-    defer_tree_display = internal execution mode: display-only scalar ranks
-    remain unresolved until resolve_page() selects the requested page. Direct
-    callers that execute the returned query must leave this disabled.
     """
     base_table = datamodel.get_table_by_id_strict(tableid)
     model = models.models_by_tableid[tableid]
@@ -1272,7 +1218,6 @@ def build_query(
         raise BadRequest("Record selection is not supported for grouped query results.")
     id_field = model._id
     query = build_query_construct_base(
-        session=session,
         collection=collection,
         user=user,
         base_table=base_table,
@@ -1305,153 +1250,25 @@ def build_query(
         series=props.series,
         formatauditobjs=props.formatauditobjs,
         use_implicit_ors=props.implicit_or,
-        defer_tree_display=props.defer_tree_display and not (
-            props.distinct or props.series or props.search_synonymy or props.formatauditobjs),
-        count_only=props.count_only,
+        search_on_synonyms=props.search_synonymy
     )
 
-    if props.series:
-        query = group_by_displayed_fields(query, selected_fields, ignore_cat_num=True)
-    elif props.distinct:
-        query = group_by_displayed_fields(query, selected_fields)
-
-    if props.search_synonymy:
-        query = search_on_synonyms(query, query_fields, base_table)
+    if props.series or props.distinct:
+        query = group_by_fields(query, selected_fields)
 
     internal_predicate = query.get_internal_filters()
-    query = query.filter(internal_predicate)
+    query = query.where(internal_predicate)
 
-    ranks = query.join_cache.get("tree_ranks")
-    if ranks is not None and props.defer_tree_display and not (
-            props.distinct or props.series or props.search_synonymy or props.formatauditobjs):
-        ranks.row_ids = [id_field, *[
-            alias._id for key, alias in query.join_cache.items()
-            if isinstance(key, tuple) and len(key) == 2
-            and isinstance(key[1], str)
-            and getattr(key[0], key[1]).property.uselist
-        ]]
     query_with_selection = apply_selection(query.query, id_field, props.selection)
-    # REFACTOR: We can remove the specify_tree_ranks execution option
-    # Only tests are using it at the moment
-    return query_with_selection.execution_options(
-        specify_tree_ranks=ranks
-    ), order_by_exprs
+    return query_with_selection, order_by_exprs
 
-def series_post_query(query, limit=40, offset=0, sort_type=0, co_id_cat_num_pair_col_index=0, is_count=False):
-    """Transform the query results by removing the co_id:catnum pair column
-    and adding a co_id colum and formatted catnum range column.
-    Sort the results by the first catnum in the range."""
-
-    def parse_catalog_for_comparing(s):
-        def check_for_decimal(s):
-            decimal_match = re.search(r'\d+\.\d+', s)
-            if decimal_match:
-                return decimal_match.group()
-            return None
-
-        try:
-            num = int(s)
-            return (num, '', '')
-        except ValueError:
-            decimal_match_str = check_for_decimal(s)
-            if decimal_match_str:
-                num, dec = decimal_match_str.split('.')
-                match = re.search(rf'(\D*)({num}\.{dec})(.*)', s)
-                if match:
-                    prefix, number, postfix = match.groups()
-                    prefix = prefix if prefix else '' 
-                    postfix = postfix if postfix else '' 
-                    return (int(float(number)), prefix, postfix)
-            
-            # Match integer-integer string, like "1234-5678" so that the number 12345678 is parsed
-            match = re.search(r'^(\d+)-(\d+)$', s)
-            if match:
-                num1, num2 = match.groups()
-                combined_number = int(str(num1) + str(num2))  # Concatenate as strings, then convert to int
-                return (combined_number, '', '')
-            
-            # Match string-interger string, like "abc-1234" so that the number 1234 is parsed
-            match = re.search(r'(\D*)(\d+)', s)
-            if match:
-                prefix, number = match.groups()
-                prefix = prefix if prefix else '' 
-                return (int(number), prefix, '')
-
-            match = re.search(r'(\D*)(\d+)(.*)', s)
-            if match:
-                prefix, number, postfix = match.groups()
-                prefix = prefix if prefix else '' 
-                postfix = postfix if postfix else '' 
-                return (int(number), prefix, postfix)
-            
-            return (None, s, '')
-
-    def catalog_sort_key(x):
-        num, prefix, postfix = parse_catalog_for_comparing(x[1])
-        return (prefix, num, postfix if num is not None else x[1])
-
-    def are_adjacent(cat1, cat2):
-        num1, prefix1, postfix1 = parse_catalog_for_comparing(cat1)
-        num2, prefix2, postfix2 = parse_catalog_for_comparing(cat2)
-        return prefix1 == prefix2 and \
-               postfix1 == postfix2 and \
-               num1 is not None and \
-               num2 is not None and \
-               (num1 + 1 == num2 or num1 == num2)
-
-    def group_consecutive_ranges(lst):
-        def group_consecutives(acc, x):
-            if not acc or not are_adjacent(acc[-1][-1][1], x[1]):
-                acc.append([x])
-            else:
-                acc[-1].append(x)
-            return acc
-
-        grouped = reduce(group_consecutives, lst, [])
-        return [
-            (','.join([x[0] for x in group]),
-             f"{group[0][1]} - {group[-1][1]}" if len(group) > 1 else f"{group[0][1]}")
-            for group in grouped
-        ]
-
-    def process_row(row):
-        co_id_cat_num_seq = row[co_id_cat_num_pair_col_index]
-        if row[co_id_cat_num_pair_col_index] is None:
-            return []
-
-        sorted_pairs = sorted(
-            [[item if item else '0'
-              for item in pair.split(':')]
-              for pair in co_id_cat_num_seq.split(',') if isinstance(co_id_cat_num_seq, str)],
-            key=catalog_sort_key
-        )
-        co_id_cat_num_consecutive_pairs = group_consecutive_ranges(sorted_pairs)
-        return [
-            [co_id, cat_num_series] + (
-                list(row[1:]) if co_id_cat_num_pair_col_index == 0
-                else list(row[:co_id_cat_num_pair_col_index]) + list(row[co_id_cat_num_pair_col_index + 1:])
-            )
-            for co_id, cat_num_series in co_id_cat_num_consecutive_pairs
-        ]
-
-    # Process and flatten the results
-    results = [item for sublist in map(process_row, list(query)) for item in sublist]
-
-    # Reorder the final results based on sort_type
-    if sort_type == 2:
-        results = results[::-1]
-
-    if is_count:
-        return results
-
-    series_limit = limit if limit else SERIES_MAX_ROWS
-    offset = offset if offset else 0
-    return results[offset:offset + series_limit]
-
-def apply_special_post_query_processing(query,
+def apply_special_post_query_processing(session,
+                                        query,
                                         processors: list[Callable[[list], list]],
                                         batch_size=7000):
-    for raw_row in query.yield_per(batch_size):
+
+    query_with_batch_size = query.execution_options(yield_per=batch_size)
+    for raw_row in session.execute(query_with_batch_size).all():
         row = list(raw_row)
         for processor in processors:
             row = processor(row)
