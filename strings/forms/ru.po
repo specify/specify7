@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: support@specifysoftware.org\n"
-"PO-Revision-Date: 2026-12-17 12:51+0000\n"
+"PO-Revision-Date: 2026-12-18 23:52+0000\n"
 "Last-Translator: Google Translate <noreply-mt-google-translate@weblate.org>\n"
 "Language-Team: Russian <https://hosted.weblate.org/projects/specify-7/forms/"
 "ru/>\n"
@@ -62,7 +62,7 @@ msgstr ""
 #: components/DataModel/uniquenessRules.ts:138
 #, fuzzy
 msgid "valuesOfMustBeUniqueToDatabase"
-msgstr "Значения {values:string} должны быть уникальными для базы данных."
+msgstr "Значения {values:string} должны быть уникальными для всей базы данных."
 
 #. Used in: Components > Forms > Delete Button
 #: components/Forms/DeleteButton.tsx:138
@@ -82,7 +82,7 @@ msgstr "Проверка, используется ли эта запись в �
 #: components/Molecules/__tests__/LinkedRecords.test.tsx:94
 #, fuzzy
 msgid "noLinkedRecords"
-msgstr "Нет связанных записей"
+msgstr "Связанных записей нет."
 
 #. Used in: Components > Molecules > Linked Records
 #: components/Molecules/LinkedRecords.tsx:138
@@ -133,7 +133,7 @@ msgid "paleoRequiresGeographyDescription"
 msgstr ""
 "Для работы плагина Paleo Map необходимо, чтобы {localityTable:string} "
 "содержал географические координаты, а палеоконтекст — географический "
-"возраст, как минимум с указанием времени начала или окончания."
+"возраст, как минимум с указанием времени начала и окончания."
 
 #. Used in: Components > Form Plugins > Date Input
 #: components/FormPlugins/DateInput.tsx:85
@@ -225,8 +225,8 @@ msgstr "Нет данных."
 #, fuzzy
 msgid "recordSetDeletionWarning"
 msgstr ""
-"{recordSetTable:string} \"{recordSetName:string}\" будет удалено. Указанные "
-"записи НЕ будут удалены из базы данных."
+"Запись {recordSetTable:string} \"{recordSetName:string}\" будет удалена. "
+"Указанные записи НЕ будут удалены из базы данных."
 
 #. Used in: Components > Form Commands > Index ⬤ Components > Form Meta > Edit History ⬤ Components > Form Meta > Merge Record
 #: components/FormCommands/index.tsx:39
@@ -276,7 +276,7 @@ msgid "saveConflictDescription"
 msgstr ""
 "Данные, отображаемые на этой странице, были изменены другим пользователем "
 "или в другой вкладке браузера и устарели. Для предотвращения сохранения "
-"несогласованных данных необходимо перезагрузить страницу."
+"некорректных данных необходимо перезагрузить страницу."
 
 #. Used in: Components > Forms > Save
 #: components/Forms/Save.tsx:385
@@ -666,7 +666,7 @@ msgstr "Конец диапазона переноса"
 #: components/FormMeta/CarryForward.tsx:240
 #, fuzzy
 msgid "createRecordSetOnBulkCarryForward"
-msgstr "Создание набора записей в рамках функции массового переноса."
+msgstr "Создать набор записей в функции массового переноса."
 
 #. Used in: Components > Form Meta > Clone
 #: components/FormMeta/Clone.tsx:31
@@ -783,7 +783,7 @@ msgstr "Найти примеры использования"
 #: components/FormMeta/PickListUsages.tsx:68
 #, fuzzy
 msgid "usagesOfPickList"
-msgstr "Использование списка выбора \"{pickList:string}\""
+msgstr "Использование выпадающего списка \"{pickList:string}\""
 
 #. Used in: Components > Form Meta > Sub View Meta
 #: components/FormMeta/SubViewMeta.tsx:36
