@@ -33,7 +33,6 @@ class TestAbortLocalityUpdateTask(ApiTests):
 
         lu = LocalityUpdate.objects.create(
             taskid=taskid,
-            status=LocalityUpdateStatus.PENDING,
             specifyuser=self.specifyuser,
             collection=self.collection
         )

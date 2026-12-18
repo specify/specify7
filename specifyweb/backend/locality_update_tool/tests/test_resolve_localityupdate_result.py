@@ -27,41 +27,9 @@ class TestResolveLocalityUpdateResult(TestUpdateLocalityContext):
         taskid = str(uuid4())
         LocalityUpdate.objects.all().delete()
         self.lu = LocalityUpdate.objects.create(
-            taskid=taskid, specifyuser=self.specifyuser, collection=self.collection, status=LocalityUpdateStatus.PENDING
+            taskid=taskid, specifyuser=self.specifyuser, collection=self.collection
         )
         self.taskid = taskid
-
-    def test_cancelled_upload_cannot_commit_a_late_result(self):
-        from celery.exceptions import Ignore
-
-        self.lu.status = LocalityUpdateStatus.ABORTED
-        self.lu.save()
-        with self.assertRaises(Ignore):
-            resolve_localityupdate_result(self.taskid, {'type': 'Uploaded', 'results': []}, self.collection)
-        self.lu.refresh_from_db()
-        self.assertEqual(self.lu.status, LocalityUpdateStatus.ABORTED)
-
-    def test_overflow_after_cancellation_keeps_aborted_status(self):
-        from specifyweb.backend.locality_update_tool.update_locality import update_locality_task
-        from specifyweb.backend.notifications.models import Message
-        from specifyweb.specify.utils.uiformatters import AutonumberOverflowException
-
-        self.lu.status = LocalityUpdateStatus.ABORTED
-        self.lu.save()
-        update_locality_task.on_failure(AutonumberOverflowException('overflow'), self.taskid, (), {}, None)
-        self.lu.refresh_from_db()
-        self.assertEqual(self.lu.status, LocalityUpdateStatus.ABORTED)
-        self.assertFalse(Message.objects.filter(content__contains=self.taskid).exists())
-
-    def test_numbering_overflow_marks_task_failed(self):
-        from specifyweb.backend.locality_update_tool.update_locality import update_locality_task
-        from specifyweb.backend.notifications.models import Message
-        from specifyweb.specify.utils.uiformatters import AutonumberOverflowException
-
-        update_locality_task.on_failure(AutonumberOverflowException('overflow'), self.taskid, (), {}, None)
-        self.lu.refresh_from_db()
-        self.assertEqual(self.lu.status, LocalityUpdateStatus.FAILED)
-        self.assertTrue(Message.objects.filter(user=self.specifyuser, content__contains=self.taskid).exists())
 
 
 def make_test(test_name, use_parse_locality_set=True):

@@ -111,26 +111,19 @@ class LocalityUpdateStatus:
     FAILED = 'FAILED'
 
 
-def update_is_pending(task_id):
-    return LocalityUpdate.objects.filter(taskid=task_id, status=LocalityUpdateStatus.PENDING).exists()
-
-
-@transaction.atomic
-def fail_pending_update(task_id, exc):
-    pending = LocalityUpdate.objects.filter(taskid=task_id, status=LocalityUpdateStatus.PENDING)
-    if pending.update(status=LocalityUpdateStatus.FAILED):
-        update = LocalityUpdate.objects.get(taskid=task_id)
-        Message.objects.create(user=update.specifyuser, content=json.dumps({
-            'type': 'localityupdate-failed',
-            'taskid': task_id,
-            'traceback': str(exc),
-        }))
-
-
 class LocalityUpdateTask(LogErrorsTask):
     def on_failure(self, exc, task_id, args, kwargs, einfo):
-        if isinstance(exc, AutonumberOverflowException):
-            fail_pending_update(task_id, exc)
+        # with transaction.atomic():
+        #     locality_update = LocalityUpdate.objects.get(taskid=task_id)
+
+        #     Message.objects.create(user=locality_update.specifyuser, content=json.dumps({
+        #         'type': 'localityupdate-failed',
+        #         'taskid': task_id,
+        #         'traceback': str(einfo.traceback)
+        #     }))
+        #     locality_update.status = LocalityUpdateStatus.FAILED
+        #     locality_update.save()
+
         return super().on_failure(exc, task_id, args, kwargs, einfo)
 
 
@@ -143,8 +136,6 @@ def update_locality_task(self, collection_id: int, column_headers: list[str], da
     collection = spmodels.Collection.objects.get(id=collection_id)
 
     with transaction.atomic():
-        if not update_is_pending(self.request.id):
-            raise Ignore()
         results = upload_locality_set(
             collection, column_headers, data, progress)
 
@@ -192,8 +183,6 @@ def parse_locality_task(self, collection_id: int, column_headers: list[str], dat
     collection = spmodels.Collection.objects.get(id=collection_id)
 
     with transaction.atomic():
-        if not update_is_pending(self.request.id):
-            raise Ignore()
         to_upload, errors = parse_locality_set(
             collection, column_headers, data, progress)
 
@@ -294,11 +283,7 @@ def resolve_localityupdate_result(
     create_recordset: bool = False
 ) -> LocalityUpdate:
 
-    # Lock only at completion so cancellation can still interrupt a running upload.
-    # Ignore propagates through the worker transaction, rolling back its writes.
-    lu = LocalityUpdate.objects.select_for_update().get(taskid=taskid)
-    if lu.status != LocalityUpdateStatus.PENDING:
-        raise Ignore()
+    lu = LocalityUpdate.objects.get(taskid=taskid)
 
     lu.results.get_queryset().delete()
 

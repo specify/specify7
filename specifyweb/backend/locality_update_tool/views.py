@@ -5,7 +5,6 @@ from typing import Any
 from uuid import uuid4
 
 from django import http
-from django.db import transaction
 from specifyweb.backend.merge.record_merging import record_merge_task
 from specifyweb.backend.notifications.models import Message, LocalityUpdate
 from django.views.decorators.cache import cache_control
@@ -13,7 +12,7 @@ from django.views.decorators.http import require_POST
 
 from specifyweb.middleware.general import require_GET
 from specifyweb.celery_tasks import app, CELERY_TASK_STATE
-from specifyweb.backend.locality_update_tool.update_locality import fail_pending_update, update_is_pending, localityupdate_parse_success, localityupdate_parse_error, parse_locality_set as _parse_locality_set, upload_locality_set as _upload_locality_set, create_localityupdate_recordset, update_locality_task, parse_locality_task, LocalityUpdateStatus
+from specifyweb.backend.locality_update_tool.update_locality import localityupdate_parse_success, localityupdate_parse_error, parse_locality_set as _parse_locality_set, upload_locality_set as _upload_locality_set, create_localityupdate_recordset, update_locality_task, parse_locality_task, LocalityUpdateStatus
 from specifyweb.specify.views import login_maybe_required, openapi
 
 @openapi(schema={
@@ -156,7 +155,6 @@ def upload_locality_set(request: http.HttpRequest):
     return http.JsonResponse(result, status=201 if run_in_background else 200, safe=False)
 
 
-@transaction.atomic
 def start_locality_set_background(collection, specify_user, agent, column_headers: list[str], data: list[list[str]], create_recordset: bool = False, parse_only: bool = False) -> str:
     task_id = str(uuid4())
     args = [collection.id, column_headers, data]
@@ -164,8 +162,10 @@ def start_locality_set_background(collection, specify_user, agent, column_header
         args.append(create_recordset)
     task_function = parse_locality_task.apply_async if parse_only else update_locality_task.apply_async
 
-    LocalityUpdate.objects.create(
-        taskid=task_id,
+    task = task_function(args, task_id=task_id)
+
+    lu = LocalityUpdate.objects.create(
+        taskid=task.id,
         status=LocalityUpdateStatus.PENDING,
         collection=collection,
         specifyuser=specify_user,
@@ -175,21 +175,10 @@ def start_locality_set_background(collection, specify_user, agent, column_header
 
     Message.objects.create(user=specify_user, content=json.dumps({
         'type': 'localityupdate-starting',
-        'taskid': task_id
+        'taskid': task.id
     }))
 
-    # The worker must be able to see the status row even on immediate failure.
-    def publish():
-        if not update_is_pending(task_id):
-            return
-        try:
-            task_function(args, task_id=task_id)
-        except Exception as exc:
-            fail_pending_update(task_id, exc)
-            raise
-
-    transaction.on_commit(publish)
-    return task_id
+    return task.id
 
 
 def upload_locality_set_foreground(collection, specify_user, agent, column_headers: list[str], data: list[list[str]], create_recordset: bool):
@@ -411,9 +400,6 @@ def localityupdate_status(request: http.HttpRequest, taskid: str):
 
     resolved_state = LocalityUpdateStatus.ABORTED if result.state == CELERY_TASK_STATE.REVOKED else LocalityUpdateStatus.FAILED if result.state == CELERY_TASK_STATE.FAILURE else result.state
 
-    if locality_update.status in (LocalityUpdateStatus.ABORTED, LocalityUpdateStatus.FAILED):
-        resolved_state = locality_update.status
-
     status = {
         'taskstatus': resolved_state,
         'taskinfo': result.info if isinstance(result.info, dict) else repr(result.info)
@@ -517,7 +503,6 @@ def localityupdate_status(request: http.HttpRequest, taskid: str):
 })
 @require_POST
 @login_maybe_required
-@transaction.atomic
 def abort_localityupdate_task(request: http.HttpRequest, taskid: str):
     "Aborts the merge task currently running and matching the given merge/task ID"
 
@@ -533,10 +518,11 @@ def abort_localityupdate_task(request: http.HttpRequest, taskid: str):
         "message": None
     }
 
-    pending = LocalityUpdate.objects.filter(pk=locality_update.pk, status=LocalityUpdateStatus.PENDING)
-    if (task.state in [LocalityUpdateStatus.PENDING, LocalityUpdateStatus.PARSING, LocalityUpdateStatus.PROGRESS]
-            and pending.update(status=LocalityUpdateStatus.ABORTED)):
+    if task.state in [LocalityUpdateStatus.PENDING, LocalityUpdateStatus.PARSING, LocalityUpdateStatus.PROGRESS]:
         app.control.revoke(locality_update.taskid, terminate=True)
+
+        locality_update.status = LocalityUpdateStatus.ABORTED
+        locality_update.save()
 
         Message.objects.create(user=request.specify_user, content=json.dumps({
             'type': 'localityupdate-aborted',

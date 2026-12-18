@@ -9,37 +9,27 @@ from specifyweb.backend.locality_update_tool.views import start_locality_set_bac
 
 class TestStartLocalityBackground(ApiTests):
 
-    @patch('specifyweb.backend.locality_update_tool.views.update_locality_task')
-    def test_publication_failure_notifies_submitter(self, task):
-        task.apply_async.side_effect = RuntimeError('broker unavailable')
-        with self.assertRaisesRegex(RuntimeError, 'broker unavailable'), self.captureOnCommitCallbacks(execute=True):
-            task_id = start_locality_set_background(self.collection, self.specifyuser, self.agent, [], [])
-        self.assertEqual(LocalityUpdate.objects.get(taskid=task_id).status, LocalityUpdateStatus.FAILED)
-        self.assertTrue(Message.objects.filter(user=self.specifyuser, content__contains=task_id)
-                        .filter(content__contains='broker unavailable').exists())
-
-    @patch('specifyweb.backend.locality_update_tool.views.update_locality_task')
-    def test_cancel_before_publication(self, task):
-        with self.captureOnCommitCallbacks(execute=True):
-            task_id = start_locality_set_background(self.collection, self.specifyuser, self.agent, [], [])
-            LocalityUpdate.objects.filter(taskid=task_id).update(status=LocalityUpdateStatus.ABORTED)
-        task.apply_async.assert_not_called()
-
     def _test_start_locality_set(self, parse_only: bool, task: Mock, uuid4: Mock):
         Message.objects.all().delete()
         LocalityUpdate.objects.all().delete()
 
         static_uuid = str(base_uuid4())
         uuid4.return_value = static_uuid
+        task_mock = Mock()
+        task_mock.id = static_uuid
+
+        task.apply_async.return_value = task_mock
         column_headers = ["localityname"]
         data = [["TestName"]]
 
-        with self.captureOnCommitCallbacks(execute=True):
-            result = start_locality_set_background(
-                self.collection, self.specifyuser, self.agent, column_headers, data, parse_only=parse_only
-            )
-            task.apply_async.assert_not_called()
-            self.assertTrue(LocalityUpdate.objects.filter(taskid=static_uuid).exists())
+        result = start_locality_set_background(
+            self.collection,
+            self.specifyuser,
+            self.agent,
+            column_headers,
+            data,
+            parse_only=parse_only
+        )
 
         self.assertEqual(result, static_uuid)
         task.apply_async.assert_called_once()
