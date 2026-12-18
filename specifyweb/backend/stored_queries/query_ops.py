@@ -7,7 +7,6 @@ from typing import Literal
 
 from specifyweb.backend.stored_queries.geology_time import geo_time_query, geo_time_period_query
 from specifyweb.specify.utils.uiformatters import (
-    CNNField,
     FormatMismatch,
     NumericField,
     SeparatorField,
@@ -122,14 +121,6 @@ class QueryOps(namedtuple("QueryOps", "uiformatter")):
     def op_between(self, field, value):
         values = [self.format(v.strip()) for v in value.split(",")[:2]]
         return field.between(*values)
-
-    def _is_single_cnn_formatter(self):
-        return (
-            self.uiformatter is not None
-            and len(self.uiformatter.fields) == 1
-            # Catalog Number Numeric formatted field.
-            and isinstance(self.uiformatter.fields[0], CNNField)
-        )
 
     def _is_year_numeric_catalog_number_formatter(self):
         return (
@@ -329,11 +320,10 @@ class QueryOps(namedtuple("QueryOps", "uiformatter")):
         return (field == False) | (field == None)
 
     def op_startswith(self, field, value):
-        if self._is_single_cnn_formatter() and value.isascii() and value.isdigit():
-            value = value.lstrip("0")
-            return field.op("REGEXP")("^0*" + value)
-        else:
-            return field.like(value + "%")
+        if (self.uiformatter is not None and self.uiformatter.numeric_catalog
+                and value.isascii() and value.isdigit()):
+            return field.op("REGEXP")("^0*" + value.lstrip("0"))
+        return field.like(value + "%")
 
     def op_endswith(self, field, value):
         if isinstance(

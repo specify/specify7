@@ -647,10 +647,7 @@ def catalog_search_values(formatter: UIFormatter | None, term: str) -> set[str]:
 def numeric_catalog_format(formatter: UIFormatter | None) -> bool:
     # Only the built-in numeric field defines insignificant leading zeros.
     # Fixed-width custom identifiers must retain theirs in text exports.
-    return formatter is not None and all(
-        len(variant.fields) == 1 and isinstance(variant.fields[0], CNNField)
-        for variant in formatter.variants()
-    )
+    return formatter is not None and all(variant.numeric_catalog for variant in formatter.variants())
 
 
 def all_numeric_catnum_formats(collection, user=None) -> bool:
