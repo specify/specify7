@@ -67,7 +67,7 @@ class TreeRankQuery(Relationship):
         return f"{self.treedef_name}{RANK_KEY_DELIMITER}{self.name}{RANK_KEY_DELIMITER}{self.treedef_id}"
 
 # BUG: If there are multiple tree relationships mapped in the same
-# QueryField(Spec), Specify will only every see and stop at the first
+# QueryField(Spec), Specify will only ever see and stop at the first tree
 # relationship
 def rank_path(spec):
     """

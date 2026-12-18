@@ -1142,6 +1142,7 @@ def add_fields_to_query(
     order_by_exprs = []
     selected_fields = []
     predicates_by_fieldspec = defaultdict(list)
+
     for query_field in query_fields:
         sort_type = QuerySort.by_id(query_field.sort_type)
 
@@ -1262,7 +1263,7 @@ def build_query(
         query = group_by_displayed_fields(query, selected_fields)
 
     internal_predicate = query.get_internal_filters()
-    query = query.filter(internal_predicate)
+    query = query.where(internal_predicate)
 
     query_with_selection = apply_selection(query.query, id_field, props.selection)
     return query_with_selection, order_by_exprs
