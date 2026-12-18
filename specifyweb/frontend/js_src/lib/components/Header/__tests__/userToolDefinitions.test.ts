@@ -27,6 +27,7 @@ jest.mock('../../InitialContext/treeRanks', () => ({
 }));
 
 beforeEach(() => {
+  mockHasPermission.mockClear();
   mockHasPermission.mockReturnValue(true);
   mockUserInformation.isadmin = false;
 });
@@ -45,19 +46,37 @@ async function loadUserTools() {
 
 // [Header] Hide backup without permission
 test('hides backup without permission', async () => {
-  mockHasPermission.mockReturnValue(false);
+  mockHasPermission.mockImplementation(
+    (resource: string, action: string) =>
+      resource !== '/export/backup' || action !== 'execute'
+  );
 
   const userTools = await loadUserTools();
 
-  expect(userTools[headerText.administration()].downloadDatabase).toBeUndefined();
+  expect(
+    userTools[headerText.administration()].downloadDatabase
+  ).toBeUndefined();
 });
 
 // [Header] Show backup with permission
 test('shows backup with permission', async () => {
   const userTools = await loadUserTools();
 
-  expect(
-    userTools[headerText.administration()].downloadDatabase
-  ).toBeDefined();
+  expect(userTools[headerText.administration()].downloadDatabase).toBeDefined();
   expect(mockHasPermission).toHaveBeenCalledWith('/export/backup', 'execute');
+});
+
+// [Header] Hide system config from non-admin
+test('hides system config from non-admin', async () => {
+  const userTools = await loadUserTools();
+
+  expect(
+    userTools[headerText.administration()].systemConfigurationTool
+  ).toBeUndefined();
+
+  mockUserInformation.isadmin = true;
+  const adminTools = await loadUserTools();
+  expect(
+    adminTools[headerText.administration()].systemConfigurationTool
+  ).toBeDefined();
 });
