@@ -379,9 +379,14 @@ class CNNField(NumericField):
     def canonicalize(self, value: str) -> str:
         return value.zfill(self.size)
 
+
+def _formatter_root(collection, user) -> ElementTree.Element:
+    xml, _, _ = get_app_resource(collection, user, "UIFormatters")
+    return ElementTree.XML(xml)
+
+
 def get_uiformatter_by_name(collection, user, formatter_name: str) -> UIFormatter | None:
-    xml, _, __ = get_app_resource(collection, user, "UIFormatters")
-    return resolve_formatter(ElementTree.XML(xml), formatter_name)
+    return resolve_formatter(_formatter_root(collection, user), formatter_name)
 
 
 def resolve_formatter(root, formatter_name, fallback=None, *, validate=True):
@@ -497,7 +502,9 @@ def new_field(node) -> Field:
 
 def get_uiformatters(collection, obj, user, field_names: set[str] | None = None) -> list[UIFormatter]:
     tablename = obj.__class__.__name__
-    is_collection_object = tablename.lower() == 'collectionobject'
+    include_catalog = tablename.lower() == 'collectionobject' and (
+        field_names is None or 'catalognumber' in field_names
+    )
     assignments = Item.objects.filter(
         container__discipline=collection.discipline,
         container__name=tablename.lower(),
@@ -506,14 +513,18 @@ def get_uiformatters(collection, obj, user, field_names: set[str] | None = None)
     if field_names is not None:
         assignments = assignments.filter(name__in=field_names)
 
+    fields = assignments.values_list('name', 'format')
+    if not fields and not include_catalog:
+        return []
+    root = _formatter_root(collection, user)
     uiformatters = [
         formatter._replace(model_name=tablename, field_name=field_name)
-        for field_name, format_name in assignments.values_list('name', 'format')
-        if (formatter := get_uiformatter_by_name(collection, user, format_name)) is not None
+        for field_name, format_name in fields
+        if (formatter := resolve_formatter(root, format_name)) is not None
     ]
-    if is_collection_object and (field_names is None or 'catalognumber' in field_names):
+    if include_catalog:
         cat_num_format = getattr(getattr(obj, 'collectionobjecttype', None), 'catalognumberformatname', None)
-        cat_num_formatter = get_catalognumber_format(collection, cat_num_format, user)
+        cat_num_formatter = _catalog_formatter(root, collection, cat_num_format)
         if cat_num_formatter is not None:
             uiformatters.append(cat_num_formatter)
 
@@ -561,10 +572,13 @@ def _catalog_default(collection):
 def get_catalognumber_format(
     collection, format_name: str | None, user
 ) -> UIFormatter | None:
+    return _catalog_formatter(_formatter_root(collection, user), collection, format_name)
+
+
+def _catalog_formatter(root, collection, format_name: str | None) -> UIFormatter | None:
     # An explicit unrestricted string format resolves to None. Only inherit
     # the collection format for missing definitions.
-    xml, _, _ = get_app_resource(collection, user, "UIFormatters")
-    formatter = resolve_formatter(ElementTree.XML(xml), format_name, _catalog_default(collection))
+    formatter = resolve_formatter(root, format_name, _catalog_default(collection))
     return (
         formatter._replace(model_name='CollectionObject', field_name='CatalogNumber')
         if formatter is not None else None
@@ -583,8 +597,7 @@ def catalog_formats(collection, user, *, validate=True):
 
 def _catalog_formats(collection, user, *, validate):
     """Resolve each assigned catalog format once, including type overrides."""
-    xml, _, _ = get_app_resource(collection, user, 'UIFormatters')
-    root = ElementTree.XML(xml)
+    root = _formatter_root(collection, user)
     default = _catalog_default(collection)
     by_name = {default: resolve_formatter(root, default, validate=validate)}
     by_type = {None: by_name[default]}

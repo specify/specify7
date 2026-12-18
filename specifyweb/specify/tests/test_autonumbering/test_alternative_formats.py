@@ -698,7 +698,7 @@ class TestFieldFormats(ApiTests):
                 </formats>
             """, "text/xml", None),
         )
-        resource.start()
+        self.formatter_resource = resource.start()
         self.addCleanup(resource.stop)
         Accession.objects.create(division=self.division, accessionnumber="ACC-500", text1="ACC-020")
 
@@ -732,10 +732,12 @@ class TestFieldFormats(ApiTests):
             "formatter": "AccDemo", "placeholder": "ACC-###",
         })
         self.assertEqual(response.json(), {"value": "ACC-501"})
+        self.formatter_resource.reset_mock()
         obj = post_resource(self.collection, self.agent, "accession", {
             "division": uri_for_model("division", self.division.id),
             "accessionnumber": "ACC-###", "text1": "ACC-###",
         })
+        self.formatter_resource.assert_called_once()
         self.assertEqual((obj.accessionnumber, obj.text1), ("ACC-501", "ACC-021"))
 
     @patch('specifyweb.specify.utils.uiformatters.get_app_resource', return_value=("""
