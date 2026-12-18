@@ -16,7 +16,6 @@ import { className } from '../Atoms/className';
 import { Input, Label } from '../Atoms/Form';
 import type { AnySchema } from '../DataModel/helperTypes';
 import type { SpecifyResource } from '../DataModel/legacyTypes';
-import { parseJavaClassName } from '../DataModel/resource';
 import type { LiteralField, Relationship } from '../DataModel/specifyField';
 import { genericTables } from '../DataModel/tables';
 import { softError } from '../Errors/assert';
@@ -25,7 +24,11 @@ import { ResourcePreview } from '../Formatters/Preview';
 import { hasTablePermission } from '../Permissions/helpers';
 import type { MappingLineData } from '../WbPlanView/navigator';
 import type { UiFormatter } from '.';
-import { getUiFormatters, resolveFieldFormatter } from '.';
+import {
+  CatalogNumberNumeric,
+  getUiFormatters,
+  resolveFieldFormatter,
+} from '.';
 import { FieldFormatterParts } from './Parts';
 import type { FieldFormatter } from './spec';
 
@@ -35,21 +38,29 @@ export function FieldFormatterElement({
   readonly item: GetSet<FieldFormatter>;
 }): JSX.Element {
   const [fieldFormatter] = item;
+  const resolvedFormatter = React.useMemo(
+    () => resolveFieldFormatter(fieldFormatter, 0),
+    [fieldFormatter]
+  );
   const canEditParts =
-    fieldFormatter.external === undefined && fieldFormatter.table !== undefined;
-  const numericCatalog =
-    fieldFormatter.external !== undefined &&
-    parseJavaClassName(fieldFormatter.external) ===
-      'CatalogNumberUIFieldFormatter';
+    fieldFormatter.external === undefined
+      ? fieldFormatter.table !== undefined
+      : resolvedFormatter instanceof CatalogNumberNumeric;
   return (
     <>
       <FieldPicker fieldFormatter={item} />
-      {canEditParts || numericCatalog ? (
-        <FieldFormatterParts fieldFormatter={item} />
+      {canEditParts ? (
+        <FieldFormatterParts
+          fieldFormatter={item}
+          resolvedFormatter={resolvedFormatter}
+        />
       ) : (
         <ErrorMessage>{resourcesText.editorNotAvailable()}</ErrorMessage>
       )}
-      <FieldFormatterPreview fieldFormatter={fieldFormatter} />
+      <FieldFormatterPreview
+        fieldFormatter={fieldFormatter}
+        resolvedFormatter={resolvedFormatter}
+      />
     </>
   );
 }
@@ -120,20 +131,11 @@ function sequenceDefinition(formatter: UiFormatter): string {
 
 function FieldFormatterPreview({
   fieldFormatter,
+  resolvedFormatter,
 }: {
   readonly fieldFormatter: FieldFormatter;
+  readonly resolvedFormatter: UiFormatter | undefined;
 }): JSX.Element | null {
-  const resolvedFormatter = React.useMemo(
-    () => resolveFieldFormatter(fieldFormatter, 0),
-    [fieldFormatter]
-  );
-  const saved = getUiFormatters()[fieldFormatter.name];
-  const canPreviewSequence =
-    saved !== undefined &&
-    resolvedFormatter !== undefined &&
-    saved.table === fieldFormatter.table &&
-    saved.field === fieldFormatter.field &&
-    sequenceDefinition(saved) === sequenceDefinition(resolvedFormatter);
   const doFormatting = React.useCallback(
     (resources: RA<SpecifyResource<AnySchema>>) =>
       resources.map((resource) =>
@@ -141,34 +143,35 @@ function FieldFormatterPreview({
       ),
     [fieldFormatter, resolvedFormatter]
   );
-  return typeof fieldFormatter.table === 'object' &&
-    hasTablePermission(fieldFormatter.table.name, 'read') ? (
+  const { name, table, field } = fieldFormatter;
+  if (!table || !hasTablePermission(table.name, 'read')) return null;
+
+  const saved = getUiFormatters()[name];
+  const placeholders =
+    field &&
+    resolvedFormatter &&
+    saved?.table === table &&
+    saved.field === field &&
+    sequenceDefinition(saved) === sequenceDefinition(resolvedFormatter)
+      ? resolvedFormatter.sequencePlaceholders
+      : [];
+  return (
     <>
-      {canPreviewSequence &&
-        fieldFormatter.field !== undefined &&
-        resolvedFormatter?.sequencePlaceholders.map((placeholder, index) => (
-          <NextValuePreview
-            key={JSON.stringify([
-              fieldFormatter.name,
-              fieldFormatter.field?.name,
-              placeholder,
-              index,
-            ])}
-            formatterName={fieldFormatter.name}
-            placeholder={placeholder}
-            showPlaceholder={resolvedFormatter.sequencePlaceholders.length > 1}
-          />
-        ))}
+      {placeholders.map((placeholder, index) => (
+        <NextValuePreview
+          key={JSON.stringify([name, field?.name, placeholder, index])}
+          formatterName={name}
+          placeholder={placeholder}
+          showPlaceholder={placeholders.length > 1}
+        />
+      ))}
       <FieldFormatterPreviewField
-        field={fieldFormatter.field}
+        field={field}
         resolvedFormatter={resolvedFormatter}
       />
-      <ResourcePreview
-        doFormatting={doFormatting}
-        table={fieldFormatter.table}
-      />
+      <ResourcePreview doFormatting={doFormatting} table={table} />
     </>
-  ) : null;
+  );
 }
 
 function NextValuePreview({

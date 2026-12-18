@@ -16,7 +16,8 @@ import { Input, Label, Select } from '../Atoms/Form';
 import { icons } from '../Atoms/Icons';
 import { ReadOnlyContext } from '../Core/Contexts';
 import type { SpecifyTable } from '../DataModel/specifyTable';
-import { fieldFormatterLocalization, resolveFieldFormatter } from '.';
+import type { UiFormatter } from '.';
+import { fieldFormatterLocalization } from '.';
 import type { FieldFormatter, FieldFormatterPart } from './spec';
 import {
   fieldFormatterTypesWithForcedSize,
@@ -35,18 +36,19 @@ const emptyPart: FieldFormatterPart = {
 
 export function FieldFormatterParts({
   fieldFormatter: [fieldFormatter, setFieldFormatter],
+  resolvedFormatter,
 }: {
   readonly fieldFormatter: GetSet<FieldFormatter>;
+  readonly resolvedFormatter: UiFormatter | undefined;
 }): JSX.Element {
   const isReadOnly = React.useContext(ReadOnlyContext);
 
   const { parts, alternatives, external } = fieldFormatter;
-  const table =
-    fieldFormatter.table ?? resolveFieldFormatter(fieldFormatter, 0)?.table;
+  const table = fieldFormatter.table ?? resolvedFormatter?.table;
   const formats: FieldFormatter['alternatives'] = [{ parts }, ...alternatives];
   const conflict = React.useMemo(
-    () => formatConflict(fieldFormatter),
-    [fieldFormatter]
+    () => formatConflict(fieldFormatter, resolvedFormatter),
+    [fieldFormatter, resolvedFormatter]
   );
   const update = (next: typeof formats): void =>
     setFieldFormatter({
@@ -388,7 +390,10 @@ function hasUnsupportedRegex({
   });
 }
 
-function formatConflict(definition: FieldFormatter):
+function formatConflict(
+  definition: FieldFormatter,
+  formatter: UiFormatter | undefined
+):
   | {
       readonly index: number;
       readonly message: string;
@@ -402,25 +407,24 @@ function formatConflict(definition: FieldFormatter):
       index: unsupported,
       message: resourcesText.unsupportedFormatRegex(),
     };
-  return definition.alternatives.length === 0
-    ? undefined
-    : checkOverlap(definition);
+  return formatter?.hasAlternatives === true
+    ? checkOverlap(definition, formatter)
+    : undefined;
 }
 
 function checkOverlap(
-  definition: FieldFormatter
+  definition: FieldFormatter,
+  formatter: UiFormatter
 ): ReturnType<typeof formatConflict> {
-  const variants = resolveFieldFormatter(definition, 0)?.variants ?? [];
   const rows = [0, ...definition.alternatives.flatMap(formatRow)];
   // Only automatic sequences must be disjoint, including their placeholders.
-  const sequences = variants.flatMap((variant, index) =>
-    variant.isAutomatic
-      ? [{ row: rows[index], inputPattern: variant.inputPattern }]
-      : []
-  );
+  const sequences = formatter.variants
+    .map((variant, index) => ({ variant, row: rows[index] }))
+    .filter(({ variant }) => variant.isAutomatic);
   if (sequences.length < 2) return undefined;
   try {
-    const machines = sequences.map(({ inputPattern }) => {
+    const machines = sequences.map(({ variant }) => {
+      const { inputPattern } = variant;
       // eslint-disable-next-line require-unicode-regexp
       const parsed = JS.Parser.fromLiteral(new RegExp(inputPattern)).parse({
         // The server cannot prove disjointness for backreferences.
