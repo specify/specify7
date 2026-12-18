@@ -83,6 +83,44 @@ For contributing to Specify 7, the recommended approach is a [Docker/Podman-base
 
 If you want to contribute to our code from an external institution, please reach out to a [member of our team](mailto:support@specifysoftware.org) for further guidance. We are always looking for new collaboration opportunities.
 
+### Local HTTPS, HTTP/2 and HTTP/3
+
+The default Compose stack still runs over HTTP without certificates. To try HTTPS,
+put a certificate for `localhost` and its private key in `.certs/fullchain.pem`
+and `.certs/privkey.pem`, or point `SPECIFY_TLS_DIR` at a dedicated directory
+containing those files. NGINX mounts the directory read-only. Keep the CA's
+private key outside it. With a locally trusted [mkcert](https://github.com/FiloSottile/mkcert)
+CA, you can generate the files with
+
+```sh
+mkdir -p .certs
+mkcert -cert-file .certs/fullchain.pem -key-file .certs/privkey.pem localhost 127.0.0.1
+```
+
+From a configured checkout, start both protocols with
+
+```sh
+docker compose -f docker-compose.yml -f docker-compose.https.yml -f docker-compose.http3.yml up -d --build
+```
+
+If you use a local `docker-compose.override.yml`, include it with `-f` immediately
+after the base file. Use the same file list for subsequent Compose commands.
+Omit `-f docker-compose.http3.yml` for HTTPS with HTTP/2 only.
+
+Open [https://localhost:8443](https://localhost:8443). Set `SPECIFY_HTTPS_PORT`
+to change the loopback port. HTTP/2 and HTTP/1.1 use TCP. The HTTP/3 overlay
+publishes UDP on the same port and advertises it via `Alt-Svc` for five minutes.
+Check the browser's Network **Protocol** column on a second load. Clients can
+stay on `h2` when QUIC is unavailable. An untrusted certificate can prevent `h3`.
+
+The HTTPS overlay assumes the bundled asset server. It sets
+`ASSET_SERVER_USE_PROXY=true` so browser requests use the page's origin and
+internal requests use the service network. For an external asset server, keep
+its HTTPS configuration on both app and worker and disable this flag.
+Only set `TRUST_X_FORWARDED_PROTO=true` when Django is accessible exclusively
+through a [trusted proxy](https://docs.djangoproject.com/en/5.2/ref/settings/#secure-proxy-ssl-header)
+that overwrites the header, as this NGINX configuration does.
+
 ---
 
 # Tech Stack
