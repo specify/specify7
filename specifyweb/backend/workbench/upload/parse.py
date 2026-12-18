@@ -1,6 +1,8 @@
 # mypy: ignore-errors
-import re
+import json
 import math
+import re
+from importlib.resources import files
 
 from typing import Any, NamedTuple, Literal
 from datetime import datetime
@@ -125,19 +127,15 @@ def parse_decimal(field_name: str, value: str) -> ParseResult:
     return ParseSucess({field_name.lower(): result})
 
 
+with files("specifyweb.frontend").joinpath(
+    "js_src/lib/utils/parser/booleanAliases.json"
+).open(encoding="utf-8") as aliases_file:
+    BOOLEAN_ALIASES: dict[str, bool] = json.load(aliases_file)
+
+
 def parse_boolean(field_name: str, value: str) -> ParseResult:
-    normalized_value = value.strip().casefold()
-    true_values = {
-        "1", "true", "yes", "sí", "oui", "да", "так", "ja", "sim", "da"
-    }
-    false_values = {
-        "0", "false", "no", "нет", "non", "ні", "nein", "não", "ne", "nei"
-    }
-    if normalized_value in true_values:
-        result = True
-    elif normalized_value in false_values:
-        result = False
-    else:
+    result = BOOLEAN_ALIASES.get(value.strip().lower())
+    if result is None:
         return ParseFailure(
             'failedParsingBoolean',
             {'value': value, 'field': field_name}

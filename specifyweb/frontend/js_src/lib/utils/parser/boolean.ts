@@ -4,43 +4,19 @@
  * doesn't change which panels appear. Return undefined for unrecognized input
  * so an invalid condition can't accidentally match false.
  *
- * Keep these aliases in sync with parse_boolean in backend/workbench/upload/parse.py.
+ * Workbench reads the same alias map when validating uploads and batch edits.
  */
-const trueValues = [
-  '1',
-  'true',
-  'yes',
-  'sí',
-  'oui',
-  'да',
-  'так',
-  'ja',
-  'sim',
-  'da',
-];
-const falseValues = [
-  '0',
-  'false',
-  'no',
-  'нет',
-  'non',
-  'ні',
-  'nein',
-  'não',
-  'ne',
-  'nei',
-];
+import { escapeRegExp } from '../utils';
+import booleanAliases from './booleanAliases.json';
 
-const booleanValues = [...trueValues, ...falseValues];
+const aliases = new Map(Object.entries(booleanAliases));
+const aliasPattern = Object.keys(booleanAliases).map(escapeRegExp).join('|');
 
 export const booleanPattern = new RegExp(
-  `^(?:${booleanValues.join('|')}|nan|null|undefined)$`,
+  `^(?:${aliasPattern}|nan|null|undefined)$`,
   'iu'
 );
 
 export function parseBooleanString(value: string): boolean | undefined {
-  const normalizedValue = value.trim().toLowerCase();
-  if (trueValues.includes(normalizedValue)) return true;
-  if (falseValues.includes(normalizedValue)) return false;
-  return undefined;
+  return aliases.get(value.trim().toLowerCase());
 }
