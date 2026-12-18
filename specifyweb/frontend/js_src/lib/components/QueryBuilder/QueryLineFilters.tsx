@@ -7,6 +7,7 @@ import { Select } from '../Atoms/Form';
 import { genericTables } from '../DataModel/tables';
 import type { Tables } from '../DataModel/types';
 import { getUiFormatters } from '../FieldFormatters';
+import { resolveSegments } from '../FormFields/segments';
 import { customSelectElementBackground } from '../WbPlanView/CustomSelectElement';
 import type { MappingPath } from '../WbPlanView/Mapper';
 import {
@@ -155,12 +156,9 @@ function QueryLineFilterWrapper({
   // Saved queries store the definition name. Recover the example from the first value.
   const formats = baseParser?.fieldFormats ?? [];
   const firstValue = filter.startValue.split(',')[0].trim();
+  const match = resolveSegments(formats, firstValue);
   const variant =
-    filter.fieldFormatIndex ??
-    Math.max(
-      0,
-      formats.findIndex((format) => format.split(firstValue) !== undefined)
-    );
+    filter.fieldFormatIndex ?? (match ? formats.indexOf(match.format) : 0);
   const parser =
     formats.length > 1 && formats[variant] && baseParser
       ? { ...baseParser, placeholder: formats[variant].label }
