@@ -51,3 +51,13 @@ test('hides backup without permission', async () => {
 
   expect(userTools[headerText.administration()].downloadDatabase).toBeUndefined();
 });
+
+// [Header] Show backup with permission
+test('shows backup with permission', async () => {
+  const userTools = await loadUserTools();
+
+  expect(
+    userTools[headerText.administration()].downloadDatabase
+  ).toBeDefined();
+  expect(mockHasPermission).toHaveBeenCalledWith('/export/backup', 'execute');
+});
