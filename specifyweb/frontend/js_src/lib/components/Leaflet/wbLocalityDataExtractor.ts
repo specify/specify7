@@ -19,6 +19,7 @@ import {
 } from '../WbPlanView/mappingHelpers';
 import type { LocalityPinFields } from './config';
 import { localityPinFields, requiredLocalityColumns } from './config';
+import { geographyRankPaths, hasGeographyMetadata } from './geographyRanks';
 import type { Field, LocalityData } from './helpers';
 import {
   findRanksInMappings,
@@ -52,10 +53,24 @@ const matchLocalityPinFields = (
   splitMappingPaths: SplitMappingPaths
 ): RA<
   LocalityPinFields & { readonly matchedPathsToRelationship: RA<MappingPath> }
-> =>
-  localityPinFields
+> => {
+  const geographyMetadataAvailable = hasGeographyMetadata();
+  return localityPinFields
     .map(({ pathToRelationship, pathsToFields }) => ({
-      pathsToFields: pathsToFields.map((path) => path.map(toLowerCase)),
+      pathsToFields: [
+        ...pathsToFields.filter(
+          (path) =>
+            !(
+              geographyMetadataAvailable &&
+              path[0] === 'Locality' &&
+              path[1] === 'geography'
+            )
+        ),
+        ...(pathToRelationship.length === 1 &&
+        pathToRelationship[0] === 'Locality'
+          ? geographyRankPaths()
+          : []),
+      ].map((path) => path.map(toLowerCase)),
       pathToRelationship: pathToRelationship.map(toLowerCase),
       matchedPathsToRelationship: uniqueMappingPaths(
         splitMappingPaths.map(({ mappingPath, canonicalMappingPath }) => {
@@ -72,6 +87,7 @@ const matchLocalityPinFields = (
     .filter(
       ({ matchedPathsToRelationship }) => matchedPathsToRelationship.length > 0
     );
+};
 
 /** Find the index of a subArray in array. On failure returns -1 */
 const findSubArray = (array: RA<string>, subArray: RA<string>): number =>
@@ -96,13 +112,16 @@ const filterSplitMappingPaths = (
             splitMappingPaths
               .filter(
                 (splitMappingPath) =>
+                  pathStartsWith(splitMappingPath.mappingPath, mappingPath) &&
                   mappingPathToString(splitMappingPath.canonicalMappingPath) ===
-                  mappingPathToString([
-                    ...mappingPath.filter(
-                      (mappingPathPart) => mappingPathPart !== ''
-                    ),
-                    ...pathToField,
-                  ])
+                    mappingPathToString([
+                      ...getCanonicalMappingPath(
+                        mappingPath.filter(
+                          (mappingPathPart) => mappingPathPart !== ''
+                        )
+                      ),
+                      ...pathToField,
+                    ])
               )
               .map((splitMappingPath) => ({
                 ...splitMappingPath,

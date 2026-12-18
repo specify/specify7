@@ -1,6 +1,9 @@
 import { requireContext } from '../../../tests/helpers';
 import { theories } from '../../../tests/utils';
 import type { RA } from '../../../utils/types';
+import { localized } from '../../../utils/types';
+import { tables } from '../../DataModel/tables';
+import * as treeRanks from '../../InitialContext/treeRanks';
 import type { AutoMapperResults } from '../autoMapper';
 import {
   type AutoMapperConstructorParameters,
@@ -230,3 +233,91 @@ test('circular tables are calculated correctly', () =>
   "[table TectonicUnitTreeDefItem]",
 ]
 `));
+
+const mockGeographyRanks = (rankNames: RA<string>) => {
+  const getItems = treeRanks.getTreeDefinitionItems;
+  return jest
+    .spyOn(treeRanks, 'getTreeDefinitionItems')
+    .mockImplementation((tableName, includeRoot, definitionId) => {
+      const ranks = getItems(tableName, includeRoot, definitionId);
+      return tableName === 'Geography' && ranks !== undefined
+        ? rankNames.map((name, index) => ({ ...ranks[index], name }))
+        : ranks;
+    });
+};
+
+test.each([
+  ['Geography', 'Région'],
+  ['Taxon', 'Famille'],
+  ['Storage', 'Schränke'],
+] as const)('maps localized %s rank headers', (tableName, rankName) => {
+  const getItems = treeRanks.getTreeDefinitionItems;
+  const spy = jest
+    .spyOn(treeRanks, 'getTreeDefinitionItems')
+    .mockImplementation((name, includeRoot, definitionId) => {
+      const ranks = getItems(name, includeRoot, definitionId);
+      return name === tableName && ranks !== undefined
+        ? ranks.map((rank, index) =>
+            index === 0 ? { ...rank, name: rankName } : rank
+          )
+        : ranks;
+    });
+  const fieldLabel = jest.replaceProperty(
+    tables[tableName].strictGetField('name'),
+    'label',
+    localized('Nom')
+  );
+  try {
+    const results = new AutoMapperConstructor({
+      headers: [rankName],
+      baseTableName: tableName,
+      getMappedFields: () => [],
+    }).map();
+    expect(results[rankName]).toEqual([[`$${rankName}`, 'name']]);
+  } finally {
+    fieldLabel.restore();
+    spy.mockRestore();
+  }
+});
+
+test('maps a numbered rank header only to the exact rank', () => {
+  const spy = mockGeographyRanks(['Level 1', 'Level 2']);
+  try {
+    const results = new AutoMapperConstructor({
+      headers: ['Level 2'],
+      baseTableName: 'Geography',
+      getMappedFields: () => [],
+    }).map();
+    expect(results['Level 2']).toEqual([['$Level 2', 'name']]);
+  } finally {
+    spy.mockRestore();
+  }
+});
+
+test('leaves a header unmapped when it cannot distinguish numbered ranks', () => {
+  const spy = mockGeographyRanks(['Level 1', 'Level 2']);
+  try {
+    const results = new AutoMapperConstructor({
+      headers: ['Level'],
+      baseTableName: 'Geography',
+      getMappedFields: () => [],
+    }).map();
+    expect(results.Level).toBeUndefined();
+  } finally {
+    spy.mockRestore();
+  }
+});
+
+test('leaves rank headers unmapped when their comparison is ambiguous', () => {
+  const spy = mockGeographyRanks(['Level-1', 'Level 1']);
+  try {
+    const results = new AutoMapperConstructor({
+      headers: ['Level 1'],
+      baseTableName: 'Geography',
+      getMappedFields: () => [],
+    }).map();
+    expect(results['Level 1']).toBeUndefined();
+  } finally {
+    spy.mockRestore();
+  }
+});

@@ -35,7 +35,8 @@ afterAll(() => portalRoot.remove());
 function makeGeography(
   name: string,
   rank: string,
-  parent: SpecifyResource<Geography> | null
+  parent: SpecifyResource<Geography> | null,
+  rankId: number = { Country: 200, State: 300, County: 400 }[rank] ?? 0
 ): SpecifyResource<Geography> {
   const geography = new tables.Geography.Resource(
     { name },
@@ -44,13 +45,45 @@ function makeGeography(
   geography.set(
     'definitionItem',
     new tables.GeographyTreeDefItem.Resource(
-      { name: rank },
+      { name: rank, rankId },
       { noBusinessRules: true }
     )
   );
   if (parent !== null) geography.set('parent', parent);
   return geography;
 }
+
+test('uses geography rank IDs when rank names are localized', async () => {
+  const country = makeGeography('France', 'Pays', null, 200);
+  const state = makeGeography('Île-de-France', 'Région', country, 300);
+  const county = makeGeography('Paris', 'Département', state, 400);
+  const locality = new tables.Locality.Resource(
+    { localityName: 'Paris' },
+    { noBusinessRules: true }
+  );
+  locality.set('geography', county);
+  const user = userEvent.setup();
+  render(
+    <UnloadProtectsContext.Provider value={[]}>
+      <LoadingContext.Provider value={(promise) => void promise}>
+        <GeoLocatePlugin resource={locality} />
+      </LoadingContext.Provider>
+    </UnloadProtectsContext.Provider>
+  );
+  await act(async () => {
+    await user.click(screen.getByRole('button', { name: 'GEOLocate' }));
+  });
+  const iframe = await screen.findByTitle('GEOLocate');
+  expect(
+    Object.fromEntries(new URL(iframe.getAttribute('src')!).searchParams)
+  ).toEqual(
+    expect.objectContaining({
+      country: 'France',
+      state: 'Île-de-France',
+      county: 'Paris',
+    })
+  );
+});
 
 test.each([
   { latitude: 38.98, longitude: -95.14 },
