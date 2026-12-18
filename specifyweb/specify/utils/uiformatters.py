@@ -156,15 +156,22 @@ class UIFormatter(NamedTuple):
             # A schema assignment can reuse the definition on another field.
             yield variant._replace(model_name=self.model_name, field_name=self.field_name)
 
+    @property
+    def is_automatic(self) -> bool:
+        return any(field.can_autonumber() for field in self.fields)
+
     def parse_input(self, value: str, *, allow_manual: bool = True) -> tuple["UIFormatter", Sequence[str]]:
-        # An exact match always wins over expanding an abbreviated number.
+        # An automatic sequence owns its exact values and masks. Otherwise the
+        # first exact manual match preserves the input before any zero padding.
         for abbreviated in (False, True):
             match = None
             for variant in self.variants():
+                if match is not None and not abbreviated and not variant.is_automatic:
+                    continue
                 parts = variant._match(value, abbreviated=abbreviated)
                 if parts is None:
                     continue
-                if match is not None:
+                if match is not None and (abbreviated or match[0].is_automatic):
                     reason = "Ambiguous abbreviation" if abbreviated else "Ambiguous format"
                     raise FormatMismatch(reason, value=repr(value), formatter=self.format_name)
                 match = variant, parts
@@ -185,7 +192,7 @@ class UIFormatter(NamedTuple):
 
     def autonumber_placeholder(self) -> str | None:
         for variant in self.variants():
-            if any(field.can_autonumber() for field in variant.fields):
+            if variant.is_automatic:
                 placeholder = variant._placeholder()
                 if placeholder is not None:
                     return placeholder
@@ -436,19 +443,27 @@ def format_conflict(patterns: tuple[str, ...]) -> tuple[int, int] | None:
 
 
 def validate_formats(formatter: UIFormatter) -> None:
-    patterns = tuple(
-        ''.join(f'(?:{field.wild_or_value_regexp()})' for field in variant.fields)
-        for variant in formatter.variants()
-    )
+    automatic = []
     try:
-        for variant in formatter.variants():
-            re.compile(variant.parse_regexp())
-        conflict = format_conflict(patterns)
+        for index, variant in enumerate(formatter.variants(), start=1):
+            # As in _match, keep backreference numbering intact for a lone regex.
+            if len(variant.fields) == 1 and isinstance(variant.fields[0], RegexField):
+                re.compile(variant.fields[0].value_regexp(), re.ASCII)
+            else:
+                re.compile(variant.parse_regexp(), re.ASCII)
+            if variant.is_automatic:
+                automatic.append((index, variant))
+        if len(automatic) < 2:
+            return
+        conflict = format_conflict(tuple(
+            ''.join(f'(?:{field.wild_or_value_regexp()})' for field in variant.fields)
+            for _, variant in automatic
+        ))
     except (ValueError, RecursionError, re.error, OverflowError) as exc:
         raise FormatMismatch("Cannot check formats for overlap", value=formatter.format_name,
                              formatter=formatter.format_name) from exc
     if conflict:
-        left, right = conflict
+        left, right = (automatic[position - 1][0] for position in conflict)
         raise FormatMismatch(f"Formats {left} and {right} overlap", value=formatter.format_name,
                              formatter=formatter.format_name)
 
@@ -587,13 +602,19 @@ def catalog_search_values(formatter: UIFormatter | None, term: str) -> set[str]:
     values = {term}
     if formatter is None:
         return values
+    literal = False
     for variant in formatter.variants():
         try:
             parts = variant._match(term)
-            if parts and not variant.needs_autonumber(parts) and variant.canonicalize(parts) == term:
-                return values
+            if parts and not variant.needs_autonumber(parts):
+                # A manual match must not hide a padded CatalogNumberNumeric match.
+                canonical = variant.canonicalize(parts)
+                values.add(canonical)
+                literal |= canonical == term
         except FormatMismatch:
             continue
+    if literal:
+        return values
     for variant in formatter.variants():
         try:
             parts = variant._match(term, abbreviated=True)

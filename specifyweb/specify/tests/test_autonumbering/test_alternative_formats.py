@@ -42,6 +42,12 @@ class CatalogFormats(TestCase):
         self.assertEqual(catalog_search_values(formatter, '123'), {'123'})
         self.assertEqual(catalog_search_values(formatter, '1'), {'1', '001', '00001'})
 
+    def test_manual_match_keeps_numeric_catalog_search_padding(self):
+        from specifyweb.specify.utils.uiformatters import catalog_search_values
+        xml = definitions(NUMERIC, '<field type="regex" value="[0-9]+"/>')[0]
+        numeric = read_formatter(ElementTree.fromstring(xml)[0])
+        self.assertEqual(catalog_search_values(numeric, '10'), {'10', '000000010'})
+
     def test_single_manual_year_defaults_to_current_year(self):
         from datetime import date
         xml = definitions('<field type="year" value="YEAR" size="4" byYear="false"/>'
@@ -133,9 +139,24 @@ class CatalogFormats(TestCase):
 
     def test_state_expansion_is_bounded_even_for_small_repetition_counts(self):
         from specifyweb.specify.utils.uiformatters import validate_formats
-        xml = definitions('<field type="regex" value="[ab]*a[ab]{26}"/>', PREFIXED)[0]
+        xml = definitions('<field type="regex" value="[ab]*a[ab]{26}"/>'
+                          '<field type="numeric" size="2" inc="true"/>', PREFIXED)[0]
         with self.assertRaisesRegex(FormatMismatch, 'Cannot check formats for overlap'):
             validate_formats(read_formatter(ElementTree.fromstring(xml)[0]))
+
+    def test_exact_sequences_win_then_manual_formats_use_configured_order(self):
+        from specifyweb.specify.utils.uiformatters import validate_formats
+        formatter = read_formatter(ElementTree.fromstring(r"""
+          <format name="test" class="CollectionObject" fieldName="catalogNumber">
+            <field type="regex" value=".+"/>
+            <alternative><field type="numeric" size="3" inc="true"/></alternative>
+            <alternative><field type="regex" value="([A-Z])\1"/></alternative>
+          </format>"""))
+        validate_formats(formatter)
+        self.assertEqual(formatter.parse_input('###')[0], formatter.alternatives[0])
+        self.assertEqual(formatter.parse_input('123')[0], formatter.alternatives[0])
+        self.assertEqual(formatter.parse_input('AA')[0], formatter)
+        self.assertEqual(formatter.parse_input('12')[1], ('12',))
 
     def test_invalid_sequence_example_does_not_hide_later_default(self):
         xml = definitions('<field type="regex" value="[A-Z]{2}" pattern="Two letters"/>'
@@ -290,7 +311,7 @@ class TestCatalogNumberFormats(ApiTests):
                     <field type="constant" size="8" value="MNHN-IC-"/>
                     <field type="numeric" size="9" inc="true"/>
                     <alternative><field type="regex" value="^MNHN-AC-1893-[0-9]{4}$"/></alternative>
-                    <alternative><field type="regex" value="^MNHN-IC-[0-9]{1,8}$"/></alternative>
+                    <alternative><field type="regex" value="^MNHN-(?:IC|ZA)-(?:[A-Z]{1,4}-)?(?:\d{4}-)?\d+$"/></alternative>
                   </format>
                 </formats>
             """, "text/xml", None),
@@ -397,12 +418,10 @@ class TestCatalogNumberFormats(ApiTests):
             self.assertEqual(result.upload, {"catalognumber": "HERP-000000012"})
 
     def test_legacy_numbers_do_not_advance_the_primary_sequence(self):
-        Collectionobject.objects.create(
-            collection=self.collection,
-            catalognumber="MNHN-IC-000123458",
-        )
+        self.create_object("MNHN-IC-000123458")
         short = self.create_object("MNHN-IC-99999999")
         legacy = self.create_object("MNHN-AC-1893-0412")
+        self.create_object("MNHN-ZA-AC-1893-123")
         self.assertEqual(short.catalognumber, "MNHN-IC-99999999")
         self.assertEqual(legacy.catalognumber, "MNHN-AC-1893-0412")
         generated = self.create_object("MNHN-IC-#########")
@@ -901,8 +920,7 @@ class TestFieldFormats(ApiTests):
         for other in (
             '<field type="numeric" inc="true" size="3"/>',
             '<field type="constant" value="1"/><field type="numeric" inc="true" size="2"/>',
-            '<field type="regex" value="[0-9]{2,4}"/>',
-            '<field type="constant" value="###"/>',
+            '<field type="regex" inc="true" value="[0-9]{3}"/>',
         ):
             xml = f"""<formats><format name="test" class="CollectionObject" fieldName="catalogNumber">
                 <field type="numeric" size="3" inc="true"/>
@@ -921,7 +939,7 @@ class TestFieldFormats(ApiTests):
         xml = b"""<formats><format name="test" class="Accession" fieldName="accessionNumber">
             <field type="constant" value="OLD"/>
             <alternative><field type="numeric" size="3" inc="true"/></alternative>
-            <alternative><field type="regex" value="^[0-9]{1,4}$"/></alternative>
+            <alternative><field type="regex" inc="true" value="^[0-9]{3}$"/></alternative>
         </format></formats>"""
         for invalid in (xml[:-1], xml.replace(b'type="numeric"', b'type="unknown"')):
             with self.assertRaises(FormatMismatch):
