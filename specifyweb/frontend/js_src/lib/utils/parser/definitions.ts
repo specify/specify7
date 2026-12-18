@@ -24,6 +24,7 @@ import { f } from '../functools';
 import { parseAnyDate } from '../relativeDate';
 import type { IR, RA, RR } from '../types';
 import { filterArray } from '../types';
+import { booleanPattern, parseBooleanString } from './boolean';
 import { databaseDateFormat } from './dateConfig';
 import { fullDateFormat } from './dateFormat';
 
@@ -110,10 +111,10 @@ export const parsers = f.store(
   (): RR<ExtendedJavaType, ExtendedJavaType | Parser> => ({
     'java.lang.Boolean': {
       type: 'checkbox',
-      pattern: /true|false|yes|no|nan|null|undefined/iu,
+      pattern: booleanPattern,
       title: formsText.illegalBool(),
       formatters: [formatter.toLowerCase],
-      parser: stringGuard((value) => ['yes', 'true'].includes(value)),
+      parser: stringGuard((value) => parseBooleanString(value) ?? false),
       printFormatter: (value) =>
         value === undefined
           ? ''

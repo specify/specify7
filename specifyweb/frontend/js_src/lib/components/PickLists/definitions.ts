@@ -30,12 +30,27 @@ let pickLists: R<SpecifyResource<PickList> | undefined> = {};
 // Unsafe, because pick lists might not be defined yet
 export const unsafeGetPickLists = (): typeof pickLists => pickLists;
 
+const agentTypePickListName = '_AgentTypeComboBox';
 const agentTypeLabels: RR<keyof typeof agentTypes, LocalizedString> = {
   ORGANIZATION: formsText.organization(),
   PERSON: formsText.person(),
   OTHER: formsText.other(),
   GROUP: formsText.group(),
 };
+
+// Form XML can reference enum keys independently of the translated item titles.
+const namedValues = f.store<IR<IR<number>>>(() => ({
+  [agentTypePickListName]: agentTypes,
+}));
+
+export function resolvePickListValue(
+  pickListName: string | undefined,
+  value: string
+): string {
+  if (pickListName === undefined) return value;
+  const storedValue = namedValues()[pickListName]?.[value.toUpperCase()];
+  return storedValue?.toString() ?? value;
+}
 
 const pickListTypes = [
   formsText.userDefinedItems(),
@@ -182,7 +197,7 @@ export const getFrontEndPickLists = f.store<{
   const frontEndPickLists = {
     Agent: {
       agentType: definePicklist(
-        '_AgentTypeComboBox',
+        agentTypePickListName,
         Object.entries(agentTypes).map(([agentType, value]) =>
           createPickListItem(value.toString(), agentTypeLabels[agentType])
         )
