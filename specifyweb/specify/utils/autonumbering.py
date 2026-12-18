@@ -95,7 +95,7 @@ def lock_numbering_scope(collection, model):
 
     # Hold the local scope and all its shared schemes until commit. Different
     # formatter names can allocate from the same mask, even on the first save.
-    type(scope).objects.select_for_update().only('pk').get(pk=scope.pk)
+    scope._meta.model.objects.select_for_update().only('pk').get(pk=scope.pk)
     schemes = getattr(scope, 'numberingschemes', None)
     if schemes is not None:
         ids = list(schemes.values_list('pk', flat=True))

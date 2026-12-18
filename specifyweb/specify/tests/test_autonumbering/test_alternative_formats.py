@@ -545,7 +545,12 @@ class TestCatalogNumberFormats(ApiTests):
                 "placeholder": "MNHN-IC-#########",
             })
             self.assertEqual(response.json(), {"value": "MNHN-IC-000000001"})
-        self.assertEqual(self.create_object("MNHN-IC-#########").catalognumber, "MNHN-IC-000000001")
+        response = self.client.post("/api/specify/collectionobject/", {
+            "collection": uri_for_model("collection", self.collection.id),
+            "catalognumber": "MNHN-IC-#########",
+        }, content_type="application/json")
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.json()["catalognumber"], "MNHN-IC-000000001")
 
 
 class TestSequenceTransactions(ApiTransactionTests):
