@@ -474,20 +474,6 @@ export const formsText = createDictionary({
     'hr-hr': 'Ovaj obrazac nije spremljen.',
     nb: 'Dette skjemaet er ikke lagret.',
   },
-  confirmRenumbering: {
-    'en-us': 'Confirm renumbering',
-    'fr-fr': 'Confirmer la renumérotation',
-  },
-  confirmRenumberingDescription: {
-    'en-us':
-      'Replace “{original:string}” in {field:string} with the next number in the {format:string} sequence? The old number may be assigned to another record.',
-    'fr-fr':
-      'Remplacer « {original:string} » dans le champ « {field:string} » par le prochain numéro de la série {format:string} ? L’ancien numéro pourra être attribué à un autre enregistrement.',
-  },
-  replaceAndSave: {
-    'en-us': 'Replace and Save',
-    'fr-fr': 'Remplacer et enregistrer',
-  },
   saveConflict: {
     comment: 'Meaning a conflict occurred when saving',
     'en-us': 'Save conflict',

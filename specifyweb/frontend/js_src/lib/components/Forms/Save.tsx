@@ -30,7 +30,6 @@ import { error } from '../Errors/assert';
 import { crash } from '../Errors/Crash';
 import { errorHandledBy } from '../Errors/FormatError';
 import { InFormEditorContext } from '../FormEditor/Context';
-import { renumberingMessages } from '../FormFields/renumbering';
 import { tableValidForBulkClone } from '../FormMeta/CarryForward';
 import { Dialog } from '../Molecules/Dialog';
 import { hasTablePermission } from '../Permissions/helpers';
@@ -101,8 +100,6 @@ export function SaveButton<SCHEMA extends AnySchema = AnySchema>({
     BlockerWithResource | undefined
   >(undefined);
   const [isSaveConflict, hasSaveConflict] = useBooleanState();
-  const [renumber, setRenumber] = React.useState<string>();
-  React.useEffect(() => setRenumber(undefined), [resource]);
 
   const [formId, setFormId] = React.useState(id('form'));
   React.useEffect(() => {
@@ -146,20 +143,16 @@ export function SaveButton<SCHEMA extends AnySchema = AnySchema>({
        */
       !resource.isNew());
 
-  async function validationBlocked(changes?: string[]): Promise<boolean> {
+  async function validationBlocked(): Promise<boolean> {
     let pending: Promise<unknown> | undefined;
     do {
       pending = resource.businessRuleManager?.pendingPromise;
       await pending;
     } while (resource.businessRuleManager?.pendingPromise !== pending);
-    if (resource.noBusinessRules && !changes) return false;
-    const currentBlockers = getAllBlockers(
-      resource,
-      filterBlockers,
-      changes &&
-        ((record, field) => changes.push(...renumberingMessages(record, field)))
-    );
-    if (resource.noBusinessRules || currentBlockers.length === 0) return false;
+    const currentBlockers = resource.noBusinessRules
+      ? []
+      : getAllBlockers(resource, filterBlockers);
+    if (currentBlockers.length === 0) return false;
     const blocker = findUnclaimedBlocker(currentBlockers);
     if (blocker !== undefined) {
       console.error(
@@ -171,7 +164,7 @@ export function SaveButton<SCHEMA extends AnySchema = AnySchema>({
     return true;
   }
 
-  async function handleSubmit(confirmed?: string): Promise<void> {
+  async function handleSubmit(): Promise<void> {
     if (isSubmittingRef.current) return;
     isSubmittingRef.current = true;
     let saveStarted = false;
@@ -181,11 +174,9 @@ export function SaveButton<SCHEMA extends AnySchema = AnySchema>({
           replaceKey(formContext, 'triedToSubmit', true)
         );
 
-      const changes: string[] = [];
-      if (await validationBlocked(changes)) return;
-      // Revalidate on confirmation in case a pending rule changed the request.
-      const message = changes.join('\n\n');
-      if (message && message !== confirmed) return setRenumber(message);
+      if (await validationBlocked()) return;
+
+      // Confirm before entering the loading state so the prompt remains interactive.
       if ((await handleBeforeSaving?.()) === false) return;
       if (await validationBlocked()) return;
 
@@ -374,27 +365,6 @@ export function SaveButton<SCHEMA extends AnySchema = AnySchema>({
         >
           {saveLabel}
         </SubmitComponent>
-      )}
-      {renumber && (
-        <Dialog
-          buttons={
-            <>
-              <Button.DialogClose>{commonText.cancel()}</Button.DialogClose>
-              <Button.Danger
-                onClick={() => {
-                  setRenumber(undefined);
-                  void handleSubmit(renumber);
-                }}
-              >
-                {formsText.replaceAndSave()}
-              </Button.Danger>
-            </>
-          }
-          header={formsText.confirmRenumbering()}
-          onClose={() => setRenumber(undefined)}
-        >
-          <p className="whitespace-pre-line">{renumber}</p>
-        </Dialog>
       )}
       {isSaveConflict ? (
         <Dialog

@@ -8,13 +8,16 @@ import React from 'react';
 import { eventListener } from '../../utils/events';
 import { f } from '../../utils/functools';
 import type { GetOrSet, RA } from '../../utils/types';
+import { filterArray } from '../../utils/types';
 import type { SET } from '../../utils/utils';
 import { removeItem } from '../../utils/utils';
 import { softError } from '../Errors/assert';
 import { softFail } from '../Errors/Crash';
 import type { AnySchema } from './helperTypes';
 import type { SpecifyResource } from './legacyTypes';
+import { ResourceBase } from './resourceApi';
 import type { LiteralField, Relationship } from './specifyField';
+import type { Collection } from './specifyTable';
 
 const saveBlockers = new WeakMap<
   SpecifyResource<AnySchema>,
@@ -195,46 +198,46 @@ export function useAllSaveBlockers(
   return blockers;
 }
 
-// Run additional save checks on the same records and fields as validation.
-export function getAllBlockers(
+/**
+ * Recursively get all blockers for current resource and all children resources
+ */
+export const getAllBlockers = (
   resource: SpecifyResource<AnySchema>,
-  filterBlockers?: LiteralField | Relationship,
-  visit?: (
-    record: SpecifyResource<AnySchema>,
-    field?: LiteralField | Relationship
-  ) => void,
-  visited = new Set<SpecifyResource<AnySchema>>()
-): RA<BlockerWithResource> {
-  if (visited.has(resource)) return [];
-  visited.add(resource);
-  visit?.(resource, filterBlockers);
-  const blockers: BlockerWithResource[] = [];
-  for (const { field, message } of saveBlockers.get(resource)?.blockers ?? [])
-    if (!filterBlockers || field === filterBlockers)
-      blockers.push({ field: [field], message, resources: [resource] });
-
-  const related = {
-    ...resource.dependentResources,
-    ...resource.independentResources,
-  };
-  for (const [name, value] of Object.entries(related)) {
-    if (
-      !value ||
-      (filterBlockers &&
-        name.toLowerCase() !== filterBlockers.name.toLowerCase())
+  filterBlockers?: LiteralField | Relationship
+): RA<BlockerWithResource> => [
+  ...(saveBlockers
+    .get(resource)
+    ?.blockers.filter(
+      ({ field }) => filterBlockers === undefined || field === filterBlockers
     )
-      continue;
-    const children = 'models' in value ? value.models : [value];
-    for (const child of children)
-      for (const blocker of getAllBlockers(child, undefined, visit, visited))
-        blockers.push({
-          field: [resource.specifyTable.strictGetField(name), ...blocker.field],
-          resources: [...blocker.resources, resource],
-          message: blocker.message,
-        });
-  }
-  return blockers;
-}
+    .map(({ field, message }) => ({
+      field: [field],
+      message,
+      resources: [resource],
+    })) ?? []),
+  ...filterArray(
+    Object.entries({
+      ...resource.dependentResources,
+      ...resource.independentResources,
+    }).flatMap(([fieldName, collectionOrResource]) =>
+      (filterBlockers !== undefined &&
+        fieldName.toLowerCase() !== filterBlockers?.name.toLowerCase()) ||
+      collectionOrResource === undefined ||
+      collectionOrResource === null
+        ? undefined
+        : (collectionOrResource instanceof ResourceBase
+            ? getAllBlockers(collectionOrResource as SpecifyResource<AnySchema>)
+            : (collectionOrResource as Collection<AnySchema>).models.flatMap(
+                f.unary(getAllBlockers)
+              )
+          ).map(({ field, resources, message }) => ({
+            field: [resource.specifyTable.strictGetField(fieldName), ...field],
+            resources: [...resources, resource],
+            message,
+          }))
+    )
+  ),
+];
 
 /**
  * Add save blocker error handler. Each callback can return a boolean

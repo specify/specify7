@@ -1,8 +1,6 @@
 import { act, fireEvent, screen } from '@testing-library/react';
 import React from 'react';
 
-import { commonText } from '../../../localization/common';
-import { formsText } from '../../../localization/forms';
 import { localized } from '../../../utils/types';
 import { requireContext } from '../../../tests/helpers';
 import { mount } from '../../../tests/reactUtils';
@@ -12,11 +10,6 @@ import { resolveFieldFormatter } from '../../FieldFormatters';
 import { parseFormatter } from '../../FieldFormatters/__tests__/helpers';
 import type { FieldFormatter } from '../../FieldFormatters/spec';
 import { parseFormField } from '../../FormParse/fields';
-import { SaveButton } from '../../Forms/Save';
-import {
-  SetUnloadProtectsContext,
-  UnloadProtectsContext,
-} from '../../Router/UnloadProtect';
 import { toSimpleXmlNode, xmlToJson } from '../../Syncer/xmlToJson';
 import { userPreferences } from '../../Preferences/userPreferences';
 import { UiField } from '../Field';
@@ -192,87 +185,6 @@ test('switching compatible prefixes preserves leading zeros', async () => {
   await user.selectOptions(series, 'TOL-');
   expect(resource.get('text1')).toBe('DEMO-TOL-007');
 });
-
-function prepareSave(resource: ReturnType<typeof renderField>['resource']) {
-  const form = document.createElement('form');
-  const save = jest.fn(() => false as const);
-  mount(
-    <SetUnloadProtectsContext.Provider value={jest.fn()}>
-      <UnloadProtectsContext.Provider value={[]}>
-        <SaveButton resource={resource} form={form} onSaving={save} />
-      </UnloadProtectsContext.Provider>
-    </SetUnloadProtectsContext.Provider>
-  );
-  const submit = async () =>
-    act(async () => {
-      fireEvent.submit(form);
-    });
-  return { submit, save };
-}
-
-test('saving a switch to automatic numbering requires confirmation', async () => {
-  const { resource, user } = renderField('F-000012', { layout: 'mixed' });
-  const { submit, save } = prepareSave(resource);
-  await user.selectOptions(
-    screen.getByRole('combobox'),
-    screen.getByRole('option', { name: 'FISH-#########' })
-  );
-  await submit();
-  const dialog = screen.getByRole('dialog');
-  expect(dialog).toHaveTextContent('F-000012');
-  expect(dialog).toHaveTextContent('FISH-#########');
-  await user.click(screen.getByRole('button', { name: commonText.cancel() }));
-  expect(save).not.toHaveBeenCalled();
-  await submit();
-  const confirm = () =>
-    user.click(
-      screen.getByRole('button', { name: formsText.replaceAndSave() })
-    );
-  // A pending rule changed the requested format while the dialog was open.
-  act(() => {
-    resource.set('text1', 'F-######');
-  });
-  await confirm();
-  expect(save).not.toHaveBeenCalled();
-  expect(screen.getByRole('dialog')).toHaveTextContent('F-######');
-  await confirm();
-  expect(save).toHaveBeenCalledTimes(1);
-});
-
-test.each(['clear', 'paste'])(
-  'requests confirmation after a %s that replaces a saved number',
-  async (action) => {
-    const { resource, user } = renderField('DEMO-TOL-0001', {
-      required: true,
-      layout: 'single',
-    });
-    const { submit, save } = prepareSave(resource);
-    const input = screen.getByRole('textbox');
-    if (action === 'clear') await user.clear(input);
-    else {
-      await user.dblClick(input);
-      await user.paste('DEMO-TOL-####');
-    }
-    await submit();
-    expect(screen.getByRole('dialog')).toHaveTextContent('DEMO-TOL-0001');
-    expect(save).not.toHaveBeenCalled();
-  }
-);
-
-test.each([undefined, 'DEMO-TOL-0001'])(
-  'new records and manual edits save without a renumbering prompt (%s)',
-  async (existing) => {
-    const { resource, user } = renderField(existing, { required: true });
-    const { submit, save } = prepareSave(resource);
-    if (existing) {
-      const input = screen.getByRole('textbox');
-      await user.clear(input);
-      await user.type(input, '1234');
-    }
-    await submit();
-    expect(save).toHaveBeenCalledTimes(1);
-  }
-);
 
 test('same-prefix numeric and regex variants resolve as the user types', async () => {
   const { resource, user } = renderField('DEMO-TOL-800');

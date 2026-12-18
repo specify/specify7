@@ -7,7 +7,6 @@ import type {
   LiteralField,
   Relationship,
 } from '../components/DataModel/specifyField';
-import { rememberNumber } from '../components/FormFields/renumbering';
 import type { Input } from '../components/Forms/validationHelpers';
 import { f } from '../utils/functools';
 import type { Parser } from '../utils/parser/definitions';
@@ -116,8 +115,6 @@ export function useFieldParser<
        * unload protect
        */
       const formattedOnly = resource.get(field.name) === newValue;
-      if (!formattedOnly && !field.isRelationship && parser.fieldFormats)
-        rememberNumber(resource, field, parser.fieldFormats);
       resource.set(field.name, formattedValue as never, {
         /*
          * Don't trigger the save blocker for this trivial change
