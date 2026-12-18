@@ -2,6 +2,7 @@ import type L from 'leaflet';
 import React from 'react';
 
 import { useBooleanState } from '../../hooks/useBooleanState';
+import { commonText } from '../../localization/common';
 import { localityText } from '../../localization/locality';
 import { f } from '../../utils/functools';
 import type { RA, WritableArray } from '../../utils/types';
@@ -12,7 +13,7 @@ import { getResourceViewUrl } from '../DataModel/resource';
 import type { SpecifyTable } from '../DataModel/specifyTable';
 import { tables } from '../DataModel/tables';
 import type { Tables } from '../DataModel/types';
-import { softFail } from '../Errors/Crash';
+import { raise, softFail } from '../Errors/Crash';
 import { formatLocalityData, getMarkersFromLocalityData } from '../Leaflet';
 import type { LeafletInstance } from '../Leaflet/addOns';
 import { queryMappingLocalityColumns } from '../Leaflet/config';
@@ -23,7 +24,7 @@ import {
 } from '../Leaflet/localityRecordDataExtractor';
 import { LeafletMap } from '../Leaflet/Map';
 import { findLocalityColumnsInDataSet } from '../Leaflet/wbLocalityDataExtractor';
-import { LoadingScreen } from '../Molecules/Dialog';
+import { Dialog, LoadingScreen } from '../Molecules/Dialog';
 import { extractQueryTaxonId, useExtendedMap } from '../SpecifyNetwork/Map';
 import type { BrokerData } from '../SpecifyNetwork/Overlay';
 import { useMapData } from '../SpecifyNetwork/Overlay';
@@ -36,18 +37,25 @@ import {
 import type { QueryFieldSpec } from './fieldSpec';
 import type { QueryField } from './helpers';
 import type { QueryResultRow } from './Results';
-import { queryIdField } from './Results';
+import { isResultRowSelected } from './Results';
 import { queryText } from '../../localization/query';
 import type { SelectedQuery } from './selection';
-import { maxMapSelectionRows } from './selection';
-import { useSelectedQueryResults } from './useSelectedQuery';
+import {
+  isSelectionEmpty,
+  maxMapSelectionRows,
+  queryIdField,
+} from './selection';
+import {
+  fetchSelectedQueryCount,
+  useSelectedQueryResults,
+} from './useSelectedQuery';
 
 export function QueryToMap({
   results,
   totalCount,
   selectedRows,
   selectedQuery,
-  selectedCount,
+  exactSelectedCount,
   table,
   fieldSpecs,
   fields,
@@ -57,7 +65,7 @@ export function QueryToMap({
   readonly totalCount: number | undefined;
   readonly selectedRows: ReadonlySet<number>;
   readonly selectedQuery?: SelectedQuery;
-  readonly selectedCount?: number;
+  readonly exactSelectedCount?: number;
   readonly table: SpecifyTable;
   readonly fieldSpecs: RA<QueryFieldSpec>;
   readonly fields: RA<QueryField>;
@@ -65,20 +73,79 @@ export function QueryToMap({
 }): JSX.Element | null {
   const [isOpen, handleOpen, handleClose] = useBooleanState();
   const ids = useSelectedResults(results, selectedRows);
-  const selectionTooLarge =
-    selectedQuery !== undefined &&
-    (selectedCount === undefined || selectedCount > maxMapSelectionRows);
-  const selectedResults = useSelectedQueryResults(
-    selectedQuery,
-    isOpen && !selectionTooLarge,
-    selectedCount
+  const mapQuery = React.useMemo(
+    () =>
+      isOpen && selectedQuery !== undefined ? { ...selectedQuery } : undefined,
+    [isOpen, selectedQuery]
   );
-  const mapResults =
+  const [counted, setCounted] = React.useState<{
+    readonly query: SelectedQuery;
+    readonly count: number;
+  }>();
+  const knownCount =
+    selectedQuery !== undefined && isSelectionEmpty(selectedQuery.selection)
+      ? 0
+      : exactSelectedCount;
+  const selectedCount =
+    knownCount ??
+    (counted !== undefined && counted.query === mapQuery
+      ? counted.count
+      : undefined);
+  React.useEffect(() => {
+    if (mapQuery === undefined || knownCount !== undefined) return;
+    let current = true;
+    fetchSelectedQueryCount(mapQuery)
+      .then((count) => {
+        if (current) setCounted({ query: mapQuery, count });
+      })
+      .catch((error) => {
+        if (!current) return;
+        handleClose();
+        raise(error);
+      });
+    return (): void => {
+      current = false;
+    };
+  }, [mapQuery, knownCount, handleClose]);
+
+  const selectionTooLarge =
+    selectedQuery !== undefined && (selectedCount ?? 0) > maxMapSelectionRows;
+  const selectionEmpty = selectedCount === 0;
+  const loadSelectedRows =
+    isOpen &&
+    selectedCount !== undefined &&
+    !selectionTooLarge &&
+    !selectionEmpty;
+  // Rows can change between the count and the first page.
+  const selectedResults = useSelectedQueryResults(
+    mapQuery,
+    loadSelectedRows,
+    undefined,
+    true
+  );
+  const selectedRowsLoaded = selectedResults.results[0];
+  const mapCount =
+    selectedCount === undefined
+      ? undefined
+      : (selectedResults.exactCount ??
+        Math.max(selectedCount, selectedResults.navigationCount ?? 0));
+  const mapResults = (
     selectedQuery === undefined
-      ? ids.filter((row): row is QueryResultRow => row !== undefined)
-      : selectedResults.results[0]?.filter(
-          (row): row is QueryResultRow => row !== undefined
-        );
+      ? ids
+      : selectedRowsLoaded?.slice(0, maxMapSelectionRows)
+  )?.filter((row): row is QueryResultRow => row !== undefined);
+  const loadedCount = selectedRowsLoaded?.length ?? 0;
+  const remaining = maxMapSelectionRows - loadedCount;
+  const limitMessage =
+    selectionTooLarge ||
+    (selectedResults.navigationCount ?? 0) > maxMapSelectionRows
+      ? queryText.mapSelectionLimit({ limit: maxMapSelectionRows })
+      : undefined;
+  const mapMessage =
+    limitMessage ??
+    (selectionEmpty || mapResults?.length === 0
+      ? commonText.noResults()
+      : undefined);
   const localityMappings = React.useMemo(
     () => fieldSpecsToLocalityMappings(table.name, fieldSpecs),
     [table.name, fieldSpecs]
@@ -86,40 +153,47 @@ export function QueryToMap({
   return localityMappings.length === 0 ? null : (
     <>
       <Button.Small
-        disabled={
-          results.length === 0 ||
-          selectionTooLarge ||
-          (selectedQuery !== undefined && selectedCount === 0)
-        }
-        title={
-          selectionTooLarge
-            ? queryText.mapSelectionLimit({ limit: maxMapSelectionRows })
-            : undefined
-        }
+        disabled={results.length === 0 || selectionTooLarge || selectionEmpty}
+        title={limitMessage}
         onClick={handleOpen}
       >
         {localityText.geoMap()}
       </Button.Small>
-      {isOpen && mapResults === undefined ? <LoadingScreen /> : null}
-      {isOpen && mapResults !== undefined && mapResults.length > 0 ? (
-        <QueryToMapDialog
-          fields={fields}
-          localityMappings={localityMappings}
-          results={mapResults}
-          tableName={table.name}
-          totalCount={selectedQuery === undefined ? totalCount : selectedCount}
-          onClose={handleClose}
-          onFetchMore={
-            selectedQuery === undefined
-              ? selectedRows.size > 0
-                ? undefined
-                : handleFetchMore
-              : selectedResults.canFetchMore
-                ? async () => selectedResults.onFetchMore()
-                : undefined
-          }
-        />
-      ) : undefined}
+      {isOpen &&
+        (mapMessage !== undefined ? (
+          <Dialog
+            buttons={commonText.close()}
+            header={localityText.geoMap()}
+            onClose={handleClose}
+          >
+            {mapMessage}
+          </Dialog>
+        ) : mapResults === undefined ? (
+          <LoadingScreen />
+        ) : (
+          <QueryToMapDialog
+            fields={fields}
+            localityMappings={localityMappings}
+            results={mapResults}
+            tableName={table.name}
+            totalCount={selectedQuery === undefined ? totalCount : mapCount}
+            onClose={handleClose}
+            onFetchMore={
+              selectedQuery === undefined
+                ? selectedRows.size > 0
+                  ? undefined
+                  : handleFetchMore
+                : selectedResults.canFetchMore &&
+                    (mapCount ?? 0) > loadedCount &&
+                    remaining > 0
+                  ? async () => {
+                      const page = await selectedResults.onFetchMore();
+                      return page?.slice(0, remaining);
+                    }
+                  : undefined
+            }
+          />
+        ))}
     </>
   );
 }
@@ -132,8 +206,9 @@ function useSelectedResults(
     () =>
       selectedRows.size === 0
         ? results
-        : results.filter((result) =>
-            f.has(selectedRows, result?.[queryIdField])
+        : results.filter(
+            (result) =>
+              result !== undefined && isResultRowSelected(result, selectedRows)
           ),
     [results, selectedRows]
   );

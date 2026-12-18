@@ -1,4 +1,5 @@
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -7,8 +8,12 @@ import {
 } from '@testing-library/react';
 import React from 'react';
 
+import * as infiniteScroll from '../../../hooks/useInfiniteScroll';
 import { commonText } from '../../../localization/common';
+import { queryText } from '../../../localization/query';
 import { requireContext } from '../../../tests/helpers';
+import * as ajaxModule from '../../../utils/ajax';
+import { Http } from '../../../utils/ajax/definitions';
 import { serializeResource } from '../../DataModel/serializers';
 import { tables } from '../../DataModel/tables';
 import {
@@ -19,7 +24,8 @@ import type { QueryField } from '../helpers';
 import { queryFieldsToFieldSpecs } from '../helpers';
 import { QueryResults } from '../Results';
 import type { QuerySelection } from '../selection';
-import { emptySelection } from '../selection';
+import { allSelection, emptySelection } from '../selection';
+import { QueryToMap } from '../ToMap';
 
 requireContext();
 
@@ -30,8 +36,9 @@ jest.mock('../../Permissions/helpers', () => ({
   hasToolPermission: () => false,
 }));
 jest.mock('../../Merging', () => ({ RecordMergingLink: () => null }));
-jest.mock('../SelectedQueryForms', () => ({ SelectedQueryForms: () => null }));
-jest.mock('../ToMap', () => ({ QueryToMap: () => null }));
+jest.mock('../ToMap', () => ({ QueryToMap: jest.fn(() => null) }));
+
+afterEach(() => jest.restoreAllMocks());
 
 function makeFields(names: readonly string[]): readonly QueryField[] {
   return names.map((name, id) => ({
@@ -42,6 +49,72 @@ function makeFields(names: readonly string[]): readonly QueryField[] {
     filters: [{ type: 'any', startValue: '', isNot: false, isStrict: false }],
   }));
 }
+
+// [QueryBuilder] Do not give GeoMap an old exact count after editing a record
+test('invalidates the map count before refreshed rows arrive', async () => {
+  jest.spyOn(infiniteScroll, 'useInfiniteScroll').mockReturnValue({
+    isFetching: false,
+    handleScroll: jest.fn(),
+  });
+  const fields = makeFields(['latitude1', 'longitude1', 'localityId']);
+  let rejectCount!: (error: Error) => void;
+  const pendingCount = new Promise<number>((_, reject) => {
+    rejectCount = reject;
+  });
+  const selection: QuerySelection = { mode: 'include', ids: new Set([1]) };
+  const props = {
+    table: tables.Locality,
+    queryResource: undefined,
+    fetchSize: 40,
+    totalCount: 1,
+    fetchCount: jest.fn().mockReturnValue(pendingCount),
+    fetchResults: jest.fn().mockResolvedValue([]),
+    fieldSpecs: queryFieldsToFieldSpecs('Locality', fields).map(
+      ([, spec]) => spec
+    ),
+    displayedFields: fields,
+    allFields: fields,
+    initialData: [[1, 40, -80, 1]],
+    selectedRows: [new Set<number>(), jest.fn()] as const,
+    selection: [selection, jest.fn()] as const,
+    executedQuery: serializeResource(
+      makeDataViewQuery('Locality', defaultDataViewQuery('Locality'))
+    ),
+    onReRun: jest.fn(),
+    createRecordSet: undefined,
+    extraButtons: undefined,
+  };
+  const mapProps = () => jest.mocked(QueryToMap).mock.lastCall?.[0];
+  const { rerender } = render(<QueryResults {...props} refreshToken={0} />);
+  expect(mapProps()?.exactSelectedCount).toBe(1);
+  const oldQuery = mapProps()?.selectedQuery;
+
+  rerender(<QueryResults {...props} refreshToken={1} />);
+  expect(mapProps()?.selectedQuery).not.toBe(oldQuery);
+  expect(mapProps()?.exactSelectedCount).toBeUndefined();
+  await act(async () => rejectCount(new Error('Query refresh failed')));
+  expect(mapProps()?.exactSelectedCount).toBeUndefined();
+
+  const rerunQuery = serializeResource(
+    makeDataViewQuery('Locality', defaultDataViewQuery('Locality'))
+  );
+  const rerunData = [[2, 41, -81, 2]];
+  const nextRefreshCount = new Promise<number>(() => undefined);
+  const rerunProps = {
+    ...props,
+    executedQuery: rerunQuery,
+    fetchCount: jest.fn().mockReturnValue(nextRefreshCount),
+    initialData: rerunData,
+    selection: [allSelection(), jest.fn()] as const,
+    totalCount: 10_001,
+  };
+  rerender(<QueryResults {...rerunProps} refreshToken={1} />);
+  expect(mapProps()?.exactSelectedCount).toBe(10_001);
+  expect(await screen.findByText('41')).toBeInTheDocument();
+
+  rerender(<QueryResults {...rerunProps} refreshToken={2} />);
+  expect(mapProps()?.exactSelectedCount).toBeUndefined();
+});
 
 test.each([
   ['removing the first field', ['lastName'], ['New last']],
@@ -184,6 +257,98 @@ test('clicking a results heading cycles the sort order', async () => {
   expect(onSortChange).toHaveBeenLastCalledWith(fieldSpecs[0], 'descending');
   expect(onSortChange).toHaveBeenCalledTimes(2);
 });
+
+// [QueryBuilder] Browse in Forms stays enabled when a selected row moves or stops matching
+test.each([
+  { beforePage: false, total: 4 },
+  { beforePage: true, total: 3 },
+])(
+  'keeps Browse in Forms enabled during refresh (toggle before page: $beforePage)',
+  async ({ beforePage, total }) => {
+    jest.spyOn(infiniteScroll, 'useInfiniteScroll').mockReturnValue({
+      isFetching: false,
+      handleScroll: jest.fn(),
+    });
+    const ajax = jest.spyOn(ajaxModule, 'ajax').mockResolvedValue({
+      data: { results: [] },
+      status: Http.OK,
+      response: new Response('', { status: Http.OK }),
+    });
+    const newRows = [
+      [1, 'First'],
+      [3, 'Third'],
+    ] as const;
+    let resolvePage!: (rows: typeof newRows) => void;
+    const pendingPage = new Promise<typeof newRows>((resolve) => {
+      resolvePage = resolve;
+    });
+    const fields = makeFields(['lastName']);
+    const executedQuery = serializeResource(
+      makeDataViewQuery('Agent', defaultDataViewQuery('Agent'))
+    );
+    const props = {
+      table: tables.Agent,
+      queryResource: undefined,
+      fetchSize: 2,
+      totalCount: 4,
+      fetchCount: jest.fn().mockResolvedValue(total),
+      fetchResults: jest.fn().mockReturnValue(pendingPage),
+      fieldSpecs: queryFieldsToFieldSpecs('Agent', fields).map(
+        ([, fieldSpec]) => fieldSpec
+      ),
+      displayedFields: fields,
+      allFields: fields,
+      initialData: [
+        [1, 'First'],
+        [2, 'Second'],
+      ],
+      selectedRows: [new Set<number>(), jest.fn()] as const,
+      onReRun: jest.fn(),
+      createRecordSet: undefined,
+      extraButtons: undefined,
+    };
+
+    function Results({ refreshToken }: { readonly refreshToken: number }) {
+      const [selection, setSelection] = React.useState(emptySelection);
+      return (
+        <QueryResults
+          {...props}
+          executedQuery={executedQuery}
+          refreshToken={refreshToken}
+          selection={[selection, setSelection]}
+          showSelectionControls
+        />
+      );
+    }
+
+    const { rerender } = render(<Results refreshToken={0} />);
+    fireEvent.click(await screen.findByText('First'));
+    fireEvent.click(screen.getByText('Second'));
+    expect(
+      screen.getByRole('heading', { name: 'Results: (2/4)' })
+    ).toBeVisible();
+
+    rerender(<Results refreshToken={1} />);
+    if (beforePage) fireEvent.click(screen.getByText('Second'));
+    await act(async () => {
+      resolvePage(newRows);
+      await pendingPage;
+    });
+    expect(await screen.findByText('Third')).toBeVisible();
+    expect(screen.queryByText('Second')).not.toBeInTheDocument();
+    if (!beforePage) fireEvent.click(screen.getByText('First'));
+
+    const browse = screen.getByRole('button', {
+      name: queryText.browseInForms(),
+    });
+    expect(browse).toBeEnabled();
+    expect(
+      screen.getByRole('heading', { name: `Results: (1/${total})` })
+    ).toBeVisible();
+
+    expect(ajax).not.toHaveBeenCalled();
+  }
+);
 
 test.each([false, true])(
   'row clicks add, range-select, and toggle result selections (query selection: %s)',

@@ -8,7 +8,7 @@ import { commonText } from '../../localization/common';
 import { interactionsText } from '../../localization/interactions';
 import { queryText } from '../../localization/query';
 import { f } from '../../utils/functools';
-import { defined, type GetSet, type RA } from '../../utils/types';
+import { defined, filterArray, type GetSet, type RA } from '../../utils/types';
 import { Container, H3 } from '../Atoms';
 import { Button } from '../Atoms/Button';
 import { RecordMergingContext } from '../Core/Contexts';
@@ -46,7 +46,9 @@ import {
   emptySelection,
   allSelection,
   isSelected,
+  isSelectionEmpty,
   maxSelectionIds,
+  queryIdField,
   selectRecords,
 } from './selection';
 import { useSelectedQueryCount } from './useSelectedQuery';
@@ -241,13 +243,52 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
     fetchSize: props.fetchSize,
     totalCount: props.totalCount,
   });
-  const selectedCount = useSelectedQueryCount(selectedQuery, totalCount);
+  const [appliedRefresh, setAppliedRefresh] = React.useState(() => ({
+    executedQuery: props.executedQuery,
+    initialData,
+    token: refreshToken,
+  }));
+  const isRefreshPending =
+    appliedRefresh.executedQuery === props.executedQuery &&
+    appliedRefresh.initialData === initialData &&
+    appliedRefresh.token !== refreshToken;
+  const { count: selectedCount, exactCount: exactSelectedCount } =
+    useSelectedQueryCount(selectedQuery, totalCount, results);
+  /*
+   * Bulk actions treat an empty selection as if all results were selected so
+   * that they are available immediately after running a query. Fall back to
+   * the plain results-based code paths in that case, as they reuse already
+   * loaded rows and have no selection size limits.
+   */
+  const hasExplicitSelection =
+    selectedQuery !== undefined && !isSelectionEmpty(selectedQuery.selection);
+  const effectiveSelectedQuery = hasExplicitSelection
+    ? selectedQuery
+    : undefined;
+  const effectiveSelectedCount = hasExplicitSelection
+    ? selectedCount
+    : undefined;
   const currentResultsRef = React.useRef(results);
   currentResultsRef.current = results;
   const executedQueryRef = React.useRef(props.executedQuery);
   executedQueryRef.current = props.executedQuery;
   const previousRefreshToken = React.useRef(refreshToken);
   const refreshGenerationRef = React.useRef(0);
+
+  React.useLayoutEffect(() => {
+    refreshGenerationRef.current += 1;
+    setAppliedRefresh((previous) =>
+      previous.executedQuery === props.executedQuery &&
+      previous.initialData === initialData &&
+      previous.token === previousRefreshToken.current
+        ? previous
+        : {
+            executedQuery: props.executedQuery,
+            initialData,
+            token: previousRefreshToken.current,
+          }
+    );
+  }, [props.executedQuery, initialData]);
 
   React.useEffect(() => {
     if (
@@ -306,11 +347,18 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
         );
         setTotalCount(refreshedResultCount);
         setResults(refreshedResults);
+        setAppliedRefresh({
+          executedQuery: props.executedQuery,
+          initialData,
+          token: refreshToken,
+        });
       })
       .catch(() => undefined);
   }, [
     fetchCount,
     fetchResults,
+    initialData,
+    props.executedQuery,
     props.fetchSize,
     refreshToken,
     setResults,
@@ -463,13 +511,14 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
       const newSelectedRows = (selectedRows: ReadonlySet<number>) =>
         new Set(Array.from(selectedRows).filter((id) => id !== recordId));
       setSelectedRows(newSelectedRows(selectedRows));
-      if (explicitSelection !== undefined)
+      if (explicitSelection !== undefined) {
         setExplicitSelection?.({
           ...explicitSelection,
           ids: new Set(
             Array.from(explicitSelection.ids).filter((id) => id !== recordId)
           ),
         });
+      }
       if (explicitSelection !== undefined && fetchCount !== undefined) {
         const executedQuery = props.executedQuery;
         const generation = ++deleteCountGenerationRef.current;
@@ -664,7 +713,9 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
         {(selectedQuery !== undefined || selectedRows.size > 0) && (
           <Button.Small
             disabled={
-              isLoading || (selectedQuery !== undefined && selectedCount === 0)
+              isLoading ||
+              (selectedQuery !== undefined &&
+                isSelectionEmpty(selectedQuery.selection))
             }
             onClick={(): void => {
               setSelectedRows(new Set());
@@ -692,11 +743,16 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
           <>
             {canMergeTable && !isLoading ? (
               <RecordMergingLink
+                /*
+                 * The explicit selection is only in use when the executed
+                 * query supports it (i.e not distinct). Otherwise, row
+                 * selection is tracked in selectedRows.
+                 */
                 selectedRows={
-                  explicitSelection === undefined
+                  selectedQuery === undefined
                     ? selectedRows
-                    : explicitSelection.mode === 'include'
-                      ? explicitSelection.ids
+                    : selectedQuery.selection.mode === 'include'
+                      ? selectedQuery.selection.ids
                       : new Set()
                 }
                 table={table}
@@ -745,8 +801,12 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
               selectedRows={selectedRows}
               table={table}
               totalCount={totalCount}
-              selectedQuery={selectedQuery}
-              selectedCount={selectedCount}
+              selectedQuery={effectiveSelectedQuery}
+              exactSelectedCount={
+                !hasExplicitSelection || isRefreshPending
+                  ? undefined
+                  : exactSelectedCount
+              }
               onFetchMore={
                 canFetchMore && !isFetching
                   ? async (): Promise<void> => {
@@ -757,14 +817,17 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
             />
             {isDistinct ? null : (
               <SelectedQueryForms
-                {...(selectedQuery === undefined
+                {...(effectiveSelectedQuery === undefined
                   ? {
                       results,
                       selectedRows,
                       totalCount,
                       onFetchMore: isFetching ? undefined : handleFetchMore,
                     }
-                  : { selectedQuery, selectedCount })}
+                  : {
+                      selectedQuery: effectiveSelectedQuery,
+                      selectedCount: effectiveSelectedCount,
+                    })}
                 table={table}
                 onDelete={handleDelete}
               />
@@ -880,8 +943,8 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
                           Math.min(lastSelectedRow.current!, rowIndex) + index
                       )
                     : [rowIndex]
-                ).map(
-                  (rowIndex) => loadedResults[rowIndex][queryIdField] as number
+                ).flatMap((rowIndex) =>
+                  getResultRecordIds(loadedResults[rowIndex])
                 );
                 if (selectedQuery !== undefined) {
                   const next = selectRecords(
@@ -942,8 +1005,8 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
             results: results ?? [],
             selectedRows,
             totalCount,
-            selectedQuery,
-            selectedCount,
+            selectedQuery: effectiveSelectedQuery,
+            selectedCount: effectiveSelectedCount,
             onFetchMore: canFetchMore ? handleFetchMore : undefined,
             onDelete: handleDelete,
           })
@@ -1035,7 +1098,29 @@ function TableHeaderCell({
 const fetchTreeRanks = async (): Promise<true> => treeRanksPromise.then(f.true);
 
 /** Record ID column index in Query Results when not in distinct mode */
-export const queryIdField = 0;
+export { queryIdField } from './selection';
+
+/**
+ * Get the IDs of the records a query result row represents. In distinct mode,
+ * the ID column contains a comma-separated list of the IDs of all the records
+ * aggregated into the row.
+ */
+export function getResultRecordIds(row: QueryResultRow): RA<number> {
+  const rawId = row[queryIdField];
+  if (typeof rawId === 'number') return Number.isFinite(rawId) ? [rawId] : [];
+  return typeof rawId === 'string'
+    ? filterArray(rawId.split(',').map(f.parseInt))
+    : [];
+}
+
+/** Whether all records represented by a query result row are selected */
+export function isResultRowSelected(
+  row: QueryResultRow,
+  selectedRows: ReadonlySet<number>
+): boolean {
+  const recordIds = getResultRecordIds(row);
+  return recordIds.length > 0 && recordIds.every((id) => selectedRows.has(id));
+}
 
 export function canMerge(table: SpecifyTable): boolean {
   const isEmbeddedCollectingEvent = schema.embeddedCollectingEvent;

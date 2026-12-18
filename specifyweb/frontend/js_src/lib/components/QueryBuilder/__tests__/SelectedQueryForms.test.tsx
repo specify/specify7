@@ -19,7 +19,7 @@ import {
 } from '../../DataViews/queries';
 import { RecordSelectorFromIds } from '../../FormSliders/RecordSelectorFromIds';
 import { SelectedQueryForms } from '../SelectedQueryForms';
-import { allSelection, emptySelection } from '../selection';
+import { allSelection, emptySelection, selectRecords } from '../selection';
 
 requireContext();
 
@@ -183,6 +183,66 @@ test('query selections fetch filtered pages only when browsing opens', async () 
       selection: { mode: 'exclude', ids: [] },
       limit: 40,
     })
+  );
+});
+
+// [QueryBuilder] Browse all joined rows past the table count
+test.each([
+  [40, 40],
+  [80, 40],
+  [120, 40],
+  [120, 120],
+])('browses %i joined rows with a count of %i', async (count, estimate) => {
+  const rows = Array.from({ length: count }, () => [2]);
+  const ajax = jest
+    .spyOn(ajaxModule, 'ajax')
+    .mockImplementation(async (_, options) => {
+      const { offset, limit } = options?.body as {
+        readonly offset: number;
+        readonly limit: number;
+      };
+      return {
+        data: { results: rows.slice(offset, offset + limit) },
+        status: Http.OK,
+        response: new Response('', { status: Http.OK }),
+      };
+    });
+  render(
+    <SelectedQueryForms
+      table={tables.Agent}
+      selectedQuery={{
+        query: executedQuery(),
+        selection: selectRecords(emptySelection(), [2], true),
+      }}
+      selectedCount={estimate}
+      onDelete={jest.fn()}
+    />
+  );
+  expect(ajax).not.toHaveBeenCalled();
+  fireEvent.click(
+    screen.getByRole('button', { name: queryText.browseInForms() })
+  );
+  await waitFor(() => expect(sliderProps().ids[0]).toBe(2));
+
+  const offsets = [0];
+  for (let offset = 40; offset < count; offset += 40) {
+    expect(sliderProps().totalCount).toBe(Math.max(offset + 1, estimate));
+    expect(sliderProps().ids[offset]).toBeUndefined();
+    await act(async () => sliderProps().onFetch?.(offset));
+    expect(sliderProps().ids[offset]).toBe(2);
+    offsets.push(offset);
+  }
+  expect(sliderProps().totalCount).toBe(count);
+  expect(sliderProps().ids).toEqual(Array.from({ length: count }, () => 2));
+  expect(ajax.mock.calls.map(([, options]) => options?.body)).toEqual(
+    offsets.map((offset) =>
+      expect.objectContaining({
+        countonly: false,
+        limit: 41,
+        offset,
+        selection: { mode: 'include', ids: [2] },
+      })
+    )
   );
 });
 

@@ -558,7 +558,7 @@ export const treeText = createDictionary({
     `,
     'en-us': 'Synonymized {collectionObjectTable:string} Count',
     'de-ch': 'Synonymisiert {collectionObjectTable:string} Zählung',
-    'es-es': 'Conteo {collectionObjectTable:string} Sinonimizado',
+    'es-es': 'Conteo de sinónimos {collectionObjectTable:string}',
     'fr-fr': 'Compte synonymisé {collectionObjectTable:string}',
     'hr-hr': 'Sinonimizirani {collectionObjectTable:string} broj',
     nb: 'Synonymisert {collectionObjectTable:string}-antall',
@@ -1016,7 +1016,7 @@ export const treeText = createDictionary({
       'Der Standardprozess zur Erstellung der Baumstruktur wurde gestartet.',
     'es-es': 'Se ha iniciado el proceso de creación del árbol predeterminado.',
     'fr-fr': "Le processus de création d'arbre par défaut a démarré.",
-    'hr-hr': 'Započet je proces stvaranja zadanog stabla.',
+    'hr-hr': 'Proces stvaranja zadanog stabla je započeo.',
     'pt-br': 'O processo padrão de criação da árvore foi iniciado.',
     'ru-ru': 'Начался процесс создания дерева по умолчанию.',
     'uk-ua': 'Процес створення дерева за замовчуванням розпочато.',
@@ -1078,7 +1078,8 @@ export const treeText = createDictionary({
   },
   defaultTreeCreationLoadingMessage: {
     'en-us': 'Default tree creation is in progress, please wait...',
-    'de-ch': 'Die Erstellung der Standardbaumstruktur läuft, bitte warten...',
+    'de-ch':
+      'Die Erstellung der Standardbaumstruktur läuft, bitte warten Sie...',
     'es-es':
       'La creación del árbol predeterminado está en curso, por favor espere...',
     'fr-fr':
@@ -1105,7 +1106,7 @@ export const treeText = createDictionary({
     'en-us':
       'The populated tree you selected to download contains records in ranks that are missing from your tree.',
     'de-ch':
-      'Der von Ihnen zum Herunterladen ausgewählte gefüllte Stammbaum enthält Datensätze in Rängen, die in Ihrem Stammbaum fehlen.',
+      'Der von Ihnen ausgewählte, mit Daten gefüllte Stammbaum enthält Datensätze in Rängen, die in Ihrem Stammbaum fehlen.',
     'es-es':
       'El árbol genealógico que seleccionaste para descargar contiene registros en rangos que faltan en tu árbol.',
     'fr-fr':
@@ -1168,7 +1169,7 @@ export const treeText = createDictionary({
     'en-us': 'Match Taxon Authors When Merging',
     'de-ch': 'Taxon-Autoren beim Zusammenführen abgleichen',
     'es-es': 'Coincidir con los autores de los taxones al fusionar.',
-    'fr-fr': 'Faire correspondre les auteurs des taxons lors de la fusion',
+    'fr-fr': 'Prendre en compte les auteurs des taxons lors de la fusion',
     'hr-hr': 'Uskladi autore taksona prilikom spajanja',
     nb: 'Match taksonforfattere ved sammenslåing',
     'pt-br':
@@ -1187,7 +1188,7 @@ export const treeText = createDictionary({
       'Lors de la fusion de nœuds de taxons, les descendants portant le même nom et le même rang ne sont fusionnés que si leurs auteurs correspondent également.',
     'hr-hr':
       'Prilikom spajanja čvorova taksona, potomci s istim imenom i rangom spajaju se samo ako se njihovi autori također podudaraju.',
-    nb: 'Når man slår sammen taksonnoder, slås etterkommere med samme navn og rang bare sammen hvis forfatterne deres også samsvarer.',
+    nb: 'Når man slår sammen taksonnoder, slås node-mdlemmer med samme navn og rang bare sammen hvis autorene deres også samsvarer.',
     'pt-br':
       'Ao mesclar nós taxonômicos, os descendentes com o mesmo nome e classificação são mesclados somente se seus autores também coincidirem.',
     'ru-ru':
@@ -1203,10 +1204,10 @@ export const treeText = createDictionary({
     'es-es':
       'Los descendientes con diferentes autores permanecerán separados bajo la empresa matriz fusionada.',
     'fr-fr':
-      "Les œuvres descendantes ayant des auteurs différents resteront séparées sous l'autorité parente fusionnée.",
+      "Les taxons descendants ayant des auteurs différents resteront séparées sous l'autorité parente fusionnée.",
     'hr-hr':
       'Potomci s različitim autorima ostat će odvojeni pod spojenim roditeljem.',
-    nb: 'Etterkommere med forskjellige forfattere vil forbli separate under den sammenslåtte overordnede.',
+    nb: 'Artsnavn med forskjellige autorer vil forbli separate under den sammenslåtte forelder-noden.',
     'pt-br':
       'Os descendentes com autores diferentes permanecerão separados sob o ancestral fundido.',
     'ru-ru':

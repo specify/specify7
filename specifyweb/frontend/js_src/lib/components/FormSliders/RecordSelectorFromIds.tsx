@@ -108,6 +108,20 @@ export function RecordSelectorFromIds<SCHEMA extends AnySchema>({
     typeof newResource === 'object'
       ? totalCount - 1
       : Math.min(rawIndex, totalCount - 1);
+  const recordId = ids[index];
+  React.useEffect(() => {
+    if (
+      newResource === undefined &&
+      index >= 0 &&
+      rawIndex > index &&
+      recordId === undefined &&
+      handleSlide !== undefined
+    ) {
+      // A smaller count can move the slider without firing its change handler.
+      setIndex(index);
+      handleSlide(index, true);
+    }
+  }, [newResource, index, rawIndex, recordId, handleSlide, setIndex]);
 
   const currentResource = newResource ?? records[index];
 

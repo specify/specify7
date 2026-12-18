@@ -33,7 +33,7 @@ import { mappingPathIsComplete } from '../WbPlanView/helpers';
 import type { QueryField } from './helpers';
 import { QuerySaveDialog } from './Save';
 import type { SelectedQuery } from './selection';
-import { isSelectionEmpty, selectionPayload } from './selection';
+import { effectiveSelection, selectionPayload } from './selection';
 import { keysToLowerCase } from '../../utils/utils';
 
 export function SaveQueryButtons({
@@ -213,11 +213,7 @@ export function MakeRecordSetButton({
   return (
     <>
       <QueryButton
-        disabled={
-          fields.length === 0 ||
-          (selectedQuery !== undefined &&
-            isSelectionEmpty(selectedQuery.selection))
-        }
+        disabled={fields.length === 0}
         showConfirmation={(): boolean =>
           fields.some(({ mappingPath }) => !mappingPathIsComplete(mappingPath))
         }
@@ -242,7 +238,9 @@ export function MakeRecordSetButton({
               : {
                   ...keysToLowerCase({
                     ...selectedQuery.query,
-                    selection: selectionPayload(selectedQuery.selection),
+                    selection: selectionPayload(
+                      effectiveSelection(selectedQuery.selection)
+                    ),
                   }),
                 }),
           });

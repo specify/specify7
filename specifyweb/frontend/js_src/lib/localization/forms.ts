@@ -356,7 +356,7 @@ export const formsText = createDictionary({
     'uk-ua':
       'Додати значення "{value:string}" до {pickListTable:string} з назвою "{pickListName:string}"?',
     'pt-br':
-      'Adicionar o valor "{value:string}" ao {pickListTable:string} nomeado "{pickListName:string}"?',
+      'Adicionar o valor "{value:string}" ao {pickListTable:string} chamado "{pickListName:string}"?',
     'hr-hr':
       'Dodati vrijednost "{value:string}" u {pickListTable:string} pod nazivom "{pickListName:string}"?',
     nb: 'Legge til verdien «{value:string}» til {pickListTable:string} med navnet «{pickListName:string}»?',

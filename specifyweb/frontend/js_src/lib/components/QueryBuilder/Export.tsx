@@ -3,7 +3,6 @@ import React from 'react';
 import { commonText } from '../../localization/common';
 import { queryText } from '../../localization/query';
 import { ping } from '../../utils/ajax/ping';
-import { f } from '../../utils/functools';
 import type { RA } from '../../utils/types';
 import { filterArray } from '../../utils/types';
 import { keysToLowerCase } from '../../utils/utils';
@@ -22,9 +21,10 @@ import { QueryButton } from './Components';
 import type { QueryField } from './helpers';
 import { hasLocalityColumns, unParseQueryFields } from './helpers';
 import type { QueryResultRow } from './Results';
+import { isResultRowSelected } from './Results';
 import { dialogIcons } from '../Atoms/Icons';
 import type { SelectedQuery } from './selection';
-import { isSelectionEmpty, selectionPayload } from './selection';
+import { effectiveSelection, selectionPayload } from './selection';
 import { parseQueryFields } from './helpers';
 
 export function QueryExportButtons({
@@ -112,7 +112,7 @@ export function QueryExportButtons({
         selection:
           selectedQuery === undefined
             ? undefined
-            : selectionPayload(selectedQuery.selection),
+            : selectionPayload(effectiveSelection(selectedQuery.selection)),
         selectedRows:
           selectedQuery !== undefined || selectedRows === undefined
             ? undefined
@@ -137,8 +137,8 @@ export function QueryExportButtons({
   );
 
   /*
-   *Will be only called if query is not distinct,
-   *selection not enabled when distinct selected
+   *Exports only the loaded rows that the user selected. In distinct mode,
+   *rows are matched by the IDs of the records aggregated into them.
    */
 
   async function exportCsvSelected(): Promise<void> {
@@ -149,7 +149,7 @@ export function QueryExportButtons({
     } - ${new Date().toDateString()}.csv`;
 
     const selectedResults = results?.current?.map((row) =>
-      row !== undefined && f.has(selectedRows, row[0])
+      row !== undefined && isResultRowSelected(row, selectedRows)
         ? row?.slice(1).map((cell) => cell?.toString() ?? '')
         : undefined
     );
@@ -214,11 +214,7 @@ export function QueryExportButtons({
       {containsResults &&
         hasPermission('/querybuilder/query', 'export_csv') && (
           <QueryButton
-            disabled={
-              fields.length === 0 ||
-              (selectedQuery !== undefined &&
-                isSelectionEmpty(selectedQuery.selection))
-            }
+            disabled={fields.length === 0}
             showConfirmation={showConfirmation}
             onClick={(): void => {
               selectedQuery !== undefined || selectedRows.size === 0
@@ -236,11 +232,7 @@ export function QueryExportButtons({
         )}
       {canUseKml && (
         <QueryButton
-          disabled={
-            fields.length === 0 ||
-            (selectedQuery !== undefined &&
-              isSelectionEmpty(selectedQuery.selection))
-          }
+          disabled={fields.length === 0}
           showConfirmation={showConfirmation}
           onClick={(): void =>
             hasLocalityColumns(fields)
@@ -259,11 +251,7 @@ export function QueryExportButtons({
       {containsResults &&
         hasPermission('/querybuilder/query', 'export_to_web_portal') && (
           <QueryButton
-            disabled={
-              fields.length === 0 ||
-              (selectedQuery !== undefined &&
-                isSelectionEmpty(selectedQuery.selection))
-            }
+            disabled={fields.length === 0}
             showConfirmation={showConfirmation}
             onClick={(): void => {
               if (hasDuplicateRecordIds()) {
