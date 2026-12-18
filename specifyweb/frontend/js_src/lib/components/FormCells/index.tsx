@@ -5,11 +5,16 @@ import { useAsyncState } from '../../hooks/useAsyncState';
 import { commonText } from '../../localization/common';
 import { formsText } from '../../localization/forms';
 import { f } from '../../utils/functools';
+import { parseBooleanString } from '../../utils/parser/boolean';
 import type { ValueOf } from '../../utils/types';
 import { filterArray } from '../../utils/types';
 import { DataEntry } from '../Atoms/DataEntry';
 import { ReadOnlyContext, SearchDialogContext } from '../Core/Contexts';
-import { backboneFieldSeparator, toTable } from '../DataModel/helpers';
+import {
+  backboneFieldSeparator,
+  resolveAgentTypeValue,
+  toTable,
+} from '../DataModel/helpers';
 import type { AnySchema } from '../DataModel/helperTypes';
 import type { SpecifyResource } from '../DataModel/legacyTypes';
 import { resourceOn } from '../DataModel/resource';
@@ -235,16 +240,27 @@ const cellRenderers: {
             foundIndex = Number.parseInt(index);
             break;
           }
-          const value = await fetchPathAsString(resource, condition.field);
-          if (
-            (!destructorCalled && value === condition.value) ||
-            (condition.value === EMPTY_VALUE_CONDITION && value === '')
-          ) {
+          const value = await fetchPathAsString(
+            resource,
+            condition.field,
+            false
+          );
+          const field = condition.field[condition.field.length - 1];
+          const expected =
+            condition.value === EMPTY_VALUE_CONDITION ? '' : condition.value;
+          // Legacy forms may reference a formatted label.
+          const matches =
+            field.type === 'java.lang.Boolean'
+              ? value === (parseBooleanString(expected)?.toString() ?? expected)
+              : value === resolveAgentTypeValue(field, expected) ||
+                (await fetchPathAsString(resource, condition.field)) ===
+                  expected;
+          if (matches) {
             foundIndex = Number.parseInt(index);
             break;
           }
         }
-        setDefinitionIndex(foundIndex);
+        if (!destructorCalled) setDefinitionIndex(foundIndex);
       }
 
       handleChange().catch(softFail);

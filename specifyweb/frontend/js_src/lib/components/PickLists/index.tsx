@@ -10,6 +10,7 @@ import type { RA } from '../../utils/types';
 import { Button } from '../Atoms/Button';
 import { Select } from '../Atoms/Form';
 import { LoadingContext, ReadOnlyContext } from '../Core/Contexts';
+import { resolveAgentTypeValue } from '../DataModel/helpers';
 import type { AnySchema } from '../DataModel/helperTypes';
 import type { SpecifyResource } from '../DataModel/legacyTypes';
 import { getResourceApiUrl } from '../DataModel/resource';
@@ -70,8 +71,11 @@ export function PickListComboBox({
         'default value for picklist is not a member of the picklist',
         { items }
       );
-    return defaultItem?.value ?? rawDefaultValue;
-  }, [rawDefaultValue, items]);
+    return (
+      defaultItem?.value ??
+      f.maybe(rawDefaultValue, (value) => resolveAgentTypeValue(field, value))
+    );
+  }, [field, rawDefaultValue, items]);
 
   const {
     value: rawValue,
