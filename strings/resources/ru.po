@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: support@specifysoftware.org\n"
-"PO-Revision-Date: 2026-12-17 12:59+0000\n"
+"PO-Revision-Date: 2026-12-20 23:51+0000\n"
 "Last-Translator: Google Translate <noreply-mt-google-translate@weblate.org>\n"
 "Language-Team: Russian <https://hosted.weblate.org/projects/specify-7/"
 "resources/ru/>\n"
@@ -612,7 +612,7 @@ msgstr "Отправить пользователю уведомление о з
 #: components/ExportFeed/Editor.tsx:273
 #, fuzzy
 msgid "runInCollection"
-msgstr "Выполняется в коллекции"
+msgstr "Запуск в коллекции"
 
 #. Used in: Components > Form Editor > Create
 #: components/FormEditor/Create.tsx:73
@@ -789,7 +789,7 @@ msgstr ""
 #: components/DataModel/businessRuleDefs.ts:877
 #, fuzzy
 msgid "preparationUsedInLoan"
-msgstr "Данный препарат используется в кредите."
+msgstr "Данный препарат используется при оформлении кредита."
 
 #. Used in: Components > Data Model > Business Rule Defs
 #: components/DataModel/businessRuleDefs.ts:870
