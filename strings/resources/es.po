@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: support@specifysoftware.org\n"
-"PO-Revision-Date: 2026-12-17 12:59+0000\n"
+"PO-Revision-Date: 2026-12-20 23:51+0000\n"
 "Last-Translator: Google Translate <noreply-mt-google-translate@weblate.org>\n"
 "Language-Team: Spanish <https://hosted.weblate.org/projects/specify-7/"
 "resources/es/>\n"
@@ -215,7 +215,7 @@ msgstr "Formateadores de campo"
 #, fuzzy
 msgid "fieldFormattersDescription"
 msgstr ""
-"El \"Formato de campo\" controla cómo se muestran los datos de un campo de "
+"El “Formato de campo” controla cómo se muestran los datos de un campo de "
 "tabla específico en los resultados de las consultas, las exportaciones y los "
 "formularios. Gestiona la numeración automática y la composición de las "
 "distintas partes que definen el campo."
@@ -745,7 +745,7 @@ msgstr "Una preparación desechada no se puede eliminar."
 #: components/DataModel/businessRuleDefs.ts:926
 #, fuzzy
 msgid "deleteExchangeOutPrep"
-msgstr "Una preparación intercambiada no se puede eliminar."
+msgstr "Una preparación intercambiada no se puede eliminar"
 
 #. Used in: Components > Data Model > Business Rule Defs
 #: components/DataModel/businessRuleDefs.ts:934
