@@ -32,7 +32,7 @@ jest.mock('../../Permissions/PermissionDenied', () => ({
 jest.mock('../../Merging', () => ({
   RecordMergingLink: () => <button>Merge selected records</button>,
 }));
-jest.mock('../ToForms', () => ({ QueryToForms: () => null }));
+jest.mock('../SelectedQueryForms', () => ({ SelectedQueryForms: () => null }));
 jest.mock('../ToMap', () => ({ QueryToMap: () => null }));
 jest.mock('../ResultsTable', () => ({ QueryResultsTable: () => null }));
 jest.mock('../../FormMeta/MergeRecord', () => ({
@@ -107,6 +107,7 @@ test('hides merging in Data Views without changing Query Builder availability', 
 test('hides the preview form merge action when merging is disabled', async () => {
   const formMeta = (
     <FormMeta
+      enableKeyboardShortcut={false}
       resource={new tables.Agent.Resource({ id: 1 })}
       viewDescription={undefined}
     />

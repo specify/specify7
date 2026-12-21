@@ -18,7 +18,11 @@ import { userPreferences } from '../Preferences/userPreferences';
 import { getAuditRecordFormatter } from './AuditLogFormatter';
 import type { QueryFieldSpec } from './fieldSpec';
 import type { QueryResultRow } from './Results';
-import { queryIdField } from './Results';
+import {
+  getResultRecordIds,
+  isResultRowSelected,
+  queryIdField,
+} from './Results';
 
 const toCellText = (
   value: JSX.Element | number | string | null | undefined
@@ -34,8 +38,8 @@ export function QueryResultsTable({
   showCellEllipsis,
   wrapQueryResults,
   selectedRows,
+  isRecordSelected,
   onSelected: handleSelected,
-  onRowSelected: handleRowSelected,
 }: {
   readonly table: SpecifyTable;
   readonly fieldSpecs: RA<QueryFieldSpec>;
@@ -43,12 +47,12 @@ export function QueryResultsTable({
   readonly showCellEllipsis: boolean;
   readonly wrapQueryResults: boolean;
   readonly selectedRows: ReadonlySet<number>;
+  readonly isRecordSelected?: (id: number) => boolean;
   readonly onSelected: (
     index: number,
     isSelected: boolean,
     isShiftClick: boolean
   ) => void;
-  readonly onRowSelected: (index: number) => void;
 }): JSX.Element {
   const recordFormatter = React.useMemo(
     () => getAuditRecordFormatter(fieldSpecs),
@@ -65,7 +69,10 @@ export function QueryResultsTable({
         <Row
           fieldSpecs={fieldSpecs}
           isLast={index + 1 === length}
-          isSelected={selectedRows.has(results[index][queryIdField] as number)}
+          isSelected={
+            isRecordSelected?.(results[index][queryIdField] as number) ??
+            isResultRowSelected(results[index], selectedRows)
+          }
           key={index}
           lineIndex={showLineNumber ? index : undefined}
           recordFormatter={recordFormatter}
@@ -76,7 +83,6 @@ export function QueryResultsTable({
           onSelected={(isSelected, isShiftClick): void =>
             handleSelected(index, isSelected, isShiftClick)
           }
-          onRowSelected={(): void => handleRowSelected(index)}
         />
       ))}
     </>
@@ -94,7 +100,6 @@ function Row({
   showCellEllipsis,
   wrapQueryResults,
   onSelected: handleSelected,
-  onRowSelected: handleRowSelected,
 }: {
   readonly table: SpecifyTable;
   readonly fieldSpecs: RA<QueryFieldSpec>;
@@ -108,7 +113,6 @@ function Row({
   readonly showCellEllipsis: boolean;
   readonly wrapQueryResults: boolean;
   readonly onSelected?: (isSelected: boolean, isShiftClick: boolean) => void;
-  readonly onRowSelected?: () => void;
 }): JSX.Element {
   // REFACTOR: replace this with getResourceViewUrl()
   const [resource] = useLiveState<
@@ -136,8 +140,11 @@ function Row({
   );
   const viewUrl = typeof resource === 'object' ? resource.viewUrl() : undefined;
 
-  const rawId = result[queryIdField];
-  const hasValidId = typeof rawId === 'number' && Number.isFinite(rawId);
+  /*
+   * In distinct mode, a row represents one or more records whose IDs are
+   * stored as a comma-separated string in the ID column
+   */
+  const hasValidId = getResultRecordIds(result).length > 0;
 
   const splitRecords: RA<number> | undefined = React.useMemo(
     () =>
@@ -159,14 +166,14 @@ function Row({
       `}
       role="row"
       onClick={
-        typeof handleRowSelected === 'function'
-          ? ({ target }): void =>
+        typeof handleSelected === 'function'
+          ? ({ target, shiftKey }): void =>
               /*
                * Ignore clicks on the "View" links, formatted audit log cell
-               * links, and record-list controls (e.g., the split records button)
+               * links, and record-list controls.
                */
-              (target as Element).closest('a, button') === null
-                ? handleRowSelected?.()
+              (target as Element).closest('a, button') === null && hasValidId
+                ? handleSelected?.(shiftKey || !isSelected, shiftKey)
                 : undefined
           : undefined
       }

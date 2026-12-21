@@ -128,14 +128,15 @@ export const formsText = createDictionary({
     'es-es': 'No hay registros vinculados',
     'fr-fr': 'Aucun enregistrement lié',
     'pt-br': 'Nenhum registro vinculado',
-    'ru-ru': 'Нет связанных записей',
+    'ru-ru': 'Связанных записей нет.',
     'uk-ua': "Немає пов'язаних записів",
     'hr-hr': 'Nema povezanih zapisa',
     nb: 'Ingen lenkede poster',
   },
   recordUsedDescription: {
     'en-us': 'This resource is currently linked to the following records:',
-    'de-ch': 'Diese Ressource ist derzeit mit folgenden Datensätzen verknüpft:',
+    'de-ch':
+      'Diese Ressource ist derzeit mit den folgenden Datensätzen verknüpft:',
     'es-es':
       'Este recurso está actualmente vinculado a los siguientes registros:',
     'fr-fr':
@@ -220,7 +221,7 @@ export const formsText = createDictionary({
     'fr-fr':
       'Le plugin Paleo Map exige que les {localityTable:string} aient des coordonnées géographiques et que le contexte paléo ait un âge géographique avec un temps de début et de fin renseigné.',
     'ru-ru':
-      'Для работы плагина Paleo Map необходимо, чтобы {localityTable:string} содержал географические координаты, а палеоконтекст — географический возраст, как минимум с указанием времени начала или окончания.',
+      'Для работы плагина Paleo Map необходимо, чтобы {localityTable:string} содержал географические координаты, а палеоконтекст — географический возраст, как минимум с указанием времени начала и окончания.',
     'uk-ua':
       'Плагін Paleo Map вимагає, щоб {localityTable:string} мав географічні координати, а палеодієнтний контекст мав географічний вік із зазначенням принаймні часу початку або часу завершення.',
     'pt-br':
@@ -356,7 +357,7 @@ export const formsText = createDictionary({
     'uk-ua':
       'Додати значення "{value:string}" до {pickListTable:string} з назвою "{pickListName:string}"?',
     'pt-br':
-      'Adicionar o valor "{value:string}" ao {pickListTable:string} nomeado "{pickListName:string}"?',
+      'Adicionar o valor "{value:string}" ao {pickListTable:string} chamado "{pickListName:string}"?',
     'hr-hr':
       'Dodati vrijednost "{value:string}" u {pickListTable:string} pod nazivom "{pickListName:string}"?',
     nb: 'Legge til verdien «{value:string}» til {pickListTable:string} med navnet «{pickListName:string}»?',
@@ -404,7 +405,7 @@ export const formsText = createDictionary({
     'en-us':
       'The {recordSetTable:string} "{recordSetName:string}" will be deleted. The referenced records will NOT be deleted from the database.',
     'ru-ru':
-      '{recordSetTable:string} "{recordSetName:string}" будет удалено. Указанные записи НЕ будут удалены из базы данных.',
+      'Запись {recordSetTable:string} "{recordSetName:string}" будет удалена. Указанные записи НЕ будут удалены из базы данных.',
     'es-es':
       'El {recordSetTable:string} "{recordSetName:string}" será eliminado. Los registros referenciados NO serán eliminados de la base de datos.',
     'fr-fr':
@@ -452,28 +453,6 @@ export const formsText = createDictionary({
     'hr-hr': 'Posljednji zapis',
     nb: 'Siste post',
   },
-  previousRecord: {
-    'en-us': 'Previous Record',
-    'ru-ru': 'Предыдущая запись',
-    'es-es': 'Registro anterior',
-    'fr-fr': 'Enregistrement précédent',
-    'uk-ua': 'Попередній запис',
-    'de-ch': 'Vorheriger Datensatz',
-    'pt-br': 'Registro anterior',
-    'hr-hr': 'Prethodni zapis',
-    nb: 'Forrige post',
-  },
-  nextRecord: {
-    'en-us': 'Next Record',
-    'ru-ru': 'Следующая запись',
-    'es-es': 'Siguiente récord',
-    'fr-fr': 'Enregistrement suivant',
-    'uk-ua': 'Наступний запис',
-    'de-ch': 'Nächster Datensatz',
-    'pt-br': 'Próximo registro',
-    'hr-hr': 'Sljedeći zapis',
-    nb: 'Neste post',
-  },
   currentRecord: {
     'en-us': 'Current object (out of {total:number|formatted})',
     'ru-ru': 'Текущий объект (из {total:number|formatted})',
@@ -512,7 +491,7 @@ export const formsText = createDictionary({
     'en-us':
       'The data shown on this page has been changed by another user or in another browser tab and is out of date. The page must be reloaded to prevent inconsistent data from being saved.',
     'ru-ru':
-      'Данные, отображаемые на этой странице, были изменены другим пользователем или в другой вкладке браузера и устарели. Для предотвращения сохранения несогласованных данных необходимо перезагрузить страницу.',
+      'Данные, отображаемые на этой странице, были изменены другим пользователем или в другой вкладке браузера и устарели. Для предотвращения сохранения некорректных данных необходимо перезагрузить страницу.',
     'es-es':
       'Los datos que se muestran en esta página han sido modificados por otro usuario o en otra pestaña del navegador y están desactualizados. Es necesario recargar la página para evitar que se guarden datos inconsistentes.',
     'fr-fr':
@@ -541,7 +520,7 @@ export const formsText = createDictionary({
   saveBlockedDescription: {
     'en-us': 'Form cannot be saved because of the following error:',
     'ru-ru': 'Сохранение формы невозможно из-за следующей ошибки:',
-    'es-es': 'El formulario no se puede guardar debido al siguiente error:',
+    'es-es': 'No se puede guardar el formulario debido al siguiente error:',
     'fr-fr':
       "Le formulaire ne peut pas être enregistré en raison de l'erreur suivante :",
     'uk-ua': 'Форму неможливо зберегти через таку помилку:',
@@ -887,7 +866,7 @@ export const formsText = createDictionary({
     'uk-ua':
       'Можливо, ви захочете зберегти цей запис, перш ніж залишати сторінку.',
     'de-ch':
-      'Sie sollten diesen Eintrag speichern, bevor Sie die Seite verlassen.',
+      'Sie sollten diesen Eintrag möglicherweise speichern, bevor Sie die Seite verlassen.',
     'pt-br': 'Você pode querer salvar este registro antes de sair.',
     'hr-hr':
       'Možda biste željeli spremiti ovaj zapis prije nego što napustite stranicu.',
@@ -1079,7 +1058,7 @@ export const formsText = createDictionary({
   bulkCarryForwardSettingsDescription: {
     'en-us': 'Configure fields to bulk carry forward',
     'de-ch': 'Felder für den Massenübertrag konfigurieren',
-    'es-es': 'Configure los campos para transferirlos masivamente.',
+    'es-es': 'Configure los campos para transferir masivamente.',
     'fr-fr': 'Configurer les champs pour un report en masse',
     'pt-br': 'Configure os campos para transferência em massa.',
     'ru-ru': 'Настройте поля для массового переноса.',
@@ -1118,7 +1097,7 @@ export const formsText = createDictionary({
     'ru-ru':
       'Это поле должно быть уникальным. Оно не может быть перенесено из одного места в другое.',
     'es-es': 'Este campo debe ser único. No se puede transferir.',
-    'fr-fr': 'Ce champ doit être unique. Il ne peut pas être reporté.',
+    'fr-fr': 'Ce champ doit être unique. Il ne peut pas être reporté',
     'uk-ua': 'Це поле має бути унікальним. Його не можна переносити',
     'de-ch':
       'Dieses Feld muss eindeutig sein. Es kann nicht übertragen werden.',
@@ -1158,7 +1137,7 @@ export const formsText = createDictionary({
     'fr-fr':
       "Impossible de reporter l'enregistrement sur la plage {field:string} spécifiée.",
     'pt-br':
-      'Não é possível prosseguir com o registro através do intervalo especificado {field:string}.',
+      'Não é possível prosseguir com o registro através do intervalo {field:string} especificado.',
     'ru-ru':
       'Невозможно перенести запись через указанный диапазон {field:string}.',
     'uk-ua': 'Неможливо перенести запис у вказаний діапазон {field:string}.',
@@ -1216,7 +1195,7 @@ export const formsText = createDictionary({
     'es-es': 'Crear conjunto de registros en Carga masiva',
     'fr-fr': "Créer un ensemble d'enregistrements sur le report en masse",
     'pt-br': 'Criar conjunto de registros em Transferência em Massa',
-    'ru-ru': 'Создание набора записей в рамках функции массового переноса.',
+    'ru-ru': 'Создать набор записей в функции массового переноса.',
     'uk-ua': 'Створення набору записів для групового перенесення',
     'hr-hr': 'Stvori skup zapisa pri skupnom prijenosu naprijed',
     nb: 'Opprett datasett ved masseoverføring',
@@ -1421,7 +1400,7 @@ export const formsText = createDictionary({
   },
   usagesOfPickList: {
     'en-us': 'Usages of "{pickList:string}" pick list',
-    'ru-ru': 'Использование списка выбора "{pickList:string}"',
+    'ru-ru': 'Использование выпадающего списка "{pickList:string}"',
     'es-es': 'Usos de la lista desplegable "{pickList:string}"',
     'fr-fr': 'Utilisations de la liste de sélection « {pickList:string} »',
     'uk-ua': 'Використання списку вибору "{pickList:string}"',
@@ -1481,7 +1460,7 @@ export const formsText = createDictionary({
     'fr-fr': 'Activer le mode lecture seule',
     'uk-ua': 'Увімкнути режим лише для читання',
     'de-ch': 'Nur-Lese-Modus aktivieren',
-    'pt-br': 'Ativar modo somente leitura',
+    'pt-br': 'Ativar o modo somente leitura',
     'hr-hr': 'Omogući način samo za čitanje',
     nb: 'Aktiver skrivebeskyttet modus',
   },
@@ -1599,10 +1578,70 @@ export const formsText = createDictionary({
     'hr-hr': 'Dodajte COG djecu',
     nb: 'Legg til COG-underelementer',
   },
+  goToFirstRecord: {
+    'en-us': 'Go to first record',
+    'ru-ru': 'Перейти к первой записи',
+    'es-es': 'Ir al primer registro',
+    'fr-fr': 'Aller au premier enregistrement',
+    'uk-ua': 'Перейти до першого запису',
+    'de-ch': 'Zum ersten Eintrag gehen',
+    'pt-br': 'Ir para o primeiro registro',
+    'hr-hr': 'Idi na prvi zapis',
+    nb: 'Gå til første post',
+  },
+  goToLastRecord: {
+    'en-us': 'Go to last record',
+    'ru-ru': 'Перейти к последней записи',
+    'es-es': 'Ir al último registro',
+    'fr-fr': 'Aller au dernier enregistrement',
+    'uk-ua': 'Перейти до останнього запису',
+    'de-ch': 'Zum letzten Eintrag gehen',
+    'pt-br': 'Ir para o último registro',
+    'hr-hr': 'Idi na zadnji zapis',
+    nb: 'Gå til siste oppføring',
+  },
+  goToPreviousRecord: {
+    'en-us': 'Go to previous record',
+    'ru-ru': 'Перейти к предыдущей записи',
+    'es-es': 'Ir al registro anterior',
+    'fr-fr': "Aller à l'enregistrement précédent",
+    'uk-ua': 'Перейти до попереднього запису',
+    'de-ch': 'Zum vorherigen Datensatz gehen',
+    'pt-br': 'Ir para o registro anterior',
+    'hr-hr': 'Idi na prethodni zapis',
+    nb: 'Gå til forrige post',
+  },
+  goToNextRecord: {
+    'en-us': 'Go to next record',
+    'ru-ru': 'Перейти к следующей записи',
+    'es-es': 'Ir al siguiente registro',
+    'fr-fr': "Aller à l'enregistrement suivant",
+    'uk-ua': 'Перейти до наступного запису',
+    'de-ch': 'Zum nächsten Datensatz gehen',
+    'pt-br': 'Ir para o próximo registro',
+    'hr-hr': 'Idi na sljedeći zapis',
+    nb: 'Gå til neste post',
+  },
   viewParentResource: {
     'en-us': 'View Parent Resource',
+    'de-ch': 'Übergeordnete Ressource anzeigen',
+    'es-es': 'Ver recurso para padres',
+    'fr-fr': 'Voir les ressources parent',
+    'hr-hr': 'Prikaz roditeljskog resursa',
+    nb: 'Vis foreldre-ressurs',
+    'pt-br': 'Ver recurso para pais',
+    'ru-ru': 'Просмотреть родительский ресурс',
+    'uk-ua': 'Переглянути батьківський ресурс',
   },
   noParentFound: {
     'en-us': 'Could not find parent resource',
+    'de-ch': 'Übergeordnete Ressource konnte nicht gefunden werden',
+    'es-es': 'No se pudo encontrar el recurso principal',
+    'fr-fr': 'Impossible de trouver la ressource parente',
+    'hr-hr': 'Nije moguće pronaći nadređeni resurs',
+    nb: 'Finner ikke foreldre-ressursen',
+    'pt-br': 'Não foi possível encontrar o recurso pai.',
+    'ru-ru': 'Не удалось найти родительский ресурс',
+    'uk-ua': 'Не вдалося знайти батьківський ресурс',
   },
 } as const);

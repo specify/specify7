@@ -1016,7 +1016,7 @@ export const treeText = createDictionary({
       'Der Standardprozess zur Erstellung der Baumstruktur wurde gestartet.',
     'es-es': 'Se ha iniciado el proceso de creación del árbol predeterminado.',
     'fr-fr': "Le processus de création d'arbre par défaut a démarré.",
-    'hr-hr': 'Započet je proces stvaranja zadanog stabla.',
+    'hr-hr': 'Proces stvaranja zadanog stabla je započeo.',
     'pt-br': 'O processo padrão de criação da árvore foi iniciado.',
     'ru-ru': 'Начался процесс создания дерева по умолчанию.',
     'uk-ua': 'Процес створення дерева за замовчуванням розпочато.',
@@ -1078,7 +1078,8 @@ export const treeText = createDictionary({
   },
   defaultTreeCreationLoadingMessage: {
     'en-us': 'Default tree creation is in progress, please wait...',
-    'de-ch': 'Die Erstellung der Standardbaumstruktur läuft, bitte warten...',
+    'de-ch':
+      'Die Erstellung der Standardbaumstruktur läuft, bitte warten Sie...',
     'es-es':
       'La creación del árbol predeterminado está en curso, por favor espere...',
     'fr-fr':
@@ -1105,7 +1106,7 @@ export const treeText = createDictionary({
     'en-us':
       'The populated tree you selected to download contains records in ranks that are missing from your tree.',
     'de-ch':
-      'Der von Ihnen zum Herunterladen ausgewählte gefüllte Stammbaum enthält Datensätze in Rängen, die in Ihrem Stammbaum fehlen.',
+      'Der von Ihnen ausgewählte, mit Daten gefüllte Stammbaum enthält Datensätze in Rängen, die in Ihrem Stammbaum fehlen.',
     'es-es':
       'El árbol genealógico que seleccionaste para descargar contiene registros en rangos que faltan en tu árbol.',
     'fr-fr':
@@ -1124,7 +1125,7 @@ export const treeText = createDictionary({
     'en-us': 'Should the missing ranks be created?',
     'de-ch': 'Sollen die fehlenden Dienstgrade geschaffen werden?',
     'es-es': '¿Deberían crearse los rangos que faltan?',
-    'fr-fr': 'Faut-il créer les grades manquants ?',
+    'fr-fr': 'Faut-il créer les rangs manquants ?',
     'hr-hr': 'Treba li stvoriti nedostajuće redove?',
     'pt-br': 'Deveriam ser criadas as patentes que faltam?',
     'ru-ru': 'Следует ли создать недостающие звания?',
@@ -1164,6 +1165,56 @@ export const treeText = createDictionary({
     'hr-hr': 'Upravljanje drvećem',
     nb: 'Treadministrasjon',
   },
+  matchTaxonAuthorsOnMerge: {
+    'en-us': 'Match Taxon Authors When Merging',
+    'de-ch': 'Taxon-Autoren beim Zusammenführen abgleichen',
+    'es-es': 'Coincidir con los autores de los taxones al fusionar.',
+    'fr-fr': 'Prendre en compte les auteurs des taxons lors de la fusion',
+    'hr-hr': 'Uskladi autore taksona prilikom spajanja',
+    nb: 'Match taksonforfattere ved sammenslåing',
+    'pt-br':
+      'Ao mesclar táxons, certifique-se de que os autores sejam compatíveis.',
+    'ru-ru': 'Сопоставление авторов таксонов при слиянии',
+    'uk-ua': "Зіставлення авторів таксонів під час об'єднання",
+  },
+  matchTaxonAuthorsOnMergeDescription: {
+    'en-us':
+      'When merging Taxon nodes, descendants with the same name and rank are merged only if their authors also match.',
+    'de-ch':
+      'Beim Zusammenführen von Taxon-Knoten werden Nachkommen mit gleichem Namen und Rang nur dann zusammengeführt, wenn auch ihre Autoren übereinstimmen.',
+    'es-es':
+      'Al fusionar nodos de taxones, los descendientes con el mismo nombre y rango se fusionan solo si sus autores también coinciden.',
+    'fr-fr':
+      'Lors de la fusion de nœuds de taxons, les descendants portant le même nom et le même rang ne sont fusionnés que si leurs auteurs correspondent également.',
+    'hr-hr':
+      'Prilikom spajanja čvorova taksona, potomci s istim imenom i rangom spajaju se samo ako se njihovi autori također podudaraju.',
+    nb: 'Når man slår sammen taksonnoder, slås node-mdlemmer med samme navn og rang bare sammen hvis autorene deres også samsvarer.',
+    'pt-br':
+      'Ao mesclar nós taxonômicos, os descendentes com o mesmo nome e classificação são mesclados somente se seus autores também coincidirem.',
+    'ru-ru':
+      'При объединении узлов таксонов потомки с одинаковым именем и рангом объединяются только в том случае, если их авторы также совпадают.',
+    'uk-ua':
+      "Під час об'єднання вузлів таксона, нащадки з однаковою назвою та рангом об'єднуються лише за умови, що їхні автори також збігаються.",
+  },
+  taxonMergeAuthorMessage: {
+    'en-us':
+      'Descendants with different authors will remain separate under the merged parent.',
+    'de-ch':
+      'Nachkommen mit unterschiedlichen Autoren bleiben unter dem fusionierten übergeordneten Repository getrennt.',
+    'es-es':
+      'Los descendientes con diferentes autores permanecerán separados bajo la empresa matriz fusionada.',
+    'fr-fr':
+      "Les taxons descendants ayant des auteurs différents resteront séparées sous l'autorité parente fusionnée.",
+    'hr-hr':
+      'Potomci s različitim autorima ostat će odvojeni pod spojenim roditeljem.',
+    nb: 'Artsnavn med forskjellige autorer vil forbli separate under den sammenslåtte forelder-noden.',
+    'pt-br':
+      'Os descendentes com autores diferentes permanecerão separados sob o ancestral fundido.',
+    'ru-ru':
+      'Потомки, принадлежащие разным авторам, останутся отдельными в рамках объединенной родительской компании.',
+    'uk-ua':
+      "Нащадки з різними авторами залишатимуться окремими під об'єднаним батьківським об'єктом.",
+  },
   synonymizedNodes: {
     'en-us': 'Expand Synonym Behavior',
     'de-ch': 'Synonymverhalten erweitern',
@@ -1202,7 +1253,7 @@ export const treeText = createDictionary({
     'es-es':
       'Estos datos de árbol no se pueden importar en su base de datos porque contienen caracteres UTF-8 y esta base de datos utiliza {encoding:string}.',
     'fr-fr':
-      "Ces données d'arbre ne peuvent pas être importées dans votre base de données car elles contiennent des caractères UTF-8 et cette base de données utilise {encoding:string}.",
+      "Ces données d'arbre ne peuvent pas être importées dans votre base de données car elles contiennent des caractères UTF-8 et cette base de données utilise {encoding:string}",
     'hr-hr':
       'Podaci o ovom stablu ne mogu se uvesti u vašu bazu podataka jer sadrže UTF-8 znakove, a ova baza podataka koristi {encoding:string}',
     nb: 'Disse tredataene kan ikke importeres i databasen din fordi de inneholder UTF‑8-tegn, og denne databasen bruker {encoding:string}',

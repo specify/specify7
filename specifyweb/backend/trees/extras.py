@@ -207,11 +207,16 @@ def close_interval(model, node_number, size):
         highestchildnodenumber=F('highestchildnodenumber')-size,
     )
 
-def _get_collection_preferences(collection=None, user=None):
+def _get_collection_preferences(collection=None, user=None, *, collection_only=False):
     import specifyweb.backend.context.app_resource as app_resource
 
     try:
-        resource = app_resource.get_app_resource(collection, user, 'CollectionPreferences')
+        if collection_only:
+            resource = app_resource.get_app_resource_from_db(
+                collection, None, 'Collection', 'CollectionPreferences'
+            )
+        else:
+            resource = app_resource.get_app_resource(collection, user, 'CollectionPreferences')
     except Exception as e:
         logger.warning('Could not load CollectionPreferences: %s', e)
         return {}
@@ -234,6 +239,15 @@ def _get_collection_preferences(collection=None, user=None):
         return {}
 
     return collection_prefs_dict if isinstance(collection_prefs_dict, dict) else {}
+
+def match_taxon_authors_on_merge(collection) -> bool:
+    preferences = _get_collection_preferences(collection, collection_only=True)
+    tree_management = preferences.get('treeManagement')
+    merge_preferences = tree_management.get('merge') if isinstance(tree_management, dict) else None
+    return (
+        not isinstance(merge_preferences, dict)
+        or merge_preferences.get('sp7.match_taxon_authors_on_merge') is not False
+    )
 
 def _allow_adding_child_to_synonymized_parent(node, collection=None, user=None):
     collection_prefs_dict = _get_collection_preferences(collection, user)
@@ -351,7 +365,7 @@ def _update_related_records(node, target, agent, related_model, field_name):
             **{field.name: target}
         )
 
-def merge(node, into, agent):
+def merge(node, into, agent, *, match_taxon_authors=True):
     from specifyweb.specify import models
     logger.info('merging %s into %s', node, into)
     model = type(node)
@@ -383,13 +397,19 @@ def merge(node, into, agent):
                 "parentid": into.parent.id,
                 "children": list(into.children.values('id', 'fullname'))
              }})
+    match_author = match_taxon_authors and model is models.Taxon
     target_children = target.children.select_for_update()
     children_to_reparent = []
     for child in node.children.select_for_update():
         matched = [target_child for target_child in target_children
-                   if child.name == target_child.name and child.rankid == target_child.rankid]
+                   if child.name == target_child.name
+                   and child.rankid == target_child.rankid
+                   and (
+                       not match_author
+                       or (child.author or "") == (target_child.author or "")
+                   )]
         if len(matched) > 0:
-            merge(child, matched[0], agent)
+            merge(child, matched[0], agent, match_taxon_authors=match_taxon_authors)
         else:
             children_to_reparent.append(child)
 

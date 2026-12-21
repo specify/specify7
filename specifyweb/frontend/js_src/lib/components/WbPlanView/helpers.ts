@@ -4,14 +4,13 @@
  * @module
  */
 
-import { ajax } from '../../utils/ajax';
 import { ping } from '../../utils/ajax/ping';
-import { f } from '../../utils/functools';
 import type { IR, RA } from '../../utils/types';
 import { schema } from '../DataModel/schema';
 import { getTable, sortTablesByCaption } from '../DataModel/tables';
 import type { Tables } from '../DataModel/types';
 import { isTreeTable } from '../InitialContext/treeRanks';
+import { ATTACHMENTS_COLUMN } from '../WorkBench/attachmentHelpers';
 import { AutoMapper } from './autoMapper';
 import { renameNewlyCreatedHeaders } from './headerHelper';
 import type {
@@ -39,6 +38,22 @@ import { uploadPlanBuilder } from './uploadPlanBuilder';
 import type { DatasetAttachmentPrefs } from './uploadPlanParser';
 import type { Dataset } from './Wrapped';
 
+export function getDatasetUserHeaders({
+  columns,
+  visualorder,
+}: Pick<Dataset, 'columns' | 'visualorder'>): RA<string> {
+  // Older plan imports could append columns without extending visualorder.
+  const headers =
+    visualorder === null
+      ? columns
+      : Array.from(new Set([...visualorder, ...columns.keys()])).map(
+          (index) => columns[index]
+        );
+  return headers.filter(
+    (header) => header !== undefined && header !== ATTACHMENTS_COLUMN
+  );
+}
+
 export async function savePlan({
   dataset,
   baseTableName,
@@ -46,6 +61,7 @@ export async function savePlan({
   mustMatchPreferences,
   batchEditPrefs,
   attachmentPrefs,
+  templateHeaders = [],
 }: {
   readonly dataset: Dataset;
   readonly baseTableName: keyof Tables;
@@ -53,57 +69,38 @@ export async function savePlan({
   readonly mustMatchPreferences: IR<boolean>;
   readonly batchEditPrefs?: BatchEditPrefs;
   readonly attachmentPrefs?: DatasetAttachmentPrefs;
+  readonly templateHeaders?: RA<string>;
 }): Promise<void> {
   const renamedLines = renameNewlyCreatedHeaders(
     baseTableName,
-    dataset.columns,
-    lines.filter(({ mappingPath }) => mappingPathIsComplete(mappingPath))
-  );
-
-  const newlyAddedHeaders = renamedLines
-    .filter(
+    [...dataset.columns, ...templateHeaders],
+    lines.filter(
       ({ headerName, mappingPath }) =>
-        mappingPath.length > 0 &&
-        mappingPath[0] !== emptyMapping &&
-        !dataset.columns.includes(headerName)
+        mappingPathIsComplete(mappingPath) ||
+        templateHeaders.includes(headerName)
     )
-    .map(({ headerName }) => headerName);
+  );
 
   const uploadPlan = uploadPlanBuilder(
     baseTableName,
-    renamedLines,
+    renamedLines.filter(({ mappingPath }) =>
+      mappingPathIsComplete(mappingPath)
+    ),
     getMustMatchTables({ baseTableName, lines, mustMatchPreferences }),
     batchEditPrefs,
     attachmentPrefs
   );
 
-  const dataSetRequestUrl = `/api/workbench/dataset/${dataset.id}/`;
-
-  return ping(dataSetRequestUrl, {
+  // Save the mapping and its column order together.
+  await ping(`/api/workbench/dataset/${dataset.id}/`, {
     method: 'PUT',
     body: {
       uploadplan: uploadPlan,
+      columnOrder: renamedLines
+        .map(({ headerName }) => headerName)
+        .filter((headerName) => headerName !== ATTACHMENTS_COLUMN),
     },
-  }).then(async () =>
-    newlyAddedHeaders.length === 0
-      ? Promise.resolve()
-      : ajax<Dataset>(dataSetRequestUrl, {
-          headers: { Accept: 'application/json' },
-        }).then(async ({ data: { columns, visualorder } }) =>
-          ping(dataSetRequestUrl, {
-            method: 'PUT',
-            body: {
-              visualorder: [
-                ...(visualorder ??
-                  Object.keys(dataset.columns).map(f.unary(Number.parseInt))),
-                ...newlyAddedHeaders.map((headerName) =>
-                  columns.indexOf(headerName)
-                ),
-              ],
-            },
-          }).then(f.void)
-        )
-  );
+  });
 }
 
 /* Unmap headers that have a duplicate mapping path */

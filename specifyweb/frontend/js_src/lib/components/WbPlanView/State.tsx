@@ -10,7 +10,9 @@ import { LoadingContext } from '../Core/Contexts';
 import type { Tables } from '../DataModel/types';
 import { Dialog, dialogClassNames } from '../Molecules/Dialog';
 import { GenericDataSetsDialog } from '../Toolbar/WbsDialog';
+import { ATTACHMENTS_COLUMN } from '../WorkBench/attachmentHelpers';
 import { ListOfBaseTables } from './Components';
+import { getDatasetUserHeaders } from './helpers';
 import type { UploadPlan } from './uploadPlanParser';
 import type { Dataset } from './Wrapped';
 
@@ -50,8 +52,9 @@ export function TemplateSelection({
                 ? handleInvalid()
                 : handleSelect(
                     uploadplan,
-                    headers.length === 0 && Array.isArray(visualorder)
-                      ? visualorder.map((visualCol) => columns[visualCol])
+                    // A dataset with only attachments can inherit user headers.
+                    headers.every((header) => header === ATTACHMENTS_COLUMN)
+                      ? getDatasetUserHeaders({ columns, visualorder })
                       : headers
                   )
             )

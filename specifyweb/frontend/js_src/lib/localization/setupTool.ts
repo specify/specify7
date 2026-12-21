@@ -209,7 +209,7 @@ export const setupToolText = createDictionary({
       'Глобальная область действия позволяет обмениваться данными о поступлении между всеми подразделениями. Область действия на уровне подразделений гарантирует, что данные о поступлении будут специфичны для каждого подразделения.',
     'uk-ua':
       'Глобальна область дії дозволяє вам ділитися приєднаннями між усіма підрозділами. Дивізіональна область дії гарантує, що приєднання є специфічними для кожного підрозділу.',
-    nb: 'Globalt omfang lar deg dele Aksesjoner mellom alle divisjoner. Divisjonsomfang sikrer at Aksesjoner er spesifikke for hver divisjon.',
+    nb: 'Globalt område (scope) lar deg dele Aksesjoner mellom alle divisjoner. Divisjons-område (scope) sikrer at Aksesjoner er spesifikke for hver divisjon.',
   },
   address: {
     'en-us': 'Address',
@@ -439,8 +439,7 @@ export const setupToolText = createDictionary({
       "Inclure les emplacements du niveau dans la définition de l'arbre.",
     'hr-hr': 'Uključite mjesta Level u definiciji stabla.',
     'pt-br': 'Inclua os locais do Nível na definição da árvore.',
-    'ru-ru':
-      'Включение этого параметра размещает уровень в определении дерева.',
+    'ru-ru': 'Включение размещает уровень в определении дерева.',
     'uk-ua': 'Включити місця рівня у визначення дерева.',
     nb: '"Inkluder" plasserer nivået i tredefinisjonen.',
   },
@@ -497,9 +496,9 @@ export const setupToolText = createDictionary({
     'hr-hr':
       '"Je u punom imenu" uključuje razinu prilikom izrade izraza punog imena, koji se može upitati i koristiti u izvješćima.',
     'pt-br':
-      '"Está no nome completo" inclui o nível ao construir uma expressão de nome completo, que pode ser consultada e usada em relatórios.',
+      'A opção "Nome Completo" inclui o nível de detalhamento ao construir uma expressão de nome completo, que pode ser consultada e usada em relatórios.',
     'ru-ru':
-      'Функция Is in Full Name включает уровень детализации при построении выражения для полного имени, которое можно запрашивать и использовать в отчетах.',
+      'Функция «Указание полного имени» включает уровень детализации при построении выражения для полного имени, которое можно запрашивать и использовать в отчетах.',
     'uk-ua':
       '«У повному імені» враховує рівень під час створення виразу повного імені, який можна запитувати та використовувати у звітах.',
     nb: '«Er i fullt navn» inkluderer nivået når du bygger et fullt-navn-uttrykk, som kan spørres og brukes i rapporter.',
@@ -519,7 +518,7 @@ export const setupToolText = createDictionary({
     'en-us':
       'Separator refers to the character that separates the levels when displaying the full name.',
     'de-ch':
-      'Als Trennzeichen bezeichnet man das Zeichen, das die Ebenen bei der Anzeige des vollständigen Namens trennt.',
+      'Das Trennzeichen ist das Zeichen, das die Ebenen trennt, wenn der vollständige Name angezeigt wird.',
     'es-es':
       'El término "separador" se refiere al carácter que separa los niveles al mostrar el nombre completo.',
     'fr-fr':
@@ -885,7 +884,7 @@ export const setupToolText = createDictionary({
     'en-us': 'An empty taxon tree will be created',
     'de-ch': 'Es wird ein leerer Taxonbaum erstellt.',
     'es-es': 'Se creará un árbol taxonómico vacío.',
-    'fr-fr': 'Un arbre taxonomique vide sera créé.',
+    'fr-fr': 'Un arbre taxonomique vide sera créé',
     'hr-hr': 'Bit će kreirano prazno stablo taksona',
     'pt-br': 'Uma árvore taxonômica vazia será criada.',
     'ru-ru': 'Будет создано пустое таксономическое дерево.',
