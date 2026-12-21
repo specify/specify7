@@ -1,8 +1,9 @@
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 
 import { commonText } from '../../../localization/common';
+import { overrideAjax } from '../../../tests/ajax';
 import { requireContext } from '../../../tests/helpers';
 import { mount } from '../../../tests/reactUtils';
 import type { IR } from '../../../utils/types';
@@ -72,4 +73,42 @@ test('exports roles as JSON', async () => {
   const [name, data] = download.mock.calls[0]!;
   expect(name).toMatch(/^user roles - fish - .+\.json$/iu);
   expect(JSON.parse(String(data))).toEqual([reader, editor]);
+});
+
+const curator = {
+  name: 'Curator',
+  description: 'Edit agents',
+  policies: { '/table/agent': ['read', 'update'] },
+};
+const createRole = jest.fn(() => ({ ...curator, id: 8 }));
+overrideAjax('/permissions/roles/1/', createRole, {
+  method: 'POST',
+  body: curator,
+});
+
+// [Security] Import a new role from a JSON file
+test('imports a collection role', async () => {
+  const { user } = mount(<Roles />);
+  const file = new File(
+    [JSON.stringify([{ ...editor, id: 99, name: 'Curator' }])],
+    'roles.json',
+    { type: 'application/json' }
+  );
+
+  await user.click(screen.getByRole('button', { name: commonText.import() }));
+  const dialog = within(screen.getByRole('dialog'));
+  await user.upload(
+    dialog.getByLabelText(commonText.filePickerMessage()),
+    file
+  );
+  expect(
+    await dialog.findByRole('checkbox', { name: 'Curator' })
+  ).toBeChecked();
+  await user.click(dialog.getByRole('button', { name: commonText.import() }));
+
+  expect(await screen.findByRole('link', { name: 'Curator' })).toHaveAttribute(
+    'href',
+    '/specify/security/collection/1/role/8/'
+  );
+  expect(createRole).toHaveBeenCalledTimes(1);
 });
