@@ -553,6 +553,33 @@ test('suppresses compact headers when a spaced primary-rank header is present', 
   }
 });
 
+test.each([
+  ['FamilyAuthor', 'Family Author'],
+  ['Family Author', 'FamilyAuthor'],
+])(
+  'does not suppress a compact header for an ambiguous spaced sibling: %s, %s',
+  (...headers) => {
+    const spy = mockTreeRanks('Taxon', ['Family']);
+    const remarksLabel = jest.replaceProperty(
+      tables.Taxon.strictGetField('remarks'),
+      'label',
+      localized('Author')
+    );
+    try {
+      const results = new AutoMapperConstructor({
+        headers,
+        baseTableName: 'Taxon',
+        getMappedFields: () => [],
+      }).map();
+      expect(results.FamilyAuthor).toEqual([['$Family', 'author']]);
+      expect(results['Family Author']).toBeUndefined();
+    } finally {
+      remarksLabel.restore();
+      spy.mockRestore();
+    }
+  }
+);
+
 test('does not suppress a compact header for a literal rank name', () => {
   const spy = mockTreeRanks('Taxon', [
     'Kingdom',

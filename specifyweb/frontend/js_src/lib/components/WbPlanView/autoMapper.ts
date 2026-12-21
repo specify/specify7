@@ -722,6 +722,44 @@ export class AutoMapper {
       const nameField = fields.find(
         ({ name }) => name.toLowerCase() === 'name'
       );
+      const rankNamesByIndex = ranks.map((_, candidateRankIndex) => {
+        const primaryRankName = normalizedRankNames[candidateRankIndex];
+        const primaryRankPaths = normalizedRankNames.flatMap(
+          (normalizedRankName, index) =>
+            normalizedRankName === primaryRankName
+              ? [rankMappingPathStrings[index]]
+              : []
+        );
+        const rankSynonyms = uniqueRankComparisons[candidateRankIndex];
+        return new Set(primaryRankPaths).size === 1
+          ? [
+              primaryRankName,
+              ...rankSynonyms.filter((name) => name !== primaryRankName),
+            ]
+          : rankSynonyms;
+      });
+      const getSpacedMappingPaths = (normalizedHeaderName: string) =>
+        new Set(
+          rankNamesByIndex.flatMap((candidateRankNames, candidateRankIndex) =>
+            fields.flatMap((field) =>
+              candidateRankNames.some((synonym) =>
+                matchSpacedRankAndFieldName(
+                  normalizedHeaderName,
+                  synonym,
+                  normalizeRankName(field.label),
+                  field.name
+                )
+              )
+                ? [
+                    getRankAndFieldMappingPathString(
+                      candidateRankIndex,
+                      field.name
+                    ),
+                  ]
+                : []
+            )
+          )
+        );
 
       this.findMappingsInDefinitions({
         mappingPath,
@@ -802,29 +840,14 @@ export class AutoMapper {
                 const normalizedSiblingHeader = normalizeRankName(
                   siblingHeader.preOrdinalLowercaseHeaderName
                 );
-                const primaryRankMatches = rankComparisons.flatMap(
-                  ([primaryRank], siblingRankIndex) =>
-                    matchSpacedRankAndFieldName(
-                      normalizedSiblingHeader,
-                      primaryRank,
-                      normalizeRankName(field.label),
-                      field.name
-                    )
-                      ? [siblingRankIndex]
-                      : []
+                const siblingMappingPaths = getSpacedMappingPaths(
+                  normalizedSiblingHeader
                 );
                 return (
-                  (primaryRankMatches.length === 1 &&
-                    primaryRankMatches[0] === rankIndex) ||
-                  (primaryRankMatches.length === 0 &&
-                    rankComparisons[rankIndex].some((synonym) =>
-                      matchSpacedRankAndFieldName(
-                        normalizedSiblingHeader,
-                        synonym,
-                        normalizeRankName(field.label),
-                        field.name
-                      )
-                    ))
+                  siblingMappingPaths.size === 1 &&
+                  siblingMappingPaths.has(
+                    getRankAndFieldMappingPathString(rankIndex, field.name)
+                  )
                 );
               }
             );
@@ -844,22 +867,6 @@ export class AutoMapper {
         );
 
       const exactRankAndFieldMappings = new Map<string, Set<string>>();
-      const rankNamesByIndex = ranks.map((_, candidateRankIndex) => {
-        const primaryRankName = normalizedRankNames[candidateRankIndex];
-        const primaryRankPaths = normalizedRankNames.flatMap(
-          (normalizedRankName, index) =>
-            normalizedRankName === primaryRankName
-              ? [rankMappingPathStrings[index]]
-              : []
-        );
-        const rankSynonyms = uniqueRankComparisons[candidateRankIndex];
-        return new Set(primaryRankPaths).size === 1
-          ? [
-              primaryRankName,
-              ...rankSynonyms.filter((name) => name !== primaryRankName),
-            ]
-          : rankSynonyms;
-      });
       ranks.forEach((rankName, rankIndex) => {
         const finalRankName = formatTreeRank(rankName);
         const primaryRankName = normalizedRankNames[rankIndex];
@@ -1013,27 +1020,8 @@ export class AutoMapper {
                               ' '
                             )
                           ).replaceAll(' ', '');
-                    const spacedMappingPaths = new Set(
-                      rankNamesByIndex.flatMap(
-                        (candidateRankNames, candidateRankIndex) =>
-                          fields.flatMap((field) =>
-                            candidateRankNames.some((synonym) =>
-                              matchSpacedRankAndFieldName(
-                                normalizedHeaderName,
-                                synonym,
-                                normalizeRankName(field.label),
-                                field.name
-                              )
-                            )
-                              ? [
-                                  getRankAndFieldMappingPathString(
-                                    candidateRankIndex,
-                                    field.name
-                                  ),
-                                ]
-                              : []
-                          )
-                      )
+                    const spacedMappingPaths = getSpacedMappingPaths(
+                      normalizedHeaderName
                     );
                     const isUniquePrimaryRankMatch =
                       stripedRankName === primaryRankName &&
