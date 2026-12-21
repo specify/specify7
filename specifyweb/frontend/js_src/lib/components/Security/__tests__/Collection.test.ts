@@ -25,13 +25,14 @@ const L = (s: string): LocalizedString => s as LocalizedString;
 
 const INST_ADMIN_LABEL = L('Institution Admin');
 
-const alice = { userId: 1, userName: L('alice'), roles: [] as RoleBase[] };
+const alice = { userId: 1, userName: L('alice'), presence: null, roles: [] as RoleBase[] };
 const bob = {
   userId: 2,
   userName: L('bob'),
+  presence: null,
   roles: [{ roleId: 10, roleName: L('Cataloger') }],
 };
-const carol = { userId: 3, userName: L('carol'), roles: [] as RoleBase[] };
+const carol = { userId: 3, userName: L('carol'), presence: null, roles: [] as RoleBase[] };
 
 const adminsWithAliceAndCarol: AdminsShape = {
   admins: new Set([1, 3]),

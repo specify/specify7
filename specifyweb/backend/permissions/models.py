@@ -1,4 +1,5 @@
 from django.db import models
+from specifyweb.specify.models_utils.model_timestamp import TimestampedModel
 from functools import partialmethod
 from specifyweb.specify.models import Collection, Specifyuser, datamodel, custom_save
 
@@ -75,3 +76,28 @@ class LibraryRolePolicy(models.Model):
         db_table = 'splibraryrolepolicy'
     
     # save = partialmethod(custom_save)
+
+
+class SpqueryShare(TimestampedModel):
+    id = models.AutoField(db_column='SpQueryShareID', primary_key=True)
+    query = models.ForeignKey(
+        'specify.Spquery',
+        on_delete=models.CASCADE,
+        related_name='share_grants',
+        db_column='SpQueryID',
+    )
+    recipient = models.ForeignKey(
+        Specifyuser,
+        on_delete=models.CASCADE,
+        related_name='shared_query_grants',
+        db_column='SpecifyUserID',
+    )
+
+    class Meta:
+        db_table = 'spqueryshare'
+        constraints = [
+            models.UniqueConstraint(
+                fields=('query', 'recipient'),
+                name='SpQueryShareUniqueIDX',
+            ),
+        ]

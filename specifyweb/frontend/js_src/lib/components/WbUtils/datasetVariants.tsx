@@ -25,11 +25,8 @@ const baseWbVariant = {
   canValidate: () => hasPermission('/workbench/dataset', 'validate'),
   localization: {
     datasetsDialog: {
-      header: (count: number) =>
-        commonText.countLine({
-          resource: wbText.dataSets({ variant: wbText.workBench() }),
-          count,
-        }),
+      title: wbText.dataSets({ variant: wbText.workBench() }),
+      showCount: true,
       empty: () =>
         `${wbText.wbsDialogEmpty()} ${
           hasPermission('/workbench/dataset', 'create')
@@ -55,8 +52,7 @@ const baseWbVariant = {
       doSuccessful: wbText.uploadSuccessful(),
     },
   },
-  documentationUrl:
-    'https://discourse.specifysoftware.org/t/the-specify-7-workbench/540',
+  documentationUrl: 'https://speciforum.org/t/the-specify-7-workbench/540',
 } as const;
 
 // Defines a shared interface to access dataset variants
@@ -70,7 +66,8 @@ export const datasetVariants = {
     canEdit: () => false,
     localization: {
       datasetsDialog: {
-        header: () => wbPlanText.copyPlan(),
+        title: wbPlanText.copyPlan(),
+        showCount: false,
         empty: () => wbPlanText.noPlansToCopyFrom(),
       },
     },
@@ -100,11 +97,8 @@ export const datasetVariants = {
     canValidate: () => hasPermission('/batch_edit/dataset', 'validate'),
     localization: {
       datasetsDialog: {
-        header: (count: number) =>
-          commonText.countLine({
-            resource: wbText.dataSets({ variant: batchEditText.batchEdit() }),
-            count,
-          }),
+        title: wbText.dataSets({ variant: batchEditText.batchEdit() }),
+        showCount: true,
         empty: () =>
           `${wbText.wbsDialogEmpty()} ${
             hasPermission('/batch_edit/dataset', 'create')
@@ -130,7 +124,7 @@ export const datasetVariants = {
         doSuccessful: batchEditText.commitSuccessful(),
       },
     },
-    documentationUrl: 'https://discourse.specifysoftware.org/t/batch-edit/2248',
+    documentationUrl: 'https://speciforum.org/t/batch-edit/2248',
   },
   bulkAttachment: {
     fetchUrl: '/attachment_gw/dataset/',
@@ -145,8 +139,7 @@ export const datasetVariants = {
     route: (id: number) => `/specify/attachments/import/${id}`,
     // Actually, in retrorespect, this would be a nice feature
     metaRoute: f.never,
-    documentationUrl:
-      'https://discourse.specifysoftware.org/t/batch-attachment-uploader/1374',
+    documentationUrl: 'https://speciforum.org/t/batch-attachment-uploader/1374',
   },
 } as const;
 

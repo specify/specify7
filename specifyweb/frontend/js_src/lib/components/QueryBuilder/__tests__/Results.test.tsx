@@ -1,0 +1,482 @@
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
+import React from 'react';
+
+import * as infiniteScroll from '../../../hooks/useInfiniteScroll';
+import { commonText } from '../../../localization/common';
+import { queryText } from '../../../localization/query';
+import { requireContext } from '../../../tests/helpers';
+import * as ajaxModule from '../../../utils/ajax';
+import { Http } from '../../../utils/ajax/definitions';
+import { serializeResource } from '../../DataModel/serializers';
+import { tables } from '../../DataModel/tables';
+import {
+  defaultDataViewQuery,
+  makeDataViewQuery,
+} from '../../DataViews/queries';
+import type { QueryField } from '../helpers';
+import { queryFieldsToFieldSpecs } from '../helpers';
+import { QueryResults } from '../Results';
+import type { QuerySelection } from '../selection';
+import { allSelection, emptySelection } from '../selection';
+import { QueryToMap } from '../ToMap';
+
+requireContext();
+
+jest.mock('../../Permissions/helpers', () => ({
+  ...jest.requireActual('../../Permissions/helpers'),
+  hasPermission: () => true,
+  hasTablePermission: () => true,
+  hasToolPermission: () => false,
+}));
+jest.mock('../../Merging', () => ({ RecordMergingLink: () => null }));
+jest.mock('../ToMap', () => ({ QueryToMap: jest.fn(() => null) }));
+
+afterEach(() => jest.restoreAllMocks());
+
+function makeFields(names: readonly string[]): readonly QueryField[] {
+  return names.map((name, id) => ({
+    id,
+    mappingPath: [name],
+    sortType: undefined,
+    isDisplay: true,
+    filters: [{ type: 'any', startValue: '', isNot: false, isStrict: false }],
+  }));
+}
+
+// [QueryBuilder] Do not give GeoMap an old exact count after editing a record
+test('invalidates the map count before refreshed rows arrive', async () => {
+  jest.spyOn(infiniteScroll, 'useInfiniteScroll').mockReturnValue({
+    isFetching: false,
+    handleScroll: jest.fn(),
+  });
+  const fields = makeFields(['latitude1', 'longitude1', 'localityId']);
+  let rejectCount!: (error: Error) => void;
+  const pendingCount = new Promise<number>((_, reject) => {
+    rejectCount = reject;
+  });
+  const selection: QuerySelection = { mode: 'include', ids: new Set([1]) };
+  const props = {
+    table: tables.Locality,
+    queryResource: undefined,
+    fetchSize: 40,
+    totalCount: 1,
+    fetchCount: jest.fn().mockReturnValue(pendingCount),
+    fetchResults: jest.fn().mockResolvedValue([]),
+    fieldSpecs: queryFieldsToFieldSpecs('Locality', fields).map(
+      ([, spec]) => spec
+    ),
+    displayedFields: fields,
+    allFields: fields,
+    initialData: [[1, 40, -80, 1]],
+    selectedRows: [new Set<number>(), jest.fn()] as const,
+    selection: [selection, jest.fn()] as const,
+    executedQuery: serializeResource(
+      makeDataViewQuery('Locality', defaultDataViewQuery('Locality'))
+    ),
+    onReRun: jest.fn(),
+    createRecordSet: undefined,
+    extraButtons: undefined,
+  };
+  const mapProps = () => jest.mocked(QueryToMap).mock.lastCall?.[0];
+  const { rerender } = render(<QueryResults {...props} refreshToken={0} />);
+  expect(mapProps()?.exactSelectedCount).toBe(1);
+  const oldQuery = mapProps()?.selectedQuery;
+
+  rerender(<QueryResults {...props} refreshToken={1} />);
+  expect(mapProps()?.selectedQuery).not.toBe(oldQuery);
+  expect(mapProps()?.exactSelectedCount).toBeUndefined();
+  await act(async () => rejectCount(new Error('Query refresh failed')));
+  expect(mapProps()?.exactSelectedCount).toBeUndefined();
+
+  const rerunQuery = serializeResource(
+    makeDataViewQuery('Locality', defaultDataViewQuery('Locality'))
+  );
+  const rerunData = [[2, 41, -81, 2]];
+  const nextRefreshCount = new Promise<number>(() => undefined);
+  const rerunProps = {
+    ...props,
+    executedQuery: rerunQuery,
+    fetchCount: jest.fn().mockReturnValue(nextRefreshCount),
+    initialData: rerunData,
+    selection: [allSelection(), jest.fn()] as const,
+    totalCount: 10_001,
+  };
+  rerender(<QueryResults {...rerunProps} refreshToken={1} />);
+  expect(mapProps()?.exactSelectedCount).toBe(10_001);
+  expect(await screen.findByText('41')).toBeInTheDocument();
+
+  rerender(<QueryResults {...rerunProps} refreshToken={2} />);
+  expect(mapProps()?.exactSelectedCount).toBeUndefined();
+});
+
+test.each([
+  ['removing the first field', ['lastName'], ['New last']],
+  ['removing the last field', ['firstName'], ['New first']],
+  ['removing all displayed fields', [], []],
+  ['reordering fields', ['lastName', 'firstName'], ['New last', 'New first']],
+  [
+    'adding a field',
+    ['firstName', 'lastName', 'middleInitial'],
+    ['New first', 'New last', 'M'],
+  ],
+])('renders matching rows and columns after %s', async (_, names, values) => {
+  const fields = makeFields(['firstName', 'lastName']);
+  const props = {
+    table: tables.Agent,
+    queryResource: undefined,
+    fetchSize: 40,
+    fetchResults: undefined,
+    fetchCount: undefined,
+    totalCount: 1,
+    fieldSpecs: queryFieldsToFieldSpecs('Agent', fields).map(
+      ([, fieldSpec]) => fieldSpec
+    ),
+    displayedFields: fields,
+    allFields: fields,
+    initialData: [[1, 'Old first', 'Old last']],
+    selectedRows: [new Set<number>(), jest.fn()] as const,
+    onReRun: jest.fn(),
+    createRecordSet: undefined,
+    extraButtons: undefined,
+  };
+  const { rerender } = render(<QueryResults {...props} />);
+  await screen.findByText('Old first');
+  expect(screen.getByText('Old last')).toBeInTheDocument();
+
+  const newFields = makeFields(names);
+  rerender(
+    <QueryResults
+      {...props}
+      allFields={newFields}
+      displayedFields={newFields}
+      fieldSpecs={queryFieldsToFieldSpecs('Agent', newFields).map(
+        ([, fieldSpec]) => fieldSpec
+      )}
+      initialData={names.length === 0 ? undefined : [[2, ...values]]}
+    />
+  );
+
+  for (const value of values)
+    expect(await screen.findByText(value)).toBeInTheDocument();
+  expect(screen.queryByText('Old first')).not.toBeInTheDocument();
+  expect(screen.queryByText('Old last')).not.toBeInTheDocument();
+  expect(
+    document.querySelectorAll('[data-query-results-cell-col]').length
+  ).toBe(names.length);
+
+  rerender(<QueryResults {...props} />);
+  expect(await screen.findByText('Old first')).toBeInTheDocument();
+  expect(screen.getByText('Old last')).toBeInTheDocument();
+});
+
+test('keeps repeated express-search fields aligned with result columns', async () => {
+  const fields = makeFields(['lastName']);
+  const fieldSpec = queryFieldsToFieldSpecs('Agent', fields)[0]?.[1];
+  expect(fieldSpec).toBeDefined();
+
+  render(
+    <QueryResults
+      allFields={fields}
+      createRecordSet={undefined}
+      displayedFields={fields}
+      extraButtons={undefined}
+      fetchCount={undefined}
+      fetchResults={undefined}
+      fetchSize={40}
+      fieldSpecs={[fieldSpec!, fieldSpec!]}
+      initialData={[[1, 'First value', 'Repeated value']]}
+      isExpressSearch
+      queryResource={undefined}
+      selectedRows={[new Set<number>(), jest.fn()]}
+      table={tables.Agent}
+      totalCount={1}
+      onReRun={jest.fn()}
+    />
+  );
+
+  expect(await screen.findByText('First value')).toBeInTheDocument();
+  expect(screen.getByText('Repeated value')).toBeInTheDocument();
+  expect(
+    document.querySelectorAll('[data-query-results-header-col]')
+  ).toHaveLength(2);
+});
+
+// [QueryBuilder] Click result heading to change sort
+test('clicking a results heading cycles the sort order', async () => {
+  const fields = makeFields(['lastName']);
+  const fieldSpecs = queryFieldsToFieldSpecs('Agent', fields).map(
+    ([, fieldSpec]) => fieldSpec
+  );
+  const onSortChange = jest.fn();
+  const props = {
+    table: tables.Agent,
+    queryResource: undefined,
+    fetchSize: 40,
+    fetchResults: undefined,
+    fetchCount: undefined,
+    totalCount: 1,
+    fieldSpecs,
+    displayedFields: fields,
+    allFields: fields,
+    initialData: [[1, 'Old last']],
+    selectedRows: [new Set<number>(), jest.fn()] as const,
+    onReRun: jest.fn(),
+    createRecordSet: undefined,
+    extraButtons: undefined,
+  };
+  const { rerender } = render(
+    <QueryResults
+      {...props}
+      sortConfig={[undefined]}
+      onSortChange={onSortChange}
+    />
+  );
+  await screen.findByText('Old last');
+
+  fireEvent.click(within(screen.getByRole('columnheader')).getByRole('button'));
+  expect(onSortChange).toHaveBeenLastCalledWith(fieldSpecs[0], 'ascending');
+  expect(onSortChange).toHaveBeenCalledTimes(1);
+
+  rerender(
+    <QueryResults
+      {...props}
+      sortConfig={['ascending']}
+      onSortChange={onSortChange}
+    />
+  );
+  expect(screen.getByText(commonText.ascending())).toBeInTheDocument();
+
+  fireEvent.click(within(screen.getByRole('columnheader')).getByRole('button'));
+  expect(onSortChange).toHaveBeenLastCalledWith(fieldSpecs[0], 'descending');
+  expect(onSortChange).toHaveBeenCalledTimes(2);
+});
+
+// [QueryBuilder] Browse in Forms stays enabled when a selected row moves or stops matching
+test.each([
+  { beforePage: false, total: 4 },
+  { beforePage: true, total: 3 },
+])(
+  'keeps Browse in Forms enabled during refresh (toggle before page: $beforePage)',
+  async ({ beforePage, total }) => {
+    jest.spyOn(infiniteScroll, 'useInfiniteScroll').mockReturnValue({
+      isFetching: false,
+      handleScroll: jest.fn(),
+    });
+    const ajax = jest.spyOn(ajaxModule, 'ajax').mockResolvedValue({
+      data: { results: [] },
+      status: Http.OK,
+      response: new Response('', { status: Http.OK }),
+    });
+    const newRows = [
+      [1, 'First'],
+      [3, 'Third'],
+    ] as const;
+    let resolvePage!: (rows: typeof newRows) => void;
+    const pendingPage = new Promise<typeof newRows>((resolve) => {
+      resolvePage = resolve;
+    });
+    const fields = makeFields(['lastName']);
+    const executedQuery = serializeResource(
+      makeDataViewQuery('Agent', defaultDataViewQuery('Agent'))
+    );
+    const props = {
+      table: tables.Agent,
+      queryResource: undefined,
+      fetchSize: 2,
+      totalCount: 4,
+      fetchCount: jest.fn().mockResolvedValue(total),
+      fetchResults: jest.fn().mockReturnValue(pendingPage),
+      fieldSpecs: queryFieldsToFieldSpecs('Agent', fields).map(
+        ([, fieldSpec]) => fieldSpec
+      ),
+      displayedFields: fields,
+      allFields: fields,
+      initialData: [
+        [1, 'First'],
+        [2, 'Second'],
+      ],
+      selectedRows: [new Set<number>(), jest.fn()] as const,
+      onReRun: jest.fn(),
+      createRecordSet: undefined,
+      extraButtons: undefined,
+    };
+
+    function Results({ refreshToken }: { readonly refreshToken: number }) {
+      const [selection, setSelection] = React.useState(emptySelection);
+      return (
+        <QueryResults
+          {...props}
+          executedQuery={executedQuery}
+          refreshToken={refreshToken}
+          selection={[selection, setSelection]}
+          showSelectionControls
+        />
+      );
+    }
+
+    const { rerender } = render(<Results refreshToken={0} />);
+    fireEvent.click(await screen.findByText('First'));
+    fireEvent.click(screen.getByText('Second'));
+    expect(
+      screen.getByRole('heading', { name: 'Results: (2/4)' })
+    ).toBeVisible();
+
+    rerender(<Results refreshToken={1} />);
+    if (beforePage) fireEvent.click(screen.getByText('Second'));
+    await act(async () => {
+      resolvePage(newRows);
+      await pendingPage;
+    });
+    expect(await screen.findByText('Third')).toBeVisible();
+    expect(screen.queryByText('Second')).not.toBeInTheDocument();
+    if (!beforePage) fireEvent.click(screen.getByText('First'));
+
+    const browse = screen.getByRole('button', {
+      name: queryText.browseInForms(),
+    });
+    expect(browse).toBeEnabled();
+    expect(
+      screen.getByRole('heading', { name: `Results: (1/${total})` })
+    ).toBeVisible();
+
+    expect(ajax).not.toHaveBeenCalled();
+  }
+);
+
+test.each([false, true])(
+  'row clicks add, range-select, and toggle result selections (query selection: %s)',
+  async (useQuerySelection) => {
+    const fields = makeFields(['lastName']);
+    const props = {
+      table: tables.Agent,
+      queryResource: undefined,
+      fetchSize: 40,
+      fetchResults: undefined,
+      fetchCount: undefined,
+      totalCount: 3,
+      fieldSpecs: queryFieldsToFieldSpecs('Agent', fields).map(
+        ([, fieldSpec]) => fieldSpec
+      ),
+      displayedFields: fields,
+      allFields: fields,
+      initialData: [
+        [1, 'First'],
+        [2, 'Second'],
+        [3, 'Third'],
+      ],
+      onReRun: jest.fn(),
+      createRecordSet: undefined,
+      extraButtons: undefined,
+    };
+
+    function ResultsWithSelection(): JSX.Element {
+      const selectedRows = React.useState<ReadonlySet<number>>(new Set());
+      const selection = React.useState<QuerySelection>(emptySelection);
+      const executedQuery = React.useMemo(
+        () =>
+          serializeResource(
+            makeDataViewQuery('Agent', defaultDataViewQuery('Agent'))
+          ),
+        []
+      );
+      return (
+        <QueryResults
+          {...props}
+          selectedRows={selectedRows}
+          {...(useQuerySelection ? { selection, executedQuery } : {})}
+        />
+      );
+    }
+
+    render(<ResultsWithSelection />);
+    const firstResult = await screen.findByText('First');
+    const secondResult = screen.getByText('Second');
+    const thirdResult = screen.getByText('Third');
+    const checkboxes = screen.getAllByRole('checkbox');
+
+    fireEvent.click(firstResult);
+    fireEvent.click(secondResult);
+    expect(checkboxes[0]).toBeChecked();
+    expect(checkboxes[1]).toBeChecked();
+    expect(checkboxes[2]).not.toBeChecked();
+
+    fireEvent.click(thirdResult, { shiftKey: true });
+    expect(checkboxes[0]).toBeChecked();
+    expect(checkboxes[1]).toBeChecked();
+    expect(checkboxes[2]).toBeChecked();
+
+    fireEvent.click(secondResult);
+    expect(checkboxes[0]).toBeChecked();
+    expect(checkboxes[1]).not.toBeChecked();
+    expect(checkboxes[2]).toBeChecked();
+  }
+);
+
+test.each([1, 3])(
+  'preserves loaded pages and updates the count after deleting record %i',
+  async (deletedId) => {
+    const fields = makeFields(['lastName']);
+    const fetchResults = jest.fn(async () => [
+      [3, 'Third'],
+      [4, 'Fourth'],
+    ]);
+    render(
+      <QueryResults
+        table={tables.Agent}
+        queryResource={undefined}
+        fetchSize={2}
+        fetchResults={fetchResults}
+        fetchCount={undefined}
+        totalCount={4}
+        fieldSpecs={queryFieldsToFieldSpecs('Agent', fields).map(
+          ([, fieldSpec]) => fieldSpec
+        )}
+        displayedFields={fields}
+        allFields={fields}
+        initialData={[
+          [1, 'First'],
+          [2, 'Second'],
+        ]}
+        selectedRows={[new Set<number>(), jest.fn()]}
+        onReRun={jest.fn()}
+        createRecordSet={undefined}
+        extraButtons={undefined}
+        renderSplitPane={({ onDelete, onFetchMore }) => (
+          <>
+            <button onClick={() => onDelete(deletedId)}>Delete record</button>
+            <button
+              disabled={onFetchMore === undefined}
+              onClick={() => void onFetchMore?.()}
+            >
+              Load more
+            </button>
+          </>
+        )}
+      />
+    );
+
+    await screen.findByText('Fourth');
+    fireEvent.click(screen.getByRole('button', { name: 'Delete record' }));
+
+    const names = ['First', 'Second', 'Third', 'Fourth'];
+    await waitFor(() =>
+      expect(screen.queryByText(names[deletedId - 1])).not.toBeInTheDocument()
+    );
+    for (const [index, name] of names.entries())
+      if (index + 1 !== deletedId)
+        expect(screen.getByText(name)).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Results: (3)' })
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Load more' })).toBeDisabled();
+    fireEvent.scroll(screen.getByRole('table'));
+    expect(fetchResults).toHaveBeenCalledTimes(1);
+  }
+);

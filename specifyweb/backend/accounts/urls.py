@@ -13,6 +13,9 @@ urlpatterns = [
     # OpenId Connect callback endpoint:
     path('oic_callback/', views.oic_callback),
 
+    path('token/', views.acquire_access_token),
+    path('token/revoke/', views.revoke_access_token),
+
     path(
         'logout/',
         skip_collection_access_check(auth_views.LogoutView.as_view(next_page='/accounts/login/'))
@@ -47,6 +50,8 @@ urlpatterns = [
 
     # generates Sp6 master key
     path('master_key/', master_key.master_key),
+
+    path('presence/', views.update_presence),
 
     # set a user's password
     path('set_password/<int:userid>/', views.set_password),

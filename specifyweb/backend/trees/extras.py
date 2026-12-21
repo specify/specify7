@@ -12,15 +12,14 @@ logger = logging.getLogger(__name__)
 
 from django.db import models, connection
 from django.db.models import F, Q, ProtectedError
-from django.conf import settings
 
 from specifyweb.backend.businessrules.exceptions import TreeBusinessRuleException
-import specifyweb.specify.models as spmodels
+from specifyweb.specify.models_utils.model_extras import ModelWithTable
 
 from  specifyweb.backend.workbench.upload.auditcodes import TREE_BULK_MOVE, TREE_MERGE, TREE_SYNONYMIZE, TREE_DESYNONYMIZE
 
 @contextmanager
-def validate_node_numbers(table, revalidate_after=True):
+def validate_node_numbers(table: str, revalidate_after=True):
     try:
         validate_tree_numbering(table)
     except AssertionError:
@@ -29,8 +28,9 @@ def validate_node_numbers(table, revalidate_after=True):
     if revalidate_after:
         validate_tree_numbering(table)
 
-class Tree(models.Model):
+class Tree(ModelWithTable):
     _requires_collection_user = True
+
     class Meta:
         abstract = True
 
@@ -207,11 +207,16 @@ def close_interval(model, node_number, size):
         highestchildnodenumber=F('highestchildnodenumber')-size,
     )
 
-def _get_collection_preferences(collection=None, user=None):
+def _get_collection_preferences(collection=None, user=None, *, collection_only=False):
     import specifyweb.backend.context.app_resource as app_resource
 
     try:
-        resource = app_resource.get_app_resource(collection, user, 'CollectionPreferences')
+        if collection_only:
+            resource = app_resource.get_app_resource_from_db(
+                collection, None, 'Collection', 'CollectionPreferences'
+            )
+        else:
+            resource = app_resource.get_app_resource(collection, user, 'CollectionPreferences')
     except Exception as e:
         logger.warning('Could not load CollectionPreferences: %s', e)
         return {}
@@ -234,6 +239,15 @@ def _get_collection_preferences(collection=None, user=None):
         return {}
 
     return collection_prefs_dict if isinstance(collection_prefs_dict, dict) else {}
+
+def match_taxon_authors_on_merge(collection) -> bool:
+    preferences = _get_collection_preferences(collection, collection_only=True)
+    tree_management = preferences.get('treeManagement')
+    merge_preferences = tree_management.get('merge') if isinstance(tree_management, dict) else None
+    return (
+        not isinstance(merge_preferences, dict)
+        or merge_preferences.get('sp7.match_taxon_authors_on_merge') is not False
+    )
 
 def _allow_adding_child_to_synonymized_parent(node, collection=None, user=None):
     collection_prefs_dict = _get_collection_preferences(collection, user)
@@ -322,7 +336,36 @@ def mutation_log(action, node, agent, parent, dirty_flds: list[FieldChangeInfo])
     from specifyweb.backend.workbench.upload.auditlog import auditlog
     auditlog.log_action(action, node, agent, node.parent, dirty_flds)
 
-def merge(node, into, agent):
+def _update_related_records(node, target, agent, related_model, field_name):
+    from specifyweb.backend.workbench.upload.auditlog import auditlog
+
+    field = related_model._meta.get_field(field_name)
+    records = related_model.objects.filter(
+        **{field.name: node}
+    ).select_for_update()
+    record_ids = []
+    for record in records:
+        record_ids.append(record.id)
+        # QuerySet.update() bypasses the normal auditing, so we have to log
+        # while the old foreign-key value is still available on the object.
+        auditlog.update(
+            record,
+            agent,
+            node.parent,
+            [FieldChangeInfo(
+                field_name=field.name,
+                old_value=getattr(record, field.attname),
+                new_value=target.id,
+            )],
+        )
+
+    # Apply the updates in bulk *after* the audit entries have been created.
+    if record_ids:
+        related_model.objects.filter(id__in=record_ids).update(
+            **{field.name: target}
+        )
+
+def merge(node, into, agent, *, match_taxon_authors=True):
     from specifyweb.specify import models
     logger.info('merging %s into %s', node, into)
     model = type(node)
@@ -354,16 +397,25 @@ def merge(node, into, agent):
                 "parentid": into.parent.id,
                 "children": list(into.children.values('id', 'fullname'))
              }})
+    match_author = match_taxon_authors and model is models.Taxon
     target_children = target.children.select_for_update()
+    children_to_reparent = []
     for child in node.children.select_for_update():
         matched = [target_child for target_child in target_children
-                   if child.name == target_child.name and child.rankid == target_child.rankid]
+                   if child.name == target_child.name
+                   and child.rankid == target_child.rankid
+                   and (
+                       not match_author
+                       or (child.author or "") == (target_child.author or "")
+                   )]
         if len(matched) > 0:
-            merge(child, matched[0], agent)
+            merge(child, matched[0], agent, match_taxon_authors=match_taxon_authors)
         else:
-            child.parent = target
-            child.save()
-   
+            children_to_reparent.append(child)
+
+    if children_to_reparent:
+        _batch_reparent_children(children_to_reparent, target, model)
+
     for retry in range(100):
         try:
             id = node.id
@@ -383,9 +435,59 @@ def merge(node, into, agent):
                 related_model_name, field_name = match.groups()
                 related_model = getattr(models, related_model_name)
                 assert related_model != model or field_name != 'parent', 'children were added during merge'
-                related_model.objects.filter(**{field_name: node}).update(**{field_name: target})
+                _update_related_records(
+                    node, target, agent, related_model, field_name
+                )
 
     assert False, "failed to move all referrences to merged tree node"
+
+
+def _batch_reparent_children(children, target, model):
+    """Batch-reparent multiple children to a new parent, avoiding O(N)
+    per-child overhead.
+    
+    This replaces the per-child pattern of:
+        child.parent = target
+        child.save()
+    which triggers moving_node() -> 5 interval UPDATEs + set_fullnames + validate
+    for each child individually.
+    
+    Instead, we:
+    1. Update parent_id for all children in a single UPDATE
+    2. Renumber the entire tree (fixes all node numbers at once)
+    3. Run set_fullnames once for the entire tree
+    4. Run validate_tree_numbering once
+    
+    The renumber_tree step is O(N) but runs in seconds even for large trees,
+    and is far faster than the O(N²) per-child approach.
+    """
+    if not children:
+        logger.info('batch reparenting 0 children to %s — skipping', target)
+        return
+    logger.info('batch reparenting %d children to %s', len(children), target)
+    
+    child_ids = [child.id for child in children]
+    
+    # Batch-update parent_id for all children in a single query
+    model.objects.filter(id__in=child_ids).update(parent=target)
+    
+    # Renumber the entire tree to fix all node numbers at once.
+    # This is O(N) but runs in seconds even for large trees.
+    renumber_tree(model._meta.db_table)
+    
+    # Run set_fullnames once for the entire tree
+    definition = target.definition
+    set_fullnames(definition)
+    
+    # Validate tree numbering once
+    validate_tree_numbering(model._meta.db_table)
+    
+    # Update the in-memory nodenumber/highestchildnodenumber for each child
+    # so they reflect the new positions (needed for subsequent operations)
+    for child in children:
+        refreshed = model.objects.get(id=child.id)
+        child.nodenumber = refreshed.nodenumber
+        child.highestchildnodenumber = refreshed.highestchildnodenumber
 
 def bulk_move(node, into, agent):
     from specifyweb.specify import models
@@ -817,13 +919,15 @@ def renumber_tree(table: str) -> None:
         return f"CONCAT_WS(',', {parts})"
 
     # Preorder numbering using ROW_NUMBER()
+    # Use existing nodenumber as a secondary tie-breaker so siblings
+    # keep their prior interval order unless explicitly moved.
     sql_preorder = (
         f"UPDATE {table} t\n"
         f"JOIN (\n"
         f"  SELECT id, rn FROM (\n"
         f"    SELECT\n"
         f"      t0.{table}id AS id,\n"
-        f"      ROW_NUMBER() OVER (ORDER BY {path_expr(table, depth)}, t0.{table}id) AS rn\n"
+        f"      ROW_NUMBER() OVER (ORDER BY {path_expr(table, depth)}, t0.nodenumber, t0.{table}id) AS rn\n"
         f"    FROM {table} t0\n"
         f"{parent_joins(table, depth)}\n"
         f"  ) ordered\n"

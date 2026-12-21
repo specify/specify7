@@ -9,55 +9,79 @@ import { createDictionary } from './utils';
 // Refer to "Guidelines for Programmers" in ./README.md before editing this file
 
 export const preferencesText = createDictionary({
+  shortcutConflict: {
+    'en-us':
+      'Also assigned to the following actions. Only one action may run when they are available together.',
+    'de-ch':
+      'Außerdem sind sie den folgenden Aktionen zugeordnet. Wenn sie gleichzeitig verfügbar sind, kann nur eine Aktion ausgeführt werden.',
+    'es-es':
+      'También se asigna a las siguientes acciones. Solo se puede ejecutar una acción cuando están disponibles simultáneamente.',
+    'fr-fr':
+      "Également affectée aux actions suivantes. Une seule action peut être exécutée lorsqu'elles sont disponibles simultanément.",
+    'hr-hr':
+      'Također dodijeljeno sljedećim radnjama. Samo jedna radnja može se pokrenuti kada su dostupne zajedno.',
+    nb: 'Også tilordnet følgende handlinger. Bare én handling kan kjøres når de er tilgjengelige sammen.',
+    'pt-br':
+      'Também atribuídas às seguintes ações. Apenas uma ação pode ser executada quando elas estiverem disponíveis simultaneamente.',
+    'ru-ru':
+      'Также назначено следующим действиям. При одновременной доступности может выполняться только одно действие.',
+    'uk-ua':
+      'Також призначено наступним діям. Лише одна дія може бути виконана, якщо вони доступні разом.',
+  },
   preferences: {
     'en-us': 'Preferences',
     'ru-ru': 'Настройки',
     'es-es': 'Preferencias',
     'fr-fr': 'Préférences',
-    'uk-ua': 'Уподобання',
+    'uk-ua': 'Налаштування',
     'de-ch': 'Einstellungen',
     'pt-br': 'Preferências',
     'hr-hr': 'Postavke',
+    nb: 'Innstillinger',
   },
   customization: {
     'en-us': 'Customization',
     'ru-ru': 'Настройка',
     'es-es': 'Personalización',
     'fr-fr': 'Personnalisation',
-    'uk-ua': 'Спеціальнізація',
+    'uk-ua': 'Налаштування',
     'de-ch': 'Anpassung',
     'pt-br': 'Personalização',
     'hr-hr': 'Prilagođavanje',
+    nb: 'Tilpasning',
   },
   userPreferences: {
     'en-us': 'User Preferences',
     'ru-ru': 'Пользовательские настройки',
     'es-es': 'Preferencias del usuario',
-    'fr-fr': "Préférences de l'utilisateur",
+    'fr-fr': 'Préférences utilisateur',
     'uk-ua': 'Налаштування користувача',
     'de-ch': 'Benutzereinstellungen',
     'pt-br': 'Preferências do usuário',
     'hr-hr': 'Korisničke postavke',
+    nb: 'Brukerpreferanser',
   },
   defaultUserPreferences: {
     'en-us': 'Default User Preferences',
     'ru-ru': 'Настройки пользователя по умолчанию',
     'es-es': 'Preferencias de usuario predeterminadas',
     'fr-fr': 'Préférences utilisateur par défaut',
-    'uk-ua': 'Параметри користувача за умовчанням',
+    'uk-ua': 'Налаштування користувача за замовчуванням',
     'de-ch': 'Standardbenutzereinstellungen',
     'pt-br': 'Preferências padrão do usuário',
     'hr-hr': 'Zadane korisničke postavke',
+    nb: 'Standard brukerinnstillinger',
   },
   general: {
     'en-us': 'General',
     'ru-ru': 'Общий',
     'es-es': 'General',
-    'fr-fr': 'Image personnalisée',
-    'uk-ua': 'Спеціальне зображення',
+    'fr-fr': 'Général',
+    'uk-ua': 'Загальне',
     'de-ch': 'Allgemein',
     'pt-br': 'Em geral',
     'hr-hr': 'General',
+    nb: 'Generelt',
   },
   ui: {
     'en-us': 'User Interface',
@@ -68,6 +92,7 @@ export const preferencesText = createDictionary({
     'de-ch': 'Benutzeroberfläche',
     'pt-br': 'Interface do usuário',
     'hr-hr': 'Korisničko sučelje',
+    nb: 'Brukergrensesnitt',
   },
   theme: {
     'en-us': 'Theme',
@@ -78,37 +103,41 @@ export const preferencesText = createDictionary({
     'de-ch': 'Thema',
     'pt-br': 'Tema',
     'hr-hr': 'Tema',
+    nb: 'Tema',
   },
   useSystemSetting: {
     'en-us': 'Use system setting',
     'ru-ru': 'Использовать системные настройки',
-    'es-es': 'Utilizar la configuración del sistema',
+    'es-es': 'Utilice la configuración del sistema',
     'fr-fr': 'Utiliser les paramètres du système',
-    'uk-ua': 'Використовуйте налаштування системи',
+    'uk-ua': 'Використати системні налаштування',
     'de-ch': 'Systemeinstellung verwenden',
     'pt-br': 'Usar as configurações do sistema',
-    'hr-hr': 'Koristi sistemske postavke',
+    'hr-hr': 'Koristi postavke sustava',
+    nb: 'Bruk systeminnstillingen',
   },
   inheritOsSettings: {
     'en-us': 'Copies value from your Operating System settings',
     'ru-ru': 'Копирует значение из настроек вашей операционной системы.',
-    'es-es': 'Copia el valor de la configuración de su sistema operativo',
+    'es-es': 'Copia el valor de la configuración de su sistema operativo.',
     'fr-fr': "Copie la valeur des paramètres de votre système d'exploitation",
     'uk-ua': 'Копіює значення з налаштувань вашої операційної системи',
     'de-ch': 'Übernimmt den Wert aus Ihren Betriebssystemeinstellungen',
     'pt-br': 'Copia o valor das configurações do seu sistema operacional.',
     'hr-hr': 'Kopira vrijednost iz postavki vašeg operativnog sustava',
+    nb: 'Kopierer verdi fra operativsysteminnstillingene dine',
   },
   light: {
     comment: 'Light mode',
     'en-us': 'Light',
     'ru-ru': 'Свет',
-    'es-es': 'Claro',
-    'fr-fr': 'Lumière',
-    'uk-ua': 'світло',
+    'es-es': 'Luz',
+    'fr-fr': 'Clair',
+    'uk-ua': 'Світло',
     'de-ch': 'Hell',
     'pt-br': 'Luz',
     'hr-hr': 'Svjetlo',
+    nb: 'Lys',
   },
   dark: {
     comment: 'Dark mode',
@@ -120,6 +149,7 @@ export const preferencesText = createDictionary({
     'de-ch': 'Dunkel',
     'pt-br': 'Escuro',
     'hr-hr': 'Tamno',
+    nb: 'Mørk',
   },
   reduceMotion: {
     'en-us': 'Reduce motion',
@@ -130,44 +160,48 @@ export const preferencesText = createDictionary({
     'de-ch': 'Bewegung reduzieren',
     'pt-br': 'Reduzir movimento',
     'hr-hr': 'Smanjite kretanje',
+    nb: 'Reduser bevegelse',
   },
   reduceMotionDescription: {
     'en-us': 'Disable non-essential animations and transitions.',
     'ru-ru': 'Отключите несущественные анимации и переходы.',
-    'es-es': 'Desactivar animaciones y transiciones no esenciales.',
+    'es-es': 'Desactive las animaciones y transiciones no esenciales.',
     'fr-fr': 'Désactivez les animations et les transitions non essentielles.',
-    'uk-ua': "Вимкніть необов'язкову анімацію та переходи.",
+    'uk-ua': 'Вимкніть несуттєві анімації та переходи.',
     'de-ch': 'Nicht erforderliche Animationen und Übergänge deaktivieren.',
     'pt-br': 'Desative animações e transições não essenciais.',
     'hr-hr': 'Onemogućite nebitne animacije i prijelaze.',
+    nb: 'Deaktiver unødvendige animasjoner og overganger.',
   },
   rankThreshold: {
     'en-us': 'Show object count below',
     'de-ch': 'Objektanzahl unten anzeigen',
     'es-es': 'Mostrar recuento de objetos a continuación',
-    'fr-fr': "Afficher le nombre d'objets ci-dessous",
+    'fr-fr': "Afficher le nombre d'objets en dessous",
     'pt-br': 'Mostrar a contagem de objetos abaixo',
     'ru-ru': 'Ниже показано количество объектов.',
     'uk-ua': "Показати кількість об'єктів нижче",
     'hr-hr': 'Prikaži broj objekata ispod',
+    nb: 'Vis antall objekter nedenfor',
   },
   rankThresholdDescription: {
     'en-us':
       'Show the count of linked Collection Objects for all ranks below this one.',
     'ru-ru':
-      'Показывать количество объектов коллекции для всех рангов, включая и ниже этого.',
+      'Отобразить количество связанных объектов коллекции для всех рангов ниже этого.',
     'es-es':
-      'Mostrar la cantidad de objetos de colección para todos los rangos, incluidos y por debajo de este.',
+      'Muestra el número de objetos de colección vinculados para todos los rangos inferiores a este.',
     'fr-fr':
       "Afficher le nombre d'objets de collection pour tous les rangs, y compris et en dessous de celui-ci.",
     'uk-ua':
-      "Показати кількість об'єктів колекції для всіх рангів, включаючи та нижче цього.",
+      "Показати кількість пов'язаних об'єктів колекції для всіх рангів нижче цього.",
     'de-ch':
       'Anzahl der Sammlungsobjekte für alle Ränge einschließlich und unterhalb dieses Rangs anzeigen.',
     'pt-br':
       'Mostrar a contagem de Objetos de Coleção para todos os ranks, incluindo e abaixo deste.',
     'hr-hr':
       'Prikaži broj povezanih objekata kolekcije za sve rangove ispod ovog.',
+    nb: 'Vis antallet lenkede samlingsobjekter for alle nivåer under dette.',
   },
   reduceTransparency: {
     'en-us': 'Reduce transparency',
@@ -178,6 +212,7 @@ export const preferencesText = createDictionary({
     'de-ch': 'Transparenz reduzieren',
     'pt-br': 'Reduzir a transparência',
     'hr-hr': 'Smanjite transparentnost',
+    nb: 'Reduser gjennomsiktighet',
   },
   reduceTransparencyDescription: {
     'en-us':
@@ -185,17 +220,18 @@ export const preferencesText = createDictionary({
     'ru-ru':
       'Следует ли по возможности отключать полупрозрачный фон для компонентов пользовательского интерфейса (например, заголовки таблиц в древовидном представлении).',
     'es-es':
-      'Si se deben deshabilitar los fondos translúcidos para los componentes de la interfaz de usuario siempre que sea posible (por ejemplo, encabezados de tabla en la vista de árbol).',
+      'Si se deben deshabilitar los fondos translúcidos para los componentes de la interfaz de usuario siempre que sea posible (por ejemplo, los encabezados de tabla en la vista de árbol).',
     'fr-fr':
-      "S'il faut désactiver les arrière-plans translucides pour les composants de l'interface utilisateur chaque fois que possible (par exemple, les en-têtes de tableau dans l'arborescence).",
+      "Désactiver les arrière-plans translucides pour les composants de l'interface utilisateur chaque fois que possible (par exemple, les en-têtes de tables dans l'arborescence).",
     'uk-ua':
-      'Чи вимикати напівпрозорий фон для компонентів інтерфейсу користувача, коли це можливо (наприклад, заголовки таблиць у перегляді дерева).',
+      'Чи слід вимикати напівпрозорі фони для компонентів інтерфейсу користувача, коли це можливо (наприклад, заголовки таблиць у деревоподібному поданні).',
     'de-ch':
       'Durchsichtige Hintergründe für Benutzeroberflächenkomponenten wann immer möglich deaktivieren (z. B. Tabellenüberschriften in der Baumansicht).',
     'pt-br':
       'Desativar ou não os fundos translúcidos para componentes da interface do usuário sempre que possível (por exemplo, cabeçalhos de tabela em uma visualização em árvore).',
     'hr-hr':
       'Treba li onemogućiti prozirne pozadine za komponente korisničkog sučelja kad god je to moguće (npr. zaglavlja tablica u prikazu stabla).',
+    nb: 'Om gjennomskinnelige bakgrunner skal deaktiveres for brukergrensesnittkomponenter når det er mulig (f.eks. tabelloverskrifter i tre-visning).',
   },
   contrast: {
     'en-us': 'Contrast',
@@ -206,16 +242,18 @@ export const preferencesText = createDictionary({
     'de-ch': 'Kontrast',
     'pt-br': 'Contraste',
     'hr-hr': 'Kontrast',
+    nb: 'Kontrast',
   },
   increase: {
     'en-us': 'Increase',
     'ru-ru': 'Увеличивать',
     'es-es': 'Aumentar',
     'fr-fr': 'Augmenter',
-    'uk-ua': 'Збільшити',
+    'uk-ua': 'Збільшення',
     'de-ch': 'Erhöhen',
     'pt-br': 'Aumentar',
     'hr-hr': 'Povećati',
+    nb: 'Øk',
   },
   reduce: {
     'en-us': 'Reduce',
@@ -226,16 +264,18 @@ export const preferencesText = createDictionary({
     'de-ch': 'Verringern',
     'pt-br': 'Reduzir',
     'hr-hr': 'Smanjiti',
+    nb: 'Reduser',
   },
   noPreference: {
     'en-us': 'No preference',
     'ru-ru': 'Без предпочтений',
     'es-es': 'Sin preferencia',
     'fr-fr': 'Pas de préférence',
-    'uk-ua': 'Без переваг',
+    'uk-ua': 'Без уподобань',
     'de-ch': 'Keine Präferenz',
     'pt-br': 'Sem preferência',
     'hr-hr': 'Bez preferencija',
+    nb: 'Ingen preferanse',
   },
   fontSize: {
     'en-us': 'Font size',
@@ -246,16 +286,18 @@ export const preferencesText = createDictionary({
     'de-ch': 'Schriftgrösse',
     'pt-br': 'Tamanho da fonte',
     'hr-hr': 'Veličina fonta',
+    nb: 'Skriftstørrelse',
   },
   fontFamily: {
     'en-us': 'Font family',
     'ru-ru': 'Семейство шрифтов',
-    'es-es': 'Familia de fuentes',
+    'es-es': 'Familia tipográfica',
     'fr-fr': 'Famille de polices',
     'uk-ua': 'Сімейство шрифтів',
     'de-ch': 'Schrift-Familie',
     'pt-br': 'Família de fontes',
     'hr-hr': 'Obitelj fontova',
+    nb: 'Skriftfont-familie',
   },
   fontFamilyDescription: {
     'en-us':
@@ -263,27 +305,29 @@ export const preferencesText = createDictionary({
     'ru-ru':
       'Вы можете указать любой шрифт, имеющийся на вашем компьютере, даже если его нет в списке. Поддерживается также список шрифтов, разделенных запятыми, при этом будет использоваться каждый последующий шрифт, если предыдущий недоступен.',
     'es-es':
-      'Puede especificar cualquier fuente de su ordenador, incluso si no está en la lista. También se admite una lista de fuentes separadas por comas, donde se usará cada fuente subsiguiente si la anterior no está disponible.',
+      'Puedes especificar cualquier fuente que tengas instalada, aunque no aparezca en la lista. También se admiten listas de fuentes separadas por comas; si la anterior no está disponible, se utilizará la siguiente fuente.',
     'fr-fr':
       "Vous pouvez spécifier n'importe quelle police installée sur votre ordinateur, même si elle ne figure pas dans la liste. Les listes de polices séparées par des virgules sont également prises en charge ; si la police précédente est indisponible, la suivante sera utilisée.",
     'uk-ua':
-      "Ви можете вказати будь-який шрифт, який є на вашому комп'ютері, навіть якщо його немає в списку. Також підтримується розділений комами список шрифтів, у якому використовуватиметься другий шрифт, якщо перший недоступний тощо.",
+      'Ви можете вказати будь-який шрифт, який є на вашому комп’ютері, навіть якщо його немає у списку. Також підтримується список шрифтів, розділених комами, де кожен наступний шрифт буде використано, якщо попередній недоступний.',
     'de-ch':
       'Sie können jede Schriftart angeben, die sich auf Ihrem Computer befindet, auch wenn diese nicht in der Liste enthalten ist. Eine durch Kommas getrennte Liste von Schriftarten wird ebenfalls unterstützt, wobei die zweite Schriftart verwendet wird, wenn die erste nicht verfügbar ist usw.',
     'pt-br':
       'Você pode especificar qualquer fonte que esteja instalada no seu computador, mesmo que ela não esteja na lista. Também é possível usar uma lista de fontes separadas por vírgulas, em que cada fonte subsequente será usada caso a anterior não esteja disponível.',
     'hr-hr':
-      'Možete odrediti bilo koji font koji se nalazi na vašem računalu, čak i ako nije na popisu. Podržan je i popis fontova odvojen zarezima, gdje će se svaki sljedeći font koristiti ako prethodni nije dostupan.',
+      'Možete odrediti bilo koji font koji se nalazi na vašem računalu, čak i ako nije na popisu. Također je podržan popis fontova odvojen zarezima, gdje će se svaki sljedeći font koristiti ako prethodni nije dostupan.',
+    nb: 'Du kan angi hvilken som helst skrift-font som finnes på datamaskinen din, selv om den ikke er i listen. En kommaseparert liste over skrift-fonter støttes også, der hver påfølgende skrift-font vil bli brukt hvis den forrige ikke er tilgjengelig.',
   },
   defaultFont: {
     'en-us': '(default font)',
     'ru-ru': '(шрифт по умолчанию)',
     'es-es': '(fuente predeterminada)',
     'fr-fr': '(police par défaut)',
-    'uk-ua': '(типовий шрифт)',
+    'uk-ua': '(шрифт за замовчуванням)',
     'de-ch': '(Standardschriftart)',
     'pt-br': '(fonte padrão)',
     'hr-hr': '(zadani font)',
+    nb: '(standard skrift-font)',
   },
   maxFormWidth: {
     'en-us': 'Max form width',
@@ -294,96 +338,106 @@ export const preferencesText = createDictionary({
     'de-ch': 'Maximale Formularbreite',
     'pt-br': 'Largura máxima do formulário',
     'hr-hr': 'Maksimalna širina obrasca',
+    nb: 'Maksimal skjemabredde',
   },
   fieldBackgrounds: {
     'en-us': 'Field backgrounds',
     'ru-ru': 'Полевые исследования',
-    'es-es': 'Fondos de campo',
-    'fr-fr': 'Milieux de terrain',
+    'es-es': 'Antecedentes de campo',
+    'fr-fr': 'Arrière plan des champs',
     'uk-ua': 'Польові фони',
     'de-ch': 'Feldhintergründe',
     'pt-br': 'Histórico de campo',
     'hr-hr': 'Pozadina polja',
+    nb: 'Feltbakgrunner',
   },
   fieldBackground: {
     'en-us': 'Field background',
     'ru-ru': 'Полевой фон',
-    'es-es': 'Fondo de campo',
-    'fr-fr': 'Contexte du terrain',
+    'es-es': 'Antecedentes de campo',
+    'fr-fr': 'Arrière plan de champ',
     'uk-ua': 'Поле фону',
     'de-ch': 'Feldhintergrund',
     'pt-br': 'Histórico de campo',
     'hr-hr': 'Pozadina polja',
+    nb: 'Feltbakgrunn',
   },
   disabledFieldBackground: {
     'en-us': 'Disabled field background',
     'ru-ru': 'Фоновое поле инвалидности',
-    'es-es': 'Fondo de campo deshabilitado',
-    'fr-fr': 'Fond de champ désactivé',
-    'uk-ua': 'Вимкнений фон поля',
+    'es-es': 'Fondo de campo para discapacitados',
+    'fr-fr': "Désactive l'arrière plan des champs",
+    'uk-ua': 'Фон поля для людей з інвалідністю',
     'de-ch': 'Deaktivierter Feldhintergrund',
     'pt-br': 'fundo de campo desativado',
     'hr-hr': 'Pozadina polja za osobe s invaliditetom',
+    nb: 'Bakgrunn for deaktivert felt',
   },
   invalidFieldBackground: {
     'en-us': 'Invalid field background',
     'ru-ru': 'Недопустимое поле фона',
     'es-es': 'Fondo de campo no válido',
-    'fr-fr': 'Fond de champ invalide',
+    'fr-fr': 'Arrière plan des champs invalides',
     'uk-ua': 'Недійсний фон поля',
     'de-ch': 'Ungültiger Feldhintergrund',
     'pt-br': 'Fundo de campo inválido',
     'hr-hr': 'Nevažeća pozadina polja',
+    nb: 'Ugyldig feltbakgrunn',
   },
   requiredFieldBackground: {
     'en-us': 'Required field background',
     'ru-ru': 'Требуемый опыт работы в данной области',
     'es-es': 'Antecedentes de campo requeridos',
-    'fr-fr': 'Contexte du champ obligatoire',
-    'uk-ua': "Обов'язковий фон поля",
+    'fr-fr': 'Nécessite un arrière plan de champ',
+    'uk-ua': "Обов'язкове поле фону",
     'de-ch': 'Feldhintergrund erforderlich',
     'pt-br': 'Campo obrigatório de fundo',
     'hr-hr': 'Pozadina obaveznog polja',
+    nb: 'Bakgrunn for obligatoriske felt',
   },
   darkFieldBackground: {
     'en-us': 'Field background (dark theme)',
     'ru-ru': 'Фоновое изображение поля (темная тема)',
     'es-es': 'Fondo de campo (tema oscuro)',
-    'fr-fr': 'Fond de champ (thème sombre)',
+    'fr-fr': 'Arrière plan des champs (thème sombre)',
     'uk-ua': 'Фон поля (темна тема)',
     'de-ch': 'Feldhintergrund (Dunkles Thema)',
     'pt-br': 'Fundo de campo (tema escuro)',
     'hr-hr': 'Pozadina polja (tamna tema)',
+    nb: 'Feltbakgrunn (mørkt tema)',
   },
   darkDisabledFieldBackground: {
     'en-us': 'Disabled field background (dark theme)',
     'ru-ru': 'Фоновое изображение поля отключено (темная тема).',
     'es-es': 'Fondo de campo deshabilitado (tema oscuro)',
-    'fr-fr': 'Fond de champ désactivé (thème sombre)',
-    'uk-ua': 'Вимкнений фон поля (темна тема)',
+    'fr-fr': 'Arrière plan des champs désactivés (thème sombre)',
+    'uk-ua': 'Фон поля з вимкненими параметрами (темна тема)',
     'de-ch': 'Deaktivierter Feldhintergrund (Dunkles Thema)',
     'pt-br': 'Fundo de campo desativado (tema escuro)',
     'hr-hr': 'Pozadina onemogućenog polja (tamna tema)',
+    nb: 'Bakgrunn for deaktivert felt (mørkt tema)',
   },
   darkInvalidFieldBackground: {
     'en-us': 'Invalid field background (dark theme)',
     'ru-ru': 'Неверный фон поля (темная тема)',
     'es-es': 'Fondo de campo no válido (tema oscuro)',
-    'fr-fr': 'Largeur de colonne de grille de sous-vue flexible',
-    'uk-ua': 'Гнучка ширина стовпця сітки вкладеного перегляду',
+    'fr-fr': 'Arrière plan des champs invalides (thème sombre)',
+    'uk-ua': 'Недійсний фон поля (темна тема)',
     'de-ch': 'Ungültiger Feldhintergrund (Dunkles Thema)',
     'pt-br': 'Fundo de campo inválido (tema escuro)',
     'hr-hr': 'Nevažeća pozadina polja (tamna tema)',
+    nb: 'Ugyldig feltbakgrunn (mørkt tema)',
   },
   darkRequiredFieldBackground: {
     'en-us': 'Required field background (dark theme)',
     'ru-ru': 'Фоновое изображение обязательного поля (темная тема).',
     'es-es': 'Campo de fondo obligatorio (tema oscuro)',
-    'fr-fr': 'Fond de champ obligatoire (thème sombre)',
-    'uk-ua': 'Обов’язковий фон поля (темна тема)',
+    'fr-fr': 'Arrière plan des champs obligatoires (thème sombre',
+    'uk-ua': "Обов'язковий фон поля (темна тема)",
     'de-ch': 'Feldhintergrund erforderlich (Dunkles Thema)',
     'pt-br': 'Fundo de campo obrigatório (tema escuro)',
     'hr-hr': 'Pozadina obaveznog polja (tamna tema)',
+    nb: 'Bakgrunn for obligatorisk felt (mørkt tema)',
   },
   dialogs: {
     'en-us': 'Dialogs',
@@ -394,6 +448,7 @@ export const preferencesText = createDictionary({
     'de-ch': 'Dialoge',
     'pt-br': 'Diálogos',
     'hr-hr': 'Dijalozi',
+    nb: 'Dialoger',
   },
   appearance: {
     'en-us': 'Appearance',
@@ -404,96 +459,106 @@ export const preferencesText = createDictionary({
     'de-ch': 'Aussehen',
     'pt-br': 'Aparência',
     'hr-hr': 'Izgled',
+    nb: 'Utseende',
   },
   buttonsLight: {
     'en-us': 'Buttons (light mode)',
     'de-ch': 'Buttons (Helles Thema)',
     'es-es': 'Botones (modo luz)',
-    'fr-fr': 'Boutons (mode lumière)',
+    'fr-fr': 'Boutons (thème clair)',
     'ru-ru': 'Кнопки (световой режим)',
-    'uk-ua': 'Кнопки (світлий режим)',
+    'uk-ua': 'Кнопки (режим освітлення)',
     'pt-br': 'Botões (modo claro)',
     'hr-hr': 'Tipke (svjetlosni način rada)',
+    nb: 'Knapper (lys modus)',
   },
   buttonsDark: {
     'en-us': 'Buttons (dark mode)',
     'de-ch': 'Buttons (Dunkles Thema)',
     'es-es': 'Botones (modo oscuro)',
-    'fr-fr': 'Boutons (mode sombre)',
+    'fr-fr': 'Boutons (thèmesombre)',
     'ru-ru': 'Кнопки (темный режим)',
     'uk-ua': 'Кнопки (темний режим)',
     'pt-br': 'Botões (modo escuro)',
     'hr-hr': 'Gumbi (tamni način rada)',
+    nb: 'Knapper (mørk modus)',
   },
   translucentDialog: {
     'en-us': 'Translucent dialogs',
     'ru-ru': 'Полупрозрачные диалоги',
     'es-es': 'Diálogos translúcidos',
-    'fr-fr': 'Dialogues translucides',
+    'fr-fr': 'Boites de dialogue translucides',
     'uk-ua': 'Напівпрозорі діалоги',
     'de-ch': 'Durchscheinende Dialoge',
     'pt-br': 'Diálogos translúcidos',
     'hr-hr': 'Prozirni dijalozi',
+    nb: 'Gjennomsiktige dialoger',
   },
   translucentDialogDescription: {
     'en-us': 'Whether dialogs have translucent background.',
     'ru-ru': 'Есть ли у диалогов полупрозрачный фон.',
     'es-es': 'Si los diálogos tienen fondo translúcido.',
-    'fr-fr': 'Si les boîtes de dialogue ont un fond translucide.',
-    'uk-ua': 'Чи мають діалоги прозорий фон.',
+    'fr-fr': 'Défini si les boîtes de dialogue ont un fond translucide.',
+    'uk-ua': 'Чи мають діалогові вікна напівпрозорий фон.',
     'de-ch': 'Dialogfenster mit durchscheinenden Hintergrund.',
     'pt-br': 'Se os diálogos têm fundo translúcido.',
     'hr-hr': 'Imaju li dijalozi prozirnu pozadinu.',
+    nb: 'Om dialoger har gjennomsiktig bakgrunn.',
   },
   alwaysPrompt: {
     'en-us': 'Always prompt to choose collection',
     'ru-ru': 'Всегда на связи, выбирайте коллекцию',
     'es-es': 'Siempre solicitando elegir la colección',
     'fr-fr': 'Toujours invité à choisir la collection',
-    'uk-ua': 'Завжди підкажуть вибрати колекцію',
+    'uk-ua': 'Завжди пропонувати вибрати колекцію',
     'de-ch': 'Immer zur Auswahl der Sammlung auffordern',
     'pt-br': 'Sempre solicitando a escolha da coleção',
     'hr-hr': 'Uvijek se traži odabir kolekcije',
+    nb: 'Alltid oppfordre til å velge samling',
   },
   treeEditor: {
     'en-us': 'Tree Editor',
     'ru-ru': 'Редактор дерева',
     'es-es': 'Editor de árboles',
-    'fr-fr': "Éditeur d'arborescence",
-    'uk-ua': 'Редактор дерева',
+    'fr-fr': "Éditeur d'arbres",
+    'uk-ua': 'Редактор дерев',
     'de-ch': 'Baumeditor',
     'pt-br': 'Editor de Árvores',
     'hr-hr': 'Uređivač stabla',
+    nb: 'Tre-editor',
   },
   treeAccentColor: {
     'en-us': 'Tree accent color',
     'ru-ru': 'Цвет акцента дерева',
     'es-es': 'Color de acento del árbol',
-    'fr-fr': "Couleur d'accent d'arbre",
-    'uk-ua': 'Колір акценту дерева',
+    'fr-fr': "Couleur d'accentuation de l'arbre",
+    'uk-ua': 'Акцентний колір дерева',
     'de-ch': 'Baumakzentfarbe',
     'pt-br': 'cor de destaque da árvore',
     'hr-hr': 'Boja naglaska na drvetu',
+    nb: 'Aksentfarge for trær',
   },
   synonymColor: {
     'en-us': 'Synonym color',
     'ru-ru': 'Синоним цвета',
     'es-es': 'Sinónimo color',
-    'fr-fr': 'Synonyme couleur',
+    'fr-fr': 'Couleur des synonymes',
     'uk-ua': 'Синонім кольору',
     'de-ch': 'Synonymfarbe',
-    'pt-br': 'Cor (sinônimo)',
+    'pt-br': 'Cor (Sinônimo)',
     'hr-hr': 'Sinonimna boja',
+    nb: 'Synonymfarge',
   },
   showNewDataSetWarning: {
     'en-us': 'Show new Data Set warning',
     'ru-ru': 'Показать новое предупреждение о наборе данных',
     'es-es': 'Mostrar nueva advertencia de conjunto de datos',
-    'fr-fr': "Afficher un nouvel avertissement sur l'ensemble de données",
+    'fr-fr': "Afficher un avertissement à la création d'un ensemble de données",
     'uk-ua': 'Показати попередження про новий набір даних',
     'de-ch': 'Warnung für neuen Datensatz anzeigen',
     'pt-br': 'Exibir aviso de novo conjunto de dados',
     'hr-hr': 'Prikaži upozorenje o novom skupu podataka',
+    nb: 'Vis advarsel om nytt datasett',
   },
   showNewDataSetWarningDescription: {
     'en-us': 'Show an informational message when creating a new Data Set.',
@@ -510,46 +575,51 @@ export const preferencesText = createDictionary({
       'Exibir uma mensagem informativa ao criar um novo conjunto de dados.',
     'hr-hr':
       'Prikaži informativnu poruku prilikom izrade novog skupa podataka.',
+    nb: 'Vis en informasjonsmelding når du oppretter et nytt datasett.',
   },
   header: {
     'en-us': 'Navigation Menu',
     'ru-ru': 'Навигационное меню',
     'es-es': 'Menú de navegación',
-    'fr-fr': 'le menu de navigation',
-    'uk-ua': 'Навігаційне меню',
+    'fr-fr': 'Menu de navigation',
+    'uk-ua': 'Меню навігації',
     'de-ch': 'Navigationsmenü',
     'pt-br': 'Menu de navegação',
     'hr-hr': 'Navigacijski izbornik',
+    nb: 'Navigasjonsmeny',
   },
   application: {
     'en-us': 'Application',
     'ru-ru': 'Приложение',
     'es-es': 'Solicitud',
     'fr-fr': 'Application',
-    'uk-ua': 'застосування',
+    'uk-ua': 'Застосування',
     'de-ch': 'Anwendung',
     'pt-br': 'Aplicativo',
     'hr-hr': 'Primjena',
+    nb: 'Applikasjon',
   },
   allowDismissingErrors: {
     'en-us': 'Allow dismissing error messages',
     'ru-ru': 'Разрешить закрытие сообщений об ошибках',
     'es-es': 'Permitir descartar mensajes de error',
     'fr-fr': "Autoriser le rejet des messages d'erreur",
-    'uk-ua': 'Дозволити закривати повідомлення про помилки',
+    'uk-ua': 'Дозволити відхилення повідомлень про помилки',
     'de-ch': 'Erlaube das Verwerfen von Fehlermeldungen',
     'pt-br': 'Permitir descartar mensagens de erro',
     'hr-hr': 'Dopusti odbacivanje poruka o pogreškama',
+    nb: 'Tillat avvisning av feilmeldinger',
   },
   updatePageTitle: {
     'en-us': 'Update page title',
     'ru-ru': 'Обновить заголовок страницы',
     'es-es': 'Actualizar el título de la página',
     'fr-fr': 'Mettre à jour le titre de la page',
-    'uk-ua': 'Оновити назву сторінки',
+    'uk-ua': 'Оновити заголовок сторінки',
     'de-ch': 'Seitentitel aktualisieren',
     'pt-br': 'Atualizar título da página',
     'hr-hr': 'Ažuriraj naslov stranice',
+    nb: 'Oppdater sidetittel',
   },
   updatePageTitleDescription: {
     'en-us':
@@ -559,15 +629,16 @@ export const preferencesText = createDictionary({
     'es-es':
       'Si se debe actualizar el título de la página para que coincida con el encabezado del cuadro de diálogo.',
     'fr-fr':
-      "S'il faut mettre à jour le titre de la page pour qu'il corresponde à l'en-tête de la boîte de dialogue.",
+      "Mettre à jour le titre de la page pour qu'il corresponde à l'en-tête de la boîte de dialogue.",
     'uk-ua':
-      'Чи оновлювати назву сторінки відповідно до заголовка діалогового вікна.',
+      'Чи слід оновлювати заголовок сторінки відповідно до заголовка діалогового вікна.',
     'de-ch':
       'Titel der Seite so aktualisieren, dass er mit der Kopfzeile des Dialogs übereinstimmt.',
     'pt-br':
       'Se o título da página deve ser atualizado para corresponder ao cabeçalho da caixa de diálogo.',
     'hr-hr':
       'Treba li ažurirati naslov stranice kako bi odgovarao zaglavlju dijaloga.',
+    nb: 'Om sidetittelen skal oppdateres slik at den samsvarer med overskriften i dialogboksen.',
   },
   updatePageTitleFormDescription: {
     'en-us': 'Whether to update the title of the page to match current record.',
@@ -576,24 +647,27 @@ export const preferencesText = createDictionary({
     'es-es':
       'Si se debe actualizar el título de la página para que coincida con el registro actual.',
     'fr-fr':
-      "S'il faut mettre à jour le titre de la page pour qu'il corresponde à l'enregistrement actuel.",
-    'uk-ua': 'Чи оновлювати назву сторінки відповідно до поточного запису.',
+      "Mettre à jour le titre de la page pour qu'il corresponde à l'enregistrement actuel.",
+    'uk-ua':
+      'Чи слід оновлювати заголовок сторінки відповідно до поточного запису.',
     'de-ch':
       'Titel der Seite aktualisieren, damit er mit dem aktuellen Datensatz übereinstimmt.',
     'pt-br':
       'Se o título da página deve ser atualizado para corresponder ao registro atual.',
     'hr-hr':
       'Treba li ažurirati naslov stranice kako bi odgovarao trenutnom zapisu.',
+    nb: 'Om sidetittelen skal oppdateres slik at den samsvarer med gjeldende databasepost.',
   },
   queryComboBox: {
     'en-us': 'Query Combo Box',
     'ru-ru': 'Выпадающий список запросов',
     'es-es': 'Cuadro combinado de consulta',
-    'uk-ua': 'Поле зі списком запитів',
+    'uk-ua': 'Поле зі списком запиту',
     'de-ch': 'Abfrage-Kombinationsfeld',
-    'fr-fr': 'Zone de liste déroulante de requête',
+    'fr-fr': 'Champs de recherche',
     'pt-br': 'Caixa de combinação de consulta',
     'hr-hr': 'Kombinirani okvir upita',
+    nb: 'Søkekombinasjonsboks',
   },
   searchAlgorithm: {
     'en-us': 'Search Algorithm',
@@ -604,28 +678,31 @@ export const preferencesText = createDictionary({
     'de-ch': 'Suchalgorithmus',
     'pt-br': 'Algoritmo de Busca',
     'hr-hr': 'Algoritam pretraživanja',
+    nb: 'Søkealgoritme',
   },
   treeSearchAlgorithm: {
     'en-us': 'Search Algorithm (for relationships with tree tables)',
     'ru-ru':
       'Алгоритм поиска (для установления связей с помощью древовидных таблиц)',
     'es-es': 'Algoritmo de búsqueda (para relaciones con tablas de árbol)',
-    'fr-fr':
-      'Algorithme de recherche (pour les relations avec les tables arborescentes)',
-    'uk-ua': 'Алгоритм пошуку (для зв’язків із деревоподібними таблицями)',
+    'fr-fr': 'Algorithme de recherche (pour les relations avec les arbres)',
+    'uk-ua':
+      "Алгоритм пошуку (для зв'язків з таблицями деревоподібних структур)",
     'de-ch': 'Suchalgorithmus (für Beziehungen mit Baumtabellen)',
     'pt-br': 'Algoritmo de busca (para relacionamentos com tabelas em árvore)',
     'hr-hr': 'Algoritam pretraživanja (za odnose s tablicama stabla)',
+    nb: 'Søkealgoritme (for relasjoner med tre-tabeller)',
   },
   startsWithInsensitive: {
     'en-us': 'Starts With (case-insensitive)',
     'ru-ru': 'Начинается с (регистр не учитывается)',
-    'es-es': 'Comienza con (sin distinción entre mayúsculas y minúsculas)',
+    'es-es': 'Comienza con (sin distinción de mayúsculas y minúsculas)',
     'fr-fr': 'Commence par (insensible à la casse)',
     'uk-ua': 'Починається з (без урахування регістру)',
     'de-ch': 'Beginnt mit (Groß-/Kleinschreibung wird nicht beachtet)',
     'pt-br': 'Começa com (sem distinção entre maiúsculas e minúsculas)',
     'hr-hr': 'Počinje s (ne razlikuje velika i mala slova)',
+    nb: 'Starter med (ikke skille mellom store og små bokstaver)',
   },
   startsWithDescription: {
     'en-us': 'Search for values that begin with a given query string.',
@@ -633,23 +710,25 @@ export const preferencesText = createDictionary({
     'es-es':
       'Buscar valores que comiencen con una cadena de consulta determinada.',
     'fr-fr':
-      'Rechercher des valeurs commençant par une chaîne de requête donnée.',
-    'uk-ua': 'Пошук значень, які починаються з заданого рядка запиту.',
+      'Recherche des valeurs commençant par une chaîne de requête donnée.',
+    'uk-ua': 'Пошук значень, що починаються із заданого рядка запиту.',
     'de-ch':
       'Suche nach Werten, die mit einer bestimmten Suchanfrage beginnen.',
     'pt-br':
       'Pesquise valores que comecem com uma determinada sequência de consulta.',
     'hr-hr': 'Traži vrijednosti koje počinju zadanim nizom upita.',
+    nb: 'Søk etter verdier som begynner med en gitt søkestreng.',
   },
   startsWithCaseSensitive: {
     'en-us': 'Starts With (case-sensitive)',
     'ru-ru': 'Начинается с (регистр имеет значение)',
     'es-es': 'Comienza con (distingue mayúsculas y minúsculas)',
     'fr-fr': 'Commence par (sensible à la casse)',
-    'uk-ua': 'Починається з (з урахуванням регістру)',
+    'uk-ua': 'Починається з (враховується регістр)',
     'de-ch': 'Beginnt mit (Groß-/Kleinschreibung beachten)',
     'pt-br': 'Começa com (diferencia maiúsculas de minúsculas)',
     'hr-hr': 'Počinje s (razlikuje velika i mala slova)',
+    nb: 'Starter med (skiller mellom store og små bokstaver)',
   },
   startsWithCaseSensitiveDescription: {
     'en-us': 'Search for values that begin with a given query string.',
@@ -657,33 +736,36 @@ export const preferencesText = createDictionary({
     'es-es':
       'Buscar valores que comiencen con una cadena de consulta determinada.',
     'fr-fr':
-      'Recherchez les valeurs qui commencent par une chaîne de requête donnée.',
-    'uk-ua': 'Пошук значень, які починаються з заданого рядка запиту.',
+      'Recherche les valeurs qui commencent par une chaîne de requête donnée.',
+    'uk-ua': 'Пошук значень, що починаються із заданого рядка запиту.',
     'de-ch':
       'Suche nach Werten, die mit einer bestimmten Suchanfrage beginnen.',
     'pt-br':
       'Pesquise valores que comecem com uma determinada sequência de consulta.',
     'hr-hr': 'Traži vrijednosti koje počinju zadanim nizom upita.',
+    nb: 'Søk etter verdier som begynner med en gitt søkestreng.',
   },
   containsInsensitive: {
     'en-us': 'Contains (case-insensitive)',
     'ru-ru': 'Содержит (регистр нечувствителен)',
     'es-es': 'Contiene (sin distinción de mayúsculas y minúsculas)',
     'fr-fr': 'Contient (insensible à la casse)',
-    'uk-ua': 'Містить (незалежно від регістру)',
+    'uk-ua': 'Містить (без урахування регістру)',
     'de-ch': 'Enthält (Groß-/Kleinschreibung wird nicht beachtet)',
     'pt-br': 'Contém (sem distinção entre maiúsculas e minúsculas)',
     'hr-hr': 'Sadrži (ne razlikuje velika i mala slova)',
+    nb: 'Inneholder (ikke skille mellom store og små bokstaver)',
   },
   containsCaseSensitive: {
     'en-us': 'Contains (case-sensitive)',
     'ru-ru': 'Содержит (с учетом регистра)',
     'es-es': 'Contiene (sensible a mayúsculas y minúsculas)',
     'fr-fr': 'Contient (sensible à la casse)',
-    'uk-ua': 'Містить (з урахуванням регістру)',
+    'uk-ua': 'Містить (враховує регістр)',
     'de-ch': 'Enthält (Groß-/Kleinschreibung beachten)',
     'pt-br': 'Contém (diferencia maiúsculas de minúsculas)',
     'hr-hr': 'Sadrži (osjetljivo na velika i mala slova)',
+    nb: 'Inneholder (skiller mellom store og små bokstaver)',
   },
   containsDescription: {
     'en-us':
@@ -693,15 +775,16 @@ export const preferencesText = createDictionary({
     'es-es':
       'Buscar valores que contengan una cadena de consulta determinada (sin distinción entre mayúsculas y minúsculas).',
     'uk-ua':
-      'Пошук значень, які містять заданий рядок запиту (незалежно від регістру).',
+      'Пошук значень, що містять заданий рядок запиту (без урахування регістру).',
     'de-ch':
       'Suche nach Werten, die eine bestimmte Suchanfrage enthalten (Groß-/Kleinschreibung wird nicht beachtet).',
     'fr-fr':
-      'Recherchez les valeurs contenant une chaîne de requête donnée (insensible à la casse).',
+      'Recherche les valeurs contenant une chaîne de requête donnée (insensible à la casse).',
     'pt-br':
       'Pesquise valores que contenham uma determinada string de consulta (sem distinção entre maiúsculas e minúsculas).',
     'hr-hr':
       'Traži vrijednosti koje sadrže zadani niz upita (ne razlikuje velika i mala slova).',
+    nb: 'Søk etter verdier som inneholder en gitt søkestreng (ikke skille mellom store og små bokstaver).',
   },
   containsCaseSensitiveDescription: {
     'en-us':
@@ -713,13 +796,14 @@ export const preferencesText = createDictionary({
     'fr-fr':
       'Recherchez les valeurs contenant une chaîne de requête donnée (sensible à la casse).',
     'uk-ua':
-      'Пошук значень, які містять заданий рядок запиту (з урахуванням регістру).',
+      'Пошук значень, що містять заданий рядок запиту (з урахуванням регістру).',
     'de-ch':
       'Suche nach Werten, die eine bestimmte Suchanfrage enthalten (Groß-/Kleinschreibung beachten).',
     'pt-br':
       'Pesquise valores que contenham uma determinada string de consulta (diferenciando maiúsculas de minúsculas).',
     'hr-hr':
       'Traži vrijednosti koje sadrže zadani niz upita (osjetljivo na velika i mala slova).',
+    nb: 'Søk etter verdier som inneholder en gitt søkestreng (skiller mellom små og store bokstaver).',
   },
   containsSecondDescription: {
     'en-us':
@@ -729,25 +813,27 @@ export const preferencesText = createDictionary({
     'es-es':
       'Se puede usar _ para que coincida con cualquier carácter individual o % para que coincida con cualquier número de caracteres.',
     'fr-fr':
-      "Peut utiliser _ pour correspondre à n'importe quel caractère ou % pour correspondre à n'importe quel nombre de caractères.",
+      'Possibilité d\'utiliser "_" pour correspondre à n\'importe quel caractère ou "%" pour correspondre à n\'importe quel nombre de caractères.',
     'uk-ua':
-      'Можна використовувати _ для відповідності будь-якому одному символу або % для відповідності будь-якій кількості символів.',
+      'Можна використовувати _ для збігу з будь-яким окремим символом або % для збігу з будь-якою кількістю символів.',
     'de-ch':
       'Mit _ kann man ein einzelnes Zeichen finden, mit % eine beliebige Anzahl von Zeichen.',
     'pt-br':
       'Pode-se usar _ para corresponder a qualquer caractere único ou % para corresponder a qualquer número de caracteres.',
     'hr-hr':
       'Može se koristiti _ za pronalaženje bilo kojeg pojedinačnog znaka ili % za pronalaženje bilo kojeg broja znakova.',
+    nb: 'Kan bruke _ til å matche et hvilket som helst enkelttegn eller % for å matche et hvilket som helst antall tegn.',
   },
   highlightMatch: {
     'en-us': 'Highlight matched substring',
     'ru-ru': 'Выделить найденную подстроку',
     'es-es': 'Resaltar la subcadena coincidente',
-    'fr-fr': 'Mettre en surbrillance la sous-chaîne correspondante',
+    'fr-fr': 'Mettre en surbrillance la sous-chaîne trouvée',
     'uk-ua': 'Виділіть збіг підрядка',
     'de-ch': 'Übereinstimmende Teilzeichenkette hervorheben',
     'pt-br': 'Destacar a substring correspondente',
-    'hr-hr': 'Označi odgovarajući podniz',
+    'hr-hr': 'Označi podudarni podniz',
+    nb: 'Marker matchede delstreng',
   },
   languageDescription: {
     'en-us': 'Determines field captions, usage notes and table captions.',
@@ -756,45 +842,49 @@ export const preferencesText = createDictionary({
     'es-es':
       'Determina los títulos de los campos, las notas de uso y los títulos de las tablas.',
     'fr-fr':
-      "Détermine les légendes des champs, les notes d'utilisation et les légendes des tableaux.",
+      "Détermine les légendes des champs, les notes d'utilisation et les légendes des tables.",
     'uk-ua':
-      'Визначає підписи полів, примітки щодо використання та підписи таблиць.',
+      'Визначає підписи до полів, примітки щодо використання та підписи до таблиць.',
     'de-ch':
       'Legt Feldbezeichnungen, Nutzungshinweise und Tabellenbezeichnungen fest.',
     'pt-br':
       'Determina legendas de campos, notas de uso e legendas de tabelas.',
     'hr-hr': 'Određuje natpise polja, napomene o korištenju i natpise tablica.',
+    nb: 'Bestemmer felttekster, notater om bruk og tabelltekster.',
   },
   showDialogIcon: {
     'en-us': 'Show icon in the header',
     'ru-ru': 'Показать значок в заголовке',
     'es-es': 'Mostrar icono en el encabezado',
     'fr-fr': "Afficher l'icône dans l'en-tête",
-    'uk-ua': 'Показати значок у заголовку',
+    'uk-ua': 'Показувати значок у заголовку',
     'de-ch': 'Symbol in der Kopfzeile anzeigen',
     'pt-br': 'Exibir ícone no cabeçalho',
     'hr-hr': 'Prikaži ikonu u zaglavlju',
+    nb: 'Vis ikon i overskriften',
   },
   scaleInterface: {
     'en-us': 'Scale Interface',
     'ru-ru': 'Масштабирование интерфейса',
     'es-es': 'Interfaz de escala',
-    'fr-fr': 'Interface de balance',
-    'uk-ua': 'Інтерфейс масштабу',
+    'fr-fr': "Adaptation de l'interface",
+    'uk-ua': 'Інтерфейс масштабування',
     'de-ch': 'Skalenschnittstelle',
     'pt-br': 'Interface de escala',
     'hr-hr': 'Sučelje skale',
+    nb: 'Skalagrensesnitt',
   },
   scaleInterfaceDescription: {
     'en-us': 'Scale interface to match font size.',
     'ru-ru': 'Масштабируйте интерфейс в соответствии с размером шрифта.',
     'es-es':
-      'Ajusta el tamaño de la interfaz para que coincida con el tamaño de la fuente.',
+      'Ajustar el tamaño de la interfaz para que coincida con el tamaño de la fuente.',
     'fr-fr': "Adapter l'interface à la taille de la police.",
-    'uk-ua': 'Масштабуйте інтерфейс відповідно до розміру шрифту.',
+    'uk-ua': 'Масштабувати інтерфейс відповідно до розміру шрифту.',
     'de-ch': 'Skalieren Sie die Benutzeroberfläche an die Schriftgröße an.',
     'pt-br': 'Ajuste a interface para corresponder ao tamanho da fonte.',
     'hr-hr': 'Prilagodite sučelje veličini fonta.',
+    nb: 'Skaler grensesnittet slik at det samsvarer med skriftstørrelsen.',
   },
   displayAuthor: {
     'en-us': 'Show author in the tree',
@@ -805,16 +895,89 @@ export const preferencesText = createDictionary({
     'de-ch': 'Autor im Baum anzeigen',
     'pt-br': 'Mostrar autor',
     'hr-hr': 'Prikaži autora u stablu',
+    nb: 'Vis forfatter i treet',
+  },
+  displayChronoPeriods: {
+    'en-us': 'Show start and end periods',
+    'de-ch': 'Start- und Endzeitraum anzeigen',
+    'es-es': 'Mostrar los períodos de inicio y fin',
+    'fr-fr': 'Afficher les périodes de début et de fin',
+    'hr-hr': 'Prikaži početno i završno razdoblje',
+    nb: 'Vis start- og sluttperioder',
+    'pt-br': 'Mostrar períodos de início e fim',
+    'ru-ru': 'Показать начальный и конечный периоды',
+    'uk-ua': 'Показати початковий та кінцевий періоди',
+  },
+  queryButtonTaxonField: {
+    'en-us': 'Field used by Taxon Query button',
+    'de-ch': 'Vom Taxon-Abfrage-Button verwendetes Feld',
+    'es-es': 'Campo utilizado por el botón de consulta de taxones',
+    'fr-fr': 'Champ utilisé pour la recherche taxinomique',
+    'hr-hr': 'Polje koje koristi gumb za upit taksona',
+    nb: 'Felt brukt av knappen Taxon-søk',
+    'pt-br': 'Campo usado pelo botão de consulta de táxon',
+    'ru-ru': 'Поле, используемое кнопкой «Запрос таксона».',
+    'uk-ua': 'Поле, яке використовується кнопкою запиту таксона',
+  },
+  queryButtonTaxonFieldDescription: {
+    'en-us':
+      'Choose whether the Taxon tree Query button filters by Taxon or Preferred Taxon. Preferred Taxon matches the tree counts; Taxon follows the original determination taxon.',
+    'de-ch':
+      'Wählen Sie aus, ob die Schaltfläche „Taxonbaum-Abfrage“ nach Taxon oder bevorzugtem Taxon filtert. Das bevorzugte Taxon entspricht den Baumzählungen; das Standard-Taxon folgt dem ursprünglich ermittelten Taxon.',
+    'es-es':
+      'Seleccione si el botón de consulta del árbol de taxones filtra por taxón o por taxón preferido. El taxón preferido coincide con el recuento del árbol; el taxón sigue el taxón de determinación original.',
+    'fr-fr':
+      "Choisissez si le bouton « Requête sur l'arbre taxonomique » doit filtrer par « Taxon » ou par « Taxon préféré ». L'option « Taxon préféré » correspondra au compteur de l'arbre ; l'option « Taxon » suit le taxon de la détermination d'origine.",
+    'hr-hr':
+      'Odaberite hoće li gumb Upit za stablo taksona filtrirati prema taksonu ili preferiranom taksonu. Preferirani takson odgovara broju stabala; takson slijedi izvorno određeni takson.',
+    nb: 'Velg om knappen for taksontre-søk filtrerer etter Takson eller Foretrukket takson. Foretrukket takson matcher tre-antall; Takson følger det opprinnelige bestemmelses-taksonet.',
+    'pt-br':
+      'Escolha se o botão Consulta da árvore taxonômica filtra por Táxon ou Táxon Preferencial. Táxon Preferencial corresponde à contagem de árvores; Táxon segue o táxon de determinação original.',
+    'ru-ru':
+      'Выберите, будет ли кнопка «Запрос по таксономическому дереву» фильтровать данные по таксону или по предпочтительному таксону. Предпочтительный таксон соответствует количеству таксонов в дереве; таксон соответствует таксону, определенному изначально.',
+    'uk-ua':
+      'Виберіть, чи кнопка «Запит дерева таксонів» фільтрує за таксоном чи бажаним таксоном. Бажаний таксон відповідає кількості дерев; таксон відповідає початково визначеному таксону.',
+  },
+  showSynonymCounts: {
+    'en-us': 'Show counts for synonymized nodes',
+    'de-ch': 'Anzahl der synonymisierten Knoten anzeigen',
+    'hr-hr': 'Prikaži broj sinonimiziranih čvorova',
+    'pt-br': 'Mostrar a contagem de nós sinonimizados',
+    'es-es': 'Mostrar recuentos de nodos sinonimizados',
+    'fr-fr': 'Afficher le nombre de nœuds associés à des synonymes',
+    nb: 'Vis antall for synonymiserte noder',
+    'ru-ru': 'Показать количество синонимизированных узлов',
+    'uk-ua': 'Показати кількість синонімізованих вузлів',
+  },
+  showSynonymCountsDescription: {
+    'en-us':
+      'Display an additional count of records that were determined as a node, or any of its descendants, and are now synonyms of another node.',
+    'de-ch':
+      'Zeigen Sie zusätzlich die Anzahl der Datensätze an, die als Knoten oder einer seiner Nachfolger bestimmt wurden und nun Synonyme eines anderen Knotens sind.',
+    'hr-hr':
+      'Prikaži dodatni broj zapisa koji su određeni kao čvor ili bilo koji od njegovih potomaka, a sada su sinonimi drugog čvora.',
+    'pt-br':
+      'Exibir uma contagem adicional de registros que foram determinados como um nó, ou qualquer um de seus descendentes, e que agora são sinônimos de outro nó.',
+    'es-es':
+      'Muestra un recuento adicional de registros que fueron determinados como un nodo, o cualquiera de sus descendientes, y que ahora son sinónimos de otro nodo.',
+    'fr-fr':
+      "Afficher le nombre d'enregistrements supplémentaires qui ont été identifiés comme nœud, ou l'un de ses descendants, et qui sont désormais des synonymes d'un autre nœud.",
+    nb: 'Vis et ekstra antall poster som ble bestemt som en node, eller noen av dens etterkommere, og som nå er synonymer for en annen node.',
+    'ru-ru':
+      'Отобразить дополнительное количество записей, которые были определены как узел или любой из его потомков и теперь являются синонимами другого узла.',
+    'uk-ua':
+      'Відобразити додаткову кількість записів, які були визначені як вузол або будь-який з його нащадків, а тепер є синонімами іншого вузла.',
   },
   welcomePage: {
     'en-us': 'Home Page',
     'ru-ru': 'Главная страница',
     'es-es': 'Página de inicio',
     'fr-fr': "Page d'accueil",
-    'uk-ua': 'Домашня сторінка',
+    'uk-ua': 'Головна сторінка',
     'de-ch': 'Startseite',
     'pt-br': 'Página inicial',
     'hr-hr': 'Početna stranica',
+    nb: 'Hjemmeside',
   },
   content: {
     'en-us': 'Content',
@@ -825,35 +988,40 @@ export const preferencesText = createDictionary({
     'de-ch': 'Inhalt',
     'pt-br': 'Contente',
     'hr-hr': 'Sadržaj',
+    nb: 'Innhold',
   },
   defaultImage: {
     'en-us': 'Specify Splash',
-    'ru-ru': 'Укажите логотип',
-    'es-es': 'Especificar logotipo',
-    'fr-fr': 'Spécifier le logo',
-    'uk-ua': 'Вкажіть логотип',
-    'de-ch': 'Logo angeben',
-    'pt-br': 'Especificar logotipo',
-    'hr-hr': 'Navedite logotip',
+    'ru-ru': 'Укажите заставку',
+    'es-es': 'Especificar Splash',
+    'fr-fr': 'Specify Splash',
+    'uk-ua': 'Вкажіть сплеск',
+    'de-ch': 'Splash angeben',
+    'pt-br': 'Especificar Splash',
+    'hr-hr': 'Navedite prskanje',
+    nb: 'Specify Splash',
   },
   critterless: {
     'en-us': 'Specify Splash (No Critters)',
-    'ru-ru': 'Без существ',
-    'es-es': 'Sin criaturas',
-    'fr-fr': 'Sans créatures',
-    'uk-ua': 'Без створінь',
+    'ru-ru': 'Укажите «Всплеск» (без насекомых).',
+    'es-es': 'Especificar Splash (Sin criaturas)',
+    'fr-fr': 'Specify Splash (sans animaux)',
+    'uk-ua': 'Вкажіть сплеск (без істот)',
     'de-ch': 'Kritterlos',
     'pt-br': 'Sem criaturas',
+    'hr-hr': 'Navedite prskanje (bez stvorenja)',
+    nb: 'Specify Splash (ingen Critters)',
   },
   customImage: {
     'en-us': 'Custom Image',
     'ru-ru': 'Пользовательское изображение',
     'es-es': 'Imagen personalizada',
     'fr-fr': 'Image personnalisée',
-    'uk-ua': 'Спеціальне зображення',
+    'uk-ua': 'Власне зображення',
     'de-ch': 'Benutzerdefiniertes Bild',
     'pt-br': 'Imagem personalizada',
     'hr-hr': 'Prilagođena slika',
+    nb: 'Tilpasset bilde',
   },
   embeddedWebpage: {
     'en-us': 'Embedded web page',
@@ -864,17 +1032,19 @@ export const preferencesText = createDictionary({
     'de-ch': 'Eingebettete Webseite',
     'pt-br': 'Página web incorporada',
     'hr-hr': 'Ugrađena web stranica',
+    nb: 'Innebygd nettside',
   },
   embeddedWebpageDescription: {
     'en-us': 'A URL to a page that would be embedded on the home page:',
     'ru-ru': 'URL-адрес страницы, которая будет встроена на главную страницу:',
     'es-es': 'Una URL a una página que se insertaría en la página de inicio:',
-    'fr-fr': "Une URL vers une page qui serait intégrée à la page d'accueil :",
-    'uk-ua': 'URL-адреса сторінки, яка буде вбудована на домашній сторінці:',
+    'fr-fr': "Une URL vers une page qui serait intégrée à la page d'accueil :",
+    'uk-ua': 'URL-адреса сторінки, яка буде вбудована на головній сторінці:',
     'de-ch':
       'Eine URL zu einer Seite, die auf der Startseite eingebettet werden soll:',
     'pt-br': 'Um URL para uma página que seria incorporada na página inicial:',
     'hr-hr': 'URL stranice koja bi bila ugrađena na početnu stranicu:',
+    nb: 'En URL til en side som ville være innebygd på hjemmesiden:',
   },
   behavior: {
     'en-us': 'Behavior',
@@ -885,6 +1055,7 @@ export const preferencesText = createDictionary({
     'de-ch': 'Verhalten',
     'pt-br': 'Comportamento',
     'hr-hr': 'Ponašanje',
+    nb: 'Oppførsel',
   },
   inheritance: {
     'en-us': 'Inheritance',
@@ -895,6 +1066,7 @@ export const preferencesText = createDictionary({
     'ru-ru': 'Наследование',
     'uk-ua': 'Спадщина',
     'hr-hr': 'Nasljeđivanje',
+    nb: 'Arv',
   },
   noRestrictionsMode: {
     'en-us': 'No restrictions mode',
@@ -905,6 +1077,7 @@ export const preferencesText = createDictionary({
     'de-ch': 'Modus ohne Einschränkungen',
     'pt-br': 'Modo sem restrições',
     'hr-hr': 'Način rada bez ograničenja',
+    nb: 'Ingen begrensning-modus',
   },
   noRestrictionsModeWbDescription: {
     'en-us': 'Allows uploading data to any field in any table.',
@@ -919,6 +1092,7 @@ export const preferencesText = createDictionary({
       'Permite o carregamento de dados para qualquer campo em qualquer tabela.',
     'hr-hr':
       'Omogućuje prijenos podataka u bilo koje polje u bilo kojoj tablici.',
+    nb: 'Tillater opplasting av data til et hvilket som helst felt i en hvilken som helst tabell.',
   },
   noRestrictionsModeQueryDescription: {
     'en-us': 'Allows querying data from any field in any table.',
@@ -926,12 +1100,13 @@ export const preferencesText = createDictionary({
     'es-es': 'Permite consultar datos de cualquier campo en cualquier tabla.',
     'fr-fr':
       "Permet d'interroger les données de n'importe quel champ de n'importe quelle table.",
-    'uk-ua': 'Дозволяє запитувати дані з будь-якого поля будь-якої таблиці.',
+    'uk-ua': 'Дозволяє запитувати дані з будь-якого поля в будь-якій таблиці.',
     'de-ch':
       'Ermöglicht das Abfragen von Daten aus beliebigen Feldern in beliebigen Tabellen.',
     'pt-br': 'Permite consultar dados de qualquer campo em qualquer tabela.',
     'hr-hr':
       'Omogućuje upite podataka iz bilo kojeg polja u bilo kojoj tablici.',
+    nb: 'Tillater søking av data fra et hvilket som helst felt i en hvilken som helst tabell.',
   },
   noRestrictionsModeWarning: {
     'en-us':
@@ -941,35 +1116,38 @@ export const preferencesText = createDictionary({
     'es-es':
       'ADVERTENCIA: habilitar esta opción puede provocar la pérdida de datos o la corrupción de la base de datos. Asegúrese de saber lo que está haciendo.',
     'uk-ua':
-      'ПОПЕРЕДЖЕННЯ: увімкнення цієї функції може призвести до втрати даних або пошкодження бази даних. Переконайтеся, що ви знаєте, що робите.',
+      'ПОПЕРЕДЖЕННЯ: увімкнення цієї функції може призвести до втрати даних або пошкодження бази даних. Будь ласка, переконайтеся, що ви знаєте, що робите.',
     'de-ch':
       'WARNUNG: Die Aktivierung dieser Funktion kann zu Datenverlust oder Beschädigung der Datenbank führen. Bitte stellen Sie sicher, dass Sie wissen, was Sie tun.',
     'fr-fr':
-      "AVERTISSEMENT : l'activation de cette option peut entraîner une perte de données ou une corruption de la base de données. Veuillez vous assurer que vous savez ce que vous faites.",
+      "AVERTISSEMENT : l'activation de cette option peut entraîner une perte de données ou une corruption de la base de données. Veuillez vous assurer que vous savez ce que vous faites.",
     'pt-br':
       'AVISO: habilitar esta opção pode levar à perda de dados ou corrupção do banco de dados. Certifique-se de saber o que está fazendo.',
     'hr-hr':
       'UPOZORENJE: omogućavanje ovoga može dovesti do gubitka podataka ili oštećenja baze podataka. Molimo vas da znate što radite.',
+    nb: 'ADVARSEL: Aktivering av dette kan føre til datatap eller ødeleggelse av databasen. Sørg for at du vet hva du gjør.',
   },
   adminsOnlyPreference: {
     'en-us': "You don't have permission to change this option",
     'ru-ru': 'У вас нет разрешения на изменение этой опции.',
     'es-es': 'No tienes permiso para cambiar esta opción.',
     'fr-fr': "Vous n'êtes pas autorisé à modifier cette option",
-    'uk-ua': 'Ви не маєте дозволу змінювати цей параметр',
+    'uk-ua': 'У вас немає дозволу змінювати цей параметр',
     'de-ch': 'Sie haben keine Berechtigung, diese Option zu ändern.',
     'pt-br': 'Você não tem permissão para alterar esta opção.',
     'hr-hr': 'Nemate dopuštenje za promjenu ove opcije',
+    nb: 'Du har ikke tillatelse til å endre dette alternativet',
   },
   stickyScrolling: {
     'en-us': 'Sticky scroll bar',
     'ru-ru': 'Залипающая полоса прокрутки',
     'es-es': 'Barra de desplazamiento fija',
     'fr-fr': 'Barre de défilement collante',
-    'uk-ua': 'Липка смуга прокрутки',
+    'uk-ua': 'Залипаюча смуга прокручування',
     'de-ch': 'Sticky Scroll Bar',
     'pt-br': 'barra de rolagem fixa',
     'hr-hr': 'Ljepljiva traka za pomicanje',
+    nb: 'Sticky rullefelt',
   },
   foreground: {
     'en-us': 'Foreground',
@@ -980,16 +1158,18 @@ export const preferencesText = createDictionary({
     'de-ch': 'Vordergrund',
     'pt-br': 'Primeiro plano',
     'hr-hr': 'Prednji plan',
+    nb: 'Forgrunn',
   },
   background: {
     'en-us': 'Background',
     'ru-ru': 'Фон',
     'es-es': 'Fondo',
     'fr-fr': 'Arrière-plan',
-    'uk-ua': 'Фон',
+    'uk-ua': 'Передісторія',
     'de-ch': 'Hintergrund',
     'pt-br': 'Fundo',
     'hr-hr': 'Pozadina',
+    nb: 'Bakgrunn',
   },
   sidebarTheme: {
     'en-us': 'Sidebar theme',
@@ -1000,6 +1180,7 @@ export const preferencesText = createDictionary({
     'uk-ua': 'Тема бічної панелі',
     'pt-br': 'Tema da barra lateral',
     'hr-hr': 'Tema bočne trake',
+    nb: 'Sidefelt-tema',
   },
   darkForeground: {
     'en-us': 'Foreground (dark theme)',
@@ -1010,6 +1191,7 @@ export const preferencesText = createDictionary({
     'de-ch': 'Vordergrund (dunkles Design)',
     'pt-br': 'Primeiro plano (tema escuro)',
     'hr-hr': 'Prednji plan (tamna tema)',
+    nb: 'Forgrunn (mørkt tema)',
   },
   darkBackground: {
     'en-us': 'Background (dark theme)',
@@ -1020,46 +1202,51 @@ export const preferencesText = createDictionary({
     'de-ch': 'Hintergrund (dunkles Design)',
     'pt-br': 'Plano de fundo (tema escuro)',
     'hr-hr': 'Pozadina (tamna tema)',
+    nb: 'Bakgrunn (mørkt tema)',
   },
   accentColor1: {
     'en-us': 'Accent color 1',
     'ru-ru': 'Дополнительный цвет 1',
     'es-es': 'Color de acento 1',
-    'fr-fr': "Couleur d'accent 1",
+    'fr-fr': "Couleur d'accentuation 1",
     'uk-ua': 'Акцентний колір 1',
     'de-ch': 'Akzentfarbe 1',
     'pt-br': 'Cor de destaque 1',
     'hr-hr': 'Akcentna boja 1',
+    nb: 'Aksentfarge 1',
   },
   accentColor2: {
     'en-us': 'Accent color 2',
     'ru-ru': 'Акцентный цвет 2',
     'es-es': 'Color de acento 2',
-    'fr-fr': "Couleur d'accent 2",
+    'fr-fr': "Couleur d'accentuation 2",
     'uk-ua': 'Акцентний колір 2',
     'de-ch': 'Akzentfarbe 2',
     'pt-br': 'Cor de destaque 2',
     'hr-hr': 'Akcentna boja 2',
+    nb: 'Aksentfarge 2',
   },
   accentColor3: {
     'en-us': 'Accent color 3',
     'ru-ru': 'Акцентный цвет 3',
     'es-es': 'Color de acento 3',
-    'fr-fr': "Couleur d'accent 3",
+    'fr-fr': "Couleur d'accentuation 3",
     'uk-ua': 'Акцентний колір 3',
     'de-ch': 'Akzentfarbe 3',
     'pt-br': 'Cor de destaque 3',
     'hr-hr': 'Akcentna boja 3',
+    nb: 'Aksentfarge 3',
   },
   accentColor4: {
     'en-us': 'Accent color 4',
     'ru-ru': 'Дополнительный цвет 4',
     'es-es': 'Color de acento 4',
-    'fr-fr': "Couleur d'accent 4",
+    'fr-fr': "Couleur d'accentuation 4",
     'uk-ua': 'Акцентний колір 4',
     'de-ch': 'Akzentfarbe 4',
     'pt-br': 'Cor de destaque 4',
     'hr-hr': 'Akcentna boja 4',
+    nb: 'Aksentfarge 4',
   },
   spreadsheet: {
     'en-us': 'Spreadsheet',
@@ -1070,16 +1257,18 @@ export const preferencesText = createDictionary({
     'de-ch': 'Kalkulationstabelle',
     'pt-br': 'Planilha',
     'hr-hr': 'Proračunska tablica',
+    nb: 'Regneark',
   },
   minSpareRows: {
     'en-us': 'Number of blank rows at the end',
     'ru-ru': 'Количество пустых строк в конце',
     'es-es': 'Número de filas en blanco al final',
     'fr-fr': 'Nombre de lignes vides à la fin',
-    'uk-ua': 'Кількість порожніх рядків у кінці',
+    'uk-ua': 'Кількість порожніх рядків в кінці',
     'de-ch': 'Anzahl der leeren Zeilen am Ende',
     'pt-br': 'Número de linhas em branco no final',
     'hr-hr': 'Broj praznih redaka na kraju',
+    nb: 'Antall blanke rader på slutten',
   },
   autoWrapCols: {
     'en-us': 'Navigate to the other side when reaching the edge column',
@@ -1087,11 +1276,12 @@ export const preferencesText = createDictionary({
     'es-es': 'Navegue hacia el otro lado al llegar a la columna del borde.',
     'fr-fr':
       'Naviguez de l’autre côté lorsque vous atteignez la colonne de bord',
-    'uk-ua': 'Перейдіть на іншу сторону, коли досягнете краю колонки',
+    'uk-ua': 'Перейти на інший бік, коли дістатися до крайньої колони',
     'de-ch':
       'Wechseln Sie zur anderen Seite, sobald Sie die Randspalte erreicht haben.',
     'pt-br': 'Navegue até o outro lado ao chegar à coluna da borda.',
     'hr-hr': 'Prelazak na drugu stranu prilikom dolaska do rubnog stupca',
+    nb: 'Naviger til den andre siden når du når kantkolonnen',
   },
   autoWrapRows: {
     'en-us': 'Navigate to the other side when reaching the edge row',
@@ -1099,21 +1289,23 @@ export const preferencesText = createDictionary({
     'es-es': 'Navegue hacia el otro lado al llegar a la fila del borde.',
     'fr-fr':
       'Naviguez de l’autre côté lorsque vous atteignez la rangée de bord',
-    'uk-ua': 'Перейдіть на іншу сторону, коли досягнете крайнього ряду',
+    'uk-ua': 'Перейти на інший бік, досягнувши крайнього ряду',
     'de-ch':
       'Wechseln Sie zur anderen Seite, sobald Sie die Randreihe erreicht haben.',
     'pt-br': 'Navegue até o outro lado ao chegar à fileira da borda.',
     'hr-hr': 'Prelazak na drugu stranu kada se dođe do rubnog reda',
+    nb: 'Naviger til den andre siden når du når kantraden',
   },
   enterBeginsEditing: {
     'en-us': 'Enter key begins editing cell',
     'ru-ru': 'Нажатие клавиши Enter начинает редактирование ячейки',
     'es-es': 'La tecla Enter inicia la edición de la celda.',
     'fr-fr': 'La touche Entrée commence à modifier la cellule',
-    'uk-ua': 'Клавіша Enter починає редагування клітинки',
+    'uk-ua': 'Клавіша Enter починає редагування комірки',
     'de-ch': 'Die Eingabetaste startet die Bearbeitung der Zelle.',
     'pt-br': 'A tecla Enter inicia a edição da célula.',
     'hr-hr': 'Tipka Enter započinje uređivanje ćelije',
+    nb: 'Enter-tasten begynner å redigere cellen',
   },
   tabMoveDirection: {
     'en-us': 'Direction of movement when <key>Tab</key> key is pressed',
@@ -1125,6 +1317,7 @@ export const preferencesText = createDictionary({
     'de-ch': 'Bewegungsrichtung bei Drücken der Tabulatortaste <key></key>.',
     'pt-br': 'Direção do movimento quando a tecla <key>Tab</key> é pressionada',
     'hr-hr': 'Smjer kretanja kada je pritisnuta tipka <key>Tab</key>',
+    nb: 'Bevegelsesretning når <key>Tab</key>-tasten trykkes',
   },
   tabMoveDirectionDescription: {
     'en-us':
@@ -1136,13 +1329,14 @@ export const preferencesText = createDictionary({
     'fr-fr':
       'Vous pouvez vous déplacer dans la direction opposée en appuyant sur <key>Shift</key>+<key>Tab</key>.',
     'uk-ua':
-      'Ви можете рухатися в протилежному напрямку, натискаючи <key>Shift</key>+<key>Tab</key>.',
+      'Ви можете рухатися у протилежному напрямку, натискаючи <key>Shift</key>+<key>Tab</key>.',
     'de-ch':
       'Sie können in die entgegengesetzte Richtung wechseln, indem Sie <key>Shift</key>+<key>Tab</key> drücken.',
     'pt-br':
       'Você pode se mover na direção oposta pressionando <key>Shift</key>+<key>Tab</key>.',
     'hr-hr':
       'U suprotnom smjeru možete se pomicati pritiskom na <key>Shift</key>+<key>Tab</key>.',
+    nb: 'Du kan bevege deg i motsatt retning ved å trykke <key>Shift</key>+<key>Tab</key>.',
   },
   column: {
     'en-us': 'Column',
@@ -1153,28 +1347,31 @@ export const preferencesText = createDictionary({
     'de-ch': 'Spalte',
     'pt-br': 'Coluna',
     'hr-hr': 'Kolona',
+    nb: 'Kolonne',
   },
   row: {
     'en-us': 'Row',
     'ru-ru': 'Ряд',
     'es-es': 'Fila',
-    'fr-fr': 'Rangée',
-    'uk-ua': 'рядок',
+    'fr-fr': 'Ligne',
+    'uk-ua': 'Рядок',
     'de-ch': 'Reihe',
     'pt-br': 'Linha',
     'hr-hr': 'Red',
+    nb: 'Rad',
   },
   enterMoveDirection: {
     'en-us': 'Direction of movement when <key>Enter</key> key is pressed',
     'ru-ru': 'Направление движения при нажатии клавиши <key>Enter</key>',
     'es-es': 'Dirección del movimiento al pulsar la tecla <key>Enter</key>',
-    'uk-ua': 'Напрямок руху, коли натиснуто клавішу <key>Enter</key>',
+    'uk-ua': 'Напрямок руху при натисканні клавіші <key>Enter</key>',
     'de-ch': 'Bewegungsrichtung beim Drücken der Taste <key>Enter</key>.',
     'fr-fr':
       'Direction du mouvement lorsque la touche <key>Entrer</key> est enfoncée',
     'pt-br':
       'Direção do movimento quando a tecla <key>Enter</key> é pressionada',
     'hr-hr': 'Smjer kretanja kada se pritisne tipka <key>Enter</key>',
+    nb: 'Bevegelsesretning når <key>Enter</key>-tasten trykkes',
   },
   enterMoveDirectionDescription: {
     'en-us':
@@ -1183,7 +1380,8 @@ export const preferencesText = createDictionary({
       'Вы можете переместиться в противоположном направлении, нажав <key>Shift</key>+<key>Enter</key>.',
     'es-es':
       'Puedes moverte en la dirección opuesta pulsando <key>Shift</key>+<key>Enter</key>.',
-    'fr-fr': 'Synonyme couleur.',
+    'fr-fr':
+      'Vous pouvez vous déplacer dans la direction opposée en appuyant sur <key>Shift</key>+<key>Entrée</key>.',
     'uk-ua':
       'Ви можете рухатися у протилежному напрямку, натискаючи <key>Shift</key>+<key>Enter</key>.',
     'de-ch':
@@ -1192,92 +1390,103 @@ export const preferencesText = createDictionary({
       'Você pode se mover na direção oposta pressionando <key>Shift</key>+<key>Enter</key>.',
     'hr-hr':
       'U suprotnom smjeru možete se pomicati pritiskom na <key>Shift</key>+<key>Enter</key>.',
+    nb: 'Du kan bevege deg i motsatt retning ved å trykke <key>Shift</key>+<key>Enter</key>.',
   },
   filterPickLists: {
     'en-us': 'Filter pick list items',
     'ru-ru': 'Фильтрация элементов выпадающего списка',
     'es-es': 'Filtrar elementos de la lista desplegable',
-    'fr-fr': 'Filtrer les éléments de la liste de sélection',
-    'uk-ua': 'Фільтр вибору елементів списку',
+    'fr-fr': 'Filtrer les éléments des listes à choix',
+    'uk-ua': 'Фільтрувати елементи списку вибору',
     'de-ch': 'Filter-Auswahllistenelemente',
     'pt-br': 'Filtrar itens da lista de seleção',
     'hr-hr': 'Filtriranje stavki s popisa za odabir',
+    nb: 'Filtrer plukkliste-elementer',
   },
   exportFileDelimiter: {
     'en-us': 'Export file delimiter',
     'ru-ru': 'Разделитель экспортируемых файлов',
     'es-es': 'Delimitador de archivos de exportación',
-    'fr-fr': "Délimiteur de fichier d'exportation",
-    'uk-ua': 'Роздільник файлу експорту',
+    'fr-fr': 'Délimiteur du fichier exporté',
+    'uk-ua': 'Роздільник експортованого файлу',
     'de-ch': 'Exportdatei-Trennzeichen',
     'pt-br': 'Delimitador de arquivo de exportação',
     'hr-hr': 'Razdjelnik izvozne datoteke',
+    nb: 'Eksporter fil-skilletegn',
   },
   exportCsvUtf8Bom: {
     'en-us': 'Add UTF-8 BOM to CSV file exports',
-    'ru-ru': 'Добавить UTF-8 BOM в экспорт CSV-файла',
+    'ru-ru': 'Добавить метку порядка байтов UTF-8 в экспортируемые CSV-файлы.',
     'es-es': 'Agregar BOM UTF-8 a las exportaciones de archivos CSV',
     'fr-fr': 'Ajouter UTF-8 BOM aux exportations de fichiers CSV',
-    'uk-ua': 'Додайте специфікацію UTF-8 до експорту файлу CSVу',
+    'uk-ua': 'Додати UTF-8 BOP до експорту CSV-файлів',
     'de-ch': 'UTF-8 BOM zum CSV-Dateiexport hinzufügen',
     'pt-br': 'Adicionar BOM UTF-8 às exportações de arquivos CSV',
     'hr-hr': 'Dodajte UTF-8 BOM u izvoze CSV datoteka',
+    nb: 'Legg til UTF-8 BOM i CSV-fileksporter',
   },
   exportCsvUtf8BomDescription: {
     'en-us':
       'Adds a BOM (Byte Order Mark) to exported CSV files to ensure that the file is correctly recognized and displayed by various programs (Excel, OpenRefine, etc.), preventing issues with special characters and formatting.',
-    'ru-ru': 'Корректное отображение экспортированных CSV-файлов в Excel.',
+    'ru-ru':
+      'Добавляет метку порядка байтов (BOM) к экспортируемым CSV-файлам, чтобы гарантировать правильное распознавание и отображение файла различными программами (Excel, OpenRefine и т. д.), предотвращая проблемы со специальными символами и форматированием.',
     'es-es':
       'Agrega una marca de orden de bytes (BOM, por sus siglas en inglés) a los archivos CSV exportados para garantizar que el archivo sea reconocido y visualizado correctamente por varios programas (Excel, OpenRefine, etc.), evitando problemas con caracteres especiales y formato.',
     'fr-fr':
       "Permet aux exportations de fichiers CSV de s'afficher correctement dans Excel.",
-    'uk-ua': 'Змушує експорт файлів CSV правильно відображатися в Excel.',
+    'uk-ua':
+      'Додає BOM (марку порядку байтів) до експортованих CSV-файлів, щоб забезпечити правильне розпізнавання та відображення файлу різними програмами (Excel, OpenRefine тощо), запобігаючи проблемам зі спеціальними символами та форматуванням.',
     'de-ch':
       'Sorgt dafür, dass CSV-Dateiexporte in Excel korrekt angezeigt werden.',
     'pt-br':
       'Adiciona uma BOM (Byte Order Mark) aos arquivos CSV exportados para garantir que o arquivo seja reconhecido e exibido corretamente por diversos programas (Excel, OpenRefine, etc.), evitando problemas com caracteres especiais e formatação.',
     'hr-hr':
       'Dodaje BOM (oznaku redoslijeda bajtova) izvezenim CSV datotekama kako bi se osiguralo da razni programi (Excel, OpenRefine itd.) ispravno prepoznaju i prikazuju datoteku, sprječavajući probleme sa posebnim znakovima i formatiranjem.',
+    nb: 'Legger til en BOM (Byte Order Mark) i eksporterte CSV-filer for å sikre at filen gjenkjennes og vises riktig av ulike programmer (Excel, OpenRefine osv.), noe som forhindrer problemer med spesialtegn og formatering.',
   },
   caseSensitive: {
     'en-us': 'Case-sensitive',
     'ru-ru': 'С учетом регистра',
     'es-es': 'Distingue mayúsculas y minúsculas',
-    'fr-fr': 'Sensible aux majuscules et minuscules',
+    'fr-fr': 'Sensible à la casse',
     'uk-ua': 'Чутливий до регістру',
     'de-ch': 'Groß-/Kleinschreibung beachten',
     'pt-br': 'Maiúsculas e minúsculas',
     'hr-hr': 'Razlikuje velika i mala slova',
+    nb: 'Skiller mellom store og små bokstaver',
   },
   caseInsensitive: {
     'en-us': 'Case-insensitive',
     'ru-ru': 'регистронечувствительный',
     'es-es': 'No distingue entre mayúsculas y minúsculas',
     'fr-fr': 'Insensible à la casse',
-    'uk-ua': 'Регістр не враховується',
+    'uk-ua': 'Без урахування регістру',
     'de-ch': 'Groß-/Kleinschreibung wird nicht beachtet',
     'pt-br': 'Sem distinção entre maiúsculas e minúsculas',
     'hr-hr': 'Neosjetljivo na velika i mala slova',
+    nb: 'Skiller ikke mellom små og store bokstaver',
   },
   showNoReadTables: {
     'en-us': 'Show tables without "Read" access',
     'ru-ru': 'Показать таблицы без доступа на чтение.',
     'es-es': 'Mostrar tablas sin acceso de "Lectura"',
-    'fr-fr': 'Afficher les tableaux sans accès "Lecture"',
-    'uk-ua': 'Показувати таблиці без доступу «Читання»',
+    'fr-fr': 'Afficher les tables sans accès "Lecture"',
+    'uk-ua': 'Показати таблиці без доступу "Читання"',
     'de-ch': 'Tabellen ohne Lesezugriff anzeigen',
     'pt-br': 'Exibir tabelas sem acesso de "Leitura"',
     'hr-hr': 'Prikaži tablice bez pristupa "Čitanje"',
+    nb: 'Vis tabeller uten «Lese»-tilgang',
   },
   showNoAccessTables: {
     'en-us': 'Show tables without "Create" access',
     'ru-ru': 'Показать таблицы без доступа "Создать".',
     'es-es': 'Mostrar tablas sin acceso "Crear"',
-    'fr-fr': 'Afficher les tableaux sans accès "Créer"',
-    'uk-ua': 'Показувати таблиці без доступу «Створити»',
+    'fr-fr': 'Afficher les tables sans accès "Créer"',
+    'uk-ua': 'Показати таблиці без доступу "Створити"',
     'de-ch': 'Tabellen ohne "Erstellen"-Zugriff anzeigen',
     'pt-br': 'Exibir tabelas sem permissão de "Criar"',
     'hr-hr': 'Prikaži tablice bez pristupa "Izradi"',
+    nb: 'Vis tabeller uten «Opprett»-tilgang',
   },
   textAreaAutoGrow: {
     'en-us': 'Text boxes grow automatically',
@@ -1288,6 +1497,7 @@ export const preferencesText = createDictionary({
     'de-ch': 'Textfelder vergrößern sich automatisch',
     'pt-br': 'As caixas de texto aumentam de tamanho automaticamente.',
     'hr-hr': 'Tekstualni okviri se automatski povećavaju',
+    nb: 'Tekstbokser vokser automatisk',
   },
   clearQueryFilters: {
     'en-us': 'Reset query filters',
@@ -1298,6 +1508,7 @@ export const preferencesText = createDictionary({
     'de-ch': 'Abfragefilter zurücksetzen',
     'pt-br': 'Redefinir filtros de consulta',
     'hr-hr': 'Poništi filtere upita',
+    nb: 'Tilbakestill søkefiltre',
   },
   clearQueryFiltersDescription: {
     'en-us': 'Clears all query filters when running a Report from a Form.',
@@ -1312,6 +1523,7 @@ export const preferencesText = createDictionary({
     'pt-br':
       'Limpa todos os filtros de consulta ao executar um relatório a partir de um formulário.',
     'hr-hr': 'Briše sve filtere upita prilikom pokretanja izvješća iz obrasca.',
+    nb: 'Fjerner alle søkefiltre når du kjører en Rapport fra et Skjema.',
   },
   queryParamtersFromForm: {
     'en-us': 'Show query filters when running a Report from a Form',
@@ -1322,10 +1534,11 @@ export const preferencesText = createDictionary({
     'fr-fr':
       "Afficher les filtres de requête lors de l'exécution d'un rapport à partir d'un formulaire",
     'ru-ru': 'Отображать фильтры запроса при создании отчета из формы',
-    'uk-ua': 'Показувати фільтри запитів під час запуску звіту з форми',
+    'uk-ua': 'Відображення фільтрів запитів під час запуску звіту з форми',
     'pt-br':
       'Exibir filtros de consulta ao executar um relatório a partir de um formulário.',
     'hr-hr': 'Prikaz filtera upita prilikom pokretanja izvješća iz obrasca',
+    nb: 'Vis søkefiltre når du kjører en Rapport fra et Skjema',
   },
   autoGrowAutoComplete: {
     'en-us': 'Allow autocomplete to grow as wide as need',
@@ -1341,6 +1554,7 @@ export const preferencesText = createDictionary({
     'pt-br':
       'Permitir que o preenchimento automático se expanda o quanto for necessário.',
     'hr-hr': 'Omogući automatsko dovršavanje da raste koliko god je potrebno',
+    nb: 'Tillat at autofullføring utvides så bredt som nødvendig',
   },
   tableNameInTitle: {
     'en-us': 'Include table name in the browser page title',
@@ -1349,20 +1563,22 @@ export const preferencesText = createDictionary({
       'Incluir el nombre de la tabla en el título de la página del navegador.',
     'fr-fr':
       'Inclure le nom de la table dans le titre de la page du navigateur',
-    'uk-ua': 'Включіть назву таблиці в заголовок сторінки браузера',
+    'uk-ua': 'Додати назву таблиці до заголовка сторінки браузера',
     'de-ch': 'Fügen Sie den Tabellennamen in den Seitentitel des Browsers ein.',
     'pt-br': 'Inclua o nome da tabela no título da página do navegador.',
     'hr-hr': 'Uključite naziv tablice u naslov stranice preglednika',
+    nb: 'Inkluder tabellnavnet i tittelen på nettlesersiden',
   },
   focusFirstField: {
     'en-us': 'Focus first field',
     'de-ch': 'Fokus zuerst Feld',
     'es-es': 'Primer campo de concentración',
-    'fr-fr': 'Concentrez-vous sur le premier champ',
+    'fr-fr': 'Priorité au champ',
     'ru-ru': 'Сосредоточьтесь на первом поле',
-    'uk-ua': 'Перейти до першого поля',
+    'uk-ua': 'Фокус на першому полі',
     'pt-br': 'Foque primeiro no campo',
     'hr-hr': 'Fokusiraj prvo polje',
+    nb: 'Fokuser på første felt',
   },
   doubleClickZoom: {
     'en-us': 'Double click to zoom',
@@ -1373,16 +1589,18 @@ export const preferencesText = createDictionary({
     'de-ch': 'Doppelklicken zum Vergrößern',
     'pt-br': 'Clique duas vezes para ampliar.',
     'hr-hr': 'Dvaput kliknite za zumiranje',
+    nb: 'Dobbeltklikk for å zoome',
   },
   closePopupOnClick: {
     'en-us': 'Close pop-up on outside click',
     'ru-ru': 'Закрыть всплывающее окно при внешнем клике',
     'es-es': 'Cerrar ventana emergente al hacer clic fuera',
     'fr-fr': "Fermer la pop-up lors d'un clic extérieur",
-    'uk-ua': 'Закрити спливаюче вікно при зовнішньому клацанні',
+    'uk-ua': 'Закрити спливаюче вікно при зовнішньому кліку',
     'de-ch': 'Pop-up bei Klick von außen schließen',
     'pt-br': 'Fechar janela pop-up ao clicar fora dela',
     'hr-hr': 'Zatvori skočni prozor vanjskim klikom',
+    nb: 'Lukk popup-vinduet ved klikk utenfor',
   },
   animateTransitions: {
     'en-us': 'Animate transitions',
@@ -1393,126 +1611,128 @@ export const preferencesText = createDictionary({
     'de-ch': 'Übergänge animieren',
     'pt-br': 'Animar transições',
     'hr-hr': 'Animiraj prijelaze',
+    nb: 'Animer overganger',
   },
   panInertia: {
     'en-us': 'Pan inertia',
     'ru-ru': 'пан инерция',
     'es-es': 'Inercia del pan',
-    'fr-fr': 'Inertie du bac',
-    'uk-ua': 'Інерція панорами',
+    'fr-fr': 'Inertie du balayage',
+    'uk-ua': 'Інерція панорамування',
     'de-ch': 'Pan-Trägheit',
     'pt-br': 'Inércia de Pan',
     'hr-hr': 'Inercija paniranja',
+    nb: 'Pan-inerti',
   },
   mouseDrags: {
     'en-us': 'Mouse drags',
     'ru-ru': 'Перетаскивание мышью',
     'es-es': 'Arrastre del ratón',
-    'uk-ua': 'Виділіть відповідний підрядок',
+    'uk-ua': 'Перетягування мишею',
     'de-ch': 'Maus zieht',
-    'fr-fr': 'Mettre en surbrillance la sous-chaîne correspondante',
+    'fr-fr': 'Glisser-déposer',
     'pt-br': 'Arrastar o mouse',
     'hr-hr': 'Povlačenje miša',
+    nb: 'Mus drar',
   },
   scrollWheelZoom: {
     'en-us': 'Scroll wheel zoom',
     'ru-ru': 'масштабирование с помощью колесика мыши',
     'es-es': 'Zoom con la rueda del ratón',
     'fr-fr': 'Zoom avec la molette de défilement',
-    'uk-ua': 'Масштаб колеса прокрутки',
+    'uk-ua': 'Масштабування колесом прокручування',
     'de-ch': 'Zoomen mit dem Mausrad',
     'pt-br': 'zoom com a roda de rolagem',
     'hr-hr': 'Zumiranje kotačićem za pomicanje',
+    nb: 'Zoom med rullehjul',
   },
   flexibleColumnWidth: {
     'en-us': 'Flexible column width',
     'ru-ru': 'Гибкая ширина колонки',
     'es-es': 'Ancho de columna flexible',
     'fr-fr': 'Largeur de colonne flexible',
-    'uk-ua': 'Гнучка ширина колонки',
+    'uk-ua': 'Гнучка ширина стовпця',
     'de-ch': 'Flexible Spaltenbreite',
     'pt-br': 'Largura da coluna flexível',
     'hr-hr': 'Fleksibilna širina stupca',
+    nb: 'Fleksibel kolonnebredde',
   },
   flexibleSubGridColumnWidth: {
     'en-us': 'Flexible subview grid column width',
     'ru-ru': 'Гибкая ширина столбца сетки подпредставлений',
     'es-es': 'Ancho de columna de cuadrícula de subvista flexible',
     'fr-fr': 'Largeur de colonne flexible de la grille de sous-vue',
-    'uk-ua': 'Гнучка ширина стовпця сітки вкладеного перегляду',
+    'uk-ua': 'Гнучка ширина стовпця сітки підвиду',
     'de-ch': 'Flexible Spaltenbreite des Unteransichtsrasters',
     'pt-br': 'Largura flexível da coluna da grade da subvisualização',
     'hr-hr': 'Fleksibilna širina stupca mreže podprikaza',
-  },
-  closeOnEsc: {
-    'en-us': 'Close on <key>ESC</key> key press',
-    'ru-ru': 'Закрыть при нажатии клавиши <key>ESC</key>',
-    'es-es': 'Cerrar al pulsar la tecla <key>ESC</key>',
-    'fr-fr': 'Icône et nom de la table',
-    'uk-ua': 'Закриття натисканням клавіші <key>ESC</key>',
-    'de-ch': 'Schließen durch Drücken der Taste <key>ESC</key>.',
-    'pt-br': 'Fechar ao pressionar a tecla <key>ESC</key>',
-    'hr-hr': 'Zatvori pritiskom tipke <key>ESC</key>',
+    nb: 'Fleksibel kolonnebredde for delvisnings-rutenett',
   },
   closeOnOutsideClick: {
     'en-us': 'Close on outside click',
     'ru-ru': 'Закрыть при внешнем щелчке',
     'es-es': 'Cerrar haciendo clic en el exterior',
     'fr-fr': 'Fermer sur clic extérieur',
-    'uk-ua': 'Закрийте зовнішнім клацанням',
+    'uk-ua': 'Закривається зовнішнім клацанням',
     'de-ch': 'Bei Klick von außen schließen',
     'pt-br': 'Fechar ao clicar externamente',
     'hr-hr': 'Zatvori vanjskim klikom',
+    nb: 'Lukk ved klikk utvendig',
   },
   specifyNetworkBadge: {
     'en-us': 'Specify Network Badge',
     'ru-ru': 'Укажите сетевой значок',
     'es-es': 'Especificar insignia de red',
-    'fr-fr': 'Spécifiez le badge réseau',
-    'uk-ua': 'Укажіть значок мережі',
+    'fr-fr': 'Badge réseau Specify',
+    'uk-ua': 'Вкажіть значок мережі',
     'de-ch': 'Netzwerkabzeichen angeben',
     'pt-br': 'Especificar o ícone de rede',
     'hr-hr': 'Navedite mrežnu značku',
+    nb: 'Specify nettverksmerke',
   },
   useAccessibleFullDatePicker: {
     'en-us': 'Use accessible full date picker',
     'ru-ru': 'Используйте удобный полнофункциональный инструмент выбора даты.',
     'es-es': 'Utilice el selector de fecha completo accesible',
     'fr-fr': 'Utiliser un sélecteur de date complet accessible',
-    'uk-ua': 'Використовуйте доступний повний засіб вибору дати',
+    'uk-ua': 'Використовуйте доступний повний вибір дати',
     'de-ch': 'Verwenden Sie die barrierefreie Datumsauswahl.',
     'pt-br': 'Use o seletor de datas completo e acessível.',
     'hr-hr': 'Koristite pristupačan alat za odabir cijelog datuma',
+    nb: 'Bruk tilgjengelig full-dato-velger',
   },
   useAccessibleMonthPicker: {
     'en-us': 'Use accessible month picker',
     'ru-ru': 'Используйте удобный инструмент выбора месяца.',
     'es-es': 'Utilice el selector de mes accesible',
     'fr-fr': 'Utiliser le sélecteur de mois accessible',
-    'uk-ua': 'Використовуйте доступний засіб вибору місяця',
+    'uk-ua': 'Використовуйте спеціальний засіб вибору місяця',
     'de-ch': 'Nutzen Sie die barrierefreie Monatsauswahl.',
     'pt-br': 'Use o seletor de mês acessível',
     'hr-hr': 'Koristite pristupačan alat za odabir mjeseca',
+    nb: 'Bruk tilgjengelig månedsvelger',
   },
   rightAlignNumberFields: {
     'en-us': 'Right-Justify numeric fields',
     'ru-ru': 'Выравнивание числовых полей по правому краю',
     'es-es': 'Alinear a la derecha los campos numéricos',
     'fr-fr': 'Justifier à droite les champs numériques',
-    'uk-ua': 'Вирівнювання по правому краю числових полів',
+    'uk-ua': 'Вирівнювання числових полів по правому краю',
     'de-ch': 'Numerische Felder rechtsbündig ausrichten',
     'pt-br': 'Justificar campos numéricos à direita',
     'hr-hr': 'Desno poravnanje numeričkih polja',
+    nb: 'Høyrejustér numeriske felt',
   },
   roundedCorners: {
     'en-us': 'Rounded corners',
     'ru-ru': 'Закругленные углы',
     'es-es': 'esquinas redondeadas',
     'fr-fr': 'Coins arrondis',
-    'uk-ua': 'Заокруглені кути',
+    'uk-ua': 'Закруглені кути',
     'de-ch': 'Abgerundete Ecken',
     'pt-br': 'Cantos arredondados',
     'hr-hr': 'Zaobljeni kutovi',
+    nb: 'Avrundede hjørner',
   },
   showSubviewBorders: {
     'en-us': 'Show borders around subviews',
@@ -1523,6 +1743,7 @@ export const preferencesText = createDictionary({
     'ru-ru': 'Отобразить границы вокруг дочерних представлений',
     'uk-ua': 'Показати межі навколо підвидів',
     'hr-hr': 'Prikaži obrube oko podprikaza',
+    nb: 'Vis rammer rundt delvisninger',
   },
   limitMaxFieldWidth: {
     'en-us': 'Limit max field width',
@@ -1533,26 +1754,29 @@ export const preferencesText = createDictionary({
     'de-ch': 'Maximale Feldbreite begrenzen',
     'pt-br': 'Limitar a largura máxima do campo',
     'hr-hr': 'Ograniči maksimalnu širinu polja',
+    nb: 'Begrens maks feltbredde',
   },
   condenseQueryResults: {
     'en-us': 'Condense query results',
     'ru-ru': 'Сжать результаты запроса',
     'es-es': 'Condensar los resultados de la consulta',
     'fr-fr': 'Condenser les résultats de la requête',
-    'uk-ua': 'Згорнути результати запиту',
+    'uk-ua': 'Стиснути результати запиту',
     'de-ch': 'Suchergebnisse zusammenfassen',
     'pt-br': 'Condensar resultados da consulta',
     'hr-hr': 'Sažeti rezultati upita',
+    nb: 'Kondenser søkeresultatene',
   },
   blurContentBehindDialog: {
     'en-us': 'Blur content behind the dialog',
     'ru-ru': 'Размыть содержимое за диалоговым окном',
     'es-es': 'Difuminar el contenido detrás del diálogo',
     'fr-fr': 'Flou le contenu derrière la boîte de dialogue',
-    'uk-ua': 'Розмити вміст за діалоговим вікном',
+    'uk-ua': 'Розмиття вмісту за діалоговим вікном',
     'de-ch': 'Inhalte hinter dem Dialog verwischen',
     'pt-br': 'Desfocar o conteúdo atrás da caixa de diálogo',
     'hr-hr': 'Zamuti sadržaj iza dijaloga',
+    nb: 'Gjør innholdet bak dialogen uklart',
   },
   collectionSortOrderDescription: {
     'en-us': 'This determines the visual order of collections.',
@@ -1563,16 +1787,18 @@ export const preferencesText = createDictionary({
     'de-ch': 'Dies bestimmt die visuelle Reihenfolge der Sammlungen.',
     'pt-br': 'Isso determina a ordem visual das coleções.',
     'hr-hr': 'Ovo određuje vizualni redoslijed kolekcija.',
+    nb: 'Dette bestemmer den visuelle rekkefølgen på samlingene.',
   },
   recordSetRecordToOpen: {
     'en-us': 'Record to open by default',
     'ru-ru': 'Запись, которая будет открыта по умолчанию',
     'es-es': 'Registro que se abrirá por defecto',
     'fr-fr': 'Enregistrement à ouvrir par défaut',
-    'uk-ua': 'Запис відкривається за умовчанням',
+    'uk-ua': 'Запис для відкриття за замовчуванням',
     'de-ch': 'Standardmäßig zu öffnender Datensatz',
     'pt-br': 'Gravar para abrir por padrão',
     'hr-hr': 'Snimanje za otvaranje prema zadanim postavkama',
+    nb: 'Databasepost som åpnes som standard',
   },
   altClickToSupressNewTab: {
     'en-us':
@@ -1584,13 +1810,14 @@ export const preferencesText = createDictionary({
     'fr-fr':
       '<key>{altKeyName:string}</key>+<key>Cliquez sur</key> pour supprimer le nouvel onglet',
     'uk-ua':
-      '<key>{altKeyName:string}</key>+<key>Натисніть </key>, щоб закрити нову вкладку',
+      '<key>{altKeyName:string}</key>+<key>Натисніть</key>, щоб приховати нову вкладку',
     'de-ch':
       '<key>{altKeyName:string}</key>+<key>Klicken Sie auf </key>, um einen neuen Tab zu unterdrücken',
     'pt-br':
       '<key>{altKeyName:string}</key>+<key>Clique</key> para fechar a nova aba',
     'hr-hr':
       '<key>{altKeyName:string}</key>+<key>Kliknite</key> za potiskivanje nove kartice',
+    nb: '<key>{altKeyName:string}</key>+<key>Klikk på </key> for å undertrykke ny fane',
   },
   altClickToSupressNewTabDescription: {
     'en-us':
@@ -1599,7 +1826,8 @@ export const preferencesText = createDictionary({
       '<key>{altKeyName:string}</key>+<key>Щелкните</key> ссылку, которая обычно открывается в новой вкладке, чтобы открыть ее в текущей вкладке.',
     'es-es':
       '<key>{altKeyName:string}</key>+<key>Haz clic</key> en un enlace que normalmente se abre en una pestaña nueva para abrirlo en la pestaña actual.',
-    'fr-fr': 'Utiliser le sélecteur de mois accessible.',
+    'fr-fr':
+      "<key>{altKeyName:string}</key>+<key>Clic</key> un lien qui s'ouvre habituellement dans un nouvel onglet l'ouvre dans l'onglet actuel.",
     'uk-ua':
       '<key>{altKeyName:string}</key>+<key>Натисніть</key> посилання, яке зазвичай відкривається в новій вкладці, щоб відкрити його в поточній вкладці.',
     'de-ch':
@@ -1608,6 +1836,7 @@ export const preferencesText = createDictionary({
       '<key>{altKeyName:string}</key>+<key>Clique</key> em um link que normalmente abre em uma nova guia para abri-lo na guia atual.',
     'hr-hr':
       '<key>{altKeyName:string}</key>+<key>Kliknite</key> na poveznicu koja se obično otvara u novoj kartici kako biste je otvorili u trenutnoj kartici.',
+    nb: '<key>{altKeyName:string}</key>+<key>Klikk</key> en lenke som vanligvis åpnes i en ny fane for å åpne den i gjeldende fane.',
   },
   makeFormDialogsModal: {
     'en-us': 'Make form dialogs gray out the background',
@@ -1616,21 +1845,23 @@ export const preferencesText = createDictionary({
       'Hacer que los cuadros de diálogo de formulario tengan el fondo gris.',
     'fr-fr':
       "Rendre les boîtes de dialogue de formulaire grisées sur l'arrière-plan",
-    'uk-ua': 'Зробіть діалогові вікна форми сірими фоном',
+    'uk-ua': 'Зробити діалогові вікна форми сірим фоном',
     'de-ch': 'Formulardialoge sollen einen grauen Hintergrund haben',
     'pt-br':
       'Faça com que os diálogos de formulário deixem o fundo escurecido.',
     'hr-hr': 'Zasivi pozadinu dijaloga obrasca',
+    nb: 'Gjør skjemadialoger gråtonet i bakgrunnen',
   },
   autoScrollTree: {
     'en-us': 'Auto scroll tree to focused node',
     'ru-ru': 'Автоматическая прокрутка дерева к сфокусированному узлу',
     'es-es': 'Desplazamiento automático del árbol al nodo enfocado',
-    'fr-fr': 'Arbre de défilement automatique vers le nœud ciblé',
-    'uk-ua': 'Автоматичне прокручування дерева до виділеного вузла',
+    'fr-fr': "Défilement automatique dans l'arbre vers le nœud ciblé",
+    'uk-ua': 'Автоматичне прокручування дерева до фокусованого вузла',
     'de-ch': 'Automatisches Scrollen des Baums zum fokussierten Knoten',
     'pt-br': 'A árvore de rolagem automática leva ao nó em foco.',
     'hr-hr': 'Automatsko pomicanje stabla do fokusiranog čvora',
+    nb: 'Automatisk scroll tre til fokusert node',
   },
   sortByField: {
     'en-us': 'Order By Field',
@@ -1641,16 +1872,18 @@ export const preferencesText = createDictionary({
     'ru-ru': 'Сортировать по полю',
     'uk-ua': 'Сортувати за полем',
     'hr-hr': 'Poredaj po polju',
+    nb: 'Sorter etter felt',
   },
   lineWrap: {
     'en-us': 'Line wrap',
     'ru-ru': 'перенос строки',
     'es-es': 'Envoltura de línea',
     'fr-fr': 'Retour à la ligne',
-    'uk-ua': 'Обтікання лініями',
+    'uk-ua': 'Перенесення рядка',
     'de-ch': 'Linienumwicklung',
     'pt-br': 'Enrolamento de linha',
     'hr-hr': 'Prelom retka',
+    nb: 'Linjebryting',
   },
   indentSize: {
     'en-us': 'Indent size',
@@ -1661,16 +1894,18 @@ export const preferencesText = createDictionary({
     'de-ch': 'Einbuchtungsgröße',
     'pt-br': 'Tamanho do recuo',
     'hr-hr': 'Veličina uvlake',
+    nb: 'Innrykksstørrelse',
   },
   indentWithTab: {
     'en-us': 'Indent with <key>Tab</key>',
     'ru-ru': 'Отступ с помощью <key>Tab</key>',
     'es-es': 'Sangría con <key>Tab</key>',
     'fr-fr': 'Indenter avec <key>Tabulation</key>',
-    'uk-ua': 'Відступ із <key>Tab</key>',
+    'uk-ua': 'Відступ за допомогою <key>Tab</key>',
     'de-ch': 'Einrücken mit <key>Tab</key>',
     'pt-br': 'Recuar com <key>Tab</key>',
     'hr-hr': 'Uvlačenje s <key>Tab</key>',
+    nb: 'Innrykk med <key>Tab</key>',
   },
   formHeaderFormat: {
     'en-us': 'Form header format',
@@ -1681,26 +1916,29 @@ export const preferencesText = createDictionary({
     'de-ch': 'Formularkopfformat',
     'pt-br': 'Formato do cabeçalho do formulário',
     'hr-hr': 'Format zaglavlja obrasca',
+    nb: 'Format for skjemaoverskrift',
   },
   iconAndTableName: {
     'en-us': 'Icon and table name',
     'ru-ru': 'Значок и название таблицы',
     'es-es': 'Icono y nombre de la tabla',
     'fr-fr': 'Icône et nom de la table',
-    'uk-ua': 'Значок і назва таблиці',
+    'uk-ua': 'Піктограма та назва таблиці',
     'de-ch': 'Symbol- und Tabellenname',
     'pt-br': 'Ícone e nome da tabela',
     'hr-hr': 'Ikona i naziv tablice',
+    nb: 'Ikon og tabellnavn',
   },
   tableIcon: {
     'en-us': 'Table icon',
     'ru-ru': 'значок таблицы',
     'es-es': 'Icono de mesa',
-    'fr-fr': 'Icône de tableau',
+    'fr-fr': 'Icône des tables',
     'uk-ua': 'Значок таблиці',
     'de-ch': 'Tischsymbol',
     'pt-br': 'Ícone de tabela',
     'hr-hr': 'Ikona tablice',
+    nb: 'Tabellikon',
   },
   maxHeight: {
     'en-us': 'Max height',
@@ -1711,28 +1949,29 @@ export const preferencesText = createDictionary({
     'de-ch': 'Maximale Höhe',
     'pt-br': 'Altura máxima',
     'hr-hr': 'Maksimalna visina',
+    nb: 'Maks høyde',
   },
   autoComplete: {
     'en-us': 'Auto complete',
     'ru-ru': 'Автозаполнение',
     'es-es': 'Autocompletar',
-    'fr-fr':
-      "Détermine les légendes des champs, les notes d'utilisation et les légendes des tableaux",
-    'uk-ua':
-      'Визначає підписи полів, примітки щодо використання та підписи таблиць',
+    'fr-fr': 'Saisie semi-automatique',
+    'uk-ua': 'Автоматичне завершення',
     'de-ch': 'Automatische Vervollständigung',
     'pt-br': 'Preenchimento automático',
     'hr-hr': 'Automatsko dovršavanje',
+    nb: 'Autofullfør',
   },
   searchCaseSensitive: {
     'en-us': 'Case-sensitive search',
-    'es-es': 'Búsqueda que distingue entre mayúsculas y minúsculas',
+    'es-es': 'Búsqueda sensible a mayúsculas y minúsculas',
     'fr-fr': 'Recherche sensible à la casse',
     'uk-ua': 'Пошук з урахуванням регістру',
-    'de-ch': 'Suche mit Berücksichtigung der Groß- und Kleinschreibung',
+    'de-ch': 'Suche mit Berücksichtigung der Groß-/Kleinschreibung',
     'ru-ru': 'Поиск с учетом регистра',
     'pt-br': 'Pesquisa que diferencia maiúsculas de minúsculas',
     'hr-hr': 'Pretraživanje koje razlikuje velika i mala slova',
+    nb: 'Søk som skiller mellom store og små bokstaver',
   },
   searchField: {
     'en-us': 'Search Field',
@@ -1743,6 +1982,7 @@ export const preferencesText = createDictionary({
     'de-ch': 'Suchfeld',
     'pt-br': 'Campo de pesquisa',
     'hr-hr': 'Polje za pretraživanje',
+    nb: 'Søkefelt',
   },
   createInteractions: {
     'en-us': 'Creating an interaction',
@@ -1753,16 +1993,18 @@ export const preferencesText = createDictionary({
     'de-ch': 'Eine Interaktion erstellen',
     'pt-br': 'Criar uma interação',
     'hr-hr': 'Stvaranje interakcije',
+    nb: 'Opprette en interaksjon',
   },
   tableIdentifier: {
     'en-us': '{tableName:string} identifier',
-    'ru-ru': 'Идентификатор {tableName:string}',
-    'es-es': 'Identificador de {tableName:string}',
+    'ru-ru': '{tableName:string} идентификатор',
+    'es-es': '{tableName:string} identificador',
     'fr-fr': 'Identifiant {tableName:string}',
     'uk-ua': 'Ідентифікатор {tableName:string}',
     'de-ch': '{tableName:string}-Identifikator',
     'pt-br': 'Identificador de {tableName:string}',
     'hr-hr': '{tableName:string} identifikator',
+    nb: '{tableName:string}-identifikator',
   },
   useSpaceAsDelimiter: {
     'en-us': 'Use space as delimiter',
@@ -1773,6 +2015,7 @@ export const preferencesText = createDictionary({
     'de-ch': 'Leerzeichen als Trennzeichen verwenden',
     'pt-br': 'Use o espaço como delimitador',
     'hr-hr': 'Koristite razmak kao razdjelnik',
+    nb: 'Bruk mellomrom som skilletegn',
   },
   useCommaAsDelimiter: {
     'en-us': 'Use comma as delimiter',
@@ -1783,26 +2026,29 @@ export const preferencesText = createDictionary({
     'de-ch': 'Komma als Trennzeichen verwenden',
     'pt-br': 'Use vírgula como delimitador',
     'hr-hr': 'Koristite zarez kao razdjelnik',
+    nb: 'Bruk komma som skilletegn',
   },
   useNewLineAsDelimiter: {
     'en-us': 'Use new line as delimiter',
     'ru-ru': 'Используйте новую строку в качестве разделителя.',
     'es-es': 'Utilice una nueva línea como delimitador.',
     'fr-fr': 'Utiliser une nouvelle ligne comme délimiteur',
-    'uk-ua': 'Використовуйте новий рядок як роздільник',
+    'uk-ua': 'Використовувати новий рядок як роздільник',
     'de-ch': 'Verwenden Sie einen Zeilenumbruch als Trennzeichen.',
     'pt-br': 'Usar nova linha como delimitador',
     'hr-hr': 'Koristite novi redak kao razdjelnik',
+    nb: 'Bruk ny linje som skilletegn',
   },
   useCustomDelimiters: {
     'en-us': 'Use custom delimiters',
     'ru-ru': 'Используйте пользовательские разделители',
     'es-es': 'Utilice delimitadores personalizados',
     'fr-fr': 'Utiliser des délimiteurs personnalisés',
-    'uk-ua': 'Використовуйте спеціальні роздільники',
+    'uk-ua': 'Використовуйте власні роздільники',
     'de-ch': 'Benutzerdefinierte Trennzeichen verwenden',
     'pt-br': 'Use delimitadores personalizados',
     'hr-hr': 'Koristite prilagođene razdjelnike',
+    nb: 'Bruk egendefinerte skilletegn',
   },
   useCustomDelimitersDescription: {
     'en-us':
@@ -1814,13 +2060,14 @@ export const preferencesText = createDictionary({
     'fr-fr':
       'Une liste de délimiteurs à utiliser, en plus de ceux définis ci-dessus. Mettez un délimiteur par ligne.',
     'uk-ua':
-      'Список розділювачів для використання на додаток до визначених вище. Поставте один роздільник на рядок.',
+      'Список роздільників, які слід використовувати, на додаток до тих, що визначені вище. Розміщуйте по одному роздільнику на рядок.',
     'de-ch':
       'Eine Liste weiterer Trennzeichen, die zusätzlich zu den oben definierten verwendet werden können. Jedes Trennzeichen gehört in eine eigene Zeile.',
     'pt-br':
       'Uma lista de delimitadores a serem usados, além dos definidos acima. Coloque um delimitador por linha.',
     'hr-hr':
       'Popis razdjelnika koje treba koristiti, uz one definirane gore. Stavite jedan razdjelnik po retku.',
+    nb: 'En liste over skilletegn som skal brukes, i tillegg til de som er definert ovenfor. Sett inn ett skilletegn per linje.',
   },
   detectAutomaticallyDescription: {
     'en-us': 'Detect automatically based on catalog number format.',
@@ -1828,10 +2075,11 @@ export const preferencesText = createDictionary({
     'es-es': 'Detecta automáticamente según el formato del número de catálogo.',
     'fr-fr':
       'Détecter automatiquement en fonction du format du numéro de catalogue.',
-    'uk-ua': 'Визначати автоматично на основі формату номера каталогу.',
+    'uk-ua': 'Автоматичне визначення на основі формату каталожного номера.',
     'de-ch': 'Automatische Erkennung anhand des Katalognummernformats.',
     'pt-br': 'Detecção automática com base no formato do número de catálogo.',
     'hr-hr': 'Automatsko otkrivanje na temelju formata kataloškog broja.',
+    nb: 'Oppdag automatisk basert på katalognummerformat.',
   },
   uniqueness: {
     'en-us': 'Uniqueness',
@@ -1842,6 +2090,7 @@ export const preferencesText = createDictionary({
     'ru-ru': 'Уникальность',
     'uk-ua': 'Унікальність',
     'hr-hr': 'Jedinstvenost',
+    nb: 'Unikhet',
   },
   use: {
     comment: 'Verb',
@@ -1849,20 +2098,22 @@ export const preferencesText = createDictionary({
     'ru-ru': 'Использовать',
     'es-es': 'Usar',
     'fr-fr': 'Utiliser',
-    'uk-ua': 'використання',
+    'uk-ua': 'Використання',
     'de-ch': 'Verwenden',
     'pt-br': 'Usar',
     'hr-hr': 'Koristiti',
+    nb: 'Bruk',
   },
   dontUse: {
     'en-us': 'Don’t use',
     'ru-ru': 'Не использовать',
     'es-es': 'No usar',
-    'fr-fr': 'Zoom avec la molette de défilement',
-    'uk-ua': 'Масштаб колеса прокрутки',
+    'fr-fr': 'Ne pas utiliser',
+    'uk-ua': 'Не використовуйте',
     'de-ch': 'Nicht verwenden',
     'pt-br': 'Não use',
     'hr-hr': 'Ne koristite',
+    nb: 'Ikke bruk',
   },
   position: {
     'en-us': 'Position',
@@ -1873,16 +2124,18 @@ export const preferencesText = createDictionary({
     'de-ch': 'Position',
     'pt-br': 'Posição',
     'hr-hr': 'Položaj',
+    nb: 'Posisjon',
   },
   top: {
     'en-us': 'Top',
     'es-es': 'Arriba',
     'fr-fr': 'Haut',
     'ru-ru': 'Вершина',
-    'uk-ua': 'Топ',
+    'uk-ua': 'Верх',
     'de-ch': 'Spitze',
     'pt-br': 'Principal',
     'hr-hr': 'Vrh',
+    nb: 'Topp',
   },
   bottom: {
     'en-us': 'Bottom',
@@ -1893,6 +2146,7 @@ export const preferencesText = createDictionary({
     'fr-fr': 'Bas',
     'pt-br': 'Fundo',
     'hr-hr': 'Dno',
+    nb: 'Bunn',
   },
   left: {
     'en-us': 'Left',
@@ -1903,16 +2157,18 @@ export const preferencesText = createDictionary({
     'de-ch': 'Links',
     'pt-br': 'Esquerda',
     'hr-hr': 'Lijevo',
+    nb: 'Venstre',
   },
   right: {
     'en-us': 'Right',
     'es-es': 'Bien',
     'fr-fr': 'Droite',
     'ru-ru': 'Верно',
-    'uk-ua': 'правильно',
+    'uk-ua': 'Праворуч',
     'de-ch': 'Rechts',
     'pt-br': 'Certo',
     'hr-hr': 'Pravo',
+    nb: 'Høyre',
   },
   showUnsavedIndicator: {
     'en-us': 'Show unsaved changes indicator',
@@ -1923,6 +2179,7 @@ export const preferencesText = createDictionary({
     'de-ch': 'Indikator für nicht gespeicherte Änderungen anzeigen',
     'pt-br': 'Mostrar indicador de alterações não salvas',
     'hr-hr': 'Prikaži indikator nespremljenih promjena',
+    nb: 'Vis indikator for ulagrede endringer',
   },
   showUnsavedIndicatorDescription: {
     'en-us':
@@ -1934,13 +2191,14 @@ export const preferencesText = createDictionary({
     'ru-ru':
       'Отображать звездочку "*" в заголовке вкладки, если в текущей вкладке есть несохраненные изменения.',
     'uk-ua':
-      'Показувати «*» у заголовку вкладки, якщо в поточній вкладці є незбережені зміни.',
+      'Показувати символ «*» у назві вкладки, якщо на поточній вкладці є незбережені зміни.',
     'de-ch':
       'Zeigen Sie ein "*" im Tab-Titel an, wenn im aktuellen Tab ungespeicherte Änderungen vorhanden sind.',
     'pt-br':
       'Exibir um "*" no título da aba quando houver alterações não salvas na aba atual.',
     'hr-hr':
       'Prikaži "*" u naslovu kartice kada postoje nespremljene promjene u trenutnoj kartici.',
+    nb: 'Vis en «*» i fanetittelen når det finnes ulagrede endringer i gjeldende fane.',
   },
   autoPopulateDescription: {
     'en-us':
@@ -1954,11 +2212,12 @@ export const preferencesText = createDictionary({
     'fr-fr':
       "Remplir automatiquement l'enregistrement fusionné avec les valeurs des doublons lors de l'ouverture de la boîte de dialogue de fusion.",
     'uk-ua':
-      'Автоматичне заповнення об’єднаного запису значеннями з дублікатів під час відкриття діалогового вікна об’єднання.',
+      "Автоматично заповнювати об'єднаний запис значеннями з дублікатів під час відкриття діалогового вікна об'єднання.",
     'pt-br':
       'Preencha automaticamente o registro mesclado com os valores dos duplicados ao abrir a caixa de diálogo de mesclagem.',
     'hr-hr':
       'Automatski popuni spojeni zapis vrijednostima iz duplikata prilikom otvaranja dijaloga za spajanje.',
+    nb: 'Fyll automatisk ut den sammenslåtte databaseposten med verdier fra duplikater når du åpner sammenslåings-dialogboksen.',
   },
   autoCreateVariants: {
     'en-us': 'Automatically create {agentVariantTable:string} records',
@@ -1971,6 +2230,7 @@ export const preferencesText = createDictionary({
     'uk-ua': 'Автоматично створювати записи {agentVariantTable:string}',
     'pt-br': 'Criar automaticamente registros {agentVariantTable:string}',
     'hr-hr': 'Automatski stvori {agentVariantTable:string} zapise',
+    nb: 'Opprett {agentVariantTable:string}-databaseposter automatisk',
   },
   autoCreateVariantsDescription: {
     'en-us':
@@ -1984,21 +2244,168 @@ export const preferencesText = createDictionary({
     'fr-fr':
       "Lors de la fusion d'agents, créez automatiquement des enregistrements {agentVariantTable:string} en fonction des variations du prénom/nom.",
     'uk-ua':
-      'Під час об’єднання агентів автоматично створювати записи {agentVariantTable:string} на основі варіацій імені/прізвища.',
+      "Під час об'єднання агентів автоматично створювати записи {agentVariantTable:string} на основі варіантів імені/прізвища.",
     'pt-br':
       'Ao mesclar agentes, crie automaticamente registros {agentVariantTable:string} com base nas variações de nome/sobrenome.',
     'hr-hr':
       'Prilikom spajanja agenata, automatski kreirajte {agentVariantTable:string} zapise na temelju varijacija imena/prezimena.',
+    nb: 'Når du slår sammen agenter, opprett automatisk {agentVariantTable:string}-databaseposter basert på variasjonene av fornavn/etternavn.',
   },
   collectionPreferences: {
     'en-us': 'Collection Preferences',
     'de-ch': 'Sammlungspräferenzen',
     'es-es': 'Preferencias de colección',
-    'fr-fr': 'Personnalisation',
+    'fr-fr': 'Paramètres de la collection',
     'ru-ru': 'Настройки коллекции',
-    'uk-ua': 'Налаштування',
+    'uk-ua': 'Налаштування колекції',
     'pt-br': 'Preferências de Coleção',
     'hr-hr': 'Postavke kolekcije',
+    nb: 'Samlingsinnstillinger',
+  },
+  globalAuditing: {
+    'en-us': 'Auditing',
+    'de-ch': 'Prüfung',
+    'es-es': 'Revisión de cuentas',
+    'fr-fr': 'Audit',
+    'hr-hr': 'Revizija',
+    nb: 'Revisjon',
+    'pt-br': 'Auditoria',
+    'ru-ru': 'Аудит',
+    'uk-ua': 'Аудит',
+  },
+  enableAuditLog: {
+    'en-us': 'Enable audit log',
+    'de-ch': 'Überwachungsprotokoll aktivieren',
+    'es-es': 'Habilitar el registro de auditoría',
+    'fr-fr': "Activer le journal d'audit",
+    'hr-hr': 'Omogući zapisnik revizije',
+    nb: 'Aktiver revisjonslogg',
+    'pt-br': 'Ativar registro de auditoria',
+    'ru-ru': 'Включить журнал аудита',
+    'uk-ua': 'Увімкнути журнал аудиту',
+  },
+  enableAuditLogDescription: {
+    'en-us': 'Record record creation, deletion, and modification events.',
+    'de-ch': 'Ereignisse beim Erstellen, Löschen und Ändern von Datensätzen.',
+    'es-es':
+      'Registrar los eventos de creación, eliminación y modificación de registros.',
+    'fr-fr':
+      "Enregistrer les événements de création, de suppression et de modification d'enregistrements.",
+    'hr-hr': 'Zabilježite događaje stvaranja, brisanja i izmjene zapisa.',
+    nb: 'Loggfør opprettelse, sletting og endring av poster.',
+    'pt-br':
+      'Registrar eventos de criação, exclusão e modificação de registros.',
+    'ru-ru': 'Записывайте события создания, удаления и изменения записей.',
+    'uk-ua': 'Запис подій створення, видалення та зміни записів.',
+  },
+  logFieldLevelChanges: {
+    'en-us': 'Log field-level changes',
+    'de-ch': 'Änderungen auf Feldebene protokollieren',
+    'es-es': 'Registrar cambios a nivel de campo',
+    'fr-fr': 'Journal des modifications au niveau des champs',
+    'hr-hr': 'Zabilježi promjene na razini polja',
+    nb: 'Logg endringer på feltnivå',
+    'pt-br': 'Registrar alterações no nível do campo',
+    'ru-ru': 'Регистрировать изменения на уровне поля',
+    'uk-ua': 'Запис змін на рівні поля',
+  },
+  logFieldLevelChangesDescription: {
+    'en-us': 'Record changes to individual field values in the audit log.',
+    'de-ch':
+      'Änderungen an einzelnen Feldwerten werden im Überwachungsprotokoll protokolliert.',
+    'es-es':
+      'Registra los cambios en los valores de los campos individuales en el registro de auditoría.',
+    'fr-fr':
+      "Consignez les modifications apportées aux valeurs de chaque champ dans le journal d'audit.",
+    'hr-hr':
+      'Zabilježite promjene vrijednosti pojedinačnih polja u zapisnik revizije.',
+    nb: 'Registrer endringer i individuelle feltverdier i revisjonsloggen.',
+    'pt-br':
+      'Registre as alterações nos valores de campos individuais no log de auditoria.',
+    'ru-ru': 'Изменения значений отдельных полей заносятся в журнал аудита.',
+    'uk-ua': 'Записуйте зміни значень окремих полів у журналі аудиту.',
+  },
+  formatting: {
+    'en-us': 'Date Formatting',
+    'de-ch': 'Datumsformatierung',
+    'es-es': 'Formato de fecha',
+    'fr-fr': 'Format de date',
+    'hr-hr': 'Formatiranje datuma',
+    nb: 'Datoformatering',
+    'pt-br': 'Formatação de data',
+    'ru-ru': 'Форматирование даты',
+    'uk-ua': 'Форматування дати',
+  },
+  fullDateFormat: {
+    'en-us': 'Full date format',
+    'de-ch': 'Vollständiges Datumsformat',
+    'es-es': 'Formato de fecha completa',
+    'fr-fr': 'Format de date complet',
+    'hr-hr': 'Puni format datuma',
+    nb: 'Fullt datoformat',
+    'pt-br': 'Formato de data completo',
+    'ru-ru': 'Полный формат даты',
+    'uk-ua': 'Повний формат дати',
+  },
+  fullDateFormatDescription: {
+    'en-us': 'Format used when displaying complete dates.',
+    'de-ch': 'Format zur Anzeige vollständiger Datumsangaben.',
+    'es-es': 'Formato utilizado para mostrar las fechas completas.',
+    'fr-fr': "Format utilisé pour l'affichage des dates complètes.",
+    'hr-hr': 'Format koji se koristi pri prikazu punih datuma.',
+    nb: 'Format som brukes når fullstendige datoer vises.',
+    'pt-br': 'Formato utilizado ao exibir datas completas.',
+    'ru-ru': 'Формат, используемый при отображении полных дат.',
+    'uk-ua': 'Формат, який використовується для відображення повних дат.',
+  },
+  monthYearDateFormat: {
+    'en-us': 'Month/year date format',
+    'de-ch': 'Datumsformat Monat/Jahr',
+    'es-es': 'Formato de fecha mes/año',
+    'fr-fr': 'Format de date mois/année',
+    'hr-hr': 'Format datuma mjesec/godina',
+    nb: 'Måned/år datoformat',
+    'pt-br': 'Formato de data mês/ano',
+    'ru-ru': 'Формат даты: месяц/год',
+    'uk-ua': 'Формат дати місяць/рік',
+  },
+  monthYearDateFormatDescription: {
+    'en-us': 'Format used when displaying dates with only a month and year.',
+    'de-ch': 'Format für die Anzeige von Datumsangaben mit nur Monat und Jahr.',
+    'es-es': 'Formato utilizado para mostrar fechas con solo el mes y el año.',
+    'fr-fr':
+      "Format utilisé pour l'affichage des dates ne comportant que le mois et l'année.",
+    'hr-hr':
+      'Format koji se koristi pri prikazu datuma koji sadrže samo mjesec i godinu.',
+    nb: 'Format som brukes når datoer med bare måned og år vises.',
+    'pt-br': 'Formato utilizado ao exibir datas com apenas mês e ano.',
+    'ru-ru':
+      'Формат, используемый при отображении дат, содержащих только месяц и год.',
+    'uk-ua':
+      'Формат, який використовується для відображення дат, що містять лише місяць і рік.',
+  },
+  attachmentThumbnailSize: {
+    'en-us': 'Attachment thumbnail size',
+    'de-ch': 'Größe der Anhangsminiatur',
+    'es-es': 'Tamaño de la miniatura del archivo adjunto',
+    'fr-fr': 'Taille de la miniature de la pièce jointe',
+    'hr-hr': 'Veličina sličice privitka',
+    nb: 'Størrelse på miniatyrbildet til vedlegget',
+    'pt-br': 'Tamanho da miniatura do anexo',
+    'ru-ru': 'Размер миниатюры вложения',
+    'uk-ua': 'Розмір мініатюри вкладеного файлу',
+  },
+  attachmentThumbnailSizeDescription: {
+    'en-us': 'Size in pixels of generated attachment thumbnails.',
+    'de-ch': 'Größe der generierten Anhang-Miniaturansichten in Pixeln.',
+    'es-es':
+      'Tamaño en píxeles de las miniaturas de los archivos adjuntos generados.',
+    'fr-fr': 'Taille en pixels des vignettes des pièces jointes générées.',
+    'hr-hr': 'Veličina generiranih minijatura privitaka u pikselima.',
+    nb: 'Størrelse i piksler på genererte miniatyrbilder av vedlegg.',
+    'pt-br': 'Tamanho em pixels das miniaturas dos anexos gerados.',
+    'ru-ru': 'Размер сгенерированных миниатюр вложений в пикселях.',
+    'uk-ua': 'Розмір у пікселях згенерованих мініатюр вкладень.',
   },
   rememberDialogSizes: {
     'en-us': 'Remember dialog window sizes',
@@ -2008,27 +2415,30 @@ export const preferencesText = createDictionary({
     'uk-ua': "Запам'ятайте розміри діалогових вікон",
     'de-ch': 'Dialogfenstergrößen merken',
     'pt-br': 'Lembre-se dos tamanhos das janelas de diálogo.',
-    'hr-hr': 'Zapamti veličine dijaloških prozora',
+    'hr-hr': 'Zapamtite veličine dijaloških prozora',
+    nb: 'Husk størrelsen på dialogvinduer',
   },
   rememberDialogPositions: {
     'en-us': 'Remember dialog window positions',
     'ru-ru': 'Запомнить положение диалоговых окон',
     'es-es': 'Recuerde las posiciones de las ventanas de diálogo.',
     'fr-fr': 'Mémoriser les positions des fenêtres de dialogue',
-    'uk-ua': "Запам'ятовуйте положення діалогового вікна",
+    'uk-ua': "Запам'ятайте положення діалогових вікон",
     'de-ch': 'Dialogfensterpositionen merken',
     'pt-br': 'Lembre-se das posições das janelas de diálogo.',
     'hr-hr': 'Zapamti položaje dijaloških prozora',
+    nb: 'Husk posisjonene til dialogvinduer',
   },
   autoPlayMedia: {
     'en-us': 'Automatically play media',
     'ru-ru': 'Автоматическое воспроизведение медиафайлов',
     'es-es': 'Reproducir contenido multimedia automáticamente',
     'fr-fr': 'Lire automatiquement les médias',
-    'uk-ua': 'Автоматичне відтворення медіа',
+    'uk-ua': 'Автоматичне відтворення медіафайлів',
     'de-ch': 'Medien automatisch abspielen',
     'pt-br': 'Reproduzir mídia automaticamente',
     'hr-hr': 'Automatska reprodukcija medija',
+    nb: 'Spill av media automatisk',
   },
   useCustomTooltips: {
     'en-us': 'Use modern tooltips',
@@ -2039,6 +2449,7 @@ export const preferencesText = createDictionary({
     'de-ch': 'Moderne Tooltips verwenden',
     'pt-br': 'Use dicas de ferramentas modernas',
     'hr-hr': 'Koristite moderne opise alata',
+    nb: 'Bruk moderne verktøytips',
   },
   alwaysUseQueryBuilder: {
     'en-us': 'Always use query builder search inside of search form',
@@ -2050,22 +2461,24 @@ export const preferencesText = createDictionary({
       'Utilisez toujours la recherche du générateur de requêtes dans le formulaire de recherche',
     'ru-ru':
       'Всегда используйте поиск с помощью построителя запросов внутри формы поиска.',
-    'uk-ua': 'Завжди використовуйте пошук конструктора запитів у формі пошуку',
+    'uk-ua': 'Завжди використовуйте пошук побудовника запитів у формі пошуку',
     'pt-br':
       'Sempre utilize o construtor de consultas dentro do formulário de pesquisa.',
     'hr-hr':
       'Uvijek koristite pretragu alata za izradu upita unutar obrasca za pretraživanje',
+    nb: 'Bruk alltid utvidet-søk-bygger inne i søkeskjemaet',
   },
   localizeResourceNames: {
     'en-us': 'Localize the names of recognized app resources',
     'de-ch': 'Lokalisieren Sie die Namen der erkannten App-Ressourcen',
     'es-es':
       'Localizar los nombres de los recursos de la aplicación reconocidos',
-    'fr-fr': "Localiser les noms des ressources d'application reconnues",
+    'fr-fr': "Localisez les noms de ressources de l'application reconnues",
     'ru-ru': 'Локализуйте названия распознанных ресурсов приложения.',
-    'uk-ua': 'Локалізувати назви розпізнаних ресурсів програми',
+    'uk-ua': 'Локалізуйте назви розпізнаних ресурсів програми',
     'pt-br': 'Localize os nomes dos recursos de aplicativos reconhecidos.',
     'hr-hr': 'Lokalizirajte nazive prepoznatih resursa aplikacije',
+    nb: 'Lokaliser navnene på gjenkjente appressurser',
   },
   splitLongXml: {
     'en-us': 'Split long lines of XML into multiple lines',
@@ -2076,16 +2489,18 @@ export const preferencesText = createDictionary({
     'uk-ua': 'Розділіть довгі рядки XML на кілька рядків',
     'pt-br': 'Dividir linhas longas de XML em várias linhas.',
     'hr-hr': 'Podijelite duge retke XML-a u više redaka',
+    nb: 'Del lange linjer med XML i flere linjer',
   },
   url: {
     'en-us': 'URL',
     'de-ch': 'URL',
     'es-es': 'URL',
     'fr-fr': 'URL',
-    'uk-ua': 'URL',
+    'uk-ua': 'URL-адреса',
     'ru-ru': 'URL',
     'pt-br': 'URL',
     'hr-hr': 'URL',
+    nb: 'URL',
   },
   pickAttachment: {
     'en-us': 'Pick an attachment',
@@ -2096,6 +2511,7 @@ export const preferencesText = createDictionary({
     'de-ch': 'Wählen Sie einen Anhang aus',
     'pt-br': 'Selecione um anexo',
     'hr-hr': 'Odaberite prilog',
+    nb: 'Velg et vedlegg',
   },
   attachmentFailed: {
     'en-us': 'The attachment failed to load.',
@@ -2106,6 +2522,7 @@ export const preferencesText = createDictionary({
     'uk-ua': 'Не вдалося завантажити вкладений файл.',
     'pt-br': 'O anexo não carregou.',
     'hr-hr': 'Učitavanje privitka nije uspjelo.',
+    nb: 'Vedlegget kunne ikke lastes inn.',
   },
   pickImage: {
     'en-us': 'Pick an image',
@@ -2116,6 +2533,7 @@ export const preferencesText = createDictionary({
     'uk-ua': 'Виберіть зображення',
     'pt-br': 'Escolha uma imagem',
     'hr-hr': 'Odaberite sliku',
+    nb: 'Velg et bilde',
   },
   customLogo: {
     'en-us': 'Expanded Image URL',
@@ -2123,9 +2541,10 @@ export const preferencesText = createDictionary({
     'es-es': 'URL de la imagen ampliada',
     'fr-fr': "URL de l'image étendue",
     'ru-ru': 'Расширенная ссылка на изображение',
-    'uk-ua': 'Розширена URL-адреса зображення',
+    'uk-ua': 'URL-адреса розгорнутого зображення',
     'pt-br': 'URL da imagem expandida',
     'hr-hr': 'URL proširene slike',
+    nb: 'Utvidet bilde-URL',
   },
   customLogoCollapsed: {
     'en-us': 'Collapsed Image URL',
@@ -2136,6 +2555,7 @@ export const preferencesText = createDictionary({
     'uk-ua': 'URL-адреса згорнутого зображення',
     'pt-br': 'URL da imagem recolhida',
     'hr-hr': 'URL sažete slike',
+    nb: 'Kollapset bilde-URL',
   },
   customLogoDescription: {
     'en-us':
@@ -2149,11 +2569,12 @@ export const preferencesText = createDictionary({
     'ru-ru':
       'URL-адрес изображения, которое будет отображаться рядом с логотипом «Указать» в навигационном меню.',
     'uk-ua':
-      'URL-адреса зображення, яке відображатиметься поруч із «Вказати логотип» у меню навігації.',
+      'URL-адреса зображення, яке відображатиметься поруч із логотипом «Вказати» в меню навігації.',
     'pt-br':
       'Um URL para uma imagem que será exibida ao lado do logotipo "Especificar" no menu de navegação.',
     'hr-hr':
       'URL slike koja bi se prikazivala pored logotipa Navedi u navigacijskom izborniku.',
+    nb: 'En URL til et bilde som vil vises ved siden av Specify-logoen i navigasjonsmenyen.',
   },
   showLineNumber: {
     'en-us': 'Show query result line number',
@@ -2164,6 +2585,7 @@ export const preferencesText = createDictionary({
     'uk-ua': 'Показати номер рядка результату запиту',
     'pt-br': 'Exibir número da linha do resultado da consulta',
     'hr-hr': 'Prikaži broj retka rezultata upita',
+    nb: 'Vis linjenummeret i søkeresultatet',
   },
   saveButtonColor: {
     'en-us': 'Save button color',
@@ -2171,29 +2593,32 @@ export const preferencesText = createDictionary({
     'es-es': 'Guardar color del botón',
     'fr-fr': 'Couleur du bouton Enregistrer',
     'ru-ru': 'Сохранить цвет кнопки',
-    'uk-ua': 'Зберегти колір кнопки',
+    'uk-ua': 'Колір кнопки «Зберегти»',
     'pt-br': 'Cor do botão Salvar',
     'hr-hr': 'Boja gumba za spremanje',
+    nb: 'Farge på lagringsknappen',
   },
   secondaryButtonColor: {
     'en-us': 'Secondary button color',
     'es-es': 'Color del botón secundario',
     'fr-fr': 'Couleur du bouton secondaire',
     'ru-ru': 'Вторичный цвет кнопки',
-    'uk-ua': 'Колір вторинної кнопки',
-    'de-ch': 'Sekundäre Tastenfarbe',
+    'uk-ua': 'Колір додаткової кнопки',
+    'de-ch': 'Farbe der Sekundärtaste',
     'pt-br': 'Cor do botão secundário',
     'hr-hr': 'Boja sekundarnog gumba',
+    nb: 'Farge på sekundær knapp',
   },
   secondaryLightButtonColor: {
     'en-us': 'Secondary light button color',
     'de-ch': 'Farbe des sekundären Lichtknopfes',
     'es-es': 'Color del botón de luz secundaria',
-    'fr-fr': "Couleur du bouton d'éclairage secondaire",
+    'fr-fr': 'Couleur du bouton clair secondaire',
     'ru-ru': 'Цвет кнопки вторичного освещения',
-    'uk-ua': 'Колір вторинної світлової кнопки',
+    'uk-ua': 'Колір кнопки додаткового світла',
     'pt-br': 'Cor do botão de luz secundário',
     'hr-hr': 'Boja tipke sekundarnog svjetla',
+    nb: 'Farge på sekundær lys knapp',
   },
   dangerButtonColor: {
     'en-us': 'Danger button color',
@@ -2201,9 +2626,10 @@ export const preferencesText = createDictionary({
     'es-es': 'Color del botón de peligro',
     'fr-fr': 'Couleur du bouton de danger',
     'ru-ru': 'Цвет кнопки «Опасность»',
-    'uk-ua': 'Колір кнопки небезпеки',
+    'uk-ua': 'Колір кнопки «Небезпека»',
     'pt-br': 'Cor do botão de perigo',
     'hr-hr': 'Boja gumba za opasnost',
+    nb: 'Farge på fareknappen',
   },
   infoButtonColor: {
     'en-us': 'Info button color',
@@ -2211,9 +2637,10 @@ export const preferencesText = createDictionary({
     'es-es': 'Color del botón de información',
     'fr-fr': "Couleur du bouton d'information",
     'ru-ru': 'Цвет кнопки информации',
-    'uk-ua': 'Колір інформаційної кнопки',
+    'uk-ua': 'Колір кнопки «Інформація»',
     'pt-br': 'Cor do botão de informações',
     'hr-hr': 'Boja gumba s informacijama',
+    nb: 'Farge på infoknappen',
   },
   warningButtonColor: {
     'en-us': 'Warning button color',
@@ -2224,6 +2651,7 @@ export const preferencesText = createDictionary({
     'uk-ua': 'Колір кнопки попередження',
     'pt-br': 'Cor do botão de aviso',
     'hr-hr': 'Boja gumba za upozorenje',
+    nb: 'Farge på varselknappen',
   },
   successButtonColor: {
     'en-us': 'Success button color',
@@ -2234,6 +2662,7 @@ export const preferencesText = createDictionary({
     'uk-ua': 'Колір кнопки успіху',
     'pt-br': 'Cor do botão de sucesso',
     'hr-hr': 'Boja gumba za uspjeh',
+    nb: 'Farge på suksessknappen',
   },
   openAsReadOnly: {
     'en-us': 'Open all records in read-only mode',
@@ -2244,6 +2673,7 @@ export const preferencesText = createDictionary({
     'uk-ua': 'Відкрити всі записи в режимі лише для читання',
     'pt-br': 'Abrir todos os registros em modo somente leitura',
     'hr-hr': 'Otvori sve zapise u načinu rada samo za čitanje',
+    nb: 'Åpne alle databaseposter i skrivebeskyttet modus',
   },
   displayBasicView: {
     'en-us': 'Display basic view',
@@ -2251,9 +2681,10 @@ export const preferencesText = createDictionary({
     'es-es': 'Mostrar vista básica',
     'fr-fr': 'Afficher la vue de base',
     'ru-ru': 'Отображение базового вида',
-    'uk-ua': 'Відобразити базовий вигляд',
+    'uk-ua': 'Відображення базового вигляду',
     'pt-br': 'Exibir visualização básica',
     'hr-hr': 'Prikaži osnovni prikaz',
+    nb: 'Vis basis-visning',
   },
   showComparisonOperatorsForString: {
     'en-us': 'Show comparison operators for text-based fields',
@@ -2264,6 +2695,7 @@ export const preferencesText = createDictionary({
     'ru-ru': 'Показать операторы сравнения для текстовых полей',
     'uk-ua': 'Показати оператори порівняння для текстових полів',
     'hr-hr': 'Prikaži operatore usporedbe za tekstualna polja',
+    nb: 'Vis sammenlignings-operatorer for tekstbaserte felt',
   },
   showComparisonOperatorsDescription: {
     'en-us':
@@ -2273,7 +2705,7 @@ export const preferencesText = createDictionary({
     'es-es':
       'Permite aplicar los siguientes filtros a los campos de texto: Mayor que, Menor que, Mayor o igual que y Menor o igual que.',
     'fr-fr':
-      "Permet d'appliquer les filtres suivants aux champs de texte : supérieur à, inférieur à, supérieur ou égal à et inférieur ou égal à",
+      "Permet d'appliquer les filtres suivants aux champs de texte : Supérieur à, Inférieur à, Supérieur ou égal à et Inférieur ou égal à",
     'pt-br':
       'Permite que os seguintes filtros sejam aplicados aos campos de texto: Maior que, Menor que, Maior ou igual a e Menor ou igual a.',
     'ru-ru':
@@ -2282,6 +2714,7 @@ export const preferencesText = createDictionary({
       'Дозволяє застосовувати до текстових полів такі фільтри: «Більше ніж», «Менше ніж», «Більше або дорівнює» та «Менше або дорівнює»',
     'hr-hr':
       'Omogućuje primjenu sljedećih filtera na tekstualna polja: Veće od, Manje od, Veće ili jednako i Manje od ili jednako',
+    nb: 'Tillater at følgende filtre brukes på tekstfelt: Større enn, Mindre enn, Større enn eller lik og Mindre enn eller lik',
   },
   basicView: {
     'en-us': 'Basic view',
@@ -2289,9 +2722,10 @@ export const preferencesText = createDictionary({
     'es-es': 'Vista básica',
     'fr-fr': 'Vue de base',
     'ru-ru': 'Базовый вид',
-    'uk-ua': 'Основний вигляд',
+    'uk-ua': 'Базовий вигляд',
     'pt-br': 'Visão básica',
     'hr-hr': 'Osnovni prikaz',
+    nb: 'Basis-visning',
   },
   detailedView: {
     'en-us': 'Detailed view',
@@ -2302,6 +2736,7 @@ export const preferencesText = createDictionary({
     'uk-ua': 'Детальний вигляд',
     'pt-br': 'Visão detalhada',
     'hr-hr': 'Detaljan prikaz',
+    nb: 'Detaljert visning',
   },
   attachmentPreviewMode: {
     'en-us': 'Attachment preview mode',
@@ -2309,9 +2744,10 @@ export const preferencesText = createDictionary({
     'es-es': 'Modo de vista previa del archivo adjunto',
     'fr-fr': 'Mode aperçu des pièces jointes',
     'ru-ru': 'режим предварительного просмотра вложений',
-    'uk-ua': 'Режим попереднього перегляду вкладених файлів',
+    'uk-ua': 'Режим попереднього перегляду вкладень',
     'pt-br': 'Modo de pré-visualização de anexos',
     'hr-hr': 'Način pregleda privitka',
+    nb: 'Forhåndsvisningsmodus for vedlegg',
   },
   fullResolution: {
     'en-us': 'Full Resolution',
@@ -2322,6 +2758,7 @@ export const preferencesText = createDictionary({
     'uk-ua': 'Повна роздільна здатність',
     'pt-br': 'Resolução completa',
     'hr-hr': 'Puna rezolucija',
+    nb: 'Full oppløsning',
   },
   thumbnail: {
     'en-us': 'Thumbnail',
@@ -2332,6 +2769,7 @@ export const preferencesText = createDictionary({
     'uk-ua': 'Мініатюра',
     'pt-br': 'Miniatura',
     'hr-hr': 'Sličica',
+    nb: 'Thumbnail',
   },
   addSearchBarHomePage: {
     'en-us': 'Add Search Bar on home page',
@@ -2339,9 +2777,10 @@ export const preferencesText = createDictionary({
     'es-es': 'Agregar barra de búsqueda en la página de inicio',
     'fr-fr': "Ajouter une barre de recherche sur la page d'accueil",
     'ru-ru': 'Добавить строку поиска на главную страницу',
-    'uk-ua': 'Додайте рядок пошуку на головну сторінку',
+    'uk-ua': 'Додати рядок пошуку на головну сторінку',
     'pt-br': 'Adicionar barra de pesquisa na página inicial',
     'hr-hr': 'Dodajte traku za pretraživanje na početnu stranicu',
+    nb: 'Legg til søkefelt på hjemmesiden',
   },
   inheritanceCatNumberPrefDescription: {
     'en-us':
@@ -2351,7 +2790,7 @@ export const preferencesText = createDictionary({
     'es-es':
       'Solo los registros {collectionObjectTableName: string} que no tengan un {catalogNumberFieldName: string} heredarán uno del {collectionObjectTableName: string} principal en un {collectionObjectGroupTableName: string}.',
     'fr-fr':
-      "Seuls les enregistrements {collectionObjectTableName: string} sans {catalogNumberFieldName: string} hériteront d'un {collectionObjectTableName: string} principal dans un {collectionObjectGroupTableName: string}.",
+      "Seuls les enregistrements {collectionObjectTableName:string} sans {catalogNumberFieldName:string} hériteront d'un {collectionObjectTableName:string} principal dans un {collectionObjectGroupTableName:string}.",
     'pt-br':
       'Somente os registros {collectionObjectTableName: string} sem um {catalogNumberFieldName: string} herdarão um do {collectionObjectTableName: string} primário em um {collectionObjectGroupTableName: string}.',
     'ru-ru':
@@ -2360,6 +2799,7 @@ export const preferencesText = createDictionary({
       'Тільки записи {collectionObjectTableName: string} без {catalogNumberFieldName: string} успадкують його від основного {collectionObjectTableName: string} в {collectionObjectGroupTableName: string}.',
     'hr-hr':
       'Samo zapisi {collectionObjectTableName: string} bez {catalogNumberFieldName: string} naslijedit će jedan od primarnog {collectionObjectTableName: string} u {collectionObjectGroupTableName: string}.',
+    nb: 'Bare {collectionObjectTableName: string}-databaseposter uten en {catalogNumberFieldName: string} vil arve en fra den primære {collectionObjectTableName: string} i en {collectionObjectGroupTableName: string}.',
   },
   inheritanceCatNumberPref: {
     'en-us':
@@ -2369,15 +2809,16 @@ export const preferencesText = createDictionary({
     'es-es':
       'Habilitar la herencia de {catalogNumberFieldName: string} para los elementos hermanos de {collectionObjectGroupTableName: string}',
     'fr-fr':
-      "Activer l'héritage de {catalogNumberFieldName: string} pour les éléments frères de {collectionObjectGroupTableName: string}",
+      "Activer l'héritage de {catalogNumberFieldName:string} pour les éléments frères de {collectionObjectGroupTableName:string}",
     'pt-br':
       'Habilitar herança de {catalogNumberFieldName: string} para itens irmãos de {collectionObjectGroupTableName: string}',
     'ru-ru':
       'Включить наследование {catalogNumberFieldName: string} для соседних элементов {collectionObjectGroupTableName: string}',
     'uk-ua':
-      'Увімкнути успадкування основного {catalogNumberFieldName: string} його порожнім братам і сестрам',
+      'Увімкнути успадкування {catalogNumberFieldName: string} для братів і сестер {collectionObjectGroupTableName: string}',
     'hr-hr':
       'Omogući nasljeđivanje {catalogNumberFieldName: string} za {collectionObjectGroupTableName: string} objekte iste klase',
+    nb: 'Aktiver arv av {catalogNumberFieldName: string} for søsken-noder i {collectionObjectGroupTableName: string}',
   },
   inheritanceCatNumberParentCOPref: {
     'en-us':
@@ -2387,15 +2828,16 @@ export const preferencesText = createDictionary({
     'es-es':
       'Habilitar la herencia de {catalogNumberFieldName: string} para los registros {componentTableName: string}',
     'fr-fr':
-      "Activer l'héritage {catalogNumberFieldName: string} pour les enregistrements {componentTableName: string}",
+      "Activer l'héritage {catalogNumberFieldName:string} pour les enregistrements {componentTableName:string}",
     'pt-br':
       'Habilitar herança de {catalogNumberFieldName: string} para registros de {componentTableName: string}',
     'ru-ru':
       'Включить наследование {catalogNumberFieldName: string} для записей {componentTableName: string}',
     'uk-ua':
-      'Увімкніть успадкування {catalogNumberFieldName: string} для записів {componentTableName: string}',
+      'Увімкнути успадкування {catalogNumberFieldName: string} для записів {componentTableName: string}',
     'hr-hr':
       'Omogući nasljeđivanje {catalogNumberFieldName: string} za zapise {componentTableName: string}',
+    nb: 'Aktiver arv av {catalogNumberFieldName: string} for databaseposter etter {componentTableName: string}',
   },
   uniqueCatNumberAcrossCompAndCo: {
     'en-us':
@@ -2405,7 +2847,7 @@ export const preferencesText = createDictionary({
     'es-es':
       'Garantizar la unicidad del campo {catalogNumberFieldName: string} en {componentTableName: string} y {collectionObjectTableName: string}.',
     'fr-fr':
-      "Imposer l'unicité du champ {catalogNumberFieldName: string} entre {componentTableName: string} et {collectionObjectTableName: string}.",
+      "Imposer l'unicité du champ {catalogNumberFieldName:string} entre {componentTableName:string} et {collectionObjectTableName:string}.",
     'pt-br':
       'Garanta a unicidade do campo {catalogNumberFieldName: string} em {componentTableName: string} e {collectionObjectTableName: string}.',
     'ru-ru':
@@ -2414,16 +2856,18 @@ export const preferencesText = createDictionary({
       'Забезпечити унікальність для поля {catalogNumberFieldName: string} у {componentTableName: string} та {collectionObjectTableName: string}.',
     'hr-hr':
       'Nametnite jedinstvenost za polje {catalogNumberFieldName: string} u {componentTableName: string} i {collectionObjectTableName: string}.',
+    nb: 'Håndhev unikhet for feltet {catalogNumberFieldName: string} på tvers av {componentTableName: string} og {collectionObjectTableName: string}.',
   },
   scopeEntireTablePicklists: {
     'en-us': 'Scope "Entire Table" Picklists',
     'de-ch': 'Bereich „Gesamte Tabelle“ Auswahllisten',
     'es-es': 'Listas desplegables de alcance "Tabla completa"',
-    'fr-fr': 'Listes de sélection « Tableau entier »',
+    'fr-fr': 'Perimètre des picklists de type "table entière"',
     'pt-br': 'Escopo "Tabela Inteira" Listas de seleção',
     'ru-ru': 'Область действия: Списки выбора "Вся таблица"',
     'uk-ua': 'Списки вибору «Уся таблиця»',
     'hr-hr': 'Popisi za odabir "Cijela tablica"',
+    nb: 'Område «Hele tabellen»-plukklister',
   },
   scopeEntireTablePicklistsDescription: {
     'en-us':
@@ -2433,7 +2877,7 @@ export const preferencesText = createDictionary({
     'es-es':
       'Si está habilitada, las listas desplegables de tipo "Tabla completa" solo mostrarán los elementos que se estén utilizando en la colección actual.',
     'fr-fr':
-      "Si cette option est activée, les listes de sélection de type « Tableau entier » n'afficheront que les éléments utilisés dans la collection actuelle.",
+      "Si cette option est activée, les picklists de type « table entière » n'afficheront que les éléments utilisés dans la collection actuelle.",
     'pt-br':
       'Se ativada, a opção "Lista de opções" do tipo "Tabela inteira" exibirá apenas os itens que estão em uso na coleção atual.',
     'ru-ru':
@@ -2442,6 +2886,7 @@ export const preferencesText = createDictionary({
       'Якщо ввімкнено, у списках вибору типу «Уся таблиця» відображатимуться лише ті елементи, які використовуються в поточній колекції.',
     'hr-hr':
       'Ako je omogućeno, popisi za odabir tipa "Cijela tablica" prikazivat će samo stavke koje se koriste unutar trenutne kolekcije.',
+    nb: 'Hvis aktivert, vil plukklister av typen «Hele tabellen» bare vise elementer som er i bruk i gjeldende samling.',
   },
   inheritanceCatNumberParentCOPrefDescription: {
     'en-us':
@@ -2451,7 +2896,7 @@ export const preferencesText = createDictionary({
     'es-es':
       'Solo los registros {componentTableName: string} que no tengan un {catalogNumberFieldName: string} heredarán uno de su padre {collectionObjectTableName: string}.',
     'fr-fr':
-      'Seuls les enregistrements {componentTableName: string} sans {catalogNumberFieldName: string} hériteront de celui de leur {collectionObjectTableName: string} parent.',
+      'Seuls les enregistrements {componentTableName:string} sans {catalogNumberFieldName:string} hériteront de celui de leur {collectionObjectTableName:string} parent.',
     'pt-br':
       'Somente os registros {componentTableName: string} sem um {catalogNumberFieldName: string} herdarão um de seu pai {collectionObjectTableName: string}.',
     'ru-ru':
@@ -2460,5 +2905,350 @@ export const preferencesText = createDictionary({
       'Тільки записи {componentTableName: string} без {catalogNumberFieldName: string} успадкують його від батьківського {collectionObjectTableName: string}.',
     'hr-hr':
       'Samo će zapisi {componentTableName: string} bez {catalogNumberFieldName: string} naslijediti jedan od svog roditelja {collectionObjectTableName: string}.',
+    nb: 'Bare {componentTableName: string}-databaseposter uten en {catalogNumberFieldName: string} vil arve en fra den overordnede {collectionObjectTableName: string}.',
+  },
+  alt: {
+    comment: 'Alt key on the keyboard',
+    'en-us': 'Alt',
+    'de-ch': 'Alternativ',
+    'es-es': 'Alt',
+    'fr-fr': 'Alt',
+    'hr-hr': 'Alt',
+    nb: 'Alt',
+    'pt-br': 'Alternativa',
+    'ru-ru': 'Альт',
+    'uk-ua': 'Альтернативний',
+  },
+  macOption: {
+    comment: 'Option key on the macOS keyboard',
+    'en-us': '⌥',
+    'de-ch': '⌥',
+    'es-es': '⌥',
+    'fr-fr': '⌥',
+    'hr-hr': '⌥',
+    nb: '⌥',
+    'pt-br': '⌥',
+    'ru-ru': '⌥',
+    'uk-ua': '⌥',
+  },
+  ctrl: {
+    comment: 'Ctrl key on the keyboard',
+    'en-us': 'Ctrl',
+    'de-ch': 'Strg',
+    'es-es': 'Control',
+    'fr-fr': 'Ctrl',
+    'hr-hr': 'Ctrl',
+    nb: 'Ctrl',
+    'pt-br': 'Ctrl',
+    'ru-ru': 'Ctrl',
+    'uk-ua': 'Ctrl',
+  },
+  macControl: {
+    comment: 'Control key on the macOS keyboard',
+    'en-us': '⌃',
+    'de-ch': '⌃',
+    'es-es': '⌃',
+    'fr-fr': '⌃',
+    'hr-hr': '⌃',
+    nb: '⌃',
+    'pt-br': '⌃',
+    'ru-ru': '⌃',
+    'uk-ua': '⌃',
+  },
+  macMeta: {
+    comment: 'Meta/Command key on the macOS keyboard',
+    'en-us': '⌘',
+    'de-ch': '⌘',
+    'es-es': '⌘',
+    'fr-fr': '⌘',
+    'hr-hr': '⌘',
+    nb: '⌘',
+    'pt-br': '⌘',
+    'ru-ru': '⌘',
+    'uk-ua': '⌘',
+  },
+  macShift: {
+    comment: 'Shift key on the macOS keyboard',
+    'en-us': '⇧',
+    'de-ch': '⇧',
+    'es-es': '⇧',
+    'fr-fr': '⇧',
+    'hr-hr': '⇧',
+    nb: '⇧',
+    'pt-br': '⇧',
+    'ru-ru': '⇧',
+    'uk-ua': '⇧',
+  },
+  shift: {
+    comment: 'Shift key on the keyboard',
+    'en-us': 'Shift',
+    'de-ch': 'Schicht',
+    'es-es': 'Cambio',
+    'fr-fr': 'Shift',
+    'hr-hr': 'Pomak',
+    nb: 'Shift',
+    'pt-br': 'Mudança',
+    'ru-ru': 'Сдвиг',
+    'uk-ua': 'Зсув',
+  },
+  pressKeys: {
+    'en-us': 'Press desired key combination...',
+    'de-ch': 'Drücken Sie die gewünschte Tastenkombination...',
+    'es-es': 'Pulse la combinación de teclas deseada...',
+    'fr-fr': 'Appuyez sur la combinaison de touches souhaitée...',
+    'hr-hr': 'Pritisnite željenu kombinaciju tipki...',
+    nb: 'Trykk på ønsket tastekombinasjon...',
+    'pt-br': 'Pressione a combinação de teclas desejada...',
+    'ru-ru': 'Нажмите желаемую комбинацию клавиш...',
+    'uk-ua': 'Натисніть потрібну комбінацію клавіш...',
+  },
+  noKeyAssigned: {
+    'en-us': 'No key binding assigned',
+    'de-ch': 'Keine Tastenbelegung zugewiesen',
+    'es-es': 'No se ha asignado ninguna combinación de teclas.',
+    'fr-fr': "Aucune touche n'est assignée",
+    'hr-hr': 'Nije dodijeljena veza tipke',
+    nb: 'Ingen tast-binding tilordnet',
+    'pt-br': 'Nenhuma tecla de atalho atribuída',
+    'ru-ru': 'Назначение клавиш не задано',
+    'uk-ua': "Немає призначеного зв'язку клавіш",
+  },
+  keyboardShortcuts: {
+    'en-us': 'Keyboard Shortcuts',
+    'de-ch': 'Tastenkombinationen',
+    'es-es': 'Atajos de teclado',
+    'fr-fr': 'Raccourcis clavier',
+    'hr-hr': 'Prečaci na tipkovnici',
+    nb: 'Tastatur-snarveier',
+    'pt-br': 'Atalhos de teclado',
+    'ru-ru': 'Клавиатурные сочетания',
+    'uk-ua': 'Комбінації клавіш',
+  },
+  shortcutsEnabled: {
+    'en-us': 'Enable Keyboard Shortcuts',
+    'de-ch': 'Tastenkombinationen aktivieren',
+    'es-es': 'Habilitar atajos de teclado',
+    'fr-fr': 'Activer les raccourcis clavier',
+    'hr-hr': 'Omogući prečace na tipkovnici',
+    nb: 'Aktiver tastatur-snarveier',
+    'pt-br': 'Ativar Atalhos de Teclado',
+    'ru-ru': 'Включить сочетания клавиш',
+    'uk-ua': 'Увімкнути комбінації клавіш',
+  },
+  shortcutsEnabledDescription: {
+    'en-us':
+      'When enabled, keyboard shortcuts can be used to perform various actions in Specify. You can press and hold the <key>Ctrl</key> key (or <key>⌘</key> key on Mac) to see a list of available shortcuts. When disabled, all keyboard shortcuts are ignored.',
+    'de-ch':
+      'Wenn diese Funktion aktiviert ist, können Sie in Specify verschiedene Aktionen mit Tastenkombinationen ausführen. Halten Sie die Strg-Taste (bzw. die ⌘-Taste auf dem Mac) gedrückt, um eine Liste der verfügbaren Tastenkombinationen anzuzeigen. Wenn diese Funktion deaktiviert ist, werden alle Tastenkombinationen ignoriert.',
+    'es-es':
+      'Cuando están activados, los atajos de teclado permiten realizar diversas acciones en Specify. Mantén pulsada la tecla Ctrl (o la tecla ⌘ en Mac) para ver la lista de atajos disponibles. Cuando están desactivados, se ignoran todos los atajos de teclado.',
+    'fr-fr':
+      "Lorsque cette option est activée, les raccourcis clavier permettent d'effectuer diverses actions dans Specify. Vous pouvez maintenir la touche <key>Ctrl</key> (ou <key>⌘</key> sur Mac) enfoncée pour afficher la liste des raccourcis disponibles. Lorsqu'elle est désactivée, tous les raccourcis clavier sont ignorés.",
+    'hr-hr':
+      'Kada su omogućeni, tipkovnički prečaci mogu se koristiti za izvođenje raznih radnji u Specifyju. Možete pritisnuti i držati tipku <key>Ctrl</key> (ili tipku <key>⌘</key> na Macu) da biste vidjeli popis dostupnih prečaca. Kada su onemogućeni, svi tipkovnički prečaci se zanemaruju.',
+    nb: 'Når de er aktivert, kan hurtigtaster brukes til å utføre forskjellige handlinger i Specify. Du kan trykke og holde nede <key>Ctrl</key>-tasten (eller <key>⌘</key>-tasten på Mac) for å se en liste over tilgjengelige snarveier. Når de er deaktivert, ignoreres alle hurtigtaster.',
+    'pt-br':
+      'Quando ativados, os atalhos de teclado podem ser usados para executar várias ações no Specify. Você pode pressionar e segurar a tecla <key>Ctrl</key> (ou <key>⌘</key> no Mac) para ver uma lista de atalhos disponíveis. Quando desativados, todos os atalhos de teclado são ignorados.',
+    'ru-ru':
+      'При включении сочетания клавиш можно использовать для выполнения различных действий в Specify. Вы можете нажать и удерживать клавишу <key>Ctrl</key> (или клавишу <key>⌘</key> на Mac), чтобы увидеть список доступных сочетаний клавиш. При отключении все сочетания клавиш игнорируются.',
+    'uk-ua':
+      'Якщо ввімкнено, комбінації клавіш можна використовувати для виконання різних дій у Specify. Ви можете натиснути та утримувати клавішу <key>Ctrl</key> (або клавішу <key>⌘</key> на Mac), щоб переглянути список доступних комбінацій клавіш. Якщо вимкнено, усі комбінації клавіш ігноруються.',
+  },
+  navigationAndTools: {
+    'en-us': 'Navigation and User Tools',
+    'de-ch': 'Navigations- und Benutzerwerkzeuge',
+    'es-es': 'Herramientas de navegación y de usuario',
+    'fr-fr': 'Outils utilisateurs et de navigation',
+    'hr-hr': 'Navigacija i korisnički alati',
+    nb: 'Navigasjon og brukerverktøy',
+    'pt-br': 'Ferramentas de navegação e do usuário',
+    'ru-ru': 'Навигация и пользовательские инструменты',
+    'uk-ua': 'Навігація та інструменти користувача',
+  },
+  navigationShortcutsDescription: {
+    'en-us':
+      'Open the corresponding navigation menu or page, just as clicking its icon in the navigation bar would.',
+    'de-ch':
+      'Öffnen Sie das entsprechende Navigationsmenü oder die entsprechende Seite, genau wie beim Klicken auf das entsprechende Symbol in der Navigationsleiste.',
+    'es-es':
+      'Abre el menú de navegación o la página correspondiente, del mismo modo que si hicieras clic en su icono en la barra de navegación.',
+    'fr-fr':
+      'Ouvrez le menu de navigation ou la page correspondante, comme vous le feriez en cliquant sur son icône dans la barre de navigation.',
+    'hr-hr':
+      'Otvorite odgovarajući navigacijski izbornik ili stranicu, baš kao što biste kliknuli na njegovu ikonu u navigacijskoj traci.',
+    nb: 'Åpne den tilhørende navigasjonsmenyen eller siden, akkurat som å klikke på ikonet i navigasjonslinjen.',
+    'pt-br':
+      'Abra o menu de navegação ou a página correspondente, da mesma forma que faria clicando no ícone na barra de navegação.',
+    'ru-ru':
+      'Откройте соответствующее навигационное меню или страницу, как если бы вы щелкнули по ее значку на панели навигации.',
+    'uk-ua':
+      'Відкрийте відповідне меню навігації або сторінку, так само як і клацання її значка на панелі навігації.',
+  },
+  userToolShortcutsDescription: {
+    'en-us': 'Run the corresponding action from the User Tools menu.',
+    'de-ch':
+      'Führen Sie die entsprechende Aktion aus dem Menü „Benutzertools“ aus.',
+    'es-es':
+      'Ejecute la acción correspondiente desde el menú Herramientas de usuario.',
+    'fr-fr':
+      "Exécutez l'action correspondante depuis le menu Outils utilisateur.",
+    'hr-hr': 'Pokrenite odgovarajuću radnju iz izbornika Korisnički alati.',
+    nb: 'Kjør den tilhørende handlingen fra Brukerverktøy-menyen.',
+    'pt-br': 'Execute a ação correspondente no menu Ferramentas do Usuário.',
+    'ru-ru':
+      'Выполните соответствующее действие из меню «Инструменты пользователя».',
+    'uk-ua': 'Виконайте відповідну дію з меню «Інструменти користувача».',
+  },
+  formActionsDescription: {
+    'en-us': 'Shortcuts for actions in regular data entry forms.',
+    'de-ch':
+      'Tastenkombinationen für Aktionen in regulären Dateneingabeformularen.',
+    'es-es':
+      'Atajos para acciones en formularios de entrada de datos habituales.',
+    'fr-fr':
+      'Raccourcis pour les actions dans les formulaires de saisie de données classiques.',
+    'hr-hr': 'Prečaci za radnje u redovnim obrascima za unos podataka.',
+    nb: 'Snarveier for handlinger i vanlige dataregistreringsskjemaer.',
+    'pt-br': 'Atalhos para ações em formulários comuns de entrada de dados.',
+    'ru-ru':
+      'Быстрые команды для выполнения действий в обычных формах ввода данных.',
+    'uk-ua': 'Скорочення для дій у звичайних формах введення даних.',
+  },
+  dialogActionsDescription: {
+    'en-us':
+      'Shortcuts for actions available in dialogs, such as closing or saving.',
+    'de-ch':
+      'Tastenkombinationen für Aktionen, die in Dialogfeldern verfügbar sind, wie z. B. Schließen oder Speichern.',
+    'es-es':
+      'Atajos para acciones disponibles en los cuadros de diálogo, como cerrar o guardar.',
+    'fr-fr':
+      "Raccourcis pour les actions disponibles dans les boîtes de dialogue, comme la fermeture ou l'enregistrement.",
+    'hr-hr':
+      'Prečaci za radnje dostupne u dijalozima, kao što su zatvaranje ili spremanje.',
+    nb: 'Snarveier for handlinger som er tilgjengelige i dialogbokser, for eksempel lukking eller lagring.',
+    'pt-br':
+      'Atalhos para ações disponíveis em caixas de diálogo, como fechar ou salvar.',
+    'ru-ru':
+      'Быстрые команды для действий, доступных в диалоговых окнах, таких как закрытие или сохранение.',
+    'uk-ua':
+      'Скорочення для дій, доступних у діалогових вікнах, таких як закриття або збереження.',
+  },
+  treeActionsDescription: {
+    'en-us': 'Shortcuts for actions in the Tree Editor.',
+    'de-ch': 'Tastenkombinationen für Aktionen im Baumeditor.',
+    'es-es': 'Atajos para acciones en el Editor de árbol.',
+    'fr-fr': "Raccourcis pour les actions dans l'éditeur des arbres.",
+    'hr-hr': 'Prečaci za radnje u uređivaču stabla.',
+    nb: 'Snarveier for handlinger i treredigereren.',
+    'pt-br': 'Atalhos para ações no Editor de Árvores.',
+    'ru-ru': 'Быстрые команды для действий в древовидном редакторе.',
+    'uk-ua': 'Скорочення для дій у редакторі дерев.',
+  },
+  queryBuilderActionsDescription: {
+    'en-us': 'Shortcuts for actions in the Query Builder.',
+    'de-ch': 'Tastenkombinationen für Aktionen im Abfrage-Generator.',
+    'es-es': 'Atajos para acciones en el Generador de consultas.',
+    'fr-fr': 'Raccourcis pour les actions dans le générateur de requêtes.',
+    'hr-hr': 'Prečaci za radnje u alatu za izradu upita.',
+    nb: 'Snarveier for handlinger i spørreverktøyet.',
+    'pt-br': 'Atalhos para ações no Construtor de Consultas.',
+    'ru-ru': 'Быстрые команды для действий в конструкторе запросов.',
+    'uk-ua': 'Скорочення для дій у конструкторі запитів.',
+  },
+  openRelatedRecordInNewTab: {
+    'en-us': 'Open related record in new tab',
+    'de-ch': 'Zugehörigen Datensatz in neuem Tab öffnen',
+    'es-es': 'Abrir el registro relacionado en una pestaña nueva',
+    'fr-fr': "Ouvrir l'enregistrement associé dans un nouvel onglet",
+    'hr-hr': 'Otvori povezani zapis u novoj kartici',
+    nb: 'Åpne relatert oppføring i ny fane',
+    'pt-br': 'Abrir registro relacionado em nova aba',
+    'ru-ru': 'Открыть связанную запись в новой вкладке',
+    'uk-ua': "Відкрити пов'язаний запис у новій вкладці",
+  },
+  openFormMeta: {
+    'en-us': 'Open form meta',
+    'de-ch': 'Öffnen Sie das Formular Meta',
+    'es-es': 'Formulario abierto meta',
+    'fr-fr': 'Ouvrir les paramètres du formulaire',
+    'hr-hr': 'Otvori metapodatke obrasca',
+    nb: 'Åpne skjema meta',
+    'pt-br': 'Abrir formulário meta',
+    'ru-ru': 'Открытая форма мета',
+    'uk-ua': 'Відкрити метаформу',
+  },
+  urlShortcuts: {
+    'en-us': 'Keyboard Shortcuts to URLs',
+    'de-ch': 'Tastenkombinationen für URLs',
+    'es-es': 'Atajos de teclado para URL',
+    'fr-fr': 'Raccourcis clavier vers les URL',
+    'hr-hr': 'Tipkovničke prečace za URL-ove',
+    nb: 'Tastatursnarveier til URL-er',
+    'pt-br': 'Atalhos de teclado para URLs',
+    'ru-ru': 'Клавиатурные сочетания для перехода по URL-адресам',
+    'uk-ua': 'Сполучення клавіш для URL-адрес',
+  },
+  urlShortcutsDescription: {
+    'en-us':
+      'Shortcuts for opening custom pages or other URLs from anywhere in Specify.',
+    'de-ch':
+      'Verknüpfungen zum Öffnen benutzerdefinierter Seiten oder anderer URLs von beliebigen Stellen in Specify.',
+    'es-es':
+      'Accesos directos para abrir páginas personalizadas u otras URL desde cualquier lugar de Specify.',
+    'fr-fr':
+      "Raccourcis pour ouvrir des pages personnalisées ou d'autres URL depuis n'importe où dans Specify.",
+    'hr-hr':
+      'Prečaci za otvaranje prilagođenih stranica ili drugih URL-ova s bilo kojeg mjesta u Specifyu.',
+    nb: 'Snarveier for å åpne tilpassede sider eller andre URL-er fra hvor som helst i Specify.',
+    'pt-br':
+      'Atalhos para abrir páginas personalizadas ou outros URLs de qualquer lugar no Specify.',
+    'ru-ru':
+      'Ярлыки для открытия пользовательских страниц или других URL-адресов из любого места в Specify.',
+    'uk-ua':
+      'Скорочення для відкриття користувацьких сторінок або інших URL-адрес з будь-якого місця в Specify.',
+  },
+  pages: {
+    'en-us': 'Pages',
+    'de-ch': 'Seiten',
+    'es-es': 'Páginas',
+    'fr-fr': 'Pages',
+    'hr-hr': 'Stranice',
+    nb: 'Sider',
+    'pt-br': 'Páginas',
+    'ru-ru': 'Страницы',
+    'uk-ua': 'Сторінки',
+  },
+  overlays: {
+    'en-us': 'Overlays',
+    'de-ch': 'Overlays',
+    'es-es': 'Superposiciones',
+    'fr-fr': 'Superpositions',
+    'hr-hr': 'Prekrivanja',
+    nb: 'Overlegg',
+    'pt-br': 'Sobreposições',
+    'ru-ru': 'Наложения',
+    'uk-ua': 'Накладання',
+  },
+  customPages: {
+    'en-us': 'Custom Pages',
+    'de-ch': 'Benutzerdefinierte Seiten',
+    'es-es': 'Páginas personalizadas',
+    'fr-fr': 'Pages personnalisées',
+    'hr-hr': 'Prilagođene stranice',
+    nb: 'Tilpassede sider',
+    'pt-br': 'Páginas personalizadas',
+    'ru-ru': 'Пользовательские страницы',
+    'uk-ua': 'Користувацькі сторінки',
+  },
+  relativeOrAbsoluteUrl: {
+    'en-us': 'Relative or absolute URL',
+    'de-ch': 'Relative oder absolute URL',
+    'es-es': 'URL relativa o absoluta',
+    'fr-fr': 'URL relative ou absolue',
+    'hr-hr': 'Relativni ili apsolutni URL',
+    nb: 'Relativ eller absolutt URL',
+    'pt-br': 'URL relativa ou absoluta',
+    'ru-ru': 'Относительный или абсолютный URL',
+    'uk-ua': 'Відносна або абсолютна URL-адреса',
   },
 } as const);

@@ -5,19 +5,22 @@ import re
 from collections import namedtuple, deque
 from typing import TypedDict, Iterable
 
+from django.db.models import Q
+
 from specifyweb.backend.inheritance.utils import get_cat_num_inheritance_setting, get_parent_cat_num_inheritance_setting
 from specifyweb.specify.utils.uiformatters import get_uiformatter
 from sqlalchemy import sql, Table as SQLTable
 from sqlalchemy.orm.query import Query
 
-from specifyweb.specify.models_utils.load_datamodel import Field, Table
-from specifyweb.specify.models import Collectionobject, Collectionobjectgroupjoin, Component, datamodel
+from specifyweb.specify.datamodel import datamodel, is_tree_table
+from specifyweb.specify.models_utils.load_datamodel import Field, Relationship, Table
+from specifyweb.specify.models import Collectionobject, Collectionobjectgroupjoin, Component
 from specifyweb.backend.stored_queries.models import CollectionObject as sq_CollectionObject
 from specifyweb.backend.stored_queries.models import Component as sq_Component
 
 from . import models
 from .query_ops import QueryOps
-from specifyweb.specify.models_utils.load_datamodel import Table, Field, Relationship
+from .tree_rank import TreeRankQuery
 
 logger = logging.getLogger(__name__)
 
@@ -43,6 +46,10 @@ TREE_ID_FIELD_RE = re.compile(r"(.*) (ID)$")
 # Precalculated fields that are not in the database. Map from table name to field name.
 PRECALCULATED_FIELDS = {
     "CollectionObject": "age",
+}
+
+TREE_TABLE_NAMES = {
+    table.name.lower() for table in datamodel.tables if is_tree_table(table)
 }
 
 class SpQueryAttrs(TypedDict):
@@ -126,41 +133,6 @@ def make_stringid(fs: "QueryFieldSpec", table_list: list[str]) -> tuple[list[str
     return table_list, fs.table.name.lower(), field_name.strip()
 
 
-class TreeRankQuery(Relationship):
-    # FUTURE: used to remember what the previous value was. Useless after 6 retires
-    original_field: str
-    # This is used to query a particular treedef. If this is none, all treedefs are searched, otherwise a specific treedef is searched.
-    treedef_id: int | None
-    # Yeah this can be inferred from treedef_id but doing it this way avoids a database lookup because we already fetch it once.
-    treedef_name: str | None
-
-    def __hash__(self):
-        return hash((TreeRankQuery, self.relatedModelName, self.name))
-
-    def __eq__(self, value):
-        return (
-            isinstance(value, TreeRankQuery)
-            and value.name == self.name
-            and value.relatedModelName == self.relatedModelName
-        )
-
-    @staticmethod
-    def create(name, table_name, treedef_id=None, treedef_name=None):
-        obj = TreeRankQuery(
-            name=name,
-            relatedModelName=table_name,
-            type="many-to-one",
-            column=datamodel.get_table_strict(table_name).idFieldName
-        )
-        obj.treedef_id = treedef_id
-        obj.treedef_name = treedef_name
-        return obj
-
-    def get_workbench_name(self):
-        from specifyweb.backend.workbench.upload.treerecord import RANK_KEY_DELIMITER
-        # Treedef id included to make it easier to pass it to batch edit
-        return f"{self.treedef_name}{RANK_KEY_DELIMITER}{self.name}{RANK_KEY_DELIMITER}{self.treedef_id}"
-
 def null_safe_not(field_expr, predicate):
 
     """Return a NOT clause that still matches NULL values on the target field.
@@ -182,6 +154,7 @@ def null_safe_not(field_expr, predicate):
 
 QueryNode = Field | Relationship | TreeRankQuery
 FieldSpecJoinPath = tuple[QueryNode]
+
 
 class QueryFieldSpec(
     namedtuple(
@@ -235,15 +208,11 @@ class QueryFieldSpec(
         path = deque(path_str.split(","))
         root_table = datamodel.get_table_by_id(int(path.popleft()))
 
-        if is_relation:
-            extracted_fieldname, _ = extract_date_part(field_name)
-            root_field = root_table.get_field(extracted_fieldname, strict=False)
-            if isinstance(root_field, Relationship):
-                path.pop()
-
         join_path = []
         node = root_table
-        for elem in path:
+        extracted_fieldname, date_part = extract_date_part(field_name)
+        path_elems = list(path)
+        for idx, elem in enumerate(path_elems):
             try:
                 tableid, fieldname = elem.split("-")
             except ValueError:
@@ -252,14 +221,90 @@ class QueryFieldSpec(
             field = (
                 node.get_field(fieldname) if fieldname else node.get_field(table.name)
             )
+            if (
+                is_relation
+                and idx == len(path_elems) - 1
+                and (fieldname is not None or table.name.lower() in TREE_TABLE_NAMES)
+                and isinstance(field, Relationship)
+                and field.name.lower() == extracted_fieldname.lower()
+            ):
+                break
             join_path.append(field)
             node = table
 
-        extracted_fieldname, date_part = extract_date_part(field_name)
-        field = node.get_field(extracted_fieldname, strict=False)
+        if is_relation:
+            relation = None
+            if join_path and isinstance(join_path[-1], Relationship):
+                last_relation = join_path[-1]
+                related_table = datamodel.get_table(
+                    last_relation.relatedModelName, strict=True
+                )
+                if related_table.name.lower() == table_name.lower():
+                    relation = last_relation
+
+            if relation is None:
+                relation = node.get_field(extracted_fieldname, strict=False)
+                if isinstance(relation, Relationship):
+                    join_path.append(relation)
+                    node = datamodel.get_table(relation.relatedModelName, strict=True)
+                else:
+                    relation = None
+
+            if relation is not None:
+                # When extracted_fieldname matches the table name but no
+                # actual field exists on the target table (e.g.
+                # "locality.locality"), this is a legacy sentinel indicating a
+                # formatted tree rank, not a normal relation.  Fall through so
+                # the tree_rank logic below can handle it.
+                result = cls(
+                    root_table=root_table,
+                    root_sql_table=getattr(models, root_table.name),
+                    join_path=tuple(join_path),
+                    table=node,
+                    date_part=None,
+                    tree_rank=None,
+                    tree_field=relation,
+                )
+                logger.debug(
+                    "parsed %s (is_relation %s) to %s. extracted_fieldname = %s",
+                    stringid,
+                    is_relation,
+                    result,
+                    extracted_fieldname,
+                )
+                return result
+
+        relation_already_in_path = (
+            is_relation
+            and len(join_path) > 0
+            and isinstance(join_path[-1], Relationship)
+            and join_path[-1].type not in {"many-to-one", "one-to-one"}
+            and join_path[-1].name.lower() == extracted_fieldname.lower()
+        )
+        field = (
+            None
+            if relation_already_in_path
+            else node.get_field(extracted_fieldname, strict=False)
+        )
 
         tree_rank_name = None
-        if field is None:  # try finding tree
+        if (
+            field is None
+            and is_relation
+            and not is_tree_table(node)
+            and extracted_fieldname.lower() == table_name.lower() == node.name.lower()
+        ):
+            # Legacy relation stringids like "locality.locality" serialize the current related table as a formatted
+            # step, not as an actual field on that table.
+            # Preserve that sentinel so nested formatted relations keep the same row plan shape, without treating
+            # arbitrary unknown fields on non-tree tables as tree ranks.
+            tree_rank_name = extracted_fieldname
+            join_path.append(TreeRankQuery.create(tree_rank_name, node.name))
+        elif (
+            field is None
+            and is_tree_table(node)
+            and not relation_already_in_path
+        ):  # try finding tree only on tree tables
             tree_rank_name, field = find_tree_and_field(node, extracted_fieldname)
             if tree_rank_name:
                 tree_rank = TreeRankQuery.create(
@@ -409,14 +454,20 @@ class QueryFieldSpec(
                 f = op(
                     orm_field, value, query, is_strict=strict
                 )  # Needed if using op_age_range_simple
-                # Handle modifying query from op_age_range
-                # new_query = op(orm_field, value, query, is_strict=strict)
-                # query = query._replace(query=new_query)
-                # f = None
                 if isinstance(f, Query):
+                    original_columns = query.query.column_descriptions
+                    added_columns = f.column_descriptions[len(original_columns):]
+                    orm_field = None
+                    if added_columns:
+                        # Let add_fields_to_query handle display, position and sorting.
+                        [computed_column] = added_columns
+                        orm_field = computed_column["expr"]
+                        f = f.with_entities(*(
+                            column["expr"] for column in original_columns
+                        ))
                     query = query._replace(query=f)
                     query = query.reset_joinpoint()
-                    return query, None, None
+                    return query, orm_field, None
             else:
                 op, mod_orm_field, value = apply_special_filter_cases(orm_field, field, table, value, op, op_num, uiformatter, collection, user)
                 f = op(mod_orm_field, value)
@@ -425,7 +476,8 @@ class QueryFieldSpec(
 
             if negate:
                 if op_num in NULL_SAFE_NEGATE_OPS:
-                    predicate = null_safe_not(mod_orm_field or orm_field, f)
+                    field_expr = mod_orm_field if mod_orm_field is not None else orm_field
+                    predicate = null_safe_not(field_expr, f)
                 else:
                     predicate = sql.not_(f)
             else:
@@ -455,6 +507,8 @@ class QueryFieldSpec(
         # print "is auditlog obj format field = " + str(self.is_auditlog_obj_format_field(formatauditobjs))
         # print "############################################################################"
         query, orm_field, field, table = self.add_spec_to_query(query, formatter)
+        if orm_field is None:
+            return query, None, None
         return self.apply_filter(
             query,
             orm_field,
@@ -499,26 +553,17 @@ class QueryFieldSpec(
                     cycle_detector,
                 )
         else:
-            tree_rank_idxs = [i for i, n in enumerate(self.join_path) if isinstance(n, TreeRankQuery)]
-            if tree_rank_idxs:
-                tree_rank_idx = tree_rank_idxs[0]
-                prefix = self.join_path[:tree_rank_idx] # up to (but not including) the tree-rank node
-                tree_rank_node = self.join_path[tree_rank_idx]
-                suffix = self.join_path[tree_rank_idx + 1 :] # field after the rank, e.g., "Name"
-
-                # Join only the prefix to obtain the correct starting alias (e.g., HostTaxon)
-                query, orm_model, table, _ = self.build_join(query, prefix)
-
-                # Build the CASE/joins for the tree rank starting at that alias
+            query, orm_model, table, field = self.build_join(query, self.join_path)
+            if isinstance(field, TreeRankQuery):
+                tree_rank_idx = self.join_path.index(field)
                 query, orm_field, field, table = query.handle_tree_field(
                     orm_model,
                     table,
-                    tree_rank_node,
-                    suffix,
+                    field,
+                    self.join_path[tree_rank_idx + 1 :],
                     self,
                 )
             else:
-                query, orm_model, table, field = self.build_join(query, self.join_path)
                 try:
                     field_name = self.get_field().name
                     orm_field = getattr(orm_model, field_name)
@@ -643,27 +688,27 @@ def cog_inheritance_filter_cases(orm_field, field, table, value, op, op_num, uif
     return op, orm_field, value
 
 def cog_primary_co_sibling_ids(cat_num, collection):
-    # Get the collection object with the given catalog number
-    co = Collectionobject.objects.filter(catalognumber=cat_num, collection=collection).first()
-    if not co:
+    # Keep every explicit match, including COs that are not a group's primary.
+    matching_co_ids = list(Collectionobject.objects.filter(
+        catalognumber=cat_num, collection=collection
+    ).values_list('id', flat=True))
+    if not matching_co_ids:
         return []
 
-    # Get the primary group join for the collection object
-    cojo = Collectionobjectgroupjoin.objects.filter(childco=co, isprimary=True).first()
-    if not cojo:
-        return []
+    primary_group_ids = Collectionobjectgroupjoin.objects.filter(
+        childco_id__in=matching_co_ids, isprimary=True
+    ).values_list('parentcog_id', flat=True)
 
-    # Get sibling collection objects in the same parent group
     sibling_co_ids = Collectionobjectgroupjoin.objects.filter(
-        parentcog=cojo.parentcog, childco__isnull=False
-    ).exclude(childco=co).values_list('childco_id', flat=True)
+        parentcog_id__in=primary_group_ids, childco__isnull=False
+    ).values_list('childco_id', flat=True)
 
-    # Filter siblings with no catalog number and return all IDs as strings
+    # Explicit sibling numbers override inheritance.
     target_sibling_co_ids = Collectionobject.objects.filter(
-        id__in=sibling_co_ids, catalognumber=None
+        id__in=sibling_co_ids, catalognumber=None, collection=collection
     ).values_list('id', flat=True)
 
-    return [str(i) for i in [co.id] + list(target_sibling_co_ids)]
+    return [str(i) for i in set(matching_co_ids).union(target_sibling_co_ids)]
 
 def parent_inheritance_filter_cases(orm_field, field, table, value, op, op_num, uiformatter, collection=None, user=None):
     if (
@@ -681,25 +726,11 @@ def parent_inheritance_filter_cases(orm_field, field, table, value, op, op_num, 
     return op, orm_field, value
 
 def co_components_ids(cat_num, collection):
-    # Get the collection object with the given catalog number
-    coparent = Collectionobject.objects.filter(catalognumber=cat_num, collection=collection).first()
-
-    if not coparent:
-        return []
-    
-    # Get component objects with the same cat num than the CO parent
-    components_with_cat_num = Component.objects.filter(catalognumber=cat_num)
-
-    # Get component objects directly from the parent CO
-    empty_cat_num_components = coparent.components.filter(catalognumber=None)
-
-    # Get component ids
-    ids_with_cat_num = components_with_cat_num.values_list('id', flat=True)
-    ids_with_no_cat_num = empty_cat_num_components.values_list('id', flat=True)
-
-    # Combine all IDs and add the parent ID, convert to strings and remove duplicates
-    all_ids = {str(coparent.id)}
-    all_ids.update(str(i) for i in ids_with_cat_num)
-    all_ids.update(str(i) for i in ids_with_no_cat_num)
-
-    return list(all_ids)
+    # Match explicit numbers and blank Components of every matching parent.
+    component_ids = Component.objects.filter(
+        collectionobject__collection=collection
+    ).filter(
+        Q(catalognumber=cat_num)
+        | Q(catalognumber=None, collectionobject__catalognumber=cat_num)
+    ).values_list('id', flat=True)
+    return [str(i) for i in component_ids]

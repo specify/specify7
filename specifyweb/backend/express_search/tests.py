@@ -25,9 +25,10 @@ AND'd together.
 
 import json
 from unittest.mock import MagicMock, patch
-from django.test import TestCase, RequestFactory
+from django.test import RequestFactory, SimpleTestCase, TestCase
 from specifyweb.backend.express_search.config_views import config_api
 from specifyweb.backend.express_search.related import RelatedSearch
+from specifyweb.backend.express_search.views import get_express_search_config
 from specifyweb.backend.stored_queries.queryfieldspec import QueryFieldSpec
 
 
@@ -114,6 +115,48 @@ class ExpressSearchConfigTests(TestCase):
         self.assertEqual(response.status_code, 400)
         data = json.loads(response.content)
         self.assertEqual(data.get('error'), 'Invalid JSON')
+
+
+class ExpressSearchResourceTests(SimpleTestCase):
+    @patch('specifyweb.backend.express_search.views.get_app_resource')
+    def test_ignores_blank_entries_in_saved_xml(self, mock_resource):
+        mock_resource.return_value = ('''
+            <search>
+              <tables>
+                <searchtable><tableName/></searchtable>
+                <searchtable><tableName> </tableName></searchtable>
+                <searchtable>
+                  <tableName>Agent</tableName>
+                  <searchFields>
+                    <searchfield><fieldName/></searchfield>
+                    <searchfield><fieldName>lastName</fieldName></searchfield>
+                  </searchFields>
+                  <displayFields>
+                    <displayfield><fieldName>firstName</fieldName></displayfield>
+                    <displayfield/>
+                  </displayFields>
+                </searchtable>
+                <searchtable><tableName>Loan</tableName></searchtable>
+              </tables>
+              <relatedQueries>
+                <relatedquery isactive="true"><id/></relatedquery>
+                <relatedquery isactive="false"><id>9</id></relatedquery>
+              </relatedQueries>
+            </search>
+        ''', 'text/xml', None)
+
+        config = get_express_search_config(None, None)
+        tables = config.findall('tables/searchtable')
+        self.assertEqual([table.findtext('tableName') for table in tables], ['Agent', 'Loan'])
+        self.assertEqual(
+            [field.findtext('fieldName') for field in tables[0].findall('searchFields/searchfield')],
+            ['lastName'],
+        )
+        self.assertEqual(
+            [field.findtext('fieldName') for field in tables[0].findall('displayFields/displayfield')],
+            ['firstName'],
+        )
+        self.assertEqual([query.findtext('id') for query in config.findall('relatedQueries/relatedquery')], ['9'])
 
 
 class TestSynonymyPredicateGrouping(TestCase):

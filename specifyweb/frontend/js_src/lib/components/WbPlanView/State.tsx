@@ -10,11 +10,13 @@ import { LoadingContext } from '../Core/Contexts';
 import type { Tables } from '../DataModel/types';
 import { Dialog, dialogClassNames } from '../Molecules/Dialog';
 import { GenericDataSetsDialog } from '../Toolbar/WbsDialog';
+import { ATTACHMENTS_COLUMN } from '../WorkBench/attachmentHelpers';
 import { ListOfBaseTables } from './Components';
+import { getDatasetUserHeaders } from './helpers';
 import type { UploadPlan } from './uploadPlanParser';
 import type { Dataset } from './Wrapped';
 
-function TemplateSelection({
+export function TemplateSelection({
   headers,
   onClose: handleClose,
   onSelect: handleSelect,
@@ -50,8 +52,9 @@ function TemplateSelection({
                 ? handleInvalid()
                 : handleSelect(
                     uploadplan,
-                    headers.length === 0 && Array.isArray(visualorder)
-                      ? visualorder.map((visualCol) => columns[visualCol])
+                    // A dataset with only attachments can inherit user headers.
+                    headers.every((header) => header === ATTACHMENTS_COLUMN)
+                      ? getDatasetUserHeaders({ columns, visualorder })
                       : headers
                   )
             )
@@ -98,7 +101,7 @@ export function BaseTableSelection({
         </>
       }
       className={{
-        container: `${dialogClassNames.narrowContainer} h-1/2`,
+        container: `${dialogClassNames.normalContainer} !w-1/3 max-h-[90%]`,
       }}
       header={
         onlyAttachmentTables
@@ -107,6 +110,11 @@ export function BaseTableSelection({
       }
       onClose={handleClose}
     >
+      <p className="text-wrap mb-4">
+        {onlyAttachmentTables
+          ? wbPlanText.baseTableWithAttachmentsDescription()
+          : wbPlanText.baseTableDescription()}
+      </p>
       <ListOfBaseTables
         onlyAttachmentTables={onlyAttachmentTables}
         onClick={handleSelected}

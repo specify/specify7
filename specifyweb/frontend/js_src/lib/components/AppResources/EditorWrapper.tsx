@@ -16,7 +16,7 @@ import { fetchResource } from '../DataModel/resource';
 import type { SpAppResource, SpViewSetObj } from '../DataModel/types';
 import { userInformation } from '../InitialContext/userInformation';
 import { NotFoundView } from '../Router/NotFoundView';
-import { formatUrl } from '../Router/queryString';
+import { formatUrl, parseUrl } from '../Router/queryString';
 import { AppResourceSkeleton } from '../SkeletonLoaders/AppResource';
 import {
   findAppResourceDirectory,
@@ -135,22 +135,47 @@ export function Wrapper({
             appResource,
           ],
         });
-        navigate(`${baseHref}/${appResource.id}/`);
+        navigate(
+          formatUrl(`${baseHref}/${appResource.id}/`, getPersistentParameters())
+        );
       }}
     >
       {({ headerJsx, headerButtons, form, footer }): JSX.Element => (
-        <Container.Base className="flex-1 overflow-auto">
-          <DataEntry.Header className="flex-wrap">
+        <Container.Base className="min-h-0 min-w-0 flex-1 !gap-2 !overflow-hidden !p-2">
+          <DataEntry.Header className="shrink-0 !flex-row flex-wrap !justify-start !gap-2">
             {headerJsx}
             {headerButtons}
           </DataEntry.Header>
           {form}
-          <DataEntry.Footer>{footer}</DataEntry.Footer>
+          <DataEntry.Footer className="shrink-0 !flex-row !justify-start">
+            {footer}
+          </DataEntry.Footer>
         </Container.Base>
       )}
     </AppResourceEditor>
   );
 }
+
+/** Query string parameters only used when initializing a new resource */
+const creationParameters = new Set([
+  'name',
+  'mimetype',
+  'clone',
+  'directorykey',
+  'templatefile',
+]);
+
+/**
+ * Get current query string parameters that should survive navigation after
+ * save (i.e, editor state like the selected DwCA tab), while dropping the
+ * resource creation parameters
+ */
+const getPersistentParameters = (url?: string): Record<string, string> =>
+  Object.fromEntries(
+    Object.entries(parseUrl(url)).filter(
+      ([key]) => !creationParameters.has(key.toLowerCase())
+    )
+  );
 
 /**
  * If clicking on a URL in a visual app resource editor, query string parameters
@@ -268,4 +293,5 @@ export const exportsForTests = {
   useAppResource,
   useInitialData,
   useDirectory,
+  getPersistentParameters,
 };
