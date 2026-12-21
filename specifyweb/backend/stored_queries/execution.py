@@ -1211,7 +1211,7 @@ def build_query(
     tableid = an integer that indicates the "base table" of the query.
     See specify_datamodel.xml.
 
-    field_specs = [QueryField instances] defining the fields of
+    query_fields = [QueryField instances] defining the fields of
     the Specify query.
     """
     base_table = datamodel.get_table_by_id_strict(tableid)
@@ -1255,13 +1255,11 @@ def build_query(
         search_on_synonyms=props.search_synonymy
     )
 
+    query_with_selection = apply_selection(query.query, id_field, props.selection)
+
     if props.series or props.distinct:
         query = group_by_fields(query, selected_fields)
 
-    internal_predicate = query.get_internal_filters()
-    query = query.where(internal_predicate)
-
-    query_with_selection = apply_selection(query.query, id_field, props.selection)
     return query_with_selection, order_by_exprs
 
 def apply_special_post_query_processing(session,
