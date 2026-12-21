@@ -317,7 +317,6 @@ msgstr "Select user collection access"
 
 #: components/Header/userToolDefinitions.ts:92
 #: components/Router/Routes.tsx:74
-#: components/Router/Routes.tsx:181
 #: components/Toolbar/Security.tsx:102
 #. Used in: Components > Header > User Tool Definitions ⬤ Components > Router > Routes ⬤ Components > Toolbar > Security
 msgid "securityPanel"
@@ -644,6 +643,7 @@ msgid "systemConfigurationTool"
 msgstr "System Configuration Tool"
 
 #: components/Header/userToolDefinitions.ts:97
-#. Used in: Components > Header > User Tool Definitions
+#: components/Router/Routes.tsx:181
+#. Used in: Components > Header > User Tool Definitions ⬤ Components > Router > Routes
 msgid "systemConfig"
 msgstr "System Config"
