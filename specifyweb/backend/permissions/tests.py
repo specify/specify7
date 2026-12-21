@@ -59,6 +59,43 @@ class PermissionsApiTest(ApiTests):
             user for user in data if user['userid'] == self.specifyuser.id)
         self.assertEqual(current_user['presence'], 'active')
 
+    def test_admin_presence_requires_institution_list_permission(self) -> None:
+        from specifyweb.backend.accounts.models import UserPresence
+
+        admin = spmodels.Specifyuser.objects.create(
+            name='institution-admin',
+            password='test',
+            isloggedin=False,
+            isloggedinreport=False,
+        )
+        self._add_user_policy(admin)
+        UserPresence.objects.create(
+            specifyuser=admin,
+            last_heartbeat=timezone.now(),
+            last_activity=timezone.now(),
+        )
+        # A collection administrator can read user roles, but cannot list
+        # institution admins without a separate institution-level grant.
+        models.UserPolicy.objects.filter(specifyuser=self.specifyuser).update(
+            collection=self.collection
+        )
+        self.client.force_login(self.specifyuser)
+
+        def admin_row():
+            response = self.client.get(f'/permissions/user_roles/{self.collection.id}/')
+            self.assertEqual(response.status_code, 200)
+            return next(row for row in response.json() if row['userid'] == admin.id)
+
+        self.assertIsNone(admin_row()['presence'])
+        models.UserPolicy.objects.create(
+            specifyuser=self.specifyuser,
+            resource='/permissions/list_admins',
+            action='read',
+        )
+        row = admin_row()
+        self.assertEqual(row['roles'], [])
+        self.assertEqual(row['presence'], 'active')
+
     def test_set_user_policies_institution(self) -> None:
         c = Client()
         c.force_login(self.specifyuser)
