@@ -958,7 +958,9 @@ msgstr "N/A"
 #: components/Toolbar/BackupDatabase.tsx:80
 #: components/Toolbar/Query.tsx:1119
 #: components/Toolbar/RecordSets.tsx:242
-#. Used in: Components > App Resources > Create ⬤ Components > Attachments Bulk Import > Datasets ⬤ Attachments Bulk Import > __tests__ > Create Permission ⬤ Components > Form Editor > Create ⬤ Components > Security > Role Template ⬤ Components > Statistics > Add Stat Dialog ⬤ Statistics > __tests__ > Stats Page Button Colors ⬤ Statistics > __tests__ > Stats Page Create Statistic ⬤ Components > Toolbar > Backup Database ⬤ Components > Toolbar > Query ⬤ Components > Toolbar > Record Sets
+#: components/Toolbar/__tests__/BackupDatabase.test.tsx:58
+#: components/Toolbar/__tests__/BackupDatabase.test.tsx:67
+#. Used in: Components > App Resources > Create ⬤ Components > Attachments Bulk Import > Datasets ⬤ Attachments Bulk Import > __tests__ > Create Permission ⬤ Components > Form Editor > Create ⬤ Components > Security > Role Template ⬤ Components > Statistics > Add Stat Dialog ⬤ Statistics > __tests__ > Stats Page Button Colors ⬤ Statistics > __tests__ > Stats Page Create Statistic ⬤ Components > Toolbar > Backup Database ⬤ Components > Toolbar > Query ⬤ Components > Toolbar > Record Sets ⬤ Toolbar > __tests__ > Backup Database
 msgid "new"
 msgstr "New"
 
