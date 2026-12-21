@@ -5,6 +5,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { userText } from '../../../localization/user';
 import { overrideAjax } from '../../../tests/ajax';
 import { requireContext } from '../../../tests/helpers';
+import { MINUTE } from '../../Atoms/timeUnits';
 import { userInformation } from '../../InitialContext/userInformation';
 import * as permissions from '../../Permissions/helpers';
 import { UnloadProtectsContext } from '../../Router/UnloadProtect';
@@ -19,7 +20,7 @@ overrideAjax('/permissions/list_admins/', {
   ],
   sp6_admins: [{ userid: 4, username: 'Dave' }],
 });
-overrideAjax('/permissions/user_roles/4/', [
+const getUserRoles = jest.fn(() => [
   {
     userid: 3,
     username: 'Carol',
@@ -35,8 +36,10 @@ overrideAjax('/permissions/user_roles/4/', [
     roles: [{ roleid: 6, rolename: 'Viewer' }],
   },
 ]);
+overrideAjax('/permissions/user_roles/4/', getUserRoles);
 
 afterEach(() => {
+  jest.useRealTimers();
   jest.restoreAllMocks();
 });
 
@@ -82,6 +85,22 @@ test('without admin list permission only collection assignments appear', async (
     'Bob (Viewer)',
     'Carol (Cataloger)',
   ]);
+});
+
+test('refreshes presence for an admin without collection assignments', async () => {
+  jest.useFakeTimers();
+  renderCollection(true);
+  const admin = await screen.findByRole('link', { name: /Alice/u });
+  getUserRoles.mockReturnValueOnce([
+    { userid: 1, username: 'Alice', presence: 'inactive', roles: [] },
+  ]);
+  await act(async () => {
+    await jest.advanceTimersByTimeAsync(MINUTE / 2);
+  });
+  expect(admin).toHaveTextContent('Alice (Institution Admin)');
+  expect(within(admin).getByRole('img')).toHaveAccessibleName(
+    userText.presenceInactive()
+  );
 });
 
 test('admin list access alone does not expose the collection user list', async () => {

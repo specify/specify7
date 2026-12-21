@@ -6,7 +6,7 @@ import { ajax } from '../../utils/ajax';
 import type { GetOrSet, IR, RA, RR } from '../../utils/types';
 import { localized } from '../../utils/types';
 import { sortFunction } from '../../utils/utils';
-import { SECOND } from '../Atoms/timeUnits';
+import { MINUTE } from '../Atoms/timeUnits';
 import type { KeysToLowerCase } from '../DataModel/helperTypes';
 import { fetchResource } from '../DataModel/resource';
 import { userInformation } from '../InitialContext/userInformation';
@@ -15,7 +15,7 @@ import type { UserRoles } from './Collection';
 
 type User = { readonly userId: number; readonly userName: LocalizedString };
 
-const PRESENCE_REFRESH_INTERVAL = 30 * SECOND;
+const PRESENCE_REFRESH_INTERVAL = MINUTE / 2;
 
 export function useCollectionUsersWithPolicies(
   collectionId: number
@@ -88,9 +88,7 @@ export function useCollectionUserRoles(
     let isCancelled = false;
     const interval = globalThis.setInterval(() => {
       void fetchUserRoles()
-        .then((roles) => {
-          if (!isCancelled) setUserRoles(roles);
-        })
+        .then((roles) => (isCancelled ? undefined : setUserRoles(roles)))
         .catch((error: unknown) =>
           console.error('Unable to refresh collection user presence', error)
         );
