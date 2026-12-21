@@ -192,7 +192,7 @@ test('keeps mapped geography in its own locality group', () => {
   ]);
 });
 
-test('does not guess between conflicting unqualified geography ranks', () => {
+test('resolves same-level candidates across unqualified geography ranks', () => {
   const [english] = treeRanks.getTreeDefinitions('Geography', 'all');
   const conflicting = {
     definition: { ...english.definition, id: 2, name: 'Other' },
@@ -213,8 +213,8 @@ test('does not guess between conflicting unqualified geography ranks', () => {
   try {
     expect(
       geoLocateLevelForPath(['locality', 'geography', '$country', 'name'])
-    ).toBeUndefined();
-    expect(warning).toHaveBeenCalled();
+    ).toBe('country');
+    expect(warning).not.toHaveBeenCalled();
     expect(
       geoLocateLevelForPath([
         'locality',
@@ -224,6 +224,37 @@ test('does not guess between conflicting unqualified geography ranks', () => {
         'name',
       ])
     ).toBe('country');
+  } finally {
+    warning.mockRestore();
+    spy.mockRestore();
+  }
+});
+
+test('does not guess between different resolved levels in geography definitions', () => {
+  const [english] = treeRanks.getTreeDefinitions('Geography', 'all');
+  const countryDefinition = {
+    ...english,
+    ranks: english.ranks.map((rank) =>
+      rank.rankId === 200 ? { ...rank, name: 'Région' } : rank
+    ),
+  };
+  const stateDefinition = {
+    definition: { ...english.definition, id: 2, name: 'Other' },
+    ranks: english.ranks.map((rank) =>
+      rank.rankId === 300 ? { ...rank, name: 'Région' } : rank
+    ),
+  };
+  const spy = jest
+    .spyOn(treeRanks, 'getTreeDefinitions')
+    .mockReturnValue([countryDefinition, stateDefinition]);
+  const warning = jest.spyOn(console, 'warn').mockImplementation(() => {});
+  try {
+    expect(
+      geoLocateLevelForPath(['locality', 'geography', '$région', 'name'])
+    ).toBeUndefined();
+    expect(warning).toHaveBeenCalledWith(
+      'Ambiguous Geography rank in mapping: locality.geography.$région.name'
+    );
   } finally {
     warning.mockRestore();
     spy.mockRestore();

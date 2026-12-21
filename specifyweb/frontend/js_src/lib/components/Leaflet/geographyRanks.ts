@@ -99,9 +99,10 @@ export function geoLocateLevelForPath(
           .map(({ rankId }) => rankId)
       )
   );
-  if (rankIds.size > 1)
+  const levels = new Set(
+    [...rankIds].map((rankId) => geoLocateLevel(rankId, rankName))
+  );
+  if (levels.size > 1)
     console.warn(`Ambiguous Geography rank in mapping: ${path.join('.')}`);
-  return rankIds.size === 1
-    ? geoLocateLevel([...rankIds][0], rankName)
-    : undefined;
+  return levels.size === 1 ? [...levels][0] : undefined;
 }
