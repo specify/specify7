@@ -745,13 +745,12 @@ export class AutoMapper {
                     );
                     const normalizedHeaderName =
                       normalizeRankName(lowercaseHeaderName);
-                    const compactHeaderName =
-                      normalizeRankName(
-                        lowercaseHeaderName.replaceAll(
-                          regexRemoveParentheses,
-                          ' '
-                        )
-                      ).replaceAll(' ', '');
+                    const compactHeaderName = normalizeRankName(
+                      lowercaseHeaderName.replaceAll(
+                        regexRemoveParentheses,
+                        ' '
+                      )
+                    ).replaceAll(' ', '');
                     const isUniquePrimaryRankMatch =
                       stripedRankName === primaryRankName &&
                       matchingRankIndexes.length === 1 &&
