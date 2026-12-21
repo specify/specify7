@@ -69,6 +69,7 @@ const props = {
   unsetUnloadProtect: jest.fn(),
   onTriedToSave: jest.fn(),
   onSaved: jest.fn(),
+  onRefresh: jest.fn(),
   isSplit: false,
   canUseHorizontalSplit: false,
   isHorizontal: false,

@@ -165,7 +165,7 @@ export function SaveButton<SCHEMA extends AnySchema = AnySchema>({
   }
 
   async function handleSubmit(): Promise<void> {
-    if (isSubmittingRef.current) return;
+    if (disabled || !canSave || isSubmittingRef.current) return;
     isSubmittingRef.current = true;
     let saveStarted = false;
     try {

@@ -554,8 +554,7 @@ export const backEndText = createDictionary({
       '{tableName:string} doit avoir une valeur unique {fieldName:string}',
     'ru-ru': '{tableName:string} должен иметь уникальный {fieldName:string}',
     'uk-ua': '{tableName:string} має мати унікальний {fieldName:string}',
-    'de-ch':
-      '{tableName:string} muss ein eindeutiges {fieldName:string} haben.',
+    'de-ch': '{tableName:string} muss ein eindeutiges {fieldName:string} haben',
     'pt-br': '{tableName:string} deve ter {fieldName:string} único',
     'hr-hr': '{tableName:string} mora imati jedinstveni {fieldName:string}',
     nb: '{tableName:string} må ha en unik {fieldName:string}',
@@ -601,7 +600,7 @@ export const backEndText = createDictionary({
     'pt-br':
       'Não é possível excluir o item de definição da árvore de nível raiz.',
     'hr-hr':
-      'Nije moguće izbrisati stavku definicije stabla na korijenskoj razini',
+      'Ne može se izbrisati stavka definicije stabla na korijenskoj razini',
     nb: 'Kan ikke slette definisjonselementet på rotnivåtreet',
   },
   nodeParentInvalidRank: {
@@ -861,7 +860,7 @@ export const backEndText = createDictionary({
     'ru-ru': 'В запросе к таблице {table:string} коллекция не найдена.',
     'uk-ua': 'У запиті для таблиці {table:string} колекція не знайдена',
     'de-ch':
-      'In der Abfrage für die Tabelle {table:string} wurde keine Sammlung gefunden.',
+      'In der Abfrage für Tabelle {table:string} wurde keine Sammlung gefunden.',
     'pt-br':
       'Nenhuma coleção encontrada na consulta para a tabela {table:string}',
     'hr-hr': 'Nije pronađena kolekcija u upitu za tablicu {table:string}',
@@ -879,7 +878,7 @@ export const backEndText = createDictionary({
     'uk-ua':
       'Недійсна частина дати "{datePart:string}". Очікується один із {validDateParts:string}',
     'de-ch':
-      'Ungültiger Datumsteil „{datePart:string}“. Erwartet wurde einer der Werte {validDateParts:string}.',
+      'Ungültiger Datumsbestandteil „{datePart:string}“. Erwartet wurde einer der folgenden Werte: {validDateParts:string}.',
     'pt-br':
       'Parte da data inválida "{datePart:string}". Esperava-se uma das seguintes opções: {validDateParts:string}',
     'hr-hr':
