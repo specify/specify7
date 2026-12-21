@@ -315,6 +315,26 @@ test('maps a numbered rank header only to the exact rank', () => {
   }
 });
 
+test('does not duplicate exact tree-rank suggestions through fallback', () => {
+  const spy = mockTreeRanks('Taxon', ['Kingdom']);
+  try {
+    const results = new AutoMapperConstructor({
+      headers: ['Kingdom'],
+      baseTableName: 'CollectionObject',
+      startingTable: 'Taxon',
+      path: ['determinations', '#1', 'taxon'],
+      pathOffset: 2,
+      scope: 'suggestion',
+      getMappedFields: () => [],
+    }).map();
+    expect(results.Kingdom).toEqual([
+      ['determinations', '#1', 'taxon', '$Kingdom', 'name'],
+    ]);
+  } finally {
+    spy.mockRestore();
+  }
+});
+
 test('maps duplicate rank names when they produce the same path', () => {
   const spy = mockTreeRanks('Taxon', ['Species', 'Species']);
   try {

@@ -839,6 +839,7 @@ export class AutoMapper {
           }
         );
 
+      const exactRankAndFieldMappings = new Map<string, Set<string>>();
       ranks.forEach((rankName, rankIndex) => {
         const finalRankName = formatTreeRank(rankName);
         const rankSynonyms = uniqueRankComparisons[rankIndex];
@@ -865,18 +866,34 @@ export class AutoMapper {
                   headerName,
                   lowercaseHeaderName
                 );
-                return (
-                  matchingRankIndexes.length === 1 &&
-                  matchingRankIndexes[0] === rankIndex &&
-                  this.makeMapping(
-                    mappingPath,
-                    pushRankToPath
-                      ? [finalRankName, nameField.name]
-                      : [nameField.name],
-                    headerName,
-                    tableName
-                  )
+                if (
+                  matchingRankIndexes.length !== 1 ||
+                  matchingRankIndexes[0] !== rankIndex
+                )
+                  return false;
+
+                const mappingCountBefore =
+                  this.results[headerName]?.length ?? 0;
+                const canContinue = this.makeMapping(
+                  mappingPath,
+                  pushRankToPath
+                    ? [finalRankName, nameField.name]
+                    : [nameField.name],
+                  headerName,
+                  tableName
                 );
+                if (
+                  (this.results[headerName]?.length ?? 0) > mappingCountBefore
+                ) {
+                  const mappingPaths =
+                    exactRankAndFieldMappings.get(headerName) ??
+                    new Set<string>();
+                  mappingPaths.add(
+                    getRankAndFieldMappingPathString(rankIndex, nameField.name)
+                  );
+                  exactRankAndFieldMappings.set(headerName, mappingPaths);
+                }
+                return canContinue;
               }
             );
 
@@ -890,6 +907,14 @@ export class AutoMapper {
                     { lowercaseHeaderName, preOrdinalLowercaseHeaderName },
                   ]) => {
                     if (headersWithCompactRankFieldMapping.has(headerName))
+                      return false;
+                    if (
+                      exactRankAndFieldMappings
+                        .get(headerName)
+                        ?.has(
+                          getRankAndFieldMappingPathString(rankIndex, fieldName)
+                        ) === true
+                    )
                       return false;
 
                     const matchingRankIndexes = getMatchingRankIndexes(
