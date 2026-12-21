@@ -178,7 +178,7 @@ export const routes: RA<EnhancedRoute> = [
   },
   {
     path: 'system-configuration',
-    title: userText.securityPanel(),
+    title: userText.systemConfig(),
     element: () =>
       import('../SystemConfigurationTool/SystemConfigTool').then(
         ({ SystemConfigurationTool }) => SystemConfigurationTool
