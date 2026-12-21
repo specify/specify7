@@ -10,37 +10,53 @@ import { Slider } from '../FormSliders/Slider';
 /**
  * Infinity hitting the practical limits
  */
-const infinity = 500;
+export const infinity = 500;
 export const pageSizes = [10, 50, 100, infinity];
 
-export type Paginators = 'queryBuilder' | 'recordSets';
+export type Paginators =
+  | 'queryBuilder'
+  | 'recordSets'
+  | 'workbenchDataSets'
+  | 'attachmentDataSets';
+
+type PaginatorOptions = {
+  readonly hideSinglePageNavigation?: boolean;
+  readonly capUnlimited?: boolean;
+};
 
 export function usePaginator(
   cacheName: Paginators,
   defaultRowsPerPage: (typeof pageSizes)[number] = 10
 ): {
-  readonly paginator: (totalCount: number | undefined) => JSX.Element;
+  readonly paginator: (
+    totalCount: number | undefined,
+    options?: PaginatorOptions
+  ) => JSX.Element;
   readonly currentPage: GetSet<number>;
   readonly limit: number;
   readonly offset: number;
 } {
   const getSetPage = React.useState<number>(0);
   const [currentPage, setCurrentPage] = getSetPage;
-  const [pageSize = defaultRowsPerPage, setPageSize] = useCachedState(
-    'pageSizes',
-    cacheName
-  );
+  const [cachedPageSize, setPageSize] = useCachedState('pageSizes', cacheName);
+  const pageSize = cachedPageSize ?? defaultRowsPerPage;
   return {
-    paginator(totalCount): JSX.Element {
+    paginator(
+      totalCount,
+      { hideSinglePageNavigation = false, capUnlimited = false } = {}
+    ): JSX.Element {
       const pageCount =
         totalCount === undefined ? 0 : Math.ceil(totalCount / pageSize);
+      const showPageNavigation =
+        (capUnlimited || pageSize !== infinity) &&
+        (!hideSinglePageNavigation || pageCount > 1 || currentPage > 0);
       return (
         <div className="flex flex-wrap gap-2">
           <span className="flex-1" />
-          {pageSize === infinity ? undefined : (
+          {showPageNavigation && (
             <div>
               <Slider
-                count={pageCount ?? 0}
+                count={currentPage > 0 ? Math.max(1, pageCount) : pageCount}
                 enableKeyboardShortcuts
                 value={currentPage}
                 onChange={setCurrentPage}
@@ -49,18 +65,23 @@ export function usePaginator(
           )}
           <div className="flex flex-1 justify-end">
             <Select
-              className={pageSize === infinity ? '!w-auto' : '!w-16'}
+              aria-label={commonText.resultsPerPage()}
+              className={
+                pageSize === infinity && !capUnlimited ? '!w-auto' : '!w-16'
+              }
+              title={commonText.resultsPerPage()}
               value={pageSize}
-              onValueChange={(rawNewPageSize): void => {
-                const newPageSize = Number.parseInt(rawNewPageSize);
-                const currentIndex = currentPage * pageSize;
+              onValueChange={(value): void => {
+                const newPageSize = Number(value);
+                if (newPageSize === pageSize || !pageSizes.includes(newPageSize))
+                  return;
                 setPageSize(newPageSize);
-                setCurrentPage(Math.floor(currentIndex / newPageSize));
+                setCurrentPage(0);
               }}
             >
               {pageSizes.map((size) => (
                 <option key={size} value={size}>
-                  {size === infinity
+                  {size === infinity && !capUnlimited
                     ? commonText.unlimited()
                     : formatNumber(size)}
                 </option>

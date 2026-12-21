@@ -1,5 +1,18 @@
-from django.utils import timezone
+from django.db import models
 from django.db.models import Model
+from django.utils import timezone
+
+class TimestampedModel(Model):
+    timestampcreated = models.DateTimeField(
+        db_column='TimestampCreated', default=timezone.now, editable=False,
+    )
+    timestampmodified = models.DateTimeField(
+        db_column='TimestampModified', auto_now=True, null=True,
+    )
+
+    class Meta:
+        abstract = True
+
 
 timestamp_fields = [('timestampmodified', True), ('timestampcreated', False)]
 

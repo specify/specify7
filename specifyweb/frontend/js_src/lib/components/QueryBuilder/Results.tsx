@@ -667,7 +667,7 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
     <Container.Base
       className={`w-full !bg-[color:var(--form-background)] ${containerClassName}`}
     >
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-2 [&>button]:self-stretch">
         <H3
           title={
             selectedQuery === undefined

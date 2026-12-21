@@ -558,7 +558,7 @@ export const treeText = createDictionary({
     `,
     'en-us': 'Synonymized {collectionObjectTable:string} Count',
     'de-ch': 'Synonymisiert {collectionObjectTable:string} Zählung',
-    'es-es': 'Conteo {collectionObjectTable:string} Sinonimizado',
+    'es-es': 'Conteo de sinónimos {collectionObjectTable:string}',
     'fr-fr': 'Compte synonymisé {collectionObjectTable:string}',
     'hr-hr': 'Sinonimizirani {collectionObjectTable:string} broj',
     nb: 'Synonymisert {collectionObjectTable:string}-antall',
@@ -1016,7 +1016,7 @@ export const treeText = createDictionary({
       'Der Standardprozess zur Erstellung der Baumstruktur wurde gestartet.',
     'es-es': 'Se ha iniciado el proceso de creación del árbol predeterminado.',
     'fr-fr': "Le processus de création d'arbre par défaut a démarré.",
-    'hr-hr': 'Započet je proces stvaranja zadanog stabla.',
+    'hr-hr': 'Proces stvaranja zadanog stabla je započeo.',
     'pt-br': 'O processo padrão de criação da árvore foi iniciado.',
     'ru-ru': 'Начался процесс создания дерева по умолчанию.',
     'uk-ua': 'Процес створення дерева за замовчуванням розпочато.',
@@ -1078,7 +1078,8 @@ export const treeText = createDictionary({
   },
   defaultTreeCreationLoadingMessage: {
     'en-us': 'Default tree creation is in progress, please wait...',
-    'de-ch': 'Die Erstellung der Standardbaumstruktur läuft, bitte warten...',
+    'de-ch':
+      'Die Erstellung der Standardbaumstruktur läuft, bitte warten Sie...',
     'es-es':
       'La creación del árbol predeterminado está en curso, por favor espere...',
     'fr-fr':
@@ -1105,7 +1106,7 @@ export const treeText = createDictionary({
     'en-us':
       'The populated tree you selected to download contains records in ranks that are missing from your tree.',
     'de-ch':
-      'Der von Ihnen zum Herunterladen ausgewählte gefüllte Stammbaum enthält Datensätze in Rängen, die in Ihrem Stammbaum fehlen.',
+      'Der von Ihnen ausgewählte, mit Daten gefüllte Stammbaum enthält Datensätze in Rängen, die in Ihrem Stammbaum fehlen.',
     'es-es':
       'El árbol genealógico que seleccionaste para descargar contiene registros en rangos que faltan en tu árbol.',
     'fr-fr':
