@@ -287,14 +287,34 @@ export function buildGeoLocateData(
   const parsedLatitude = parseCoordinate(latitude);
   const parsedLongitude = parseCoordinate(longitude);
 
+  const geographyMappings = filterArray(
+    Object.keys(localityColumns).map((fieldName) => {
+      const level = geoLocateLevelForPath(splitJoinedMappingPath(fieldName));
+      return level === undefined ? undefined : ([level, fieldName] as const);
+    })
+  );
+  const duplicateLevels = new Set(
+    geographyMappings.flatMap(([level], index) =>
+      geographyMappings.findIndex(([otherLevel]) => otherLevel === level) ===
+      index
+        ? []
+        : [level]
+    )
+  );
+  duplicateLevels.forEach((level) => {
+    const paths = geographyMappings
+      .filter(([mappingLevel]) => mappingLevel === level)
+      .map(([, fieldName]) => fieldName);
+    console.warn(
+      `Ambiguous GEOLocate level in mapping: ${level} (${paths.join(', ')})`
+    );
+  });
   const geography = Object.fromEntries(
     filterArray(
-      Object.keys(localityColumns).map((fieldName) => {
-        const level = geoLocateLevelForPath(splitJoinedMappingPath(fieldName));
+      geographyMappings.flatMap(([level, fieldName]) => {
+        if (duplicateLevels.has(level)) return undefined;
         const value = getValue(fieldName);
-        return level === undefined || value === ''
-          ? undefined
-          : ([level, value] as const);
+        return value === '' ? undefined : [[level, value] as const];
       })
     )
   );

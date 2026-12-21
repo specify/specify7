@@ -54,6 +54,42 @@ test('includes formatted point data when coordinates are present', () => {
   });
 });
 
+test('skips and warns about geography fields mapped to the same level', () => {
+  const [english] = treeRanks.getTreeDefinitions('Geography', 'all');
+  const spy = jest.spyOn(treeRanks, 'getTreeDefinitions').mockReturnValue([
+    {
+      ...english,
+      ranks: [
+        ...english.ranks.map((rank) =>
+          rank.rankId === 200 ? { ...rank, name: 'Pays' } : rank
+        ),
+        { ...english.ranks[0], rankId: 250, name: 'Country' },
+      ],
+    },
+  ]);
+  const warning = jest.spyOn(console, 'warn').mockImplementation(() => {});
+  try {
+    const localityColumns = {
+      'locality.geography.$pays.name': 'Pays',
+      'locality.geography.$country.name': 'Custom country',
+      'locality.localityname': 'Locality',
+    };
+    expect(
+      buildGeoLocateData(
+        ['France', 'Canada', 'Town'],
+        ['Pays', 'Custom country', 'Locality'],
+        localityColumns
+      )
+    ).toEqual({ locality: 'Town' });
+    expect(warning).toHaveBeenCalledWith(
+      'Ambiguous GEOLocate level in mapping: country (locality.geography.$pays.name, locality.geography.$country.name)'
+    );
+  } finally {
+    warning.mockRestore();
+    spy.mockRestore();
+  }
+});
+
 test.each([undefined, '%France'])(
   'extracts localized ranks with geography definition %s',
   (treeName) => {
