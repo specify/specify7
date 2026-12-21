@@ -24,6 +24,7 @@ export const languageCodeMapper = {
   'de-ch': 'de_CH',
   'pt-br': 'pt_BR',
   'hr-hr': 'hr',
+  nb: 'nb_NO',
 } as const;
 
 export const languages = Object.keys(languageCodeMapper);
@@ -32,7 +33,7 @@ export const languages = Object.keys(languageCodeMapper);
  * If user choose any language not in this list, a warning would be shown
  * saying the localization is not yet complete.
  */
-export const completeLanguages = new Set(['en-us', 'ru-ru']);
+export const completeLanguages = new Set(['en-us', 'ru-ru', 'nb', 'fr-fr']);
 
 /**
  * These languages are available in development only. Used for testing

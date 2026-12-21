@@ -82,13 +82,6 @@
     <field type="separator" size="1" value="-"/>
     <field type="numeric" size="3" inc="true"/>
   </format>
-  
-  <format system="true" name="GiftNumber" class="edu.ku.brc.specify.datamodel.Gift" fieldname="giftNumber" default="true">
-    <autonumber>edu.ku.brc.af.core.db.AutoNumberGeneric</autonumber>
-    <field type="year" size="4" value="YEAR" byyear="true"/>
-    <field type="separator" size="1" value="-"/>
-    <field type="numeric" size="3" inc="true"/>
-  </format>
 
   <format system="true" name="NumericBigDecimal" class="java.math.BigDecimal" type="numeric">
   </format>

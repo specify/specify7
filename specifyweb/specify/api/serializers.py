@@ -57,14 +57,15 @@ def _obj_to_data(obj, perm_checker: ReadPermChecker) -> dict[str, Any]:
 
     data = {field.name: field_to_val(obj, field, perm_checker)
                 for field in fields
-                # if not (field.auto_created or field.one_to_many or field.many_to_many))
-                if not (field.one_to_many or field.many_to_many)}
+                if not (field.one_to_many or field.many_to_many)
+                and not (field.one_to_one and not field.concrete
+                         and obj.specify_model.get_field(field.name) is None)}
     # Get *-to-many fields.
     data.update({ro.get_accessor_name(): to_many_to_data(obj, ro, perm_checker)
                      for ro in obj._meta.get_fields()
                      if ro.one_to_many
                      and obj.specify_model.get_field(ro.get_accessor_name()) is not None})
-    # Add a meta data field with the resource's URI.
+    # Add a metadata field with the resource's URI.
     data['resource_uri'] = uri_for_model(obj.__class__.__name__.lower(), obj.id)
 
     data.update(calculate_extra_fields(obj, data))
@@ -88,7 +89,13 @@ def to_many_to_data(obj, rel, checker: ReadPermChecker) -> str | list[dict[str, 
     field = parent_model.get_field(field_name)
     if field is not None and field.dependent:
         objs = getattr(obj, field_name)
-        return [_obj_to_data(o, checker) for o in objs.all()]
+        related_objects = objs.all()
+        if field_name in getattr(obj, "_prefetched_objects_cache", {}):
+            return [_obj_to_data(o, checker) for o in related_objects]
+        return [
+            _obj_to_data(o, checker)
+            for o in related_objects.iterator(chunk_size=2000)
+        ]
 
     collection_uri = uri_for_model(rel.related_model)
     return collection_uri + '?' + urlencode([(rel.field.name.lower(), str(obj.id))])

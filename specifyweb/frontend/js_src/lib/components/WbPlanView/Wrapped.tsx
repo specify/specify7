@@ -112,6 +112,7 @@ export function WbPlanView({
           readonly baseTableName: keyof Tables;
           readonly lines: RA<MappingLine>;
           readonly mustMatchPreferences: IR<boolean>;
+          readonly templateHeaders?: RA<string>;
         }
       >
     | State<'SelectBaseTable'>
@@ -161,6 +162,8 @@ export function WbPlanView({
           setState({
             type: 'MappingState',
             changesMade: true,
+            // Keep template headers available even if they are unmapped.
+            templateHeaders: headers,
             ...getLinesFromUploadPlan(headers, uploadPlan),
           })
         }
@@ -195,6 +198,7 @@ export function WbPlanView({
           mustMatchPreferences,
           batchEditPrefs,
           attachmentPrefs,
+          templateHeaders: state.templateHeaders,
         }).then(() => navigate(`/specify/workbench/${dataset.id}/`))
       }
       readonlySpec={readonlySpec}

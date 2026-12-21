@@ -14,6 +14,7 @@ import { Link } from '../Atoms/Link';
 import { ReadOnlyContext } from '../Core/Contexts';
 import type { SerializedResource } from '../DataModel/helperTypes';
 import type { SpecifyResource } from '../DataModel/legacyTypes';
+import { getField } from '../DataModel/helpers';
 import { getTableById, strictGetTable, tables } from '../DataModel/tables';
 import type {
   RecordSet,
@@ -32,6 +33,18 @@ import { ButtonWithConfirmation } from '../WbPlanView/Components';
 import { mappingPathIsComplete } from '../WbPlanView/helpers';
 import type { QueryField } from './helpers';
 import { QuerySaveDialog } from './Save';
+import type { SelectedQuery } from './selection';
+import { effectiveSelection, selectionPayload } from './selection';
+import { keysToLowerCase } from '../../utils/utils';
+
+export function queryFiltersFitInSavedQuery(fields: RA<QueryField>): boolean {
+  const limit =
+    getField(tables.SpQueryField, 'startValue').length ??
+    Number.POSITIVE_INFINITY;
+  return fields.every(({ filters }) =>
+    filters.every(({ startValue }) => startValue.length <= limit)
+  );
+}
 
 export function SaveQueryButtons({
   fields,
@@ -42,7 +55,9 @@ export function SaveQueryButtons({
   getQueryFieldRecords,
   onSaved: handleSaved,
   onTriedToSave: handleTriedToSave,
+  canCloneShared = false,
 }: {
+  readonly canCloneShared?: boolean;
   readonly fields: RA<QueryField>;
   readonly saveRequired: boolean;
   readonly isValid: () => boolean;
@@ -111,7 +126,7 @@ export function SaveQueryButtons({
           {queryText.saveQuery()}
         </QueryButton>
       )}
-      {isReadOnly || queryResource.isNew() ? undefined : (
+      {(isReadOnly && !canCloneShared) || queryResource.isNew() ? undefined : (
         <QueryButton
           disabled={fields.length === 0}
           showConfirmation={showConfirmation}
@@ -188,6 +203,8 @@ export function MakeRecordSetButton({
   queryResource,
   fields,
   getQueryFieldRecords,
+  sourceRecordSetId,
+  selectedQuery,
 }: {
   readonly baseTableName: keyof Tables;
   readonly queryResource: SpecifyResource<SpQuery>;
@@ -195,6 +212,8 @@ export function MakeRecordSetButton({
   readonly getQueryFieldRecords:
     | (() => RA<SerializedResource<SpQueryField>>)
     | undefined;
+  readonly sourceRecordSetId: number | undefined;
+  readonly selectedQuery?: SelectedQuery;
 }): JSX.Element {
   const [state, setState] = React.useState<
     'editing' | 'saved' | 'saving' | undefined
@@ -212,7 +231,10 @@ export function MakeRecordSetButton({
         }
         onClick={(): void => {
           setState('editing');
-          if (typeof getQueryFieldRecords === 'function')
+          if (
+            selectedQuery === undefined &&
+            typeof getQueryFieldRecords === 'function'
+          )
             queryResource.set('fields', getQueryFieldRecords());
 
           const recordSet = new tables.RecordSet.Resource();
@@ -222,7 +244,18 @@ export function MakeRecordSetButton({
 
           recordSet.set('dbTableId', strictGetTable(baseTableName).tableId);
           // @ts-expect-error Adding a non-datamodel field
-          recordSet.set('fromQuery', queryResource.toJSON());
+          recordSet.set('fromQuery', {
+            ...(selectedQuery === undefined
+              ? { ...queryResource.toJSON(), recordsetid: sourceRecordSetId }
+              : {
+                  ...keysToLowerCase({
+                    ...selectedQuery.query,
+                    selection: selectionPayload(
+                      effectiveSelection(selectedQuery.selection)
+                    ),
+                  }),
+                }),
+          });
           // @ts-expect-error Overwriting the resource back-end URL
           recordSet.url = '/stored_query/make_recordset/';
           setRecordSet(recordSet);

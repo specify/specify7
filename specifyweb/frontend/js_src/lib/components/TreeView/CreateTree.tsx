@@ -15,6 +15,7 @@ import { Progress } from '../Atoms';
 import { Button } from '../Atoms/Button';
 import { className } from '../Atoms/className';
 import { icons } from '../Atoms/Icons';
+import { Link } from '../Atoms/Link';
 import { LoadingContext } from '../Core/Contexts';
 import type {
   AnySchema,
@@ -96,13 +97,15 @@ export function CreateTree<
     SpecifyResource<AnySchema> | undefined
   >(undefined);
 
-  const connectedCollection = getSystemInfo().collection;
-  const discipline = getSystemInfo().discipline;
+  const connectedCollection = getSystemInfo().collection ?? '';
+  const discipline = getSystemInfo().discipline ?? '';
+  const canCreateTrees = discipline.trim().length > 0;
 
   // Start default tree creation
   const handleClick = async (
     resource: TaxonFileDefaultDefinition
   ): Promise<void> => {
+    if (!canCreateTrees) return;
     setIsTreeCreationStarted(true);
     return startTreeCreation(
       resource.file,
@@ -232,13 +235,15 @@ export function ImportTree<SCHEMA extends AnyTree>({
     TaxonFileDefaultDefinition | undefined
   >(undefined);
 
-  const connectedCollection = getSystemInfo().collection;
-  const connectedDiscipline = getSystemInfo().discipline;
+  const connectedCollection = getSystemInfo().collection ?? '';
+  const connectedDiscipline = getSystemInfo().discipline ?? '';
+  const canCreateTrees = connectedDiscipline.trim().length > 0;
 
   const handleClick = async (
     resource: TaxonFileDefaultDefinition,
     createMissingRanks?: boolean
   ): Promise<void> => {
+    if (!canCreateTrees) return;
     setSelectedPopulatedTree(resource);
     // Check for missing ranks if no preference for createMissingRanks was provided.
     if (createMissingRanks === undefined) {
@@ -373,7 +378,7 @@ export function ImportTree<SCHEMA extends AnyTree>({
 async function startTreeCreation(
   url: string,
   mappingUrl: string,
-  collection: string,
+  collectionName: string,
   disciplineName: string,
   rowCount: number,
   treeName: string,
@@ -387,7 +392,7 @@ async function startTreeCreation(
     body: {
       url,
       mappingUrl,
-      collection,
+      collectionName,
       disciplineName,
       rowCount,
       treeName,
@@ -459,24 +464,68 @@ export function PopulatedTreeList({
         ? treeOptions.filter((r) => r.discipline === discipline)
         : treeOptions;
 
+  const fetchDatabaseEncoding = async () =>
+    ajax<{ readonly encoding: string }>(`/trees/db_encoding/`, {
+      headers: { Accept: 'application/json' },
+      method: 'GET',
+    }).then(({ data }) => data.encoding);
+
+  const [encoding, setEncoding] = React.useState<string | null>(null);
+
+  React.useEffect(() => {
+    fetchDatabaseEncoding().then((encoding) => {
+      setEncoding(encoding);
+    });
+  }, []);
+
+  const isUTF8 =
+    encoding !== null && ['utf8', 'utf8mb4'].includes(encoding.toLowerCase());
+
   return (
     <Ul className="flex flex-col gap-2">
       <H2>{treeText.populatedTrees()}</H2>
       {displayedOptions === undefined
         ? undefined
-        : displayedOptions.map((resource, index) => (
-            <li key={index}>
-              <Button.LikeLink onClick={(): void => handleClick(resource)}>
-                {localized(resource.title)}
-              </Button.LikeLink>
-              <div className="text-xs text-gray-500">
-                {resource.description}
-              </div>
-              <div className="text-xs text-gray-400 italic">
-                {`${treeText.source()}: ${resource.src}`}
-              </div>
-            </li>
-          ))}
+        : displayedOptions.map((resource, index) => {
+            const isBlockedGeoTree =
+              resource.title === 'Geology (Minerals)' && !isUTF8;
+
+            const encodingFormat = typeof encoding === 'string' ? encoding : '';
+
+            if (isBlockedGeoTree) {
+              return (
+                <li key={index}>
+                  <Button.LikeLink onClick={undefined}>
+                    {localized(resource.title)}
+                  </Button.LikeLink>
+
+                  <div className="text-xs text-gray-500 break-words">
+                    {treeText.utf8EncodingWarning({ encoding: encodingFormat })}
+                  </div>
+
+                  <Link.NewTab href="https://speciforum.org/t/convert-a-specify-database-to-utf-8/3467">
+                    {treeText.resolveEncoding()}
+                  </Link.NewTab>
+                </li>
+              );
+            }
+
+            return (
+              <li key={index}>
+                <Button.LikeLink onClick={(): void => handleClick(resource)}>
+                  {localized(resource.title)}
+                </Button.LikeLink>
+
+                <div className="text-xs text-gray-500">
+                  {resource.description}
+                </div>
+
+                <div className="text-xs text-gray-400 italic">
+                  {`${treeText.source()}: ${resource.src}`}
+                </div>
+              </li>
+            );
+          })}
     </Ul>
   );
 }
