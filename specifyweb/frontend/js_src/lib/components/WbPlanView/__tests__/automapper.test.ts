@@ -633,6 +633,40 @@ test('prefers a spaced rank and field match over a compact rank name', () => {
   }
 });
 
+test('leaves spaced rank-and-field headers unmapped when paths compete', () => {
+  const spy = mockTreeRanks('Taxon', ['Family']);
+  const authorLabel = jest.replaceProperty(
+    tables.Taxon.strictGetField('author'),
+    'label',
+    localized('Name')
+  );
+  try {
+    const results = new AutoMapperConstructor({
+      headers: ['Family Name'],
+      baseTableName: 'Taxon',
+      getMappedFields: () => [],
+    }).map();
+    expect(results['Family Name']).toBeUndefined();
+  } finally {
+    authorLabel.restore();
+    spy.mockRestore();
+  }
+});
+
+test('prefers a literal bare rank over a competing spaced rank-and-field match', () => {
+  const spy = mockTreeRanks('Taxon', ['Family', 'Family Author']);
+  try {
+    const results = new AutoMapperConstructor({
+      headers: ['Family Author'],
+      baseTableName: 'Taxon',
+      getMappedFields: () => [],
+    }).map();
+    expect(results['Family Author']).toEqual([['$Family Author', 'name']]);
+  } finally {
+    spy.mockRestore();
+  }
+});
+
 test('leaves ambiguous compact rank and field matches unmapped', () => {
   const spy = mockTreeRanks('Taxon', ['SuperFamily', 'Super Family', 'Genus']);
   try {

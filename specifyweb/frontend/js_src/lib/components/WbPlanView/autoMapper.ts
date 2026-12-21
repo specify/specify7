@@ -844,23 +844,26 @@ export class AutoMapper {
         );
 
       const exactRankAndFieldMappings = new Map<string, Set<string>>();
-      ranks.forEach((rankName, rankIndex) => {
-        const finalRankName = formatTreeRank(rankName);
-        const rankSynonyms = uniqueRankComparisons[rankIndex];
-        const primaryRankName = normalizedRankNames[rankIndex];
+      const rankNamesByIndex = ranks.map((_, candidateRankIndex) => {
+        const primaryRankName = normalizedRankNames[candidateRankIndex];
         const primaryRankPaths = normalizedRankNames.flatMap(
           (normalizedRankName, index) =>
             normalizedRankName === primaryRankName
               ? [rankMappingPathStrings[index]]
               : []
         );
-        const rankNames =
-          new Set(primaryRankPaths).size === 1
-            ? [
-                primaryRankName,
-                ...rankSynonyms.filter((name) => name !== primaryRankName),
-              ]
-            : rankSynonyms;
+        const rankSynonyms = uniqueRankComparisons[candidateRankIndex];
+        return new Set(primaryRankPaths).size === 1
+          ? [
+              primaryRankName,
+              ...rankSynonyms.filter((name) => name !== primaryRankName),
+            ]
+          : rankSynonyms;
+      });
+      ranks.forEach((rankName, rankIndex) => {
+        const finalRankName = formatTreeRank(rankName);
+        const primaryRankName = normalizedRankNames[rankIndex];
+        const rankNames = rankNamesByIndex[rankIndex];
 
         if (mode === 'synonymsAndMatches') {
           if (nameField !== undefined)
@@ -1010,6 +1013,28 @@ export class AutoMapper {
                               ' '
                             )
                           ).replaceAll(' ', '');
+                    const spacedMappingPaths = new Set(
+                      rankNamesByIndex.flatMap(
+                        (candidateRankNames, candidateRankIndex) =>
+                          fields.flatMap((field) =>
+                            candidateRankNames.some((synonym) =>
+                              matchSpacedRankAndFieldName(
+                                normalizedHeaderName,
+                                synonym,
+                                normalizeRankName(field.label),
+                                field.name
+                              )
+                            )
+                              ? [
+                                  getRankAndFieldMappingPathString(
+                                    candidateRankIndex,
+                                    field.name
+                                  ),
+                                ]
+                              : []
+                          )
+                      )
+                    );
                     const isUniquePrimaryRankMatch =
                       stripedRankName === primaryRankName &&
                       matchingRankIndexes.length === 1 &&
@@ -1017,12 +1042,19 @@ export class AutoMapper {
                     const isFallbackMatch =
                       (matchingRankIndexes.length === 0 ||
                         isUniquePrimaryRankMatch) &&
-                      (matchSpacedRankAndFieldName(
-                        normalizedHeaderName,
-                        stripedRankName,
-                        label,
-                        fieldName
-                      ) ||
+                      ((spacedMappingPaths.size === 1 &&
+                        spacedMappingPaths.has(
+                          getRankAndFieldMappingPathString(
+                            rankIndex,
+                            fieldName
+                          )
+                        ) &&
+                        matchSpacedRankAndFieldName(
+                          normalizedHeaderName,
+                          stripedRankName,
+                          label,
+                          fieldName
+                        )) ||
                         (matchCompactRankAndFieldName(
                           compactHeaderName,
                           stripedRankName,
