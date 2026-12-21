@@ -37,6 +37,7 @@ export function UniquenessRuleRow({
   isValidating,
   fetchedDuplicates,
   onChange: handleChanged,
+  onEditClosed: handleEditClosed,
   onRemoved: handleRemoved,
 }: {
   readonly rule: UniquenessRule;
@@ -48,6 +49,7 @@ export function UniquenessRuleRow({
   readonly isValidating: boolean;
   readonly fetchedDuplicates: UniquenessRuleValidation;
   readonly onChange: (newRule: typeof rule) => void;
+  readonly onEditClosed: () => void;
   readonly onRemoved: () => void;
 }): JSX.Element {
   const readOnly = rule.isDatabaseConstraint || isReadOnly;
@@ -122,7 +124,11 @@ export function UniquenessRuleRow({
             rule={rule}
             table={table}
             onChange={handleChanged}
-            onClose={toggleModifyingRule}
+            onClose={(): void => {
+              if (isValidating) return;
+              toggleModifyingRule();
+              handleEditClosed();
+            }}
             onRemoved={handleRemoved}
           />
         )}
@@ -247,7 +253,9 @@ function ModifyUniquenessRule({
               {schemaText.exportDuplicates()}
             </Button.Danger>
           )}
-          <Button.DialogClose>{commonText.close()}</Button.DialogClose>
+          <Button.DialogClose disabled={isValidating}>
+            {commonText.close()}
+          </Button.DialogClose>
         </>
       }
       dimensionsKey="ModifyUniquenessRule"

@@ -54,16 +54,17 @@ export function TableUniquenessRules(): JSX.Element {
 
   const [unloadProtected, setUnloadProtected] = React.useState(false);
   const [isValidating, setIsValidating] = React.useState(false);
-  const [validationFailed, setValidationFailed] = React.useState(false);
+  const [failedRules, setFailedRules] = React.useState<RA<UniquenessRule>>([]);
+  const [addValidationFailed, setAddValidationFailed] = React.useState(false);
   const validationPending = React.useRef(false);
   useUnloadProtect(changesMade, mainText.leavePageConfirmationDescription());
 
   const saveBlocked = React.useMemo(
     () =>
       isValidating ||
-      validationFailed ||
+      failedRules.length > 0 ||
       tableRules.some(({ duplicates }) => duplicates.totalDuplicates !== 0),
-    [isValidating, tableRules, validationFailed]
+    [isValidating, tableRules, failedRules]
   );
 
   const fields = React.useMemo(
@@ -83,7 +84,7 @@ export function TableUniquenessRules(): JSX.Element {
   );
 
   const handleRuleValidation = React.useCallback(
-    (newRule: UniquenessRule, index: number) => {
+    (newRule: UniquenessRule, index: number, previousRule?: UniquenessRule) => {
       if (validationPending.current) return;
       validationPending.current = true;
       setIsValidating(true);
@@ -110,10 +111,20 @@ export function TableUniquenessRules(): JSX.Element {
                   duplicates,
                 })
               );
-              setValidationFailed(false);
+              if (previousRule === undefined) setAddValidationFailed(false);
+              else
+                setFailedRules((failed) =>
+                  failed.filter((rule) => rule !== previousRule)
+                );
             },
             (error: unknown) => {
-              setValidationFailed(true);
+              if (previousRule === undefined) setAddValidationFailed(true);
+              else
+                setFailedRules((failed) =>
+                  failed.includes(previousRule)
+                    ? failed
+                    : [...failed, previousRule]
+                );
               throw error;
             }
           )
@@ -195,8 +206,13 @@ export function TableUniquenessRules(): JSX.Element {
           );
         }}
       >
-        {validationFailed && (
+        {(addValidationFailed || failedRules.length > 0) && (
           <p role="alert">{schemaText.uniquenessValidationFailed()}</p>
+        )}
+        {addValidationFailed && (
+          <Button.Small onClick={(): void => setAddValidationFailed(false)}>
+            {commonText.dismiss()}
+          </Button.Small>
         )}
         <table className="grid-table grid-cols-[2fr_1fr] gap-2 gap-y-4 overflow-auto">
           <thead>
@@ -218,11 +234,19 @@ export function TableUniquenessRules(): JSX.Element {
                 rule={rule}
                 table={table}
                 onChange={(newRule): void =>
-                  handleRuleValidation(newRule, index)
+                  handleRuleValidation(newRule, index, rule)
                 }
-                onRemoved={(): void =>
-                  setTableRules(removeItem(tableRules, index))
+                onEditClosed={(): void =>
+                  setFailedRules((failed) =>
+                    failed.filter((failedRule) => failedRule !== rule)
+                  )
                 }
+                onRemoved={(): void => {
+                  setFailedRules((failed) =>
+                    failed.filter((failedRule) => failedRule !== rule)
+                  );
+                  setTableRules(removeItem(tableRules, index));
+                }}
               />
             ))}
           </tbody>

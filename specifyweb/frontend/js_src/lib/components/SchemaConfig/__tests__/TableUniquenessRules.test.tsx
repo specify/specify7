@@ -392,7 +392,7 @@ describe('validation permission denial', () => {
     true
   );
 
-  test('reports the failure and does not add or save an unvalidated rule', async () => {
+  test('reports a rejected addition without blocking other changes', async () => {
     jest.spyOn(console, 'error').mockImplementation(() => undefined);
     const displayError = jest
       .spyOn(contexts, 'displayError')
@@ -416,8 +416,118 @@ describe('validation permission denial', () => {
     );
     expect(
       screen.getByRole('button', { name: commonText.save() })
+    ).toBeEnabled();
+    fireEvent.click(screen.getByRole('button', { name: commonText.save() }));
+    await waitFor(() => expect(saved).toHaveBeenCalledTimes(1));
+    fireEvent.click(screen.getByRole('button', { name: commonText.dismiss() }));
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  test('clears a failed edit when its only rule is deleted', async () => {
+    jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    const displayError = jest
+      .spyOn(contexts, 'displayError')
+      .mockImplementation();
+    const request = jest.spyOn(ajax, 'ajax');
+    const existing = getUniquenessRules('CollectionObject')!.find(
+      ({ rule }) => !rule.isDatabaseConstraint
+    )!;
+    const hook = renderHook(() => useTableUniquenessRules('CollectionObject'));
+    hook.result.current[2]([existing]);
+    hook.unmount();
+    renderConfiguration();
+    fireEvent.click(document.querySelector('button[aria-selected]')!);
+    const editor = within(
+      screen.getByRole('dialog', { name: schemaText.configureUniquenessRule() })
+    );
+    fireEvent.change(editor.getByRole('combobox'), {
+      target: { value: 'text1' },
+    });
+    await waitFor(() => expect(displayError).toHaveBeenCalled());
+    await waitFor(() =>
+      expect(
+        editor.getByRole('button', { name: commonText.delete() })
+      ).toBeEnabled()
+    );
+    fireEvent.click(editor.getByRole('button', { name: commonText.delete() }));
+    expect(document.querySelectorAll('tbody tr')).toHaveLength(0);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: commonText.save() })
+    ).toBeEnabled();
+    fireEvent.click(screen.getByRole('button', { name: commonText.save() }));
+    await waitFor(() => expect(saved).toHaveBeenCalledTimes(1));
+    expect(request).toHaveBeenCalledWith(
+      `/businessrules/uniqueness_rules/${schema.domainLevelIds.discipline}/`,
+      expect.objectContaining({
+        method: 'PUT',
+        body: { model: 'CollectionObject', rules: [] },
+      })
+    );
+  });
+
+  test('clears a failed edit when its editor is closed', async () => {
+    jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    const displayError = jest
+      .spyOn(contexts, 'displayError')
+      .mockImplementation();
+    renderConfiguration();
+    fireEvent.click(document.querySelector('button[aria-selected]')!);
+    fireEvent.click(screen.getByRole('button', { name: commonText.delete() }));
+    const save = screen.getByRole('button', { name: commonText.save() });
+    expect(save).toBeEnabled();
+    fireEvent.click(document.querySelector('button[aria-selected]')!);
+    const editor = within(
+      screen.getByRole('dialog', { name: schemaText.configureUniquenessRule() })
+    );
+    fireEvent.change(editor.getByRole('combobox'), {
+      target: { value: 'text1' },
+    });
+    await waitFor(() => expect(displayError).toHaveBeenCalled());
+    await waitFor(() =>
+      expect(
+        editor.getByRole('button', { name: commonText.close() })
+      ).toBeEnabled()
+    );
+    expect(save).toBeDisabled();
+    fireEvent.click(editor.getByRole('button', { name: commonText.close() }));
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(save).toBeEnabled();
+  });
+
+  test('still blocks saving for duplicates after deleting a rule with a failed edit', async () => {
+    jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    const displayError = jest
+      .spyOn(contexts, 'displayError')
+      .mockImplementation();
+    jest.spyOn(uniquenessRules, 'validateUniqueness').mockResolvedValueOnce({
+      totalDuplicates: 2,
+      fields: [{ duplicates: 2, fields: { text1: 'duplicate' } }],
+    });
+    renderConfiguration();
+    fireEvent.click(
+      screen.getByRole('button', { name: schemaText.addUniquenessRule() })
+    );
+    await screen.findByRole('alert');
+    fireEvent.click(document.querySelector('button[aria-selected]')!);
+    const editor = within(
+      screen.getByRole('dialog', { name: schemaText.configureUniquenessRule() })
+    );
+    fireEvent.change(editor.getByRole('combobox'), {
+      target: { value: 'text1' },
+    });
+    await waitFor(() => expect(displayError).toHaveBeenCalled());
+    await waitFor(() =>
+      expect(
+        editor.getByRole('button', { name: commonText.delete() })
+      ).toBeEnabled()
+    );
+    fireEvent.click(editor.getByRole('button', { name: commonText.delete() }));
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      schemaText.uniquenessDuplicatesFound()
+    );
+    expect(
+      screen.getByRole('button', { name: commonText.save() })
     ).toBeDisabled();
-    fireEvent.submit(document.querySelector('form')!);
-    expect(saved).not.toHaveBeenCalled();
   });
 });

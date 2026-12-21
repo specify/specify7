@@ -81,6 +81,7 @@ function renderRow(
           rule={{ ...currentRule, isDatabaseConstraint: databaseConstraint }}
           table={table}
           onChange={onChange}
+          onEditClosed={jest.fn()}
           onRemoved={jest.fn()}
         />
       </tbody>
