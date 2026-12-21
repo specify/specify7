@@ -73,7 +73,10 @@ export function usePaginator(
               value={pageSize}
               onValueChange={(value): void => {
                 const newPageSize = Number(value);
-                if (newPageSize === pageSize || !pageSizes.includes(newPageSize))
+                if (
+                  newPageSize === pageSize ||
+                  !pageSizes.includes(newPageSize)
+                )
                   return;
                 setPageSize(newPageSize);
                 setCurrentPage(0);
