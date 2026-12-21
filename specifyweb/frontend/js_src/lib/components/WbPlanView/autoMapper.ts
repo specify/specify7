@@ -677,6 +677,7 @@ export class AutoMapper {
         ]);
       const getMatchingRankIndexes = (
         headerName: string,
+        preOrdinalLowercaseHeaderName: string,
         lowercaseHeaderName: string
       ): RA<number> => {
         const findMatches = (name: string): RA<number> => {
@@ -694,8 +695,10 @@ export class AutoMapper {
           );
         };
         const literalMatches = findMatches(headerName);
-        return literalMatches.length > 0
-          ? literalMatches
+        if (literalMatches.length > 0) return literalMatches;
+        const preOrdinalMatches = findMatches(preOrdinalLowercaseHeaderName);
+        return preOrdinalMatches.length > 0
+          ? preOrdinalMatches
           : findMatches(lowercaseHeaderName);
       };
       const rankComparisons = ranks.map((rankName) => [
