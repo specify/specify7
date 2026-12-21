@@ -25,11 +25,8 @@ const baseWbVariant = {
   canValidate: () => hasPermission('/workbench/dataset', 'validate'),
   localization: {
     datasetsDialog: {
-      header: (count: number) =>
-        commonText.countLine({
-          resource: wbText.dataSets({ variant: wbText.workBench() }),
-          count,
-        }),
+      title: wbText.dataSets({ variant: wbText.workBench() }),
+      showCount: true,
       empty: () =>
         `${wbText.wbsDialogEmpty()} ${
           hasPermission('/workbench/dataset', 'create')
@@ -69,7 +66,8 @@ export const datasetVariants = {
     canEdit: () => false,
     localization: {
       datasetsDialog: {
-        header: () => wbPlanText.copyPlan(),
+        title: wbPlanText.copyPlan(),
+        showCount: false,
         empty: () => wbPlanText.noPlansToCopyFrom(),
       },
     },
@@ -99,11 +97,8 @@ export const datasetVariants = {
     canValidate: () => hasPermission('/batch_edit/dataset', 'validate'),
     localization: {
       datasetsDialog: {
-        header: (count: number) =>
-          commonText.countLine({
-            resource: wbText.dataSets({ variant: batchEditText.batchEdit() }),
-            count,
-          }),
+        title: wbText.dataSets({ variant: batchEditText.batchEdit() }),
+        showCount: true,
         empty: () =>
           `${wbText.wbsDialogEmpty()} ${
             hasPermission('/batch_edit/dataset', 'create')
