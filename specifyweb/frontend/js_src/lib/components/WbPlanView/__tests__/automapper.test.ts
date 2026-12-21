@@ -504,6 +504,32 @@ test('suppresses compact headers when a spaced primary-rank header is present', 
   }
 });
 
+test('does not suppress a compact header for a literal rank name', () => {
+  const spy = mockTreeRanks('Taxon', [
+    'Kingdom',
+    'Division',
+    'Phylum',
+    'Division Auteur',
+  ]);
+  const authorLabel = jest.replaceProperty(
+    tables.Taxon.strictGetField('author'),
+    'label',
+    localized('Auteur')
+  );
+  try {
+    const results = new AutoMapperConstructor({
+      headers: ['DivisionAuthor', 'Division Auteur'],
+      baseTableName: 'Taxon',
+      getMappedFields: () => [],
+    }).map();
+    expect(results.DivisionAuthor).toEqual([['$Division', 'author']]);
+    expect(results['Division Auteur']).toEqual([['$Division Auteur', 'name']]);
+  } finally {
+    authorLabel.restore();
+    spy.mockRestore();
+  }
+});
+
 test('continues to map unique rank synonyms and their fields', () => {
   const spy = mockTreeRanks('Taxon', ['Division']);
   try {

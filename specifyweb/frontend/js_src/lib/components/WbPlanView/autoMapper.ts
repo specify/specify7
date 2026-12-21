@@ -706,6 +706,9 @@ export class AutoMapper {
             )
           )
       );
+      const nameField = fields.find(
+        ({ name }) => name.toLowerCase() === 'name'
+      );
 
       this.findMappingsInDefinitions({
         mappingPath,
@@ -765,6 +768,17 @@ export class AutoMapper {
             const hasSpacedSiblingMatch = this.getUnmappedHeaders().some(
               ([siblingHeaderName, siblingHeader]) => {
                 if (siblingHeaderName === headerName) return false;
+                const literalRankMatches = getMatchingRankIndexes(
+                  siblingHeaderName,
+                  siblingHeader.lowercaseHeaderName
+                );
+                if (literalRankMatches.length > 0)
+                  return (
+                    literalRankMatches.length === 1 &&
+                    literalRankMatches[0] === rankIndex &&
+                    field.name === nameField?.name
+                  );
+
                 const normalizedSiblingHeader = normalizeRankName(
                   siblingHeader.preOrdinalLowercaseHeaderName
                 );
@@ -828,9 +842,6 @@ export class AutoMapper {
             : rankSynonyms;
 
         if (mode === 'synonymsAndMatches') {
-          const nameField = fields.find(
-            ({ name }) => name.toLowerCase() === 'name'
-          );
           if (nameField !== undefined)
             this.getUnmappedHeaders().some(
               ([headerName, { lowercaseHeaderName }]) => {
