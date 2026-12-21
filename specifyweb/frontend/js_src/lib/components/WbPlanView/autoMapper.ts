@@ -196,7 +196,7 @@ const normalizeRankName = (value: string): string =>
 
 const regexRemoveParentheses = /\([^)]*\)|\[[^\]]*\]|\{[^}]*\}|<[^>]*>/gu;
 
-const regexParseOrdinalNumbers = /^(\d+)(?:st|nd|rd|th) ([\sa-z]+)$/gu;
+const regexParseOrdinalNumbers = /^(\d+)(?:st|nd|rd|th) ([\sa-z]+)$/u;
 
 // How deep to go into the schema
 const depthLimit = 6;
@@ -647,6 +647,21 @@ export class AutoMapper {
       if (!pushRankToPath)
         ranks = [getNameFromTreeRankName(mappingPath.at(-1)!)];
       const normalizedRankNames = ranks.map(normalizeRankName);
+      const getMatchingRankIndexes = (
+        headerName: string,
+        lowercaseHeaderName: string
+      ): RA<number> => {
+        const findMatches = (name: string): RA<number> => {
+          const normalizedName = normalizeRankName(name);
+          return normalizedRankNames.flatMap((rankName, index) =>
+            rankName === normalizedName ? [index] : []
+          );
+        };
+        const literalMatches = findMatches(headerName);
+        return literalMatches.length > 0
+          ? literalMatches
+          : findMatches(lowercaseHeaderName);
+      };
       const rankComparisons = ranks.map((rankName) => [
         normalizeRankName(rankName),
         ...findRankSynonyms(treeTableName, rankName.toLowerCase()).map(
@@ -683,13 +698,13 @@ export class AutoMapper {
           if (nameField !== undefined)
             this.getUnmappedHeaders().some(
               ([headerName, { lowercaseHeaderName }]) => {
-                const normalizedHeaderName =
-                  normalizeRankName(lowercaseHeaderName);
+                const matchingRankIndexes = getMatchingRankIndexes(
+                  headerName,
+                  lowercaseHeaderName
+                );
                 return (
-                  normalizedRankNames[rankIndex] === normalizedHeaderName &&
-                  normalizedRankNames.filter(
-                    (name) => name === normalizedHeaderName
-                  ).length === 1 &&
+                  matchingRankIndexes.length === 1 &&
+                  matchingRankIndexes[0] === rankIndex &&
                   this.makeMapping(
                     mappingPath,
                     pushRankToPath
@@ -715,12 +730,9 @@ export class AutoMapper {
                       finalHeaderName,
                     },
                   ]) => {
-                    const matchingRankIndexes = normalizedRankNames.flatMap(
-                      (normalizedRankName, index) =>
-                        normalizedRankName ===
-                        normalizeRankName(lowercaseHeaderName)
-                          ? [index]
-                          : []
+                    const matchingRankIndexes = getMatchingRankIndexes(
+                      headerName,
+                      lowercaseHeaderName
                     );
                     const isFallbackMatch =
                       matchingRankIndexes.length === 0 &&

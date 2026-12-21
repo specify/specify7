@@ -297,6 +297,52 @@ test('maps a numbered rank header only to the exact rank', () => {
   }
 });
 
+test('prefers a literal ordinal header over its interpreted rank', () => {
+  const spy = mockTreeRanks('Geography', ['Level 1', '1st Level']);
+  try {
+    const results = new AutoMapperConstructor({
+      headers: ['1st Level'],
+      baseTableName: 'Geography',
+      getMappedFields: () => [],
+    }).map();
+    expect(results['1st Level']).toEqual([['$1st Level', 'name']]);
+  } finally {
+    spy.mockRestore();
+  }
+});
+
+test('interprets ordinal headers when no literal rank exists', () => {
+  const spy = mockTreeRanks('Geography', ['Level 1', 'Level 2']);
+  try {
+    const results = new AutoMapperConstructor({
+      headers: ['1st Level', '2nd Level'],
+      baseTableName: 'Geography',
+      getMappedFields: () => [],
+    }).map();
+    expect(results['1st Level']).toEqual([['$Level 1', 'name']]);
+    expect(results['2nd Level']).toEqual([['$Level 2', 'name']]);
+  } finally {
+    spy.mockRestore();
+  }
+});
+
+test.each([
+  ['1st-Level', '1st Level', 'Level 1'],
+  ['Level-1', 'Level 1'],
+])('rejects ambiguous literal or interpreted ordinal ranks', (...rankNames) => {
+  const spy = mockTreeRanks('Geography', rankNames);
+  try {
+    const results = new AutoMapperConstructor({
+      headers: ['1st Level'],
+      baseTableName: 'Geography',
+      getMappedFields: () => [],
+    }).map();
+    expect(results['1st Level']).toBeUndefined();
+  } finally {
+    spy.mockRestore();
+  }
+});
+
 test('leaves a header unmapped when it cannot distinguish numbered ranks', () => {
   const spy = mockTreeRanks('Geography', ['Level 1', 'Level 2']);
   try {
