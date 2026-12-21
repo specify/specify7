@@ -38,7 +38,10 @@ class TestUsage(ApiTests):
         for data in ({}, {"statistics": True}, {"statistics": 0}, {"statistics": 1001},
                      {"statistics": 1, "user": 1}, {"error_class": "TypeError"}, {"/query/123": 1}):
             self.assertEqual(self.post(data).status_code, 400)
-        too_many = dict.fromkeys(sorted(usage._tools())[:33], 1)
+        for key in ("record.view#table#private", "tree.view#table#agent", "statistics#table#locality",
+                    "security.open#subpage#user/93", "security.open#subpage#user#table#agent"):
+            self.assertEqual(self.post({key: 1}).status_code, 400)
+        too_many = dict.fromkeys(sorted(k for k in usage._tools() if "#" not in k)[:33], 1)
         self.assertEqual(self.post(too_many).status_code, 400)
         self.https.assert_not_called()
 
@@ -90,6 +93,26 @@ class TestUsage(ApiTests):
             else:
                 first["release"] = "unknown"
             self.assertEqual(retry, first)
+
+    def test_detail_retry_preserves_totals_and_consent(self):
+        self.preferences("global", organization=True)
+        self.preferences("user", organization=True)
+        response = self.connection.getresponse.return_value.__enter__.return_value
+        type(response).status = PropertyMock(side_effect=[422, 202, 422])
+        response.read.return_value = b'{"reason":"schema"}'
+        pages = {"security.open#subpage#user": 2}
+        counts = {"record.view#table#locality": 3, "record.view#table#collectionobject": 1, **pages}
+        self.assertEqual(self.post(counts, HTTP_X_SPECIFY_ORGANIZATION="1").status_code, 202)
+        first, retry = [json.loads(call.kwargs["body"]) for call in self.connection.request.call_args_list]
+        self.assertEqual(first["organization"]["database"], "Demo_Fish-2$")
+        self.assertEqual(first["counters"], [
+            dict(key="record.view", table="locality", count=3),
+            dict(key="record.view", table="collectionobject", count=1),
+            dict(key="security.open", subpage="user", count=2),
+        ])
+        self.assertEqual(retry, dict(first, counters=[dict(key="record.view", count=4)]))
+        self.assertEqual(self.post(pages).status_code, 202)
+        self.assertEqual(self.connection.request.call_count, 3)
 
     def check_opt_out(self, scope):
         self.preferences(scope, usage=False, organization=True)

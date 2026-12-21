@@ -45,22 +45,22 @@ export const preferencesText = createDictionary({
   },
   usageDescription: {
     'en-us':
-      'Tells the Specify Collections Consortium which Specify version you use and how often you open each tool.',
+      'Shares your Specify version and how often you open each tool, subpage and standard table with the Specify Collections Consortium.',
     'de-ch':
-      'Übermittelt die Specify-Version und die Aufrufzahlen der Werkzeuge an das Specify Collections Consortium.',
+      'Übermittelt die Specify-Version und die Aufrufzahlen der Werkzeuge, Unterseiten und Standardtabellen an das Specify Collections Consortium.',
     'es-es':
-      'Comparte con el Specify Collections Consortium la versión de Specify y cuántas veces se abre cada herramienta.',
+      'Comparte con el Specify Collections Consortium la versión de Specify y cuántas veces se abre cada herramienta, subpágina y tabla estándar.',
     'fr-fr':
-      'Transmet au Specify Collections Consortium la version de Specify et le nombre d’ouvertures de chaque outil.',
+      'Transmet au Specify Collections Consortium la version de Specify et le nombre d’ouvertures de chaque outil, sous-page et table standard.',
     'hr-hr':
-      'Dijeli verziju programa Specify i broj otvaranja svakog alata s konzorcijem Specify Collections Consortium.',
-    nb: 'Deler Specify-versjonen og hvor ofte hvert verktøy åpnes med Specify Collections Consortium.',
+      'Dijeli verziju programa Specify i broj otvaranja svakog alata, svake podstranice i svake standardne tablice s konzorcijem Specify Collections Consortium.',
+    nb: 'Deler Specify-versjonen og hvor ofte hvert verktøy, hver underside og hver standardtabell åpnes med Specify Collections Consortium.',
     'pt-br':
-      'Compartilha com o Specify Collections Consortium a versão do Specify e quantas vezes cada ferramenta é aberta.',
+      'Compartilha com o Specify Collections Consortium a versão do Specify e quantas vezes cada ferramenta, subpágina e tabela padrão é aberta.',
     'ru-ru':
-      'Передаёт консорциуму Specify Collections Consortium версию Specify и число открытий каждого инструмента.',
+      'Передаёт консорциуму Specify Collections Consortium версию Specify и число открытий каждого инструмента, каждой подстраницы и каждой стандартной таблицы.',
     'uk-ua':
-      'Надсилає консорціуму Specify Collections Consortium версію Specify та кількість відкриттів кожного інструмента.',
+      'Надсилає консорціуму Specify Collections Consortium версію Specify та кількість відкриттів кожного інструмента, кожної підсторінки й кожної стандартної таблиці.',
   },
   allowOrganizationDetails: {
     'en-us': 'Allow users to include organization details',

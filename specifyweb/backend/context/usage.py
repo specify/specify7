@@ -2,6 +2,7 @@
 import json
 import os
 import re
+from collections import Counter
 from contextlib import closing
 from functools import cache
 from http.client import HTTPSConnection
@@ -21,8 +22,16 @@ from .global_resources import global_directory
 
 @cache
 def _tools():
-    routes = Path(__file__).resolve().parents[2] / "frontend/js_src/lib/components/Telemetry/routes.json"
-    return frozenset(json.loads(routes.read_bytes()).values())
+    root = Path(__file__).resolve().parents[2] / "frontend/js_src/lib/components/Telemetry"
+    tools = {key: {"key": key} for key in json.loads((root / "routes.json").read_bytes()).values()}
+    details = json.loads((root / "details.json").read_bytes())
+    for key, group in details["routes"].items():
+        for table in details["tables"][group]:
+            tools[f"{key}#table#{table}"] = dict(key=key, table=table)
+    for key, pages in details["subpages"].items():
+        for page in pages.values():
+            tools[f"{key}#subpage#{page}"] = dict(key=key, subpage=page)
+    return tools
 
 
 def _collector():
@@ -69,10 +78,10 @@ def _send(target, payload):
                            headers={"Content-Type": "application/json"})
         with connection.getresponse() as response:
             status = response.status
-            if status == 422 and "organization" in payload:
+            if status == 422:
                 try:
                     return status, json.loads(response.read(256)).get("reason")
-                except (ValueError, AttributeError):
+                except (ValueError, TypeError, AttributeError):
                     pass
             return status, None
 
@@ -90,8 +99,8 @@ def relay_usage(request):
             return HttpResponse(status=403)
         if request.content_type != "application/json" or request.GET:
             return HttpResponse(status=400)
-        raw = request.read(1025)
-        if len(raw) > 1024:
+        raw = request.read(2049)
+        if len(raw) > 2048:
             return HttpResponse(status=413)
         counts = json.loads(raw)
         if not isinstance(counts, dict) or not 1 <= len(counts) <= 32 or any(
@@ -119,13 +128,23 @@ def relay_usage(request):
 
         version = re.fullmatch(r"v?([0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3})(?:\(debug\))?", settings.VERSION)
         payload = dict(schema=1, delivery_id=str(uuid4()), release=version[1] if version else "unknown",
-                       counters=[dict(key=k, count=n) for k, n in counts.items()])
+                       counters=[dict(_tools()[k], count=n) for k, n in counts.items()])
         if (request.headers.get("X-Specify-Organization") == "1"
                 and admin.get("organization") is True and user.get("organization") is True):
             if names := _organization(request.specify_collection):
                 payload["organization"] = names
         status, reason = _send(target, payload)
-        # Older collectors reject the optional object before recording counts.
+        # Older collectors reject details before recording the batch. Restore the
+        # original per-tool counts without turning a tab switch into a tool open.
+        if status == 422 and reason != "catalog" and any("#" in k for k in counts):
+            totals = Counter()
+            for counter in payload["counters"]:
+                if "subpage" not in counter:
+                    totals[counter["key"]] += counter["count"]
+            if not totals:
+                return HttpResponse(status=202)
+            payload["counters"] = [dict(key=k, count=min(n, 1000)) for k, n in totals.items()]
+            status, reason = _send(target, payload)
         if status == 422 and "organization" in payload and reason != "catalog":
             del payload["organization"]
             status, _ = _send(target, payload)

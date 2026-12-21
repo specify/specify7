@@ -1,6 +1,6 @@
-import { render, waitFor } from '@testing-library/react';
+import { act, render, renderHook, waitFor } from '@testing-library/react';
 import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom';
 
 import { requireContext } from '../../../tests/helpers';
 import { setCache } from '../../../utils/cache';
@@ -69,6 +69,55 @@ test('counts one search page and batches subsequent tool opens without URLs or I
   ).toEqual([
     ['/telemetry/v1/usage', { 'search.express': 1 }],
     ['/telemetry/v1/usage', { statistics: 2, 'locality.update': 1 }],
+  ]);
+});
+
+test('counts approved tables and subpages without repeating the parent or sharing IDs', async () => {
+  const pages = await Promise.all(
+    ['dataviews/:tableName', 'security'].map(async (path) => {
+      const [route] = observeRoutes([
+        {
+          path,
+          element: async (): Promise<React.FunctionComponent> => emptyPage,
+        },
+      ]);
+      if (typeof route.element !== 'function') return null;
+      const Page = await route.element();
+      return (
+        <Route element={<Page />} key={path} path={`/specify/${path}/*`} />
+      );
+    })
+  );
+  const visits = jest.fn();
+  const off = routeEvents.on('visit', visits);
+  const { result } = renderHook(useNavigate, {
+    wrapper: ({ children }) => (
+      <MemoryRouter
+        initialEntries={['/specify/dataviews/CollectionObject/?q=secret']}
+      >
+        <Routes>{pages}</Routes>
+        {children}
+      </MemoryRouter>
+    ),
+  });
+  const visit = (path: string): void => {
+    act(() => {
+      void result.current(`/specify/${path}/`);
+    });
+  };
+  visit('dataviews/locality');
+  visit('dataviews/private');
+  visit('security/user/42');
+  visit('security/user/99');
+  visit('security/institution/role/new');
+  off();
+  expect(visits.mock.calls.map(([key]) => key)).toEqual([
+    'dataviews.table#table#collectionobject',
+    'dataviews.table#table#locality',
+    'dataviews.table',
+    'security.open',
+    'security.open#subpage#user',
+    'security.open#subpage#institution-role-new',
   ]);
 });
 
