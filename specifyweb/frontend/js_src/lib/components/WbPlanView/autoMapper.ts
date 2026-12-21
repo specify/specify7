@@ -704,7 +704,10 @@ export class AutoMapper {
         const rankNames =
           normalizedRankNames.filter((name) => name === primaryRankName)
             .length === 1
-            ? [primaryRankName, ...rankSynonyms]
+            ? [
+                primaryRankName,
+                ...rankSynonyms.filter((name) => name !== primaryRankName),
+              ]
             : rankSynonyms;
 
         if (mode === 'synonymsAndMatches') {
