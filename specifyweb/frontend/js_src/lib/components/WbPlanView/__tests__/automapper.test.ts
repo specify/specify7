@@ -441,6 +441,36 @@ test('does not duplicate compact rank-and-field suggestions', () => {
   }
 });
 
+test('does not suppress a compact header for another rank synonym', () => {
+  const spy = mockTreeRanks('Taxon', ['Division', 'Phylum']);
+  try {
+    const results = new AutoMapperConstructor({
+      headers: ['DivisionAuthor', 'Phylum Author'],
+      baseTableName: 'Taxon',
+      getMappedFields: () => [],
+    }).map();
+    expect(results.DivisionAuthor).toEqual([['$Division', 'author']]);
+    expect(results['Phylum Author']).toEqual([['$Phylum', 'author']]);
+  } finally {
+    spy.mockRestore();
+  }
+});
+
+test('suppresses compact headers when a spaced primary-rank header is present', () => {
+  const spy = mockTreeRanks('Taxon', ['Division', 'Phylum']);
+  try {
+    const results = new AutoMapperConstructor({
+      headers: ['DivisionAuthor', 'Division Author'],
+      baseTableName: 'Taxon',
+      getMappedFields: () => [],
+    }).map();
+    expect(results.DivisionAuthor).toBeUndefined();
+    expect(results['Division Author']).toEqual([['$Division', 'author']]);
+  } finally {
+    spy.mockRestore();
+  }
+});
+
 test('continues to map unique rank synonyms and their fields', () => {
   const spy = mockTreeRanks('Taxon', ['Division']);
   try {

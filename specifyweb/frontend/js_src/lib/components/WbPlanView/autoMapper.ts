@@ -747,18 +747,36 @@ export class AutoMapper {
 
             const [{ field, rankIndex }] = uniqueCompactCandidates;
             const hasSpacedSiblingMatch = this.getUnmappedHeaders().some(
-              ([siblingHeaderName, siblingHeader]) =>
-                siblingHeaderName !== headerName &&
-                rankComparisons[rankIndex].some((synonym) =>
-                  matchSpacedRankAndFieldName(
-                    normalizeRankName(
-                      siblingHeader.preOrdinalLowercaseHeaderName
-                    ),
-                    synonym,
-                    normalizeRankName(field.label),
-                    field.name
-                  )
-                )
+              ([siblingHeaderName, siblingHeader]) => {
+                if (siblingHeaderName === headerName) return false;
+                const normalizedSiblingHeader = normalizeRankName(
+                  siblingHeader.preOrdinalLowercaseHeaderName
+                );
+                const primaryRankMatches = rankComparisons.flatMap(
+                  ([primaryRank], siblingRankIndex) =>
+                    matchSpacedRankAndFieldName(
+                      normalizedSiblingHeader,
+                      primaryRank,
+                      normalizeRankName(field.label),
+                      field.name
+                    )
+                      ? [siblingRankIndex]
+                      : []
+                );
+                return (
+                  (primaryRankMatches.length === 1 &&
+                    primaryRankMatches[0] === rankIndex) ||
+                  (primaryRankMatches.length === 0 &&
+                    rankComparisons[rankIndex].some((synonym) =>
+                      matchSpacedRankAndFieldName(
+                        normalizedSiblingHeader,
+                        synonym,
+                        normalizeRankName(field.label),
+                        field.name
+                      )
+                    ))
+                );
+              }
             );
             if (hasSpacedSiblingMatch) return;
 
