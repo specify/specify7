@@ -433,7 +433,7 @@ export function MergeDialogContainer({
       onClose={handleClose}
       header={header}
       // Disable gradient because table headers have solid backgrounds
-      specialMode="noGradient"
+      specialMode="opaque"
     >
       {children}
     </Dialog>

@@ -4,11 +4,11 @@ import { useNavigate } from 'react-router-dom';
 import { commonText } from '../../localization/common';
 import { preferencesText } from '../../localization/preferences';
 import { queryText } from '../../localization/query';
+import { statsText } from '../../localization/stats';
 import { smoothScroll } from '../../utils/dom';
 import type { RA } from '../../utils/types';
 import { H2 } from '../Atoms';
 import { Button } from '../Atoms/Button';
-import { getField } from '../DataModel/helpers';
 import type { SerializedResource } from '../DataModel/helperTypes';
 import type { SpecifyResource } from '../DataModel/legacyTypes';
 import { resourceEvents } from '../DataModel/resource';
@@ -21,7 +21,11 @@ import {
   hasTablePermission,
   hasToolPermission,
 } from '../Permissions/helpers';
-import { SaveQueryButtons, ToggleMappingViewButton } from './Components';
+import {
+  queryFiltersFitInSavedQuery,
+  SaveQueryButtons,
+  ToggleMappingViewButton,
+} from './Components';
 import { useQueryViewPref } from './Context';
 import { QueryEditButton } from './Edit';
 import { QueryLoanReturn } from './LoanReturn';
@@ -37,6 +41,7 @@ export function QueryHeader({
   recordSet,
   query,
   queryResource,
+  savedDefinition,
   isScrolledTop,
   form,
   state,
@@ -52,9 +57,16 @@ export function QueryHeader({
   isHorizontal,
   onToggleSplit,
   onToggleOrientation,
+  isShared = false,
+  canCloneShared = false,
+  onRefresh,
 }: {
+  readonly isShared?: boolean;
+  readonly canCloneShared?: boolean;
+  readonly onRefresh: () => void;
   readonly recordSet?: SpecifyResource<RecordSet>;
   readonly query: SerializedResource<SpQuery>;
+  readonly savedDefinition?: SerializedResource<SpQuery>;
   readonly queryResource: SpecifyResource<SpQuery>;
   readonly isScrolledTop: boolean;
   readonly form: HTMLFormElement | null;
@@ -111,7 +123,18 @@ export function QueryHeader({
                 value: query.name,
               })}
         </H2>
-        {!queryResource.isNew() && <QueryEditButton query={query} />}
+        {isShared && (
+          <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-700 dark:bg-neutral-700 dark:text-neutral-200">
+            {statsText.shared()}
+          </span>
+        )}
+        {!queryResource.isNew() && (
+          <QueryEditButton
+            savedDefinition={savedDefinition}
+            queryResource={queryResource}
+            onRefresh={onRefresh}
+          />
+        )}
         {!isScrolledTop && (
           <Button.Icon
             icon="arrowCircleUp"
@@ -153,11 +176,14 @@ export function QueryHeader({
             : preferencesText.basicView()}
         </Button.Small>
         <ToggleMappingViewButton fields={state.fields} />
-        {hasToolPermission(
-          'queryBuilder',
-          queryResource.isNew() ? 'create' : 'update'
-        ) && !isEmbedded ? (
+        {(isShared
+          ? canCloneShared
+          : hasToolPermission(
+              'queryBuilder',
+              queryResource.isNew() ? 'create' : 'update'
+            )) && !isEmbedded ? (
           <SaveQueryButtons
+            canCloneShared={canCloneShared}
             fields={state.fields}
             getQueryFieldRecords={getQueryFieldRecords}
             isValid={(): boolean => form?.reportValidity() ?? false}
@@ -167,14 +193,7 @@ export function QueryHeader({
             onSaved={handleSaved}
             onTriedToSave={(): boolean => {
               handleTriedToSave();
-              const fieldLengthLimit =
-                getField(tables.SpQueryField, 'startValue').length ??
-                Number.POSITIVE_INFINITY;
-              return state.fields.every((field) =>
-                field.filters.every(
-                  ({ startValue }) => startValue.length < fieldLengthLimit
-                )
-              );
+              return queryFiltersFitInSavedQuery(state.fields);
             }}
           />
         ) : null}

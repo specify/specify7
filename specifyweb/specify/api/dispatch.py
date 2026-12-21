@@ -11,11 +11,16 @@ from django.core.exceptions import FieldError
 
 from specifyweb.backend.businessrules.exceptions import BusinessRuleException
 from specifyweb.backend.permissions.permissions import enforce, table_permissions_checker
-from specifyweb.specify.api.crud import apply_filters, delete_resource, get_collection, get_resource, post_resource, put_resource
+from specifyweb.backend.stored_queries.access import filter_queries_for_user
+from specifyweb.specify.api.crud import apply_filters, delete_resource, get_collection, get_model_or_404, get_resource, post_resource, put_resource
 from specifyweb.specify.api.exceptions import FilterError, OrderByError
 from specifyweb.specify.api.filter_by_col import filter_by_collection
 from specifyweb.specify.api.serializers import _obj_to_data, toJson
-from specifyweb.specify.api.validators import GetCollectionForm, RowsForm
+from specifyweb.specify.api.validators import (
+    GetCollectionForm,
+    RowsForm,
+    has_unfiltered_query_path,
+)
 
 
 UNIQUENESS_RULE_MODELS = {'uniquenessrule', 'uniquenessrulefield'}
@@ -51,7 +56,23 @@ def resource_dispatch(request, model, id) -> HttpResponse:
 
     # Dispatch on the request type.
     if request.method == 'GET':
-        data = get_resource(model, id, checker, request.GET.get('recordsetid', None))
+        source = model
+        if model.lower() == 'spquery':
+            from specifyweb.backend.stored_queries.models import QueryArchive
+            from specifyweb.specify.models import Spquery
+
+            # A direct link uses ordinary table read permissions. Sharing still
+            # controls discovery, and someone else's archived queries stay private.
+            archived = QueryArchive.objects.exclude(
+                owner_id=request.specify_user.id
+            ).values('query_id')
+            source = Spquery.objects.exclude(pk__in=archived)
+        elif model.lower() == 'spqueryfield':
+            from specifyweb.specify.models import Spquery, Spqueryfield
+
+            visible_queries = filter_queries_for_user(Spquery.objects.all(), request.specify_user.id, request.specify_collection.id)
+            source = Spqueryfield.objects.filter(query__in=visible_queries)
+        data = get_resource(source, id, checker, request.GET.get('recordsetid', None))
         resp = HttpResponse(toJson(data), content_type='application/json')
 
     elif request.method == 'PUT':
@@ -120,9 +141,31 @@ def collection_dispatch(request, model) -> HttpResponse:
         if not control_params.is_valid():
             return HttpResponseBadRequest(toJson(control_params.errors),
                                           content_type='application/json')
+        query_model = get_model_or_404(model)
+        filter_paths = [
+            key for key in request.GET.keys() if key not in control_params.cleaned_data
+        ]
+        filter_paths.extend(
+            field.removeprefix('-')
+            for field in control_params.cleaned_data['orderby'].split(',')
+        )
+        if any(
+            has_unfiltered_query_path(query_model, filter_path)
+            for filter_path in filter_paths
+        ):
+            return HttpResponseBadRequest(
+                "Query-related filters and ordering must use a query or query-field root with visibility checks."
+            )
         try:
-            data = get_collection(request.specify_collection, model, checker,
-                                  control_params.cleaned_data, request.GET)
+            data = get_collection(
+                request.specify_collection,
+                model,
+                checker,
+                control_params.cleaned_data,
+                request.GET,
+                query_user_id=request.specify_user.id,
+                query_collection_id=request.specify_collection.id,
+            )
         except (FilterError, OrderByError) as e:
             return HttpResponseBadRequest(e)
         resp = HttpResponse(toJson(data), content_type='application/json')
