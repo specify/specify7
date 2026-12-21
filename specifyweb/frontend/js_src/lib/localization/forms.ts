@@ -86,7 +86,7 @@ export const formsText = createDictionary({
   valuesOfMustBeUniqueToDatabase: {
     'en-us': 'Values of {values:string} must be unique to database',
     'ru-ru':
-      'Значения {values:string} должны быть уникальными для базы данных.',
+      'Значения {values:string} должны быть уникальными для всей базы данных.',
     'es-es':
       'Los valores de {values:string} deben ser únicos en la base de datos.',
     'fr-fr':
@@ -128,14 +128,15 @@ export const formsText = createDictionary({
     'es-es': 'No hay registros vinculados',
     'fr-fr': 'Aucun enregistrement lié',
     'pt-br': 'Nenhum registro vinculado',
-    'ru-ru': 'Нет связанных записей',
+    'ru-ru': 'Связанных записей нет.',
     'uk-ua': "Немає пов'язаних записів",
     'hr-hr': 'Nema povezanih zapisa',
     nb: 'Ingen lenkede poster',
   },
   recordUsedDescription: {
     'en-us': 'This resource is currently linked to the following records:',
-    'de-ch': 'Diese Ressource ist derzeit mit folgenden Datensätzen verknüpft:',
+    'de-ch':
+      'Diese Ressource ist derzeit mit den folgenden Datensätzen verknüpft:',
     'es-es':
       'Este recurso está actualmente vinculado a los siguientes registros:',
     'fr-fr':
@@ -220,7 +221,7 @@ export const formsText = createDictionary({
     'fr-fr':
       'Le plugin Paleo Map exige que les {localityTable:string} aient des coordonnées géographiques et que le contexte paléo ait un âge géographique avec un temps de début et de fin renseigné.',
     'ru-ru':
-      'Для работы плагина Paleo Map необходимо, чтобы {localityTable:string} содержал географические координаты, а палеоконтекст — географический возраст, как минимум с указанием времени начала или окончания.',
+      'Для работы плагина Paleo Map необходимо, чтобы {localityTable:string} содержал географические координаты, а палеоконтекст — географический возраст, как минимум с указанием времени начала и окончания.',
     'uk-ua':
       'Плагін Paleo Map вимагає, щоб {localityTable:string} мав географічні координати, а палеодієнтний контекст мав географічний вік із зазначенням принаймні часу початку або часу завершення.',
     'pt-br':
@@ -404,7 +405,7 @@ export const formsText = createDictionary({
     'en-us':
       'The {recordSetTable:string} "{recordSetName:string}" will be deleted. The referenced records will NOT be deleted from the database.',
     'ru-ru':
-      '{recordSetTable:string} "{recordSetName:string}" будет удалено. Указанные записи НЕ будут удалены из базы данных.',
+      'Запись {recordSetTable:string} "{recordSetName:string}" будет удалена. Указанные записи НЕ будут удалены из базы данных.',
     'es-es':
       'El {recordSetTable:string} "{recordSetName:string}" será eliminado. Los registros referenciados NO serán eliminados de la base de datos.',
     'fr-fr':
@@ -490,7 +491,7 @@ export const formsText = createDictionary({
     'en-us':
       'The data shown on this page has been changed by another user or in another browser tab and is out of date. The page must be reloaded to prevent inconsistent data from being saved.',
     'ru-ru':
-      'Данные, отображаемые на этой странице, были изменены другим пользователем или в другой вкладке браузера и устарели. Для предотвращения сохранения несогласованных данных необходимо перезагрузить страницу.',
+      'Данные, отображаемые на этой странице, были изменены другим пользователем или в другой вкладке браузера и устарели. Для предотвращения сохранения некорректных данных необходимо перезагрузить страницу.',
     'es-es':
       'Los datos que se muestran en esta página han sido modificados por otro usuario o en otra pestaña del navegador y están desactualizados. Es necesario recargar la página para evitar que se guarden datos inconsistentes.',
     'fr-fr':
@@ -519,7 +520,7 @@ export const formsText = createDictionary({
   saveBlockedDescription: {
     'en-us': 'Form cannot be saved because of the following error:',
     'ru-ru': 'Сохранение формы невозможно из-за следующей ошибки:',
-    'es-es': 'El formulario no se puede guardar debido al siguiente error:',
+    'es-es': 'No se puede guardar el formulario debido al siguiente error:',
     'fr-fr':
       "Le formulaire ne peut pas être enregistré en raison de l'erreur suivante :",
     'uk-ua': 'Форму неможливо зберегти через таку помилку:',
@@ -575,7 +576,7 @@ export const formsText = createDictionary({
     'uk-ua':
       'Ймовірно, це було включено до цієї форми з Specify 6 і може бути підтримано в майбутньому.',
     'de-ch':
-      'Es wurde wahrscheinlich in dieser Version von Specify 6 übernommen und wird möglicherweise auch in Zukunft unterstützt.',
+      'Es wurde wahrscheinlich in Specify 6 in dieses Formular aufgenommen und wird möglicherweise auch in Zukunft unterstützt.',
     'pt-br':
       'Provavelmente foi incluído neste formulário a partir da versão 6 do Specify e poderá ser suportado no futuro.',
     'hr-hr':
@@ -1100,7 +1101,7 @@ export const formsText = createDictionary({
     'uk-ua': 'Це поле має бути унікальним. Його не можна переносити',
     'de-ch':
       'Dieses Feld muss eindeutig sein. Es kann nicht übertragen werden.',
-    'pt-br': 'Este campo deve ser único. Não pode ser repetido.',
+    'pt-br': 'Este campo deve ser único. Ele não pode ser repetido.',
     'hr-hr': 'Ovo polje mora biti jedinstveno. Ne može se prenijeti.',
     nb: 'Dette feltet må være unikt. Det kan ikke tas med videre',
   },
@@ -1194,7 +1195,7 @@ export const formsText = createDictionary({
     'es-es': 'Crear conjunto de registros en Carga masiva',
     'fr-fr': "Créer un ensemble d'enregistrements sur le report en masse",
     'pt-br': 'Criar conjunto de registros em Transferência em Massa',
-    'ru-ru': 'Создание набора записей в рамках функции массового переноса.',
+    'ru-ru': 'Создать набор записей в функции массового переноса.',
     'uk-ua': 'Створення набору записів для групового перенесення',
     'hr-hr': 'Stvori skup zapisa pri skupnom prijenosu naprijed',
     nb: 'Opprett datasett ved masseoverføring',
@@ -1399,7 +1400,7 @@ export const formsText = createDictionary({
   },
   usagesOfPickList: {
     'en-us': 'Usages of "{pickList:string}" pick list',
-    'ru-ru': 'Использование списка выбора "{pickList:string}"',
+    'ru-ru': 'Использование выпадающего списка "{pickList:string}"',
     'es-es': 'Usos de la lista desplegable "{pickList:string}"',
     'fr-fr': 'Utilisations de la liste de sélection « {pickList:string} »',
     'uk-ua': 'Використання списку вибору "{pickList:string}"',
@@ -1437,7 +1438,7 @@ export const formsText = createDictionary({
     'uk-ua': 'Підвид',
     'de-ch': 'Unteransicht',
     'fr-fr': 'Sous-vue',
-    'pt-br': 'Subvista',
+    'pt-br': 'Subvisualização',
     'hr-hr': 'Podprikaz',
     nb: 'Delvisning',
   },
@@ -1574,7 +1575,7 @@ export const formsText = createDictionary({
     'pt-br': 'Adicionar COG Children',
     'ru-ru': 'Добавить детей COG',
     'uk-ua': 'Додати дочірні елементи COG',
-    'hr-hr': 'Dodajte djecu COG-a',
+    'hr-hr': 'Dodajte COG djecu',
     nb: 'Legg til COG-underelementer',
   },
   goToFirstRecord: {

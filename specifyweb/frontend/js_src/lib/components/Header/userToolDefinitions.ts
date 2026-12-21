@@ -168,7 +168,7 @@ const rawUserTools = ensure<IR<IR<Omit<MenuItem, 'name'>>>>()({
     },
     technicalDocumentation: {
       title: headerText.technicalDocumentation(),
-      url: 'https://speciforum.org/c/docs/',
+      url: 'https://docs.specifysoftware.org/',
       icon: icons.bookOpen,
     },
   },
