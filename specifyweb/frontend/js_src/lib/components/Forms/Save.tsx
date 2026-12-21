@@ -7,7 +7,6 @@ import { useId } from '../../hooks/useId';
 import { useIsModified } from '../../hooks/useIsModified';
 import { commonText } from '../../localization/common';
 import { formsText } from '../../localization/forms';
-import { ajax } from '../../utils/ajax';
 import { smoothScroll } from '../../utils/dom';
 import { listen } from '../../utils/events';
 import type { RA } from '../../utils/types';
@@ -16,23 +15,19 @@ import { replaceKey } from '../../utils/utils';
 import { appResourceSubTypes } from '../AppResources/types';
 import { Button } from '../Atoms/Button';
 import { className } from '../Atoms/className';
-import { Input } from '../Atoms/Form';
 import { Submit } from '../Atoms/Submit';
 import { LoadingContext } from '../Core/Contexts';
-import type { AnySchema, SerializedRecord } from '../DataModel/helperTypes';
+import type { AnySchema } from '../DataModel/helperTypes';
 import type { SpecifyResource } from '../DataModel/legacyTypes';
 import type { BlockerWithResource } from '../DataModel/saveBlockers';
 import {
   findUnclaimedBlocker,
+  getAllBlockers,
   useAllSaveBlockers,
 } from '../DataModel/saveBlockers';
-import {
-  deserializeResource,
-  serializeResource,
-} from '../DataModel/serializers';
 import type { LiteralField, Relationship } from '../DataModel/specifyField';
-import { tables } from '../DataModel/tables';
 import { error } from '../Errors/assert';
+import { crash } from '../Errors/Crash';
 import { errorHandledBy } from '../Errors/FormatError';
 import { InFormEditorContext } from '../FormEditor/Context';
 import { tableValidForBulkClone } from '../FormMeta/CarryForward';
@@ -41,8 +36,8 @@ import { hasTablePermission } from '../Permissions/helpers';
 import { userPreferences } from '../Preferences/userPreferences';
 import { generateMappingPathPreview } from '../WbPlanView/mappingPreview';
 import { FormContext } from './BaseResourceView';
+import { useBulkCarryForward } from './BulkCarryForward';
 import { FORBID_ADDING, NO_CLONE } from './ResourceView';
-
 export const saveFormUnloadProtect = formsText.unsavedFormUnloadProtect();
 
 /*
@@ -63,6 +58,7 @@ export function SaveButton<SCHEMA extends AnySchema = AnySchema>({
   disabled = false,
   saveRequired: externalSaveRequired = false,
   filterBlockers,
+  onBeforeSaving: handleBeforeSaving,
   onSaving: handleSaving,
   onSaved: handleSaved,
   onAdd: handleAdd,
@@ -80,7 +76,8 @@ export function SaveButton<SCHEMA extends AnySchema = AnySchema>({
   // Returning false would cancel the save proces (allowing to trigger custom behaviour)
   readonly onSaving?: (
     unsetUnloadProtect: () => void
-  ) => false | undefined | void;
+  ) => false | undefined | void | Promise<false | undefined | void>;
+  readonly onBeforeSaving?: () => Promise<boolean>;
   readonly onSaved?: () => void;
   readonly onAdd?: (resources: RA<SpecifyResource<SCHEMA>>) => void;
   // Only display save blockers for a given field
@@ -88,6 +85,7 @@ export function SaveButton<SCHEMA extends AnySchema = AnySchema>({
   readonly isInRecordSet?: boolean;
 }): JSX.Element {
   const id = useId('save-button');
+  const isSubmittingRef = React.useRef(false);
   const saveRequired = useIsModified(resource);
   const unsetUnloadProtect = useUnloadProtect(
     saveRequired || externalSaveRequired,
@@ -112,8 +110,13 @@ export function SaveButton<SCHEMA extends AnySchema = AnySchema>({
   const loading = React.useContext(LoadingContext);
   const [_, setFormContext] = React.useContext(FormContext);
 
-  const { showClone, showCarry, showBulkCarry, showAdd } =
-    useEnabledButtons(resource);
+  const {
+    showClone,
+    showCarry,
+    showBulkCarryCount,
+    showBulkCarryRange,
+    showAdd,
+  } = useEnabledButtons(resource);
 
   const canCreate = hasTablePermission(resource.specifyTable.name, 'create');
   const canUpdate = hasTablePermission(resource.specifyTable.name, 'update');
@@ -140,53 +143,73 @@ export function SaveButton<SCHEMA extends AnySchema = AnySchema>({
        */
       !resource.isNew());
 
-  function handleSubmit(): void {
-    if (typeof setFormContext === 'function')
-      setFormContext((formContext) =>
-        replaceKey(formContext, 'triedToSubmit', true)
+  async function validationBlocked(): Promise<boolean> {
+    let pending: Promise<unknown> | undefined;
+    do {
+      pending = resource.businessRuleManager?.pendingPromise;
+      await pending;
+    } while (resource.businessRuleManager?.pendingPromise !== pending);
+    const currentBlockers = resource.noBusinessRules
+      ? []
+      : getAllBlockers(resource, filterBlockers);
+    if (currentBlockers.length === 0) return false;
+    const blocker = findUnclaimedBlocker(currentBlockers);
+    if (blocker !== undefined) {
+      console.error(
+        'Unclaimed blocker discovered (is not handled by any react component)',
+        { blocker, resource }
       );
+      setShownBlocker(blocker);
+    }
+    return true;
+  }
 
-    loading(
-      (resource.businessRuleManager?.pendingPromise ?? Promise.resolve()).then(
-        async () => {
-          if (blockers.length > 0) {
-            const blocker = findUnclaimedBlocker(blockers);
-            if (blocker === undefined) return undefined;
-            console.error(
-              'Unclaimed blocker discovered (is not handled by any react component)',
-              {
-                blocker,
-                resource,
-              }
-            );
-            setShownBlocker(blocker);
-            return undefined;
-          }
+  async function handleSubmit(): Promise<void> {
+    if (disabled || !canSave || isSubmittingRef.current) return;
+    isSubmittingRef.current = true;
+    let saveStarted = false;
+    try {
+      if (typeof setFormContext === 'function')
+        setFormContext((formContext) =>
+          replaceKey(formContext, 'triedToSubmit', true)
+        );
 
-          /*
-           * Save process is canceled if false was returned. This also allows to
-           * implement custom save behavior
-           */
-          if (handleSaving?.(unsetUnloadProtect) === false) return undefined;
+      if (await validationBlocked()) return;
 
-          setIsSaving(true);
-          return resource
-            .save({ onSaveConflict: hasSaveConflict })
-            .catch((error_) =>
-              // FEATURE: if form save fails, should make the error message dismissible (if safe)
-              Object.getOwnPropertyDescriptor(error_ ?? {}, errorHandledBy)
-                ?.value === hasSaveConflict
-                ? undefined
-                : error(error_)
-            )
-            .finally(() => {
-              unsetUnloadProtect();
-              handleSaved?.();
-              setIsSaving(false);
-            });
-        }
-      )
-    );
+      // Confirm before entering the loading state so the prompt remains interactive.
+      if ((await handleBeforeSaving?.()) === false) return;
+      if (await validationBlocked()) return;
+
+      /*
+       * Save process is canceled if false was returned. This also allows to
+       * implement custom save behavior
+       */
+      if ((await handleSaving?.(unsetUnloadProtect)) === false) return;
+      if (await validationBlocked()) return;
+
+      const savePromise = resource
+        .save({ onSaveConflict: hasSaveConflict })
+        .catch((error_) =>
+          // FEATURE: if form save fails, should make the error message dismissible (if safe)
+          Object.getOwnPropertyDescriptor(error_ ?? {}, errorHandledBy)
+            ?.value === hasSaveConflict
+            ? undefined
+            : error(error_)
+        )
+        .then(handleSaved)
+        .finally(() => {
+          unsetUnloadProtect();
+          setIsSaving(false);
+          isSubmittingRef.current = false;
+        });
+      saveStarted = true;
+      setIsSaving(true);
+      loading(savePromise);
+    } catch (error_) {
+      crash(error_ instanceof Error ? error_ : new Error(String(error_)));
+    } finally {
+      if (!saveStarted) isSubmittingRef.current = false;
+    }
   }
 
   const handleSubmitRef = React.useRef(handleSubmit);
@@ -197,7 +220,7 @@ export function SaveButton<SCHEMA extends AnySchema = AnySchema>({
       listen(form, 'submit', (event) => {
         event.preventDefault();
         event.stopPropagation();
-        handleSubmitRef.current();
+        void handleSubmitRef.current();
       }),
     [loading, form]
   );
@@ -205,42 +228,91 @@ export function SaveButton<SCHEMA extends AnySchema = AnySchema>({
   const ButtonComponent = saveBlocked ? Button.Danger : Button.Save;
   const SubmitComponent = saveBlocked ? Submit.Danger : Submit.Save;
 
+  const {
+    BulkCarryForward,
+    dialogs: BulkCarryForwardDialogs,
+    handleBulkCarryForward,
+  } = useBulkCarryForward({ resource, showBulkCarryCount, showBulkCarryRange });
+
   // Don't allow cloning the resource if it changed
   const isChanged = saveRequired || externalSaveRequired;
 
   const copyButton = (
     label: LocalizedString,
     description: LocalizedString,
-    handleClick: () => Promise<RA<SpecifyResource<SCHEMA>>>
+    disabled: boolean,
+    handleClick: () => Promise<RA<SpecifyResource<SCHEMA>> | undefined>
   ): JSX.Element => (
     <ButtonComponent
       className={saveBlocked ? '!cursor-not-allowed' : undefined}
-      disabled={resource.isNew() || isChanged || isSaving}
+      disabled={disabled || resource.isNew() || isChanged || isSaving}
       title={description}
       onClick={(): void => {
         // Scroll to the top of the form on clone
         smoothScroll(form, 0);
-        loading(handleClick().then(handleAdd));
+        loading(
+          handleClick().then((resources) =>
+            resources !== undefined && handleAdd
+              ? handleAdd(resources)
+              : undefined
+          )
+        );
       }}
     >
       {label}
     </ButtonComponent>
   );
 
-  const [carryForwardAmount, setCarryForwardAmount] = React.useState<number>(1);
-
-  const isCOGorCOJO =
-    resource.specifyTable.name === 'CollectionObjectGroup' ||
-    resource.specifyTable.name === 'CollectionObjectGroupJoin';
-
-  // Disable bulk carry forward for COType cat num format that are undefined or one of types listed in tableValidForBulkClone()
-  const formatter =
-    tables.CollectionObject.strictGetLiteralField(
-      'catalogNumber'
-    ).getUiFormatter(resource)!;
-  const disableBulk =
-    !tableValidForBulkClone(resource.specifyTable, resource) ||
-    formatter === undefined;
+  const carryForwardResources =
+    (showBulkCarryCount || showBulkCarryRange) &&
+    handleBulkCarryForward !== undefined
+      ? handleBulkCarryForward
+      : async (): Promise<RA<SpecifyResource<SCHEMA>>> => [
+          await resource.clone(false),
+        ];
+  const carryForward =
+    typeof handleAdd === 'function' &&
+    canCreate &&
+    showCarry &&
+    !resource.isNew() &&
+    !isChanged &&
+    !isSaving
+      ? (): void => {
+          smoothScroll(form, 0);
+          loading(
+            carryForwardResources().then((resources) =>
+              resources !== undefined ? handleAdd(resources) : undefined
+            )
+          );
+        }
+      : undefined;
+  const clone =
+    typeof handleAdd === 'function' &&
+    canCreate &&
+    showClone &&
+    !resource.isNew() &&
+    !isChanged &&
+    !isSaving
+      ? (): void => {
+          smoothScroll(form, 0);
+          loading(
+            resource.clone(true).then((resources) => handleAdd([resources]))
+          );
+        }
+      : undefined;
+  userPreferences.useKeyboardShortcut(
+    'form',
+    'actions',
+    'save',
+    canSave && !isSaveDisabled ? () => void handleSubmit() : undefined
+  );
+  userPreferences.useKeyboardShortcut(
+    'form',
+    'actions',
+    'carryForward',
+    carryForward
+  );
+  userPreferences.useKeyboardShortcut('form', 'actions', 'clone', clone);
 
   return (
     <>
@@ -249,23 +321,10 @@ export function SaveButton<SCHEMA extends AnySchema = AnySchema>({
           {resource.specifyTable.name === 'CollectionObject' &&
           (isInRecordSet === false || isInRecordSet === undefined) &&
           isSaveDisabled &&
-          showCarry &&
-          showBulkCarry &&
-          !isCOGorCOJO &&
-          !disableBulk ? (
-            <Input.Integer
-              aria-label={formsText.bulkCarryForwardCount()}
-              className="!w-fit"
-              max={5000}
-              min={1}
-              placeholder="1"
-              value={carryForwardAmount}
-              onValueChange={(value): void =>
-                setCarryForwardAmount(Number(value))
-              }
-            />
-          ) : null}
-          {showCarry && !isCOGorCOJO
+          showCarry
+            ? BulkCarryForward
+            : undefined}
+          {showCarry
             ? copyButton(
                 formsText.carryForward(),
                 formsText.carryForwardDescription(),
@@ -274,54 +333,15 @@ export function SaveButton<SCHEMA extends AnySchema = AnySchema>({
                  * See https://github.com/specify/specify7/pull/4804
                  *
                  */
-                resource.specifyTable.name === 'CollectionObject' &&
-                  carryForwardAmount > 1
-                  ? async (): Promise<RA<SpecifyResource<SCHEMA>>> => {
-                      const wildCard = formatter.valueOrWild();
-
-                      const clonePromises = Array.from(
-                        { length: carryForwardAmount },
-                        async () => {
-                          const clonedResource = await resource.clone(
-                            false,
-                            true
-                          );
-                          clonedResource.set(
-                            'catalogNumber',
-                            wildCard as never
-                          );
-                          return clonedResource;
-                        }
-                      );
-
-                      const clones = await Promise.all(clonePromises);
-
-                      const backendClones = await ajax<
-                        RA<SerializedRecord<SCHEMA>>
-                      >(
-                        `/api/specify/bulk/${resource.specifyTable.name.toLowerCase()}/`,
-                        {
-                          method: 'POST',
-                          headers: { Accept: 'application/json' },
-                          body: clones,
-                        }
-                      ).then(({ data }) =>
-                        data.map((resource) =>
-                          deserializeResource(serializeResource(resource))
-                        )
-                      );
-
-                      return Promise.all([resource, ...backendClones]);
-                    }
-                  : async (): Promise<RA<SpecifyResource<SCHEMA>>> => [
-                      await resource.clone(false),
-                    ]
+                false,
+                carryForwardResources
               )
             : undefined}
-          {showClone && !isCOGorCOJO
+          {showClone
             ? copyButton(
                 formsText.clone(),
                 formsText.cloneDescription(),
+                false,
                 async () => [await resource.clone(true)]
               )
             : undefined}
@@ -329,6 +349,7 @@ export function SaveButton<SCHEMA extends AnySchema = AnySchema>({
             copyButton(
               commonText.add(),
               formsText.addButtonDescription(),
+              false,
               async () => [new resource.specifyTable.Resource()]
             )}
         </>
@@ -363,6 +384,7 @@ export function SaveButton<SCHEMA extends AnySchema = AnySchema>({
           onClose={(): void => setShownBlocker(undefined)}
         />
       ) : undefined}
+      {BulkCarryForwardDialogs}
     </>
   );
 }
@@ -378,7 +400,7 @@ function SaveBlockedDialog({
     () =>
       generateMappingPathPreview(
         field[0].table.name,
-        field.map(({ name }) => name)
+        field.map(({ label }) => label)
       ),
     [field]
   );
@@ -407,8 +429,9 @@ function useEnabledButtons<SCHEMA extends AnySchema = AnySchema>(
 ): {
   readonly showClone: boolean;
   readonly showCarry: boolean;
+  readonly showBulkCarryCount: boolean;
+  readonly showBulkCarryRange: boolean;
   readonly showAdd: boolean;
-  readonly showBulkCarry: boolean;
 } {
   const [enableCarryForward] = userPreferences.use(
     'form',
@@ -419,6 +442,11 @@ function useEnabledButtons<SCHEMA extends AnySchema = AnySchema>(
     'form',
     'preferences',
     'enableBukCarryForward'
+  );
+  const [enableBulkCarryForwardRange] = userPreferences.use(
+    'form',
+    'preferences',
+    'enableBulkCarryForwardRange'
   );
   const [disableClone] = userPreferences.use(
     'form',
@@ -440,17 +468,30 @@ function useEnabledButtons<SCHEMA extends AnySchema = AnySchema>(
   const showCarry =
     enableCarryForward.includes(tableName) && !NO_CLONE.has(tableName);
   const showBulkCarry =
-    enableBulkCarryForward.includes(tableName) &&
-    !NO_CLONE.has(tableName) &&
-    tableValidForBulkClone(resource.specifyTable);
+    !NO_CLONE.has(tableName) && tableValidForBulkClone(resource.specifyTable);
+  const showBulkCarryCount =
+    showBulkCarry && enableBulkCarryForward.includes(tableName);
+  const showBulkCarryRange =
+    showBulkCarry && enableBulkCarryForwardRange.includes(tableName);
   const showClone =
     !disableClone.includes(tableName) &&
     !NO_CLONE.has(tableName) &&
     !isDisabledCloneAppResource;
   const showAdd =
-    !disableAdd.includes(tableName) && !FORBID_ADDING.has(tableName);
+    !disableAdd.includes(tableName) &&
+    !FORBID_ADDING.has(tableName) &&
+    !(
+      tableName === 'SpAppResource' &&
+      appResourceName === 'CollectionPreferences'
+    );
 
-  return { showClone, showCarry, showBulkCarry, showAdd };
+  return {
+    showClone,
+    showCarry,
+    showBulkCarryCount,
+    showBulkCarryRange,
+    showAdd,
+  };
 }
 
 const appResourcesToNotClone = filterArray(

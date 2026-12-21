@@ -16,7 +16,7 @@ import { fetchResource } from '../DataModel/resource';
 import type { SpAppResource, SpViewSetObj } from '../DataModel/types';
 import { userInformation } from '../InitialContext/userInformation';
 import { NotFoundView } from '../Router/NotFoundView';
-import { formatUrl } from '../Router/queryString';
+import { formatUrl, parseUrl } from '../Router/queryString';
 import { AppResourceSkeleton } from '../SkeletonLoaders/AppResource';
 import {
   findAppResourceDirectory,
@@ -32,6 +32,7 @@ import type { AppResourcesOutlet } from './index';
 import { globalResourceKey } from './tree';
 import type { ScopedAppResourceDir } from './types';
 import { appResourceSubTypes } from './types';
+import { replaceViewsetNameInXml } from './xmlUtils';
 
 export function AppResourceView(): JSX.Element {
   return <Wrapper mode="appResources" />;
@@ -84,8 +85,9 @@ export function Wrapper({
     resources
   );
 
-  const baseHref = `/specify/resources/${mode === 'appResources' ? 'app-resource' : 'view-set'
-    }`;
+  const baseHref = `/specify/resources/${
+    mode === 'appResources' ? 'app-resource' : 'view-set'
+  }`;
   return initialData === undefined ? (
     <AppResourceSkeleton />
   ) : resource === undefined || directory === undefined ? (
@@ -133,22 +135,47 @@ export function Wrapper({
             appResource,
           ],
         });
-        navigate(`${baseHref}/${appResource.id}/`);
+        navigate(
+          formatUrl(`${baseHref}/${appResource.id}/`, getPersistentParameters())
+        );
       }}
     >
       {({ headerJsx, headerButtons, form, footer }): JSX.Element => (
-        <Container.Base className="flex-1 overflow-auto">
-          <DataEntry.Header className="flex-wrap">
+        <Container.Base className="min-h-0 min-w-0 flex-1 !gap-2 !overflow-hidden !p-2">
+          <DataEntry.Header className="shrink-0 !flex-row flex-wrap !justify-start !gap-2">
             {headerJsx}
             {headerButtons}
           </DataEntry.Header>
           {form}
-          <DataEntry.Footer>{footer}</DataEntry.Footer>
+          <DataEntry.Footer className="shrink-0 !flex-row !justify-start">
+            {footer}
+          </DataEntry.Footer>
         </Container.Base>
       )}
     </AppResourceEditor>
   );
 }
+
+/** Query string parameters only used when initializing a new resource */
+const creationParameters = new Set([
+  'name',
+  'mimetype',
+  'clone',
+  'directorykey',
+  'templatefile',
+]);
+
+/**
+ * Get current query string parameters that should survive navigation after
+ * save (i.e, editor state like the selected DwCA tab), while dropping the
+ * resource creation parameters
+ */
+const getPersistentParameters = (url?: string): Record<string, string> =>
+  Object.fromEntries(
+    Object.entries(parseUrl(url)).filter(
+      ([key]) => !creationParameters.has(key.toLowerCase())
+    )
+  );
 
 /**
  * If clicking on a URL in a visual app resource editor, query string parameters
@@ -196,13 +223,6 @@ function useAppResource(
   );
 }
 
-/*
- * REFACTOR: 
- * Split this function up.
- * Currently, the resource is not needed until subtype needs to be determined.
- * All the functionality that does not depend on resource should be part of a different
- * function.
- */
 function useInitialData(
   resource: SerializedResource<SpAppResource | SpViewSetObj>,
   initialDataFrom: number | undefined,
@@ -210,9 +230,14 @@ function useInitialData(
 ): string | false | undefined {
   return useAsyncState(
     React.useCallback(async () => {
+      const replaceViewsetName = (data: string | null | undefined): string => {
+        const resourceName = (resource as any)?.name ?? '';
+        return replaceViewsetNameInXml(data, resourceName);
+      };
+
       if (typeof initialDataFrom === 'number')
         return fetchResource('SpAppResourceData', initialDataFrom).then(
-          ({ data }) => data ?? ''
+          ({ data }) => replaceViewsetName(data ?? '')
         );
       else if (typeof templateFile === 'string') {
         if (templateFile.includes('..'))
@@ -223,7 +248,7 @@ function useInitialData(
           return ajax(`/static/config/${templateFile}`, {
             headers: {},
           })
-            .then(({ data }) => data ?? '')
+            .then(({ data }) => replaceViewsetName(data))
             .catch(() => '');
       }
       const subType = f.maybe(
@@ -238,11 +263,9 @@ function useInitialData(
         if (useTemplate)
           return ajax(getAppResourceUrl(type.name, 'quiet'), {
             headers: {},
-          }).then(({ data }) => data);
+          }).then(({ data }) => replaceViewsetName(data));
       }
       return false;
-      // Run this only once
-      // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [initialDataFrom, templateFile]),
     false
   )[0];
@@ -269,5 +292,6 @@ function useDirectory(
 export const exportsForTests = {
   useAppResource,
   useInitialData,
-  useDirectory
+  useDirectory,
+  getPersistentParameters,
 };

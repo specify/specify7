@@ -2,18 +2,21 @@ import type L from 'leaflet';
 import React from 'react';
 
 import { useBooleanState } from '../../hooks/useBooleanState';
+import { commonText } from '../../localization/common';
 import { localityText } from '../../localization/locality';
-import { eventListener } from '../../utils/events';
+import { queryText } from '../../localization/query';
 import { f } from '../../utils/functools';
 import type { RA, WritableArray } from '../../utils/types';
 import { filterArray } from '../../utils/types';
 import { Progress } from '../Atoms';
 import { Button } from '../Atoms/Button';
+import { fetchRows } from '../DataModel/collection';
+import { formatRelationshipPath } from '../DataModel/helpers';
 import { getResourceViewUrl } from '../DataModel/resource';
 import type { SpecifyTable } from '../DataModel/specifyTable';
 import { tables } from '../DataModel/tables';
 import type { Tables } from '../DataModel/types';
-import { softFail } from '../Errors/Crash';
+import { raise, softFail } from '../Errors/Crash';
 import { formatLocalityData, getMarkersFromLocalityData } from '../Leaflet';
 import type { LeafletInstance } from '../Leaflet/addOns';
 import { queryMappingLocalityColumns } from '../Leaflet/config';
@@ -24,25 +27,34 @@ import {
 } from '../Leaflet/localityRecordDataExtractor';
 import { LeafletMap } from '../Leaflet/Map';
 import { findLocalityColumnsInDataSet } from '../Leaflet/wbLocalityDataExtractor';
-import { LoadingScreen } from '../Molecules/Dialog';
+import { Dialog, LoadingScreen } from '../Molecules/Dialog';
 import { extractQueryTaxonId, useExtendedMap } from '../SpecifyNetwork/Map';
 import type { BrokerData } from '../SpecifyNetwork/Overlay';
 import { useMapData } from '../SpecifyNetwork/Overlay';
 import { defaultColumnOptions } from '../WbPlanView/linesGetter';
 import type { SplitMappingPath } from '../WbPlanView/mappingHelpers';
 import {
+  getGenericMappingPath,
   mappingPathToString,
   splitJoinedMappingPath,
 } from '../WbPlanView/mappingHelpers';
 import type { QueryFieldSpec } from './fieldSpec';
 import type { QueryField } from './helpers';
 import type { QueryResultRow } from './Results';
-import { queryIdField } from './Results';
+import { getResultRecordIds, isResultRowSelected } from './Results';
+import type { SelectedQuery } from './selection';
+import { isSelectionEmpty, maxMapSelectionRows } from './selection';
+import {
+  fetchSelectedQueryCount,
+  useSelectedQueryResults,
+} from './useSelectedQuery';
 
 export function QueryToMap({
   results,
   totalCount,
   selectedRows,
+  selectedQuery,
+  exactSelectedCount,
   table,
   fieldSpecs,
   fields,
@@ -51,6 +63,8 @@ export function QueryToMap({
   readonly results: RA<QueryResultRow>;
   readonly totalCount: number | undefined;
   readonly selectedRows: ReadonlySet<number>;
+  readonly selectedQuery?: SelectedQuery;
+  readonly exactSelectedCount?: number;
   readonly table: SpecifyTable;
   readonly fieldSpecs: RA<QueryFieldSpec>;
   readonly fields: RA<QueryField>;
@@ -58,26 +72,127 @@ export function QueryToMap({
 }): JSX.Element | null {
   const [isOpen, handleOpen, handleClose] = useBooleanState();
   const ids = useSelectedResults(results, selectedRows);
+  const mapQuery = React.useMemo(
+    () =>
+      isOpen && selectedQuery !== undefined ? { ...selectedQuery } : undefined,
+    [isOpen, selectedQuery]
+  );
+  const [counted, setCounted] = React.useState<{
+    readonly query: SelectedQuery;
+    readonly count: number;
+  }>();
+  const knownCount =
+    selectedQuery !== undefined && isSelectionEmpty(selectedQuery.selection)
+      ? 0
+      : exactSelectedCount;
+  const selectedCount =
+    knownCount ??
+    (counted !== undefined && counted.query === mapQuery
+      ? counted.count
+      : undefined);
+  React.useEffect(() => {
+    if (mapQuery === undefined || knownCount !== undefined) return;
+    let current = true;
+    fetchSelectedQueryCount(mapQuery)
+      .then((count) => {
+        if (current) setCounted({ query: mapQuery, count });
+      })
+      .catch((error) => {
+        if (!current) return;
+        handleClose();
+        raise(error);
+      });
+    return (): void => {
+      current = false;
+    };
+  }, [mapQuery, knownCount, handleClose]);
+
+  const selectionTooLarge =
+    selectedQuery !== undefined && (selectedCount ?? 0) > maxMapSelectionRows;
+  const selectionEmpty = selectedCount === 0;
+  const loadSelectedRows =
+    isOpen &&
+    selectedCount !== undefined &&
+    !selectionTooLarge &&
+    !selectionEmpty;
+  // Rows can change between the count and the first page.
+  const selectedResults = useSelectedQueryResults(
+    mapQuery,
+    loadSelectedRows,
+    undefined,
+    true
+  );
+  const selectedRowsLoaded = selectedResults.results[0];
+  const mapCount =
+    selectedCount === undefined
+      ? undefined
+      : (selectedResults.exactCount ??
+        Math.max(selectedCount, selectedResults.navigationCount ?? 0));
+  const mapResults = (
+    selectedQuery === undefined
+      ? ids
+      : selectedRowsLoaded?.slice(0, maxMapSelectionRows)
+  )?.filter((row): row is QueryResultRow => row !== undefined);
+  const loadedCount = selectedRowsLoaded?.length ?? 0;
+  const remaining = maxMapSelectionRows - loadedCount;
+  const limitMessage =
+    selectionTooLarge ||
+    (selectedResults.navigationCount ?? 0) > maxMapSelectionRows
+      ? queryText.mapSelectionLimit({ limit: maxMapSelectionRows })
+      : undefined;
+  const mapMessage =
+    limitMessage ??
+    (selectionEmpty || mapResults?.length === 0
+      ? commonText.noResults()
+      : undefined);
   const localityMappings = React.useMemo(
     () => fieldSpecsToLocalityMappings(table.name, fieldSpecs),
     [table.name, fieldSpecs]
   );
   return localityMappings.length === 0 ? null : (
     <>
-      <Button.Small disabled={results.length === 0} onClick={handleOpen}>
+      <Button.Small
+        disabled={results.length === 0 || selectionTooLarge || selectionEmpty}
+        title={limitMessage}
+        onClick={handleOpen}
+      >
         {localityText.geoMap()}
       </Button.Small>
-      {isOpen && ids.length > 0 ? (
-        <QueryToMapDialog
-          fields={fields}
-          localityMappings={localityMappings}
-          results={results}
-          tableName={table.name}
-          totalCount={totalCount}
-          onClose={handleClose}
-          onFetchMore={selectedRows.size > 0 ? undefined : handleFetchMore}
-        />
-      ) : undefined}
+      {isOpen &&
+        (mapMessage !== undefined ? (
+          <Dialog
+            buttons={commonText.close()}
+            header={localityText.geoMap()}
+            onClose={handleClose}
+          >
+            {mapMessage}
+          </Dialog>
+        ) : mapResults === undefined ? (
+          <LoadingScreen />
+        ) : (
+          <QueryToMapDialog
+            fields={fields}
+            localityMappings={localityMappings}
+            results={mapResults}
+            tableName={table.name}
+            totalCount={selectedQuery === undefined ? totalCount : mapCount}
+            onClose={handleClose}
+            onFetchMore={
+              selectedQuery === undefined
+                ? selectedRows.size > 0
+                  ? undefined
+                  : handleFetchMore
+                : selectedResults.canFetchMore &&
+                    (mapCount ?? 0) > loadedCount &&
+                    remaining > 0
+                  ? async () => {
+                      const page = await selectedResults.onFetchMore();
+                      return page?.slice(0, remaining);
+                    }
+                  : undefined
+            }
+          />
+        ))}
     </>
   );
 }
@@ -90,8 +205,9 @@ function useSelectedResults(
     () =>
       selectedRows.size === 0
         ? results
-        : results.filter((result) =>
-            f.has(selectedRows, result?.[queryIdField])
+        : results.filter(
+            (result) =>
+              result !== undefined && isResultRowSelected(result, selectedRows)
           ),
     [results, selectedRows]
   );
@@ -104,7 +220,8 @@ type LocalityColumn = {
 
 type LocalityMapping = {
   readonly columns: RA<LocalityColumn>;
-  readonly localityPath: RA<string>; // Path to the Locality table (e.g., ['collectingEvent', 'locality'])
+  readonly localityPath: RA<string>;
+  readonly localityIdIndex: number;
 };
 
 export function fieldSpecsToLocalityMappings(
@@ -115,7 +232,6 @@ export function fieldSpecsToLocalityMappings(
   const mappingPaths = splitPaths.map(({ mappingPath }) =>
     mappingPathToString(mappingPath)
   );
-  
   return findLocalityColumnsInDataSet(tableName, splitPaths).map(
     (localityColumns) => {
       const mapped = Object.entries(localityColumns)
@@ -131,13 +247,14 @@ export function fieldSpecsToLocalityMappings(
           };
         });
 
-      // Extract the path to the Locality table from any coordinate field
-      const coordinatePath = localityColumns['locality.longitude1'] || localityColumns['locality.latitude1'];
-      const basePath = splitJoinedMappingPath(coordinatePath).slice(0, -1);
-
+      const basePath = splitJoinedMappingPath(
+        localityColumns['locality.longitude1']
+      ).slice(0, -1);
+      const idPath = mappingPathToString([...basePath, 'localityId']);
       return {
         columns: mapped,
-        localityPath: basePath,
+        localityPath: getGenericMappingPath(basePath),
+        localityIdIndex: mappingPaths.indexOf(idPath),
       };
     }
   );
@@ -154,9 +271,10 @@ const fieldSpecsToMappingPaths = (
       columnOptions: defaultColumnOptions,
     }));
 
-type LocalityDataWithId = {
+type LocalityPoint = {
   readonly recordId: number;
-  readonly localityId: number;
+  readonly localityId: number | undefined;
+  readonly localityPath: RA<string>;
   readonly localityData: LocalityData;
 };
 
@@ -180,14 +298,14 @@ export function QueryToMapDialog({
   readonly onFetchMore: (() => Promise<RA<QueryResultRow> | void>) | undefined;
 }): JSX.Element {
   const [map, setMap] = React.useState<LeafletInstance | undefined>(undefined);
-  const localityData = React.useRef<RA<LocalityDataWithId>>([]);
-  const [initialData, setInitialData] = React.useState<
-    | {
-        readonly localityData: RA<LocalityData>;
-        readonly onClick: ReturnType<typeof createClickCallback>;
-      }
-    | undefined
-  >(undefined);
+  const localityData = React.useRef<RA<LocalityPoint>>([]);
+  const [initialData] = React.useState(() => {
+    const extracted = extractLocalities(results, localityMappings);
+    return {
+      localityData: extracted.map(({ localityData }) => localityData),
+      onClick: createClickCallback(tableName, extracted),
+    };
+  });
 
   const taxonId = React.useMemo(
     () => brokerData?.taxonId ?? extractQueryTaxonId(tableName, fields),
@@ -196,57 +314,63 @@ export function QueryToMapDialog({
   const data = useMapData(brokerData, taxonId);
   const description = useExtendedMap(map, data);
 
-  const markerEvents = React.useMemo(
-    () => eventListener<{ readonly updated: undefined }>(),
-    []
-  );
+  const markerCountRef = React.useRef(results.length);
+  const mapRef = React.useRef(map);
+  mapRef.current = map;
 
   const handleAddPoints = React.useCallback(
-    async (results: RA<QueryResultRow>) => {
-      const newLocalityData = await extractLocalities(
-        results,
-        localityMappings,
-        tableName
-      );
-      
-      localityData.current = [...localityData.current, ...newLocalityData];
-      
-      setInitialData((initialData) =>
-        typeof initialData === 'object'
-          ? initialData
-          : {
-              localityData: localityData.current.map(
-                ({ localityData }) => localityData
-              ),
-              onClick: createClickCallback(tableName, localityData.current),
-            }
-      );
-      markerEvents.trigger('updated');
+    (results: RA<QueryResultRow>) => {
+      markerCountRef.current += results.length;
+      /*
+       * Need to add markers into queue rather than directly to the map because
+       * the map might not be initialized yet (the map is only initialized after
+       * some markers are fetched, so that it can open to correct position)
+       */
+      localityData.current = [
+        ...localityData.current,
+        ...extractLocalities(results, localityMappings),
+      ];
+
+      if (mapRef.current === undefined) return;
+      addLeafletMarkers(tableName, mapRef.current, localityData.current);
+      localityData.current = [];
     },
-    [tableName, localityMappings, markerEvents]
+    [tableName, localityMappings]
   );
 
-  // Add initial results
-  React.useEffect(() => {
-    void handleAddPoints(results);
-  }, [handleAddPoints]);
-  
   useFetchLoop(handleFetchMore, handleAddPoints);
 
   React.useEffect(() => {
-    if (map === undefined) return undefined;
+    if (map === undefined || localityData.current.length === 0) return;
+    addLeafletMarkers(tableName, map, localityData.current);
+    localityData.current = [];
+  }, [map, tableName]);
 
-    function emptyQueue(): void {
-      if (map === undefined) return;
-      addLeafletMarkers(tableName, map, localityData.current);
-      localityData.current = [];
-    }
-
-    return markerEvents.on('updated', emptyQueue, true);
-  }, [tableName, map, markerEvents]);
+  /*
+   * The below is used for sanity checking at un-mount.
+   * A unit test for this functionality is tricky. A runtime check is simpler
+   */
+  React.useEffect(
+    () => () => {
+      if (mapRef.current === undefined) return;
+      if (mapRef.current?.sp7MarkerCount !== markerCountRef.current) {
+        // This way, if the error happens in development mode, it can be caught more easily. (log checks may be easy to forget)
+        softFail(
+          new Error(
+            `Expected the counts to match: Expected: ${markerCountRef.current}. Got: ${mapRef.current?.sp7MarkerCount}`
+          )
+        );
+      }
+    },
+    []
+  );
 
   return typeof initialData === 'object' ? (
     <LeafletMap
+      /*
+       * This will only add initial locality data
+       * That is needed so that the map can zoom in to correct place
+       */
       description={description}
       forwardRef={setMap}
       header={
@@ -280,122 +404,107 @@ export function QueryToMapDialog({
   );
 }
 
-/**
- * Fetch the localityId by following the relationship path from the record
- */
-async function fetchLocalityIdFromRecord(
-  recordId: number,
-  tableName: keyof Tables,
-  localityPath: RA<string>
-): Promise<number | undefined> {
-  try {
-    let currentResource = new tables[tableName].Resource({ id: recordId });
-    
-    // Follow the relationship path to the Locality
-    for (const relationship of localityPath) {
-      await currentResource.fetch();
-      const relatedUri = currentResource.get(relationship);
-      
-      if (typeof relatedUri !== 'string') {
-        return undefined;
-      }
-      
-      // Parse the related resource
-      const relatedId = f.parseInt(relatedUri.split('/').at(-2));
-      if (typeof relatedId !== 'number') {
-        return undefined;
-      }
-      
-      // Get the table for the next step
-      const field = currentResource.specifyTable.getField(relationship);
-      if (!field?.relatedTable) {
-        return undefined;
-      }
-      
-      currentResource = new tables[field.relatedTable.name as keyof Tables].Resource({
-        id: relatedId,
-      });
-    }
-    
-    // currentResource should now be the Locality
-    await currentResource.fetch();
-    return currentResource.get('localityId') as number;
-  } catch (error) {
-    softFail(error);
-    return undefined;
-  }
-}
-
-const extractLocalities = async (
+const extractLocalities = (
   results: RA<QueryResultRow>,
-  localityMappings: RA<LocalityMapping>,
-  tableName: keyof Tables
-): Promise<RA<LocalityDataWithId>> => {
-  const localityDataPromises = results.flatMap((row) =>
-    localityMappings.map(async ({ columns, localityPath }) => {
-      const fields = columns.map(
-        ({ localityColumn, columnIndex }) =>
-          [
-            [localityColumn],
-            row[columnIndex + 1]?.toString() ?? null,
-          ] as const
+  localityMappings: RA<LocalityMapping>
+): RA<LocalityPoint> =>
+  filterArray(
+    results.flatMap((row) => {
+      // Use the same record from a grouped row for both the lookup and link.
+      const [recordId] = getResultRecordIds(row);
+      if (recordId === undefined) return [];
+      return localityMappings.map(
+        ({ columns, localityIdIndex, localityPath }) => {
+          const fields = columns.map(
+            ({ localityColumn, columnIndex }) =>
+              [
+                [localityColumn],
+                // "+1" is to compensate for queryIdField
+                row[columnIndex + 1]?.toString() ?? null,
+              ] as const
+          );
+          const localityData = formatLocalityDataObject(fields);
+          // A missing phantom field must not resolve to the base ID in column zero.
+          const localityId =
+            localityIdIndex < 0
+              ? undefined
+              : f.parseInt(row[localityIdIndex + 1]?.toString());
+          return localityData === false
+            ? undefined
+            : { recordId, localityId, localityPath, localityData };
+        }
       );
-      
-      const localityData = formatLocalityDataObject(fields);
-      if (localityData === false) {
-        return undefined;
-      }
-      
-      const recordId = row[queryIdField] as number;
-      
-      // Fetch localityId by following the path from the record
-      const localityId = await fetchLocalityIdFromRecord(
-        recordId,
-        tableName,
-        localityPath
-      );
-      
-      if (typeof localityId !== 'number') {
-        return undefined;
-      }
-      
-      return { recordId, localityId, localityData };
     })
   );
-  
-  const resolvedData = await Promise.all(localityDataPromises);
-  return filterArray(resolvedData);
-};
+
+async function lookupLocalityId(
+  tableName: keyof Tables,
+  { recordId, localityPath, localityData }: LocalityPoint
+): Promise<number | undefined> {
+  if (localityPath.length === 0) return recordId;
+
+  // Match the coordinates in case this path leads to more than one locality.
+  const field = (name: string): string =>
+    formatRelationshipPath(...localityPath, name);
+  const idField = field('id');
+  const rows = await fetchRows(
+    tableName,
+    { fields: { [idField]: ['number'] }, distinct: true, limit: 2 },
+    {
+      id: recordId,
+      [field('latitude1')]: localityData['locality.latitude1'].value,
+      [field('longitude1')]: localityData['locality.longitude1'].value,
+    }
+  );
+  return rows.length === 1 ? rows[0][idField] : undefined;
+}
+
+async function loadPopupData(
+  tableName: keyof Tables,
+  point: LocalityPoint
+): Promise<LocalityData> {
+  const id = point.localityId ?? (await lookupLocalityId(tableName, point));
+  // Keep the record link if the coordinates don't identify one locality.
+  if (typeof id !== 'number') return point.localityData;
+  const data = await fetchLocalityDataFromResource(
+    new tables.Locality.Resource({ id })
+  );
+  return data === false ? point.localityData : data;
+}
 
 function createClickCallback(
   tableName: keyof Tables,
-  points: RA<LocalityDataWithId>
+  points: RA<LocalityPoint>
 ): (index: number, event: L.LeafletEvent) => Promise<void> {
-  const fullLocalityData: WritableArray<LocalityData | false | undefined> = [];
+  const fullLocalityData: WritableArray<Promise<LocalityData> | undefined> = [];
 
   return async (index, { target: marker }): Promise<void> => {
-    const resource = new tables.Locality.Resource({
-      id: points[index].localityId,
-    });
-    fullLocalityData[index] ??= await fetchLocalityDataFromResource(resource);
-    const localityData = fullLocalityData[index];
-    if (localityData !== false)
-      (marker as L.Marker)
-        .getPopup()
-        ?.setContent(
-          formatLocalityData(
-            localityData!,
-            getResourceViewUrl(tableName, points[index].recordId),
-            true
-          )
-        );
+    const point = points[index];
+    const popup =
+      fullLocalityData[index] ??
+      loadPopupData(tableName, point).catch((error: Error) => {
+        fullLocalityData[index] = undefined;
+        softFail(error);
+        return point.localityData;
+      });
+    fullLocalityData[index] = popup;
+    const localityData = await popup;
+    (marker as L.Marker)
+      .getPopup()
+      ?.setContent(
+        formatLocalityData(
+          localityData,
+          getResourceViewUrl(tableName, point.recordId),
+          true
+        )
+      );
   };
 }
 
 function addLeafletMarkers(
   tableName: keyof Tables,
   map: LeafletInstance,
-  points: RA<LocalityDataWithId>
+  points: RA<LocalityPoint>
 ): void {
   if (points.length === 0) return;
 
@@ -416,7 +525,7 @@ function addLeafletMarkers(
  */
 function useFetchLoop(
   handleFetchMore: (() => Promise<RA<QueryResultRow> | void>) | undefined,
-  handleAdd: (results: RA<QueryResultRow>) => Promise<void>
+  handleAdd: (results: RA<QueryResultRow>) => void
 ): void {
   const [lastResults, setLastResults] =
     React.useState<RA<QueryResultRow> | void>(undefined);
@@ -425,7 +534,7 @@ function useFetchLoop(
       .then((results) => {
         if (destructorCalled) return;
         setLastResults(results);
-        if (results) void handleAdd(results);
+        f.maybe(results, handleAdd);
       })
       .catch(softFail);
     let destructorCalled = false;

@@ -33,7 +33,7 @@ export function PreviewRow({
           <div
             className={`
               cursor-pointer justify-center rounded p-2
-              ${view === action ? 'bg-brand-100 dark:bg-brand-500' : ''}
+              ${view === action ? 'bg-brand-100 dark:bg-brand-400' : ''}
             `}
             key={action}
             role="cell"
@@ -118,7 +118,7 @@ export function PermissionExplanation({
             >
               {[
                 role.rolename,
-                actionToLabel(role.action),
+                actionToLabel(role.action, role.resource),
                 resourceNameToLabel(role.resource),
               ].map((value, index) => (
                 <div className="p-2" key={index} role="cell">
@@ -175,7 +175,7 @@ export function PermissionExplanation({
                 policy.collectionid === null
                   ? userText.allCollections()
                   : userText.thisCollection(),
-                actionToLabel(policy.action),
+                actionToLabel(policy.action, policy.resource),
                 resourceNameToLabel(policy.resource),
               ].map((value, index) => (
                 <div className="p-2" key={index} role="cell">

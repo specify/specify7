@@ -17,12 +17,13 @@ import { mappingPathIsComplete } from '../WbPlanView/helpers';
 import type { MappingPath } from '../WbPlanView/Mapper';
 import {
   formattedEntry,
+  relationshipIsToMany,
   mappingPathToString,
   splitJoinedMappingPath,
   valueIsToManyIndex,
 } from '../WbPlanView/mappingHelpers';
-import type { QueryFieldFilter } from './FieldFilter';
-import { queryFieldFilters } from './FieldFilter';
+import type { QueryFieldFilter } from './FieldFilterSpec';
+import { queryFieldFilterSpecs } from './FieldFilterSpec';
 import { QueryFieldSpec } from './fieldSpec';
 import { currentUserValue } from './SpecifyUserAutoComplete';
 
@@ -40,6 +41,10 @@ export type QueryField = {
    * query lines move
    */
   readonly id: number;
+  /** Index of the corresponding SpQueryField in the serialized query. */
+  readonly sourceIndex?: number;
+  /** Stable identity of the corresponding serialized SpQueryField. */
+  readonly sourceStringId?: string;
   readonly mappingPath: MappingPath;
   readonly sortType: SortTypes;
   readonly isDisplay: boolean;
@@ -48,6 +53,7 @@ export type QueryField = {
     readonly startValue: string;
     readonly isNot: boolean;
     readonly isStrict: boolean;
+    readonly savedFieldId?: number;
     /**
      * Can either be a Record Formatter (for formatted/aggregated query fields)
      * or a Field Formatter that can be set for each filter
@@ -66,65 +72,142 @@ export function parseQueryFields(
 ): RA<QueryField> {
   return group(
     Array.from(queryFields)
-      .sort(sortFunction(({ position }) => position))
-      .map(({ isNot, isDisplay, isStrict, ...field }, index) => {
-        const fieldSpec = QueryFieldSpec.fromStringId(
-          field.stringId,
-          field.isRelFld ?? false
-        );
+      .map((field, sourceIndex) => ({ field, sourceIndex }))
+      .sort(sortFunction(({ field: { position } }) => position))
+      .map(
+        (
+          { field: { isNot, isDisplay, isStrict, ...field }, sourceIndex },
+          index
+        ) => {
+          const fieldSpec = QueryFieldSpec.fromStringId(
+            field.stringId,
+            field.isRelFld ?? false
+          );
 
-        /*
-         * SpQueryField.startValue containing fullDate may be in different formats
-         * See https://github.com/specify/specify7/issues/1348
-         */
-        const startValue =
-          typeof field.startValue === 'string' &&
-          fieldSpec.datePart === 'fullDate' &&
-          !field.startValue.includes(today)
-            ? field.startValue
-                .split(',')
-                .map((value) =>
-                  parseValue(
-                    parserFromType('java.sql.Timestamp'),
-                    undefined,
-                    value
+          /*
+           * SpQueryField.startValue containing fullDate may be in different formats
+           * See https://github.com/specify/specify7/issues/1348
+           */
+          const startValue =
+            typeof field.startValue === 'string' &&
+            fieldSpec.datePart === 'fullDate' &&
+            !field.startValue.includes(today)
+              ? field.startValue
+                  .split(',')
+                  .map((value) =>
+                    parseValue(
+                      parserFromType('java.sql.Timestamp'),
+                      undefined,
+                      value
+                    )
                   )
-                )
-                .map((parsed) =>
-                  parsed?.isValid
-                    ? (parsed.parsed as string)
-                    : (field.startValue ?? '')
-                )
-                .join(',')
-            : field.startValue;
+                  .map((parsed) =>
+                    parsed?.isValid
+                      ? (parsed.parsed as string)
+                      : (field.startValue ?? '')
+                  )
+                  .join(',')
+              : field.startValue;
 
-        const mappingPath = fieldSpec.toMappingPath();
-        return [
-          mappingPathToString(mappingPath),
-          {
-            id: index,
-            mappingPath,
-            sortType: sortTypes[field.sortType],
-            filter: {
-              type: defined(
-                Object.entries(queryFieldFilters).find(
-                  ([_, { id }]) => id === field.operStart
-                ),
-                `Unknown SpQueryField.operStart value: ${field.operStart}`
-              )[KEY],
-              fieldFormat: field.formatName ?? undefined,
-              isNot,
-              isStrict,
-              startValue,
+          const mappingPath = fieldSpec.toMappingPath();
+          return [
+            `${mappingPathToString(mappingPath)}${
+              queryFieldFormatType(mappingPath, fieldSpec.baseTable.name) !==
+              undefined
+                ? `:${field.formatName ?? ''}`
+                : ''
+            }`,
+            {
+              id: index,
+              sourceIndex,
+              sourceStringId: field.stringId,
+              mappingPath,
+              sortType: sortTypes[field.sortType],
+              filter: {
+                type: defined(
+                  Object.entries(queryFieldFilterSpecs).find(
+                    ([_, { id }]) => id === field.operStart
+                  ),
+                  `Unknown SpQueryField.operStart value: ${field.operStart}`
+                )[KEY],
+                ...(field.id > 0 ? { savedFieldId: field.id } : {}),
+                fieldFormat: field.formatName ?? undefined,
+                isNot,
+                isStrict,
+                startValue,
+              },
+              isDisplay,
             },
-            isDisplay,
-          },
-        ] as const;
-      })
+          ] as const;
+        }
+      )
   ).map(([_mappingPath, groupedFields]) => ({
     ...removeKey(groupedFields[0], 'filter'),
     filters: groupedFields.map(({ filter }) => filter),
   }));
+}
+
+/** Relationship columns with the same path are distinct by their format. */
+export function queryFieldFormatType(
+  mappingPath: MappingPath,
+  baseTableName: keyof Tables = 'CollectionObject'
+): 'aggregator' | 'formatter' | undefined {
+  if (mappingPath.at(-1) !== formattedEntry) return undefined;
+  const field = QueryFieldSpec.fromPath(baseTableName, mappingPath).getField();
+  return field?.isRelationship === true && relationshipIsToMany(field)
+    ? 'aggregator'
+    : 'formatter';
+}
+
+/** The blank legacy selection denotes the table's default format. */
+export function getUsedQueryFormats(
+  fields: RA<QueryField>,
+  mappingPath: MappingPath,
+  baseTableName: keyof Tables
+): ReadonlySet<string> {
+  if (!mappingPathIsComplete(mappingPath)) return new Set();
+  const key = (path: MappingPath) =>
+    mappingPathToString(
+      QueryFieldSpec.fromPath(baseTableName, path).toMappingPath()
+    );
+  const target = key(mappingPath);
+  return new Set(
+    fields
+      .filter(
+        ({ mappingPath: path }) =>
+          mappingPathIsComplete(path) && key(path) === target
+      )
+      .map(
+        ({ filters }) =>
+          filters.find(({ type }) => type === 'any')?.fieldFormat ?? ''
+      )
+  );
+}
+
+export function nextAvailableQueryFormat(
+  fields: RA<QueryField>,
+  mappingPath: MappingPath,
+  formats: RA<string>,
+  baseTableName: keyof Tables = 'CollectionObject',
+  defaultFormat: string | null = formats[0] ?? null
+): string | undefined {
+  const used = getUsedQueryFormats(fields, mappingPath, baseTableName);
+  if (used.size === 0) return undefined;
+  return formats.find(
+    (name) => !used.has(name) && !(name === defaultFormat && used.has(''))
+  );
+}
+
+export function getDefaultQueryFormat(
+  formats: RA<{ readonly name: string; readonly isDefault: boolean }>,
+  schemaDefault: string | undefined,
+  allowFirstFallback: boolean
+): string | undefined {
+  return (
+    formats.find(({ isDefault }) => isDefault)?.name ??
+    formats.find(({ name }) => name === schemaDefault)?.name ??
+    (allowFirstFallback ? formats[0]?.name : undefined)
+  );
 }
 
 /**
@@ -322,13 +405,17 @@ export const unParseQueryFields = (
           hasFilters ? filter.type !== 'any' : index === 0
         )
         .map(
-          ({ type, startValue, isNot, isStrict, fieldFormat }, index) =>
+          (
+            { type, startValue, isNot, isStrict, fieldFormat, savedFieldId },
+            index
+          ) =>
             ({
               ...commonData,
+              ...(savedFieldId === undefined ? {} : { id: savedFieldId }),
               formatName: fieldFormat,
               operStart: defined(
                 // Back-end treats "equal" with blank startValue as "any"
-                Object.entries(queryFieldFilters).find(
+                Object.entries(queryFieldFilterSpecs).find(
                   ([name]) => name === type
                 ),
                 `Unknown query field filter type: ${type}`

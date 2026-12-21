@@ -76,7 +76,9 @@ export function MergeRecordSets({
 
   return (
     <>
-      <Button.Info onClick={handleOpen}>{treeText.merge()}</Button.Info>
+      <Button.Secondary onClick={handleOpen}>
+        {treeText.merge()}
+      </Button.Secondary>
       {isOpen && (
         <RecordSetSelection
           isMerge

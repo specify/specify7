@@ -2,14 +2,13 @@ import React from 'react';
 
 import { localityText } from '../../localization/locality';
 import { queryText } from '../../localization/query';
-import type { Parser } from '../../utils/parser/definitions';
 import { Button } from '../Atoms/Button';
 import { className } from '../Atoms/className';
 import { icons } from '../Atoms/Icons';
 import { IsQueryBasicContext } from './Context';
-import type { QueryFieldType } from './FieldFilter';
 import type { QueryField } from './helpers';
 import { sortTypes } from './helpers';
+import type { QueryLineFieldMeta } from './Line';
 
 export function QueryLineTools({
   fieldMeta,
@@ -20,11 +19,7 @@ export function QueryLineTools({
   onMoveUp: handleMoveUp,
   onMoveDown: handleMoveDown,
 }: {
-  readonly fieldMeta: {
-    readonly fieldType: QueryFieldType | undefined;
-    readonly parser: Parser | undefined;
-    readonly canOpenMap: boolean;
-  };
+  readonly fieldMeta: QueryLineFieldMeta;
   readonly onOpenMap: (() => void) | undefined;
   readonly field: QueryField;
   readonly isFieldComplete: boolean;
@@ -36,14 +31,13 @@ export function QueryLineTools({
   return (
     <div
       className={`
-       ${isBasic ? 'flex h-full items-center justify-end gap-2' : 'contents'} 
+       ${isBasic ? 'flex flex-wrap items-center justify-end gap-2' : 'contents'}
        print:hidden
       `}
     >
       {fieldMeta.canOpenMap && typeof handleOpenMap === 'function' ? (
         <Button.Small
           aria-label={localityText.openMap()}
-          className={isBasic ? 'h-full' : ''}
           title={localityText.openMap()}
           variant={className.infoButton}
           onClick={handleOpenMap}
@@ -57,7 +51,6 @@ export function QueryLineTools({
         className={`
           ${className.ariaHandled} 
           ${isFieldComplete ? '' : 'invisible'} 
-          ${isBasic ? 'h-full' : ''}
         `}
         title={queryText.showButtonDescription()}
         variant={
@@ -81,7 +74,7 @@ export function QueryLineTools({
               : queryText.sort()
         }
         className={`
-         ${isFieldComplete ? '' : 'invisible'} ${isBasic ? 'h-full' : ''}
+         ${isFieldComplete ? '' : 'invisible'}
         `}
         title={
           field.sortType === 'ascending'
@@ -106,7 +99,7 @@ export function QueryLineTools({
       </Button.Small>
       <Button.Small
         aria-label={queryText.moveUp()}
-        className={`${isBasic ? '!block h-full' : ''} hidden sm:block`}
+        className={`${isBasic ? '!block' : ''} hidden sm:block`}
         title={queryText.moveUp()}
         onClick={handleMoveUp}
       >
@@ -114,7 +107,7 @@ export function QueryLineTools({
       </Button.Small>
       <Button.Small
         aria-label={queryText.moveDown()}
-        className={`${isBasic ? '!block h-full' : ''} hidden sm:block`}
+        className={`${isBasic ? '!block' : ''} hidden sm:block`}
         title={queryText.moveDown()}
         onClick={handleMoveDown}
       >

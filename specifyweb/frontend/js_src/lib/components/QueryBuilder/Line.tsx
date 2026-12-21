@@ -2,24 +2,18 @@ import React from 'react';
 
 import { commonText } from '../../localization/common';
 import type { Parser } from '../../utils/parser/definitions';
-import {
-  formatterToParser,
-  resolveParser,
-} from '../../utils/parser/definitions';
+import { resolveParser } from '../../utils/parser/definitions';
 import type { RA } from '../../utils/types';
 import { filterArray } from '../../utils/types';
 import { replaceItem } from '../../utils/utils';
 import { Button } from '../Atoms/Button';
 import { className } from '../Atoms/className';
-import { Select } from '../Atoms/Form';
 import { icons } from '../Atoms/Icons';
 import { schema } from '../DataModel/schema';
-import { genericTables, getTable } from '../DataModel/tables';
+import { getTable } from '../DataModel/tables';
 import type { Tables } from '../DataModel/types';
-import { getUiFormatters } from '../FieldFormatters';
 import { join } from '../Molecules';
 import { TableIcon } from '../Molecules/TableIcon';
-import { customSelectElementBackground } from '../WbPlanView/CustomSelectElement';
 import { mappingPathIsComplete } from '../WbPlanView/helpers';
 import {
   getMappingLineProps,
@@ -29,7 +23,6 @@ import {
 import type { MappingPath } from '../WbPlanView/Mapper';
 import {
   formattedEntry,
-  mappingPathToString,
   parsePartialField,
   valueIsPartialField,
 } from '../WbPlanView/mappingHelpers';
@@ -40,25 +33,23 @@ import {
 } from '../WbPlanView/navigator';
 import { navigatorSpecs } from '../WbPlanView/navigatorSpecs';
 import { IsQueryBasicContext } from './Context';
-import type { QueryFieldFilter, QueryFieldType } from './FieldFilter';
-import { filtersWithDefaultValue } from './FieldFilter';
-import { FieldFilterTool } from './FieldFilterTool';
+import type { BasicViewLabels } from './Fields';
+import type { QueryFieldType } from './FieldFilterSpec';
 import type { DatePart } from './fieldSpec';
 import { QueryFieldSpec } from './fieldSpec';
-import {
-  CatalogNumberFormatSelection,
-  QueryFieldRecordFormatter,
-} from './Formatter';
+import { QueryFieldRecordFormatter } from './Formatter';
 import type { QueryField } from './helpers';
-import { QueryLineFilter } from './QueryLineFilter';
+import { QueryLineFilters } from './QueryLineFilters';
 import { QueryLineTools } from './QueryLineTools';
-import { useQueryFieldFilters } from './useQueryFieldFilters';
+import { useQueryFieldFilterSpecs } from './useQueryFieldFilterSpecs';
 
 // REFACTOR: split this component into smaller components
 export function QueryLine({
   isLast,
   baseTableName,
   field,
+  formatSelectionRequest,
+  usedFormats,
   fieldHash,
   enforceLengthLimit = false,
   isFocused,
@@ -75,10 +66,14 @@ export function QueryLine({
   onMoveUp: handleMoveUp,
   onMoveDown: handleMoveDown,
   onOpenMap: handleOpenMap,
+  renderFieldPrefix,
+  basicViewLabels,
 }: {
   readonly isLast: boolean;
   readonly baseTableName: keyof Tables;
   readonly field: QueryField;
+  readonly formatSelectionRequest?: number;
+  readonly usedFormats: ReadonlySet<string>;
   readonly fieldHash: string;
   readonly enforceLengthLimit?: boolean;
   readonly isFocused: boolean;
@@ -105,21 +100,18 @@ export function QueryLine({
   readonly onMoveUp: (() => void) | undefined;
   readonly onMoveDown: (() => void) | undefined;
   readonly onOpenMap: (() => void) | undefined;
+  readonly renderFieldPrefix?: (() => JSX.Element) | undefined;
+  readonly basicViewLabels: BasicViewLabels;
 }): JSX.Element {
   const lineRef = React.useRef<HTMLDivElement>(null);
-  const queryFieldFilters = useQueryFieldFilters();
+  const queryFieldFilterSpecs = useQueryFieldFilterSpecs();
 
   React.useLayoutEffect(() => {
     if (isFocused && lineRef.current?.contains(document.activeElement) !== true)
       lineRef.current?.focus();
   }, [isFocused]);
 
-  const [fieldMeta, setFieldMeta] = React.useState<{
-    readonly fieldType: QueryFieldType | undefined;
-    readonly parser: Parser | undefined;
-    readonly canOpenMap: boolean;
-    readonly tableName: keyof Tables | undefined;
-  }>({
+  const [fieldMeta, setFieldMeta] = React.useState<QueryLineFieldMeta>({
     fieldType: undefined,
     parser: undefined,
     canOpenMap: false,
@@ -159,18 +151,34 @@ export function QueryLine({
           required: false,
         };
         // Remove autoNumbering wildCard from default values
-        if (dataModelField.getUiFormatter()?.valueOrWild() === parser.value)
+        if (dataModelField.getUiFormatter()?.defaultValue === parser.value)
           parser = { ...parser, value: undefined };
 
         fieldType =
           tableName === 'CollectionObject' &&
           dataModelField.name === 'catalogNumber'
             ? 'id'
-            : tableName === 'CollectionObject' && dataModelField.name === 'age'
-              ? 'age'
-              : (parser.type ?? 'text');
+            : tableName === 'Component' &&
+                dataModelField.name === 'catalogNumber'
+              ? 'id'
+              : tableName === 'CollectionObject' &&
+                  dataModelField.name === 'age'
+                ? 'age'
+                : (parser.type ?? 'text');
 
         canOpenMap = fieldName === 'latitude1' || fieldName === 'longitude1';
+
+        // Special case for age field with ageRange filter non-numeric validation
+        if (
+          fieldType === 'age' &&
+          field.filters.some((filter) => filter.type === 'ageRange')
+        ) {
+          parser = {
+            ...parser,
+            type: 'number',
+            step: 'any',
+          };
+        }
       } else if (isMapped)
         fieldType =
           isFormatted && mappingPath.at(-1) === `${schema.referenceSymbol}1`
@@ -185,9 +193,9 @@ export function QueryLine({
                * We want to include all supported types for the filter, not
                * just visible ones
                */
-              !Object.keys(queryFieldFilters[filter.type].types ?? {}).includes(
-                fieldType
-              );
+              !Object.keys(
+                queryFieldFilterSpecs[filter.type].types ?? {}
+              ).includes(fieldType);
             return resetFilter
               ? ({
                   type: 'any',
@@ -261,16 +269,6 @@ export function QueryLine({
 
   const isFieldComplete = mappingPathIsComplete(field.mappingPath);
 
-  const availableFilters = Object.entries(queryFieldFilters).filter(
-    ([filterName, { types }]) =>
-      typeof fieldMeta.fieldType === 'string'
-        ? Object.keys(types).includes(fieldMeta.fieldType)
-        : filterName === 'any'
-  );
-  const filtersVisible =
-    availableFilters.length > 0 &&
-    (availableFilters.length > 1 || availableFilters[0][0] !== 'any');
-
   const hasAny = field.filters.some(({ type }) => type === 'any');
 
   const fieldSpec = React.useMemo(
@@ -289,316 +287,254 @@ export function QueryLine({
             fieldSpec.baseTable.name,
             fieldSpec.toMappingPath()
           ),
-    [fieldSpec]
+    [fieldName, fieldSpec]
   );
+  const rowTablePath = fieldSpec?.joinPath
+    .reduce<RA<string>>((parts, pathField) => {
+      if (!pathField.isRelationship) return parts;
+      const tableLabel = pathField.relatedTable.label;
+      if (parts.length === 0) return [tableLabel];
+
+      // Include relationship names when they differ from the related table,
+      // so paths like "Preferred Taxon → Taxon" remain distinguishable.
+      const relationshipLabel = pathField.label;
+      const withRelationship =
+        relationshipLabel === tableLabel || parts.at(-1) === relationshipLabel
+          ? parts
+          : [...parts, relationshipLabel];
+      return withRelationship.at(-1) === tableLabel
+        ? withRelationship
+        : [...withRelationship, tableLabel];
+    }, [])
+    .join(' → ');
 
   const isBasic = React.useContext(IsQueryBasicContext);
 
-  return (
-    <>
-      <div
-        aria-current={isFocused ? 'location' : undefined}
-        className={`
-        flex flex-1 gap-2 border-t border-t-gray-500 bg-[color:var(--form-foreground)] py-2
-        ${isBasic ? 'contents' : ''}
-      `}
-      >
-        {typeof handleRemove === 'function' && (
-          <Button.Small
-            aria-label={commonText.remove()}
-            className={`
-            ${isBasic ? 'h-full' : ''} print:hidden
-          `}
-            title={commonText.remove()}
-            variant={className.dangerButton}
-            onClick={handleRemove}
-          >
-            {icons.trash}
-          </Button.Small>
-        )}
+  const handleKeyDown = ({
+    target,
+    key,
+  }: React.KeyboardEvent<HTMLDivElement>): void => {
+    if ((target as HTMLElement).closest('input, select') !== null) return;
+    if (typeof openedElement === 'number') {
+      if (key === 'ArrowLeft')
+        if (openedElement > 0) handleOpen?.(openedElement - 1);
+        else handleClose?.();
+      else if (key === 'ArrowRight')
+        if (openedElement + 1 < mappingLineProps.length)
+          handleOpen?.(openedElement + 1);
+        else handleClose?.();
+
+      return;
+    }
+
+    if (key === 'ArrowLeft') handleOpen?.(mappingLineProps.length - 1);
+    else if (key === 'ArrowRight' || key === 'Enter') handleOpen?.(0);
+    else if (key === 'ArrowUp') handleLineFocus('previous');
+    else if (key === 'ArrowDown') handleLineFocus('next');
+  };
+
+  const recordFormatter =
+    (fieldMeta.fieldType === 'formatter' ||
+      fieldMeta.fieldType === 'aggregator') &&
+    typeof fieldMeta.tableName === 'string' &&
+    hasAny ? (
+      <QueryFieldRecordFormatter
+        formatSelectionRequest={formatSelectionRequest}
+        usedFormats={usedFormats}
+        formatter={
+          field.filters.find(({ type }) => type === 'any')?.fieldFormat
+        }
+        tableName={fieldMeta.tableName}
+        type={fieldMeta.fieldType}
+        onChange={
+          handleChange === undefined
+            ? undefined
+            : (dataObjectFormatter): void => {
+                const filterIndex = field.filters.findIndex(
+                  ({ type }) => type === 'any'
+                );
+                handleFilterChange(filterIndex, {
+                  ...field.filters[filterIndex],
+                  fieldFormat: dataObjectFormatter,
+                });
+              }
+        }
+      />
+    ) : undefined;
+
+  if (isBasic)
+    return (
+      <>
         {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions */}
         <div
-          className={`
-          flex flex-1 flex-wrap gap-2 overflow-auto sm:overflow-visible print:gap-1
-          ${field.filters.length > 1 ? 'items-baseline' : 'items-center'}
-          ${isFocused ? 'rounded bg-gray-300 dark:bg-neutral-700' : ''}
-          ${isBasic ? 'contents' : ''}
-        `}
+          aria-current={isFocused ? 'location' : undefined}
+          className={`query-field-row ${
+            renderFieldPrefix === undefined
+              ? 'query-field-row--without-prefix'
+              : 'query-field-row--with-prefix'
+          } ${isFocused ? 'query-field-row--focused' : ''}`}
           ref={lineRef}
           role="list"
           tabIndex={0}
-          // Same key bindings as in WbPlanView
           onClick={(): void => handleLineFocus('current')}
-          onKeyDown={({ target, key }): void => {
-            if ((target as HTMLElement).closest('input, select') !== null)
-              return;
-            if (typeof openedElement === 'number') {
-              if (key === 'ArrowLeft')
-                if (openedElement > 0) handleOpen?.(openedElement - 1);
-                else handleClose?.();
-              else if (key === 'ArrowRight')
-                if (openedElement + 1 < mappingLineProps.length)
-                  handleOpen?.(openedElement + 1);
-                else handleClose?.();
-
-              return;
-            }
-
-            if (key === 'ArrowLeft') handleOpen?.(mappingLineProps.length - 1);
-            else if (key === 'ArrowRight' || key === 'Enter') handleOpen?.(0);
-            else if (key === 'ArrowUp') handleLineFocus('previous');
-            else if (key === 'ArrowDown') handleLineFocus('next');
-          }}
+          onKeyDown={handleKeyDown}
         >
-          <div
-            className={`flex flex-wrap items-center gap-2 px-2 
-              ${
-                isFocused && isBasic
-                  ? 'rounded bg-gray-300 dark:bg-neutral-700'
-                  : ''
+          <div className="query-field-remove print:hidden">
+            <Button.Small
+              aria-label={commonText.remove()}
+              className="h-10 w-10 shrink-0 p-2"
+              disabled={handleRemove === undefined}
+              title={commonText.remove()}
+              variant={className.dangerButton}
+              onClick={
+                handleRemove === undefined
+                  ? undefined
+                  : (event): void => {
+                      event.stopPropagation();
+                      handleRemove();
+                    }
               }
-              ${isBasic ? 'pb-1 pt-1' : ''}
-            `}
-          >
-            {isBasic ? (
-              <div className="flex contents items-center gap-2">
-                <TableIcon
-                  className="h-7 w-7"
-                  label
-                  name={
-                    mappingLineProps.at(-1)?.tableName ?? baseTableName ?? ''
-                  }
-                />
+              onKeyDown={(event): void => event.stopPropagation()}
+            >
+              {icons.trash}
+            </Button.Small>
+          </div>
+          {renderFieldPrefix === undefined ? null : (
+            <div className="query-field-prefix">
+              <span className="query-field-label">
+                {basicViewLabels.prefix}
+              </span>
+              <div className="min-w-0">{renderFieldPrefix()}</div>
+            </div>
+          )}
+          <div className="query-field-mapping">
+            <span className="query-field-label">{basicViewLabels.field}</span>
+            <div className="flex min-w-0 items-center gap-2">
+              <TableIcon
+                className="h-7 w-7 shrink-0"
+                label
+                name={mappingLineProps.at(-1)?.tableName ?? baseTableName ?? ''}
+              />
+              <div className="min-w-0 break-words">
+                {rowTablePath !== undefined && rowTablePath.length > 0 && (
+                  <p className="text-sm text-gray-600 dark:text-neutral-400">
+                    {rowTablePath}
+                  </p>
+                )}
                 <p>
-                  {rowTableName}{' '}
+                  {rowTableName}
                   {field.mappingPath.at(-1) === formattedEntry
-                    ? mappingLineProps.at(-1)?.fieldsData[formattedEntry]
-                        ?.optionLabel
+                    ? ` ${mappingLineProps.at(-1)?.fieldsData[formattedEntry]?.optionLabel ?? ''}`
                     : ''}
                 </p>
               </div>
-            ) : (
-              join(
-                mappingLineProps.map((mappingDetails) => (
-                  <div>
-                    <MappingElement {...mappingDetails} role="listitem" />
-                  </div>
-                )),
-                mappingElementDivider
-              )
-            )}
-            {(fieldMeta.fieldType === 'formatter' ||
-              fieldMeta.fieldType === 'aggregator') &&
-            typeof fieldMeta.tableName === 'string' &&
-            hasAny ? (
-              // REFACTOR: move this to the field.filters map
-              <QueryFieldRecordFormatter
-                formatter={
-                  field.filters.find(({ type }) => type === 'any')?.fieldFormat
-                }
-                tableName={fieldMeta.tableName}
-                type={fieldMeta.fieldType}
-                onChange={
-                  handleChange === undefined
-                    ? undefined
-                    : (dataObjectFormatter): void => {
-                        const filterIndex = field.filters.findIndex(
-                          ({ type }) => type === 'any'
-                        );
-                        handleFilterChange(filterIndex, {
-                          ...field.filters[filterIndex],
-                          fieldFormat: dataObjectFormatter,
-                        });
-                      }
-                }
-              />
-            ) : undefined}
-          </div>
-
-          {filtersVisible ? (
-            <div
-              className={
-                field.filters.length > 1
-                  ? 'flex flex-col gap-2'
-                  : `flex items-center gap-2 ${isBasic ? '' : ' flex-wrap'}`
-              }
-            >
-              {field.filters.map((filter, index) => {
-                const terminatingField = isFieldComplete
-                  ? genericTables[baseTableName].getField(
-                      mappingPathToString(field.mappingPath)
-                    )
-                  : undefined;
-
-                const fieldFormatter =
-                  filter.fieldFormat === undefined
-                    ? undefined
-                    : getUiFormatters()[filter.fieldFormat];
-
-                const parser =
-                  (terminatingField === undefined ||
-                  fieldFormatter === undefined
-                    ? undefined
-                    : formatterToParser(terminatingField, fieldFormatter)) ??
-                  fieldMeta.parser;
-
-                return (
-                  <div
-                    className={
-                      field.filters.length > 1
-                        ? 'flex flex-wrap gap-2'
-                        : 'contents'
-                    }
-                    key={index}
-                  >
-                    <div className="flex contents items-center gap-2">
-                      <FieldFilterTool
-                        fieldFilters={field.filters}
-                        fieldName={field.mappingPath[0]}
-                        handleChange={handleChange}
-                        handleFilterChange={handleFilterChange}
-                        hasAny={hasAny}
-                        index={index}
-                        isBasic={isBasic}
-                        isFieldComplete={isFieldComplete}
-                      />
-                      <div className="contents w-full">
-                        <Select
-                          aria-label={
-                            queryFieldFilters[filter.type].description ??
-                            commonText.filter()
-                          }
-                          className={`
-                        !w-[unset] ${customSelectElementBackground}
-                      `}
-                          disabled={handleChange === undefined}
-                          title={
-                            queryFieldFilters[filter.type].description ??
-                            commonText.filter()
-                          }
-                          value={filter.type}
-                          onChange={({ target }): void => {
-                            const newFilter = (target as HTMLSelectElement)
-                              .value as QueryFieldFilter;
-                            const startValue =
-                              queryFieldFilters[newFilter].component ===
-                              undefined
-                                ? ''
-                                : filter.type === 'any' &&
-                                    filtersWithDefaultValue.has(newFilter) &&
-                                    filter.startValue === '' &&
-                                    typeof parser?.value === 'string'
-                                  ? parser.value
-                                  : filter.startValue;
-
-                            /*
-                             * When going from "in" to another filter type, throw away
-                             * all but first one or two values
-                             */
-                            const valueLength = newFilter === 'between' ? 2 : 1;
-                            const trimmedValue =
-                              filter.type === 'in'
-                                ? startValue
-                                : startValue
-                                    .split(',')
-                                    .slice(0, valueLength)
-                                    .join(', ');
-
-                            handleFilterChange?.(index, {
-                              ...field.filters[index],
-                              type: newFilter,
-                              startValue: trimmedValue,
-                            });
-                          }}
-                        >
-                          {/**
-                           * Only visible filters types are shown and able to
-                           * be selected. If the current filter type is
-                           * supported but isn't supposed to be visible
-                           * (i.e., the filter in the database has the
-                           * supported type), still show the filter
-                           */}
-                          {availableFilters
-                            .filter(
-                              ([filterName, { types }]) =>
-                                fieldMeta.fieldType === undefined ||
-                                filterName === filter.type ||
-                                types[fieldMeta.fieldType]?.visible == true
-                            )
-                            .map(([filterName, { label }]) => (
-                              <option key={filterName} value={filterName}>
-                                {label}
-                              </option>
-                            ))}
-                        </Select>
-                      </div>
-                    </div>
-                    <div className="contents">
-                      {typeof parser === 'object' && (
-                        <QueryLineFilter
-                          enforceLengthLimit={enforceLengthLimit}
-                          fieldName={mappingPathToString(field.mappingPath)}
-                          filter={filter}
-                          parser={parser}
-                          terminatingField={terminatingField}
-                          onChange={
-                            typeof handleChange === 'function'
-                              ? (startValue): void =>
-                                  handleFilterChange(index, {
-                                    ...field.filters[index],
-                                    startValue,
-                                  })
-                              : undefined
-                          }
-                        />
-                      )}
-                      {/**
-                       * The CO catalogNumber format can be determined by the
-                       * Collection Object Type (COT) catalogNumberFormatName
-                       *
-                       * This format selection allows selecting which COT
-                       * field formatter is being used for this query filter
-                       */}
-                      {fieldMeta.tableName === 'CollectionObject' &&
-                      terminatingField?.name === 'catalogNumber' &&
-                      queryFieldFilters[filter.type].hasParser ? (
-                        <CatalogNumberFormatSelection
-                          formatter={filter.fieldFormat}
-                          onChange={
-                            handleChange === undefined
-                              ? undefined
-                              : (formatName): void => {
-                                  handleFilterChange(index, {
-                                    ...field.filters[index],
-                                    fieldFormat:
-                                      (formatName ?? '') || undefined,
-                                  });
-                                }
-                          }
-                        />
-                      ) : undefined}
-                    </div>
-                  </div>
-                );
-              })}
             </div>
-          ) : (
-            <span className={`${isBasic ? 'col-span-1' : 'contents'}`} />
-          )}
+          </div>
+          <div className="query-field-filter flex items-center gap-2">
+            <span className="query-field-label">{basicViewLabels.filter}</span>
+            {recordFormatter}
+            <QueryLineFilters
+              baseTableName={baseTableName}
+              enforceLengthLimit={enforceLengthLimit}
+              fieldFilters={field.filters}
+              fieldMeta={fieldMeta}
+              hasAny={hasAny}
+              isBasic
+              isFieldComplete={isFieldComplete}
+              mappingPath={field.mappingPath}
+              queryFieldFilterSpecs={queryFieldFilterSpecs}
+              onFilterChange={handleFilterChange}
+              onQueryFieldChange={handleChange}
+            />
+          </div>
+          <div className="query-field-options">
+            <span className="query-field-label">{basicViewLabels.options}</span>
+            <QueryLineTools
+              field={field}
+              fieldMeta={fieldMeta}
+              isFieldComplete={isFieldComplete}
+              onChange={handleChange}
+              onMoveDown={handleMoveDown}
+              onMoveUp={handleMoveUp}
+              onOpenMap={handleOpenMap}
+            />
+          </div>
         </div>
-        <QueryLineTools
-          field={field}
+        {!isLast && <div className="query-field-separator h-px bg-gray-400" />}
+      </>
+    );
+
+  return (
+    <div
+      aria-current={isFocused ? 'location' : undefined}
+      className="flex flex-1 gap-2 border-t border-t-gray-500 bg-[color:var(--form-foreground)] py-2"
+    >
+      <Button.Small
+        aria-label={commonText.remove()}
+        className="w-16 shrink-0 print:hidden"
+        disabled={handleRemove === undefined}
+        title={commonText.remove()}
+        variant={className.dangerButton}
+        onClick={handleRemove}
+      >
+        {icons.trash}
+      </Button.Small>
+      {renderFieldPrefix?.()}
+      {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions */}
+      <div
+        className={`
+          flex flex-1 flex-wrap gap-2 overflow-auto sm:overflow-visible print:gap-1
+          ${field.filters.length > 1 ? 'items-baseline' : 'items-center'}
+          ${isFocused ? 'rounded bg-gray-300 dark:bg-neutral-700' : ''}
+        `}
+        ref={lineRef}
+        role="list"
+        tabIndex={0}
+        // Same key bindings as in WbPlanView
+        onClick={(): void => handleLineFocus('current')}
+        onKeyDown={handleKeyDown}
+      >
+        <div className="flex flex-wrap items-center gap-2 px-2">
+          {join(
+            mappingLineProps.map((mappingDetails) => (
+              <div>
+                <MappingElement {...mappingDetails} role="listitem" />
+              </div>
+            )),
+            mappingElementDivider
+          )}
+          {recordFormatter}
+        </div>
+        <QueryLineFilters
+          baseTableName={baseTableName}
+          enforceLengthLimit={enforceLengthLimit}
+          fieldFilters={field.filters}
           fieldMeta={fieldMeta}
+          hasAny={hasAny}
+          isBasic={false}
           isFieldComplete={isFieldComplete}
-          onChange={handleChange}
-          onMoveDown={handleMoveDown}
-          onMoveUp={handleMoveUp}
-          onOpenMap={handleOpenMap}
+          mappingPath={field.mappingPath}
+          queryFieldFilterSpecs={queryFieldFilterSpecs}
+          onFilterChange={handleFilterChange}
+          onQueryFieldChange={handleChange}
         />
       </div>
-      {isBasic && !isLast ? (
-        <div className="col-span-full h-px bg-gray-400" />
-      ) : null}
-    </>
+      <QueryLineTools
+        field={field}
+        fieldMeta={fieldMeta}
+        isFieldComplete={isFieldComplete}
+        onChange={handleChange}
+        onMoveDown={handleMoveDown}
+        onMoveUp={handleMoveUp}
+        onOpenMap={handleOpenMap}
+      />
+    </div>
   );
 }
+
+export type QueryLineFieldMeta = {
+  readonly fieldType: QueryFieldType | undefined;
+  readonly parser: Parser | undefined;
+  readonly canOpenMap: boolean;
+  readonly tableName: keyof Tables | undefined;
+};

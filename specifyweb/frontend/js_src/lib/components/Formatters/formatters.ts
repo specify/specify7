@@ -23,7 +23,7 @@ import {
 } from '../DataModel/tables';
 import type { Tables } from '../DataModel/types';
 import {
-  cachableUrl,
+  cacheableUrl,
   contextUnlockedPromise,
   foreverFetch,
 } from '../InitialContext';
@@ -35,20 +35,42 @@ import { fieldFormat } from './fieldFormat';
 import type { Aggregator, Formatter } from './spec';
 import { formattersSpec } from './spec';
 
-export const fetchFormatters: Promise<{
+const loadFormatters = (): Promise<{
   readonly formatters: RA<Formatter>;
   readonly aggregators: RA<Aggregator>;
-}> = contextUnlockedPromise.then(async (entrypoint) =>
-  entrypoint === 'main'
-    ? Promise.all([
-        ajax<Element>(cachableUrl(getAppResourceUrl('DataObjFormatters')), {
-          headers: { Accept: 'text/xml' },
-        }).then(({ data }) => data),
-        fetchSchema,
-        fetchDomain,
-      ]).then(([definitions]) => xmlToSpec(definitions, formattersSpec()))
-    : foreverFetch()
-);
+}> =>
+  contextUnlockedPromise.then(async (entrypoint) =>
+    entrypoint === 'main'
+      ? Promise.all([
+          ajax<Element>(cacheableUrl(getAppResourceUrl('DataObjFormatters')), {
+            headers: { Accept: 'text/xml' },
+            // Formatter resources can change while the browser cache is fresh.
+            cache: 'no-cache',
+          }).then(({ data }) => data),
+          fetchSchema,
+          fetchDomain,
+        ]).then(([definitions]) => xmlToSpec(definitions, formattersSpec()))
+      : foreverFetch()
+  );
+
+export let fetchFormatters = loadFormatters();
+
+// Re-fetch formatters and aggregators after the app resource is edited
+export const refreshFormatters = async (): Promise<
+  Awaited<typeof fetchFormatters>
+> => {
+  const previous = fetchFormatters;
+  const refreshed = loadFormatters();
+  try {
+    const result = await refreshed;
+    fetchFormatters = refreshed;
+    return result;
+  } catch (error) {
+    // Keep the previous formatters on failure rather than a rejected promise
+    fetchFormatters = previous;
+    throw error;
+  }
+};
 
 export const naiveFormatter = (
   tableLabel: string,
@@ -145,6 +167,8 @@ async function formatField(
     aggregator,
     fieldFormatter,
     formatFieldValue = true,
+    trimZeros = false,
+    format: displayFormat,
   }: Formatter['definition']['fields'][number]['fields'][number] & {
     readonly formatFieldValue?: boolean;
   },
@@ -160,6 +184,14 @@ async function formatField(
   const cycleDetector = [...cycleDetection, parentResource];
 
   let formatted: string | undefined = undefined;
+  if (fields === undefined) {
+    // An unmapped field is a static formatter entry. Its separator is the
+    // text to emit, rather than a separator for another value.
+    return {
+      formatted: displayFormat ?? separator ?? '',
+      separator: localized(''),
+    };
+  }
   const hasPermission = hasPathPermission(fields ?? [], 'read');
 
   if (hasPermission) {
@@ -170,7 +202,7 @@ async function formatField(
     formatted = field.isRelationship
       ? isCycle
         ? ''
-        : await (relationshipIsToMany(field)
+        : await (relationshipIsToMany(field) && field.type !== 'zero-to-one'
             ? aggregate(
                 await resource.rgetCollection(field.name),
                 aggregator,
@@ -195,6 +227,36 @@ async function formatField(
       ? naiveFormatter(parentResource.specifyTable.name, parentResource.id)
       : userText.noPermission();
 
+  if (trimZeros) {
+    const num = Number(formatted);
+    formatted =
+      Number.isNaN(num) ||
+      (formatted ?? '').trim() === '' ||
+      !Number.isSafeInteger(num)
+        ? formatted
+        : num.toString();
+  }
+
+  if (displayFormat !== undefined) {
+    const substitution = displayFormat.includes('%s')
+      ? '%s'
+      : displayFormat.includes('%d')
+        ? '%d'
+        : undefined;
+    formatted =
+      substitution === undefined
+        ? displayFormat
+        : formatted === undefined || formatted === ''
+          ? undefined
+          : [
+                'https://orcid.org/%s',
+                'https://www.wikidata.org/entity/%s',
+              ].includes(displayFormat) &&
+              formatted.startsWith(displayFormat.slice(0, -2))
+            ? formatted
+            : displayFormat.replace(substitution, formatted);
+  }
+
   return {
     formatted: formatted?.toString() ?? '',
     separator: (formatted ?? '') === '' ? '' : separator,
@@ -217,7 +279,9 @@ export async function fetchPathAsString(
       separator: localized(''),
       aggregator: undefined,
       fieldFormatter: undefined,
+      format: undefined,
       formatFieldValue,
+      trimZeros: false,
     },
     baseResource
   );
@@ -266,6 +330,8 @@ const autoGenerateFormatter = (table: SpecifyTable): Formatter => ({
             formatter: undefined,
             aggregator: undefined,
             fieldFormatter: undefined,
+            format: undefined,
+            trimZeros: false,
           })),
       },
     ],

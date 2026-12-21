@@ -4,6 +4,501 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [7.12.2](https://github.com/specify/specify7/compare/v7.12.1.2...v7.12.2) (29 October 2026)
+
+### Added
+
+* All-new Data Views tool for viewing records in any table ([#8251](https://github.com/specify/specify7/pull/8251), [#8475](https://github.com/specify/specify7/pull/8475) – *Requested by Commonwealth Scientific and Industrial Research Organisation and many others*)
+* Improved Schema Config interface ([#8427](https://github.com/specify/specify7/pull/8427) – *Requested by many members*)
+* Schema Config import tool ([#8452](https://github.com/specify/specify7/pull/8452) – *Commonwealth Scientific and Industrial Research Organisation, University of Michigan, Fisheries and Oceans Canada, Canadian Forest Service, University of Kansas, and many others*)
+* Choose Taxon or Preferred Taxon for searches ([#7837](https://github.com/specify/specify7/pull/7837) – *Requested by Canadian Food Inspection Agency, University of Kansas, Museu de Ciències Naturals de Barcelona, Royal Botanic Garden Edinburgh, and California Academy of Sciences*)
+* Display synonym counts in the Taxon Tree ([#8437](https://github.com/specify/specify7/pull/8437) – *Requested by Museu de Ciències Naturals de Barcelona, Royal Botanic Garden Edinburgh, and Muséum d'histoire naturelle Geneva*)
+* Agent relationship prefixes in Query Builder ([#8586](https://github.com/specify/specify7/pull/8586) – *Requested by Muséum d'histoire naturelle Geneva and others*)
+* Add support for text before and after, and static values, in table formats ([#8552](https://github.com/specify/specify7/pull/8552) – *Requested by Muséum d'histoire naturelle Geneva, University of Kansas, Commonwealth Scientific and Industrial Research Organisation, The Ohio State University Museum of Biological Diversity, and many others*)
+
+
+### Fixed
+* Preserve Agent Type when merging agents without auto-populate ([#7828](https://github.com/specify/specify7/pull/7828))
+* Handle empty system information during setup ([#8415](https://github.com/specify/specify7/pull/8415))
+* Prevent the Attachments page from crashing when the asset server is unavailable ([#8421](https://github.com/specify/specify7/pull/8421))
+* Add a custom delete operation for the parent field in `TaxonTreeDefItem` ([#8375](https://github.com/specify/specify7/pull/8375))
+* Pull existing locality values from WorkBench datasets ([#8374](https://github.com/specify/specify7/pull/8374))
+* Preserve WorkBench business rule payloads so validation errors are clearer ([#8048](https://github.com/specify/specify7/pull/8048))
+* Update attachments in Batch Edit instead of cloning the record ([#8400](https://github.com/specify/specify7/pull/8400))
+* Reopen rollback status after a conflict response ([#8373](https://github.com/specify/specify7/pull/8373))
+* Correctly audit tree deletions and merges ([#8456](https://github.com/specify/specify7/pull/8456) – *Reported by Commonwealth Scientific and Industrial Research Organisation*)
+* Stabilize GeoMap Leaflet map data ([#8548](https://github.com/specify/specify7/pull/8548))
+* Skip missing tree ranks in queries ([#8510](https://github.com/specify/specify7/pull/8510))
+* Treat a missing picklist as unassigned in WorkBench ([#8591](https://github.com/specify/specify7/pull/8591) – *Reported by Museo Cantonale di Storia Naturale, Naturhistorisches Museum Basel, and Museum für Naturkunde Berlin*)
+* Keep autocomplete suggestions usable in form tables ([#8592](https://github.com/specify/specify7/pull/8592))
+* Avoid assigning a Collection Object Type that is already in use in the collection ([#8594](https://github.com/specify/specify7/pull/8594))
+* Resolve duplicate picklist titles by using the first match in WorkBench ([#8585](https://github.com/specify/specify7/pull/8585))
+* Scope 'Entire Table' pick lists can now be disabled ([#8538](https://github.com/specify/specify7/pull/8538))
+
+### Internal
+* Embedded the [Francois One](https://fonts.google.com/specimen/Francois+One?preview.script=Latn) font, used for table icons, to improve performance ([#8601](https://github.com/specify/specify7/pull/8601))
+* Upgraded the back end from Django 4.2 to Django 5.2 LTS ([#8052](https://github.com/specify/specify7/pull/8052)); updated Django requirements ([#8468](https://github.com/specify/specify7/pull/8468))
+* Updated Node.js ([#8417](https://github.com/specify/specify7/pull/8417))
+* Added Dependabot rules ([#8436](https://github.com/specify/specify7/pull/8436))
+* Updated project dependencies ([#8357](https://github.com/specify/specify7/pull/8357), [#8398](https://github.com/specify/specify7/pull/8398), [#8412](https://github.com/specify/specify7/pull/8412), [#8445](https://github.com/specify/specify7/pull/8445), [#8459](https://github.com/specify/specify7/pull/8459), [#8461](https://github.com/specify/specify7/pull/8461), [#8463](https://github.com/specify/specify7/pull/8463), [#8466](https://github.com/specify/specify7/pull/8466), [#8476](https://github.com/specify/specify7/pull/8476), [#8478](https://github.com/specify/specify7/pull/8478), [#8480](https://github.com/specify/specify7/pull/8480), [#8482](https://github.com/specify/specify7/pull/8482), [#8483](https://github.com/specify/specify7/pull/8483), [#8486](https://github.com/specify/specify7/pull/8486), [#8506](https://github.com/specify/specify7/pull/8506), [#8519](https://github.com/specify/specify7/pull/8519), [#8525](https://github.com/specify/specify7/pull/8525), [#8527](https://github.com/specify/specify7/pull/8527), [#8533](https://github.com/specify/specify7/pull/8533), [#8537](https://github.com/specify/specify7/pull/8537))
+* Added automated tests for resources, accessions, gifts, borrowing, record sets, collection events, deaccessions, Batch Edit, loans, Security and Accounts, and disposals ([#8489](https://github.com/specify/specify7/pull/8489), [#8464](https://github.com/specify/specify7/pull/8464), [#8502](https://github.com/specify/specify7/pull/8502), [#8493](https://github.com/specify/specify7/pull/8493), [#8528](https://github.com/specify/specify7/pull/8528), [#8532](https://github.com/specify/specify7/pull/8532), [#8553](https://github.com/specify/specify7/pull/8553), [#8556](https://github.com/specify/specify7/pull/8556), [#8540](https://github.com/specify/specify7/pull/8540), [#8581](https://github.com/specify/specify7/pull/8581), [#8500](https://github.com/specify/specify7/pull/8500), [#8589](https://github.com/specify/specify7/pull/8589), [#8578](https://github.com/specify/specify7/pull/8578), [#8608](https://github.com/specify/specify7/pull/8608), [#8576](https://github.com/specify/specify7/pull/8576), [#8575](https://github.com/specify/specify7/pull/8575))
+
+### Dependency Updates
+
+| Dependency | Update | PR |
+|----|----|----|
+| Django | Upgraded from 4.2 to 5.2 LTS; requirements updated | [#8052](https://github.com/specify/specify7/pull/8052), [#8468](https://github.com/specify/specify7/pull/8468) |
+| Node.js | Updated Node.js | [#8417](https://github.com/specify/specify7/pull/8417) |
+| `undici` | 7.25.0 → 7.29.0 | [#8357](https://github.com/specify/specify7/pull/8357) |
+| `fast-uri` | 3.1.0 → 3.1.5 | [#8398](https://github.com/specify/specify7/pull/8398) |
+| `postcss` | 8.5.10 → 8.5.26 | [#8412](https://github.com/specify/specify7/pull/8412) |
+| `pytest` | 7.2.1 → 9.0.3 | [#8459](https://github.com/specify/specify7/pull/8459) |
+| YAML | Updated | [#8466](https://github.com/specify/specify7/pull/8466) |
+| React Router | 6.30.3 → 6.30.5; `react-router-dom` also updated | [#8461](https://github.com/specify/specify7/pull/8461), [#8486](https://github.com/specify/specify7/pull/8486) |
+| `dompurify` | Updated to 3.4.14 | [#8463](https://github.com/specify/specify7/pull/8463) |
+| `ws` | Updated | [#8359](https://github.com/specify/specify7/pull/8359) |
+| `brace-expansion` | Updated; a second version bump is listed separately | [#8476](https://github.com/specify/specify7/pull/8476), [#8482](https://github.com/specify/specify7/pull/8482) |
+| `requests` | 2.32.4 → 2.33.0 | [#8478](https://github.com/specify/specify7/pull/8478) |
+| jQuery and `@types/jquery` | Updated | [#8480](https://github.com/specify/specify7/pull/8480) |
+| `webpack` | 5.106.2 → 5.110.3 | [#8445](https://github.com/specify/specify7/pull/8445) |
+| `browserslist` | 4.28.2 → 4.28.9 | [#8483](https://github.com/specify/specify7/pull/8483) |
+| `@babel/core` | Updated | [#8533](https://github.com/specify/specify7/pull/8533) |
+| `csv-parse` | 5.6.0 → 7.0.2 | [#8506](https://github.com/specify/specify7/pull/8506) |
+| `uuid` | Updated | [#8527](https://github.com/specify/specify7/pull/8527) |
+| `baseline-browser-mapping` | Updated | [#8525](https://github.com/specify/specify7/pull/8525) |
+| `postcss-selector-parser` | Updated | [#8537](https://github.com/specify/specify7/pull/8537) |
+| `decode-uri-component` | Updated | [#8519](https://github.com/specify/specify7/pull/8519) |
+| `esbuild` and `tsx` | Updated | [#8361](https://github.com/specify/specify7/pull/8361) |
+
+
+## [7.12.1](https://github.com/specify/specify7/compare/v7.12.0.7...v7.12.1) (28 August 2026)
+
+### Added
+
+-   The Bulk Attachment Uploader supports a new **"match by mapping file"** option for attachment uploads ([#8311](https://github.com/specify/specify7/pull/8311) - *Requested by University of Michigan, University of Kansas, Queensland Herbarium, Muséum d'histoire naturelle Geneva, The University of Texas at Austin, and many others*)
+-   All-new **Batch Identify** tool, enabling users to create and assign a new Determination to a batch of Collection Objects at once ([#7769](https://github.com/specify/specify7/pull/7769) - *Requested by University of Kansas and many others* )
+-   New visual editor for configuring **Express Search** ([#7976](https://github.com/specify/specify7/pull/7976))
+-   The Query Builder now has dramatically **improved row density** and added **column resizing** ([#7908](https://github.com/specify/specify7/pull/7908))
+-   Query Builder can now search on **taxon synonyms** ([#5137](https://github.com/specify/specify7/pull/5137))
+-   **Catalog number ranges** are now supported when using the "In" filter in Query Builder ([#7814](https://github.com/specify/specify7/pull/7814))
+-   **Export to Web Portal** has been added to the Query Builder ([#7994](https://github.com/specify/specify7/pull/7994))
+-   **Attachments can now be added to an existing rows** in WorkBench data sets with attachments ([#7068](https://github.com/specify/specify7/pull/7068))
+-   Major **WorkBench** & **Batch Edit** user interface improvements ([#8165](https://github.com/specify/specify7/pull/8165))
+	- "Upload Plan" has been renamed "Mapping"
+	- Validation and Upload dialogs now show a breakdown of the record counts
+	- The "Import/Export Mapping" dialog now properly validates the JSON file defining the mapping. It disallows invalid JSON.
+	- Added a new button to "Choose Existing Mapping" when creating a new data set from scratch.
+	- Warns before clearing mappings to prevent accidental loss of progress.
+	- Added helper texts to various places to provide better guidance on WorkBench-specific terminology and features.
+	- Added a link to the documentation on the Speciforum.
+	- Fixed an issue with table icon appearance in Firefox.
+-   A new **biostratigraphy filter** has been added to the Chronostratigraphy tree ([#8257](https://github.com/specify/specify7/pull/8257))
+-   A **Close button** has been added to App Resources ([#8137](https://github.com/specify/specify7/pull/8137))
+-   WorkBench supports a **new "Pick first" disambiguation option** to arbitrarily choose a record to match to ([#8054](https://github.com/specify/specify7/pull/8054))
+-   **HEIC/HEIF thumbnail support** for attachments ([#8247](https://github.com/specify/specify7/pull/8247))
+-   New command-line tool to sync schema configuration ([#7689](https://github.com/specify/specify7/pull/7689))
+-   A notification will now be shown while a new collection is being created using System Config ([#7827](https://github.com/specify/specify7/pull/7827))
+-   Support for Norwegian Bokmål and Croatian in the interface ([#7958](https://github.com/specify/specify7/pull/7958), [#7819](https://github.com/specify/specify7/pull/7819))
+-   The "Show Interactions" button in Preparations now shows **all interactions** associated with the preparation, not just loans and gifts ([#6110](https://github.com/specify/specify7/pull/6110))
+-   The Chronostratigraphy tree is now **sorted by period instead of name**, and **displays date ranges** ([#8254](https://github.com/specify/specify7/pull/8254))
+
+
+### Changed
+-   Merging tree nodes has been made substantially faster across all trees ([#8031](https://github.com/specify/specify7/pull/8031))
+-   New disciplines can now be deleted once they have no users or collections attached ([#7812](https://github.com/specify/specify7/pull/7812))
+-   Added better schema field descriptions throughout the app ([#8075](https://github.com/specify/specify7/pull/8075))
+-   Attachment ordering now uses an explicit ordinal value ([#8017](https://github.com/specify/specify7/pull/8017) - *Reported by Natural History Museum of Denmark*)
+-   Data model list is now sorted alphabetically ([#8139](https://github.com/specify/specify7/pull/8139))
+-   Boolean form fields now correctly respect a `false` default value ([#7930](https://github.com/specify/specify7/pull/7930) - *Requested by Muséum d'histoire naturelle Geneva and California Academy of Sciences*)
+-   The WorkBench now preserves the mapped `createdByAgent` value ([#7931](https://github.com/specify/specify7/pull/7931) - *Requested by California Academy of Sciences, Commonwealth Scientific and Industrial Research Organisation, and others*)
+-   Updated the About dialog to add new members and update license mention to GLPv3 ([#8279](https://github.com/specify/specify7/pull/8279))
+
+### Fixed
+-   Fixed query field order not being preserved during Batch Edit ([#8023](https://github.com/specify/specify7/pull/8023) - *Reported by Cornell University Insect Collection, University of Michigan, University of Kansas, and many others*)
+-   Custom view definitions for Attachment are now respected ([#7811](https://github.com/specify/specify7/pull/7811) - *Reported by Natural History Museum of Denmark, University of Kansas, Queensland Herbarium, and Muséum d'histoire naturelle Geneva*)
+-   Fixed resolved loans incorrectly blocking preparation count updates ([#7829](https://github.com/specify/specify7/pull/7829) - *Reported by South African Institute for Aquatic Biodiversity, Florida Fish and Wildlife, and Virginia Institute of Marine Science*)
+-   Fixed an issue where WorkBench and Batch Edit checks transfer permissions for both types of data sets  ([#7834](https://github.com/specify/specify7/pull/7834) - *Reported by Royal Botanic Garden Edinburgh*)
+-   Fixed a crash that could occur when checking WorkBench attachment columns ([#7420](https://github.com/specify/specify7/pull/7420))
+-   Fixed the "Preparation count cannot be negative" warning appearing repeatedly ([#7595](https://github.com/specify/specify7/pull/7595))
+-   Removed duplicate "no preparation" warning ([#7902](https://github.com/specify/specify7/pull/7902))
+-   Fixed the error message shown when deleting tree ranks that still have associated nodes ([#5029](https://github.com/specify/specify7/pull/5029))
+-   Fixed an issue where setting an agent across collections in different divisions caused issues in Security & Accounts ([#7802](https://github.com/specify/specify7/pull/7802) - *Reported by Natural History Museum of Denmark*)
+-   Fixed the Chronostratigraphy tree name not appearing correctly in new disciplines ([#7824](https://github.com/specify/specify7/pull/7824))
+-   Fixed formatted fields to trim leading zeros while preserving decimal digits ([#7809](https://github.com/specify/specify7/pull/7809))
+-   Removed a non-functional "Add" button from `SpAppResource`'s collection preferences ([#7684](https://github.com/specify/specify7/pull/7684))
+-   Bad requests to Specify Network are now handled gracefully instead of erroring ([#7951](https://github.com/specify/specify7/pull/7951))
+-   Fixed an issue that caused invalid results to appear when using express search ([#7911](https://github.com/specify/specify7/pull/7911) - *Reported by Pioneer Trails Regional Museum and The Ohio State University Museum of Biological Diversity)
+-   Fixed autocomplete fields requiring a double click due to a blur/mousedown race condition ([#8011](https://github.com/specify/specify7/pull/8011))
+-   Removed the limit on the number of record sets shown in the search dialog ([#7916](https://github.com/specify/specify7/pull/7916))
+-   Fixed leading zeros being suppressed in Collection Object Catalog Numbers during data entry ([#8027](https://github.com/specify/specify7/pull/8027))
+-   Fixed Query Builder crashes on Projects relationship queries ([#8087](https://github.com/specify/specify7/pull/8087))
+-   Fixed miscellaneous console errors on the Collection Object form page ([#7907](https://github.com/specify/specify7/pull/7907))
+-   Fixed WorkBench export using the wrong file extension for the selected delimiter ([#8051](https://github.com/specify/specify7/pull/8051))
+-   Fixed `latitude2` not converting to `lat2text` in the WorkBench ([#8100](https://github.com/specify/specify7/pull/8100))
+-   Fixed deleting attachments via the API alone ([#8073](https://github.com/specify/specify7/pull/8073))
+-   Corrected "meta data" to "metadata" as one word ([#8135](https://github.com/specify/specify7/pull/8135))
+-   Fixed the WorkBench column header sort toggle ([#8123](https://github.com/specify/specify7/pull/8123))
+-   Fixed Query Builder CSV exports not respecting the applied sort order ([#8168](https://github.com/specify/specify7/pull/8168))
+-   Fixed Accession Collection Object subview searches with multiple catalog numbers returning only the last number ([#8226](https://github.com/specify/specify7/pull/8226))
+-   Fixed formatted Collection Object query results for nested relationship fields ([#7969](https://github.com/specify/specify7/pull/7969))
+-   Fixed tree expand/collapse state syncing with the URL cache ([#8263](https://github.com/specify/specify7/pull/8263))
+-   Fixed Record Sets created from queries so they can themselves be filtered by Record Set ([#8339](https://github.com/specify/specify7/pull/8339))
+-   Fixed sort order not being preserved in exported CSVs ([#8394](https://github.com/specify/specify7/pull/8394))
+-   Fixed duplicate roles being created when a role's description was edited ([#8391](https://github.com/specify/specify7/pull/8391))
+
+### Internal
+
+-   **Dependency upgrades:** flatted, lodash, fast-xml-parser, Django (4.2.27 → 4.2.30), react-router-dom, minimatch (transitive), Jest toolchain (28.1 → 30.3), underscore, handsontable, PyJWT,  ([#7890](https://github.com/specify/specify7/pull/7890), [#7892](https://github.com/specify/specify7/pull/7892), [#7899](https://github.com/specify/specify7/pull/7899), [#7886](https://github.com/specify/specify7/pull/7886), [#7895](https://github.com/specify/specify7/pull/7895), [#7917](https://github.com/specify/specify7/pull/7917), [#7914](https://github.com/specify/specify7/pull/7914), [#7947](https://github.com/specify/specify7/pull/7947), [#7944](https://github.com/specify/specify7/pull/7944), [#7920](https://github.com/specify/specify7/pull/7920), [#7888](https://github.com/specify/specify7/pull/7888), [#7997](https://github.com/specify/specify7/pull/7997), [#8332](https://github.com/specify/specify7/pull/8332))
+-   **CI/tooling:** enabled CodeQL on push/PR, added a code-coverage measurement action, added a Django end-of-life checker script, added missing test requirements ([#8092](https://github.com/specify/specify7/pull/8092), [#8278](https://github.com/specify/specify7/pull/8278), [#8068](https://github.com/specify/specify7/pull/8068), [#8280](https://github.com/specify/specify7/pull/8280), [#8377](https://github.com/specify/specify7/pull/8377), [#8229](https://github.com/specify/specify7/pull/8229))
+-   **Added indexes to Django models** and migration files; added a missing migration for `SpecifyUser.spprincipals` ([#7568](https://github.com/specify/specify7/pull/7568), [#8237](https://github.com/specify/specify7/pull/8237))
+-   **Automatic test coverage added** across the Query Builder operators, permits, WorkBench uploads/exports, attachments, and more. ([#8235](https://github.com/specify/specify7/pull/8235), [#8258](https://github.com/specify/specify7/pull/8258), [#8259](https://github.com/specify/specify7/pull/8259), [#8260](https://github.com/specify/specify7/pull/8260), [#8273](https://github.com/specify/specify7/pull/8273), [#8274](https://github.com/specify/specify7/pull/8274), [#8277](https://github.com/specify/specify7/pull/8277), [#8281](https://github.com/specify/specify7/pull/8281), [#8283](https://github.com/specify/specify7/pull/8283), [#8290](https://github.com/specify/specify7/pull/8290), [#8292](https://github.com/specify/specify7/pull/8292), [#8294](https://github.com/specify/specify7/pull/8294), [#8296](https://github.com/specify/specify7/pull/8296), [#8301](https://github.com/specify/specify7/pull/8301), [#8304](https://github.com/specify/specify7/pull/8304), [#8309](https://github.com/specify/specify7/pull/8309), [#8316](https://github.com/specify/specify7/pull/8316), [#8319](https://github.com/specify/specify7/pull/8319), [#8321](https://github.com/specify/specify7/pull/8321), [#8327](https://github.com/specify/specify7/pull/8327), [#8335](https://github.com/specify/specify7/pull/8335), [#8337](https://github.com/specify/specify7/pull/8337), [#8341](https://github.com/specify/specify7/pull/8341), [#8342](https://github.com/specify/specify7/pull/8342), [#8344](https://github.com/specify/specify7/pull/8344), [#8346](https://github.com/specify/specify7/pull/8346), [#8352](https://github.com/specify/specify7/pull/8352), [#8353](https://github.com/specify/specify7/pull/8353), [#8354](https://github.com/specify/specify7/pull/8354), [#8367](https://github.com/specify/specify7/pull/8367), [#8368](https://github.com/specify/specify7/pull/8368), [#8380](https://github.com/specify/specify7/pull/8380), [#8383](https://github.com/specify/specify7/pull/8383), [#8389](https://github.com/specify/specify7/pull/8389))
+- **Documented API schemas** for  `download_all` and `series_autonumber_range` ([#7815](https://github.com/specify/specify7/pull/7815))
+
+## [7.12.0.7](https://github.com/specify/specify7/compare/v7.12.0.6...v7.12.0.7) (28 July 2026)
+
+### Updated
+
+* The [International Chronostratigraphic Chart](https://stratigraphy.org/chart/) graphic, published by the International Commission on Stratigraphy, has been updated to version `2026/06` ([#8248](https://github.com/specify/specify7/pull/8248))
+   * The default data for the Chronostratigraphy tree (`GeologicTimePeriod`) has been updated to reflect these new values.
+
+### Fixed
+
+* Improves the initial database setup script ([#8156](https://github.com/specify/specify7/pull/8156))
+    * More reliable DB provisioning, privilege verification and clearer failure diagnostics.
+    * Fixed single-use-iterable bug affecting uniqueness rule creation.
+    * Improved legacy-permissions detection and safer role/user assignment during initialization.
+    * Startup validates DB alias and logs connection fallbacks.
+    * Migration initialization now respects override behavior; container startup can skip automatic migrations. 
+    * Credentials/config now come from environment variables with chained defaults.
+    * Setup scripts run in stricter shell mode for safer execution. 
+* Schema config and migration fixes ([#8154](https://github.com/specify/specify7/pull/8154))
+    * Fixes model capitalizations and case sensitivity issues across schema config table labels and descriptions
+    * Fixes Picklist Type filtering to use the correct type during database migrations
+    * Fixes an issue where `SpLocaleItemStr` records were not created when generating Schema Config records for tables
+    * Fixes incorrect Discipline to TectonicUnit tree definition pairing when resolving links
+    * Fixes handling of synonymized root nodes during tree reverse migrations
+    * Fixes handling of custom Tectonic Unit trees when reverting migrations
+    * Fixes a case where the business rules app was not ready but migrations attempted to run
+    * Fixes `MultipleObjectsReturned` errors by simplifying exception handling during schema repairs
+    * Fixes localized string deduplication to scope by language, preventing cross-language string conflicts
+    * Fixes catalog-number uniqueness shadowing in collection functions during migration
+    * Fixes the `DisciplineType` PickList being created when creating a new Collection
+    * Fixes `DisciplineType` picklist assignment for newly created Disciplines
+    * Fixes partially migrated disciplines that could not be repaired due to exclusion logic
+    * Fixes reuse prevention when pairing tree definitions with disciplines
+    * Fixes discipline tree definition links being set before skipping rank creation
+    * Fixes several schema migration reversibility issues (0021, 0023, 0027, 0033, 0040) to ensure safe rollbacks
+    * Fixes `reverse_hide_component_fields` defaulting incorrectly
+    * Fixes a typo in the `UserRole` description
+    * Fixes component catalog number cache typing for consistency
+    * Fixes an issue where `SP7_DEBUG` was not correctly set in all environments
+    * Fixes validation of `AUDIT_LIFESPAN_MONTHS` before executing purge SQL to prevent unsafe operations
+    * Fixes key escaping when fetching remote preferences to prevent injection vulnerabilities
+    * Fixes comparison of full uniqueness rule definitions before deletion to prevent data loss
+    * Fixes an issue where existing rows were not flipped back to `isDatabaseConstraint=True` where needed
+    * Fixes the `Migrator` user being used for all migration key operations
+    * Fixes the `is_sp6_user_permissions_migrated` check being re-introduced for proper legacy permission handling
+    * Fixes database connection handling to use the correct alias for migration connections
+    * Fixes `set_discipline_for_taxon_treedefs` being reduced to a single database query for improved performance
+    * Fixes `fix_taxon_treedef_discipline_links` being optimized to a single query for improved performance
+    * Fixes admin check ordering to evaluate common cases first for faster permission checks
+    * Fixes use of Django defaults in `get_or_create` for Role creation
+    * Fixes database connection used as a context manager for permission operations
+    * Fixes `fix_global_rules` helper function being simplified for better migration performance
+* Fixes missing data model relationships for attachments that could cause issues with record linking ([#8182](https://github.com/specify/specify7/pull/8182))
+* Regex field-formatter fixes ([#8152](https://github.com/specify/specify7/pull/8152))
+    * Fixes expression boundary markers being incorrectly inserted
+    * Fixes handling of outer parentheses in regex expressions
+    * Fixes regex trimming to intelligently handle ambiguous patterns
+    * Adds `ariaLabel` and `placeholder` attributes for improved accessibility
+* Schema config defaults hardening ([#8329](https://github.com/specify/specify7/pull/8329))
+    * Introduces `SchemaWriter` and `SchemaReader` utility classes for consistent and optimized schema config operations
+    * Introduces `ReadonlyDict` to prevent accidental mutation of schema default values, ensuring migration predictability
+    * Fixes `QueryValues` list flattening in migrations 0035 and 0040
+    * Fixes case-insensitive lookups in schema config helper functions
+    * Improves fallback logic to use `schema_localization_en.json` defaults when generating localized strings
+    * Ensures all passed-in default values are always respected during schema config creation
+    * Eliminates redundant database hits when creating Schema Config records sequentially
+* Database setup and permissions hardening ([#8313](https://github.com/specify/specify7/pull/8313))
+    * Reverts automatic migrator privilege grants when the user already exists to avoid permission conflicts
+    * Prevents access to collections belonging to disciplines that are still being created
+    * Fixes regular expressions used when checking database permissions
+    * Defaults `DATABASE_PORT` to 3306 for more reliable out-of-the-box configuration
+    * Removes unused environment variables and host configuration from default `.env`
+    * Fixes character escaping and host direction when creating database users
+* Batch edit fixes ([#8317](https://github.com/specify/specify7/pull/8317))
+    * Disables attachment relationships in batch edit mode to prevent invalid record linking
+* Tree management improvements ([#8312](https://github.com/specify/specify7/pull/8312), [#8243](https://github.com/specify/specify7/pull/8243))
+    * Allows deletion of unused tree ranks ([#8312](https://github.com/specify/specify7/pull/8312))
+    * Replaces child and synonym `LEFT JOIN`s with scalar subqueries for significantly faster tree queries ([#8243](https://github.com/specify/specify7/pull/8243))
+* Paleo discipline visibility fixes
+    * Unhides PaleoContext, Chronostrat, and Lithostrat trees by default in paleo disciplines (Geology, InvertPaleo, Paleobotany, VertPaleo)
+    * Fixes tree visibility and table descriptions across all disciplines for consistency
+    * Fixes incorrect picklist name for Determination → nameUsages
+    * Fixes null `catalogNumber` format specification
+* Migration test suite ([#8225](https://github.com/specify/specify7/pull/8225))
+    * Adds test coverage for `run_key_migration_functions` and discipline directory cleanup functions
+    * Removes reliance on mocking in several migration tests for more reliable validation
+
+## [7.12.0.6](https://github.com/specify/specify7/compare/v7.12.0.5...v7.12.0.6) (21 May 2026)
+
+* Fix aggregated relation parsing for stored queries ([#8059](https://github.com/specify/specify7/pull/8059))
+* Added context-scoped caching across bulk creation, uploads, permission lookups, uniqueness rules, and remote/global preferences to reduce repeated queries to improve database performance ([#8057](https://github.com/specify/specify7/pull/8057))
+    * Refined catalog-number uniqueness checks to be more accurate and collection-scoped.
+    * Made uniqueness-rule evaluation and permission checks more efficient and cache-aware.
+    * Added and expanded tests covering uniqueness, caching behavior, and permissions.
+* Enabled searching shared trees in the tree viewer ([#8104](https://github.com/specify/specify7/pull/8104))
+
+## [7.12.0.5](https://github.com/specify/specify7/compare/v7.12.0...v7.12.0.5) (29 April 2026)
+
+* Fixes an issue where WorkBench Schema records would be preserved instead of standard Schema Config records when deduplicating ([#7989](https://github.com/specify/specify7/pull/7989))
+* Prevents schema container duplication when initializing the database and removes existing duplicates
+* Added a 'schema repair' utility for adding missing schema config records
+* Fixes Redis key collision so that keys are now automatically qualified by database name ([#7761](https://github.com/specify/specify7/pull/7761))
+* Fixes a bug that prevented partial dates from appearing in query results in some cases ([#7970](https://github.com/specify/specify7/pull/7970))
+* Fixes a bug preventing the use of the 'negate' operator on tree query fields ([#7986](https://github.com/specify/specify7/pull/7986))
+* Fixes an issue that resulted in overly complex queries on the back-end ([#7981](https://github.com/specify/specify7/pull/7981))
+* Fixes an issue where app resources are hidden for users that do not have permission to edit Collection Preferences ([#7990](https://github.com/specify/specify7/pull/7990))
+* Fixes cascaded delete blocker issues preventing proper deletion of Disciplines associated with Divisions. Improves delete blocker handling for complex relationships, reducing cases where valid deletions were incorrectly prevented ([#7999](https://github.com/specify/specify7/pull/7999))
+* Fixes form column definition precedence to ensure the correct configuration is selected when multiple definitions are present. Ensures proper fallback behavior when OS-specific column definitions are unavailable, improving cross-platform UI consistency ([#8028](https://github.com/specify/specify7/pull/8028))
+* Fixes an issue in key migration functions that could create duplicate `SpLocaleContainer`, `SpLocaleContainerItem`, and `SpLocaleItemStr` records. Prevents unintended in-place modification of schema config records during migrations, protecting user-customized configurations. Fixes issues in the `fix_schema_config` migration step that could lead to data inconsistency or duplication ([#8039](https://github.com/specify/specify7/pull/8039))
+
+## [7.12.0](https://github.com/specify/specify7/compare/v7.11.2...v7.12.0) (10 April 2026)
+
+### Added
+
+* Introduces the **Guided Setup Tool**, a step-by-step wizard for new Specify installations that enables the initial creation of institutions, divisions, and disciplines ([#7647](https://github.com/specify/specify7/pull/7647), [#7674](https://github.com/specify/specify7/pull/7674))
+* Adds the **System Configuration Tool**, a new administrative interface for managing high-level system settings and infrastructure configurations without direct database access ([#7312](https://github.com/specify/specify7/pull/7312), [#7647](https://github.com/specify/specify7/pull/7647))
+* Introduces a **UI Branding Refresh**, featuring new logos, updated color palettes, and modern graphics, including accessibility improvements to meet WCAG 2.1 AA compliance ([#7788](https://github.com/specify/specify7/pull/7788))
+* Adds a **Visual Editor for Field Formatters**, providing a visual interface for configuration and reducing the need for manual XML/JSON editing ([#5075](https://github.com/specify/specify7/pull/5075))
+* Adds a **Collection Preferences UI** for managing collection-specific settings directly within the application ([#7557](https://github.com/specify/specify7/pull/7557), [#7608](https://github.com/specify/specify7/pull/7608))
+* Adds the **Tree Import** feature, enabling the direct import of new default tree data for Taxon, Storage, and other hierarchical trees ([#6429](https://github.com/specify/specify7/pull/6429))
+* Adds support for using **Interaction Identifiers** (preparation identifiers) when creating or adding items in the Interactions modules, including Loans ([#7644](https://github.com/specify/specify7/pull/7644))
+* Adds support for the **Components** data model, enabling the capture of constituent parts as named or numbered parts of a Collection Object ([#6721](https://github.com/specify/specify7/pull/6721))
+* Adds zoom support for images within the attachment previewer ([#7526](https://github.com/specify/specify7/pull/7526))
+* Adds Batch Edit support for attachment-related tables to streamline metadata management ([#7453](https://github.com/specify/specify7/pull/7453))
+* Adds the `ALLOW_SUPPORT_LOGIN` environment variable to Docker to facilitate troubleshooting by support staff ([#7399](https://github.com/specify/specify7/pull/7399))
+* Adds support for automatic database user creation for new Specify 7 instances ([#6389](https://github.com/specify/specify7/pull/6389))
+
+### Changed
+
+* Updates the **Query Builder "NOT" logic** to include records with empty (null) values by default for "In", "Contains", or "=" comparisons ([#7477](https://github.com/specify/specify7/pull/7477), [#7651](https://github.com/specify/specify7/pull/7651))
+* Enhances the **Catalog Number Search** to intelligently detect if a number is numeric or alphanumeric before searching to prevent casting errors ([#7469](https://github.com/specify/specify7/pull/7469))
+* Moves attachment downloading for record sets to the backend to improve performance ([#6625](https://github.com/specify/specify7/pull/6625))
+* Changes **Object Formatters** to automatically apply date formatting to temporal fields ([#7807](https://github.com/specify/specify7/pull/7807))
+* Replaces legacy table icons with modern `SvgIcon` components ([#7429](https://github.com/specify/specify7/pull/7429))
+* Upgrades the backend framework **Django to version 4.2.27** ([#7591](https://github.com/specify/specify7/pull/7591))
+
+### Fixed
+
+* Fixes an issue in **Workbench** where attachment imports could become stuck ([#7798](https://github.com/specify/specify7/pull/7798))
+* Fixes an issue where deleting a dataset in Workbench incorrectly navigated the user away from the page ([#7519](https://github.com/specify/specify7/pull/7519))
+* Fixes an issue where **Quantity Resolved** enforcement was not correctly handled in validation ([#7670](https://github.com/specify/specify7/pull/7670))
+* Fixes the **Auto-populate** preference during record merging ([#7478](https://github.com/specify/specify7/pull/7478))
+* Fixes an issue preventing the cloning of **Collection Object Attribute (COA)** values ([#7538](https://github.com/specify/specify7/pull/7538))
+* Fixes ordering issues in tree queries ([#7528](https://github.com/specify/specify7/pull/7528)) and bad structures on taxon imports ([#7765](https://github.com/specify/specify7/pull/7765))
+* Fixes a regression that prevented manual typing in tree rank picklists ([#7597](https://github.com/specify/specify7/pull/7597))
+* Fixes an issue that caused broken transactions during autonumbering ([#7671](https://github.com/specify/specify7/pull/7671))
+* Implements a "Delete Blockers" hotfix to resolve stability issues during record deletion ([#7833](https://github.com/specify/specify7/pull/7833))
+* Fixes an issue in **Firefox** where "Download All" failed for single attachments ([#6619](https://github.com/specify/specify7/pull/6619))
+* Fixes an issue with multi-select functionality in embedded record sets ([#7796](https://github.com/specify/specify7/pull/7796))
+* Fixes Host Taxon disambiguation cases in query results ([#7509](https://github.com/specify/specify7/pull/7509))
+
+## [7.11.4](https://github.com/specify/specify7/compare/v7.11.3...v7.11.4) (5 February 2026)
+
+### Fixed
+
+ * Prevent auto-incrementing in the WorkBench from preventing other users from accessing Specify ([#7671](https://github.com/specify/specify7/pull/7671) - *Reported by CSIRO, RBGE, NHMD, IRD, and many others*)
+    * Fixes an issue with auto-incrementing for the 'Treatment Number' field in 'Treatment Event' ([#7560](https://github.com/specify/specify7/issues/7560) - *Reported by SDNHM and CSIRO*)
+    * Solves an issue that prevented the upload of records with auto-incrementing fields when other users are creating records in the same table ([#4894](https://github.com/specify/specify7/issues/4894) - *Reported by RBGE and others*)
+
+## [7.11.3](https://github.com/specify/specify7/compare/v7.11.2.1..v7.11.3) (12 November 2025)
+
+### Added
+
+* SCC telemetry now reports the count of collection objects, collections, and users in a database
+
+### Fixed
+
+* Fixes an issue where pick lists defined based on a "Field From Table" would cause a crash ([#7456](https://github.com/specify/specify7/issues/7456))
+* Fixes an issue where tree numbering was being done incorrectly in some trees ([#7423](https://github.com/specify/specify7/issues/7423))
+* Fixes an issue where boolean values were not displaying in some cases when included in a table format or aggregation ([#7510](https://github.com/specify/specify7/issues/7510))
+
+## [7.11.2](https://github.com/specify/specify7/compare/v7.11.1...v7.11.2) (27 September 2025)
+
+### Added
+
+* Support for Attachment data sets in the WorkBench ([#6257](https://github.com/specify/specify7/pull/6257))
+* The 'Ends With" operator to the Query Builder ([#7076](https://github.com/specify/specify7/pull/7076))
+* Support for viewing `TIFF` image thumbnails ([#7121](https://github.com/specify/specify7/pull/7121))
+* A user preference for showing or hiding subview borders ([#7041](https://github.com/specify/specify7/pull/7041))
+* A new [database backup utility](https://speciforum.org/t/how-to-create-a-full-database-backup-in-specify/2798) ([#7300](https://github.com/spcify/specify7/pull/7300))
+* Support for time in timestamp fields (`TimestampCreated` and `TimestampModified`) ([#7317](https://github.com/specify/specify7/pull/7317))
+* Feat(datamodel): Add agent fields to Loan and Gift ([#7190](https://github.com/specify/specify7/pull/7190))
+* A “Linked Records” button to all data forms ([#6328](https://github.com/specify/specify7/pull/6328))
+* A “Trim Zeros” option to Table Format fields ([#7080](https://github.com/specify/specify7/pull/7080))
+* A support for using Batch Edit with Locality coordinate fields ([#7379](https://github.com/specify/specify7/pull/7379))
+
+### Time Zone Support
+
+* Adds support for `TIME_ZONE` as .env variable, replacing `America/Chicago` as the system time zone ([#6817](https://github.com/specify/specify7/pull/6817))
+* Notifications can now be fetched using the server time ([#7122](https://github.com/specify/specify7/pull/7122))
+
+### Changed
+
+* Backend modernization and reorganization ([#6618](https://github.com/specify/specify7/pull/6618), [#6626](https://github.com/specify/specify7/pull/6626), [#6704](https://github.com/specify/specify7/pull/6704), [#6706](https://github.com/specify/specify7/pull/6706), [#6709](https://github.com/specify/specify7/pull/6709), [#6729](https://github.com/specify/specify7/pull/6729), [#6735](https://github.com/specify/specify7/pull/6735), [#6743](https://github.com/specify/specify7/pull/6743), [#6758](https://github.com/specify/specify7/pull/6758), [#6765](https://github.com/specify/specify7/pull/6765), [#6770](https://github.com/specify/specify7/pull/6770), [#6778](https://github.com/specify/specify7/pull/6778), [#6794](https://github.com/specify/specify7/pull/6794), [#6826](https://github.com/specify/specify7/pull/6826), [#6834](https://github.com/specify/specify7/pull/6834), [#7302](https://github.com/specify/specify7/pull/7302), [#7345](https://github.com/specify/specify7/pull/7345), [#6577](https://github.com/specify/specify7/pull/6577), [#7109](https://github.com/specify/specify7/pull/7109), [#7343](https://github.com/specify/specify7/pull/7343), [#7347](https://github.com/specify/specify7/pull/7347), [#7353](https://github.com/specify/specify7/pull/7353), [#7358](https://github.com/specify/specify7/pull/7358), [#7335](https://github.com/specify/specify7/pull/7335), [#7368](https://github.com/specify/specify7/pull/7368), [#7370](https://github.com/specify/specify7/pull/7370), [#7360](https://github.com/specify/specify7/pull/7360))
+* Attachment thumbnails now use the original filename as alternate text ([#7374](https://github.com/specify/specify7/pull/7374))
+* Release notes have been consolidated into a single document ([#7384](https://github.com/specify/specify7/pull/7384))
+* Disambiguation in the WorkBench now supports more than 10 records at a time ([#7397](https://github.com/specify/specify7/pull/7397))
+
+### Fixed
+
+* When exporting a data set from WorkBench, the visual order of columns will now be preserved ([#7380](https://github.com/specify/specify7/pull/7380))
+* Restores the Loan Return button in the Query Builder when searching for Loan Preparations ([#7314](https://github.com/specify/specify7/pull/7314))
+* Fixes an issue that prevents tree ranks without nodes from being deleted ([#7284](https://github.com/specify/specify7/pull/7284))
+* Fixes an issue where `isPrimary` and `isCurrent` would not be set properly when cloning a record ([#7289](https://github.com/specify/specify7/pull/7289))
+* Fixes an issue where old queries could not be used with Batch Edit ([#7283](https://github.com/specify/specify7/pull/7283))
+* Fixes an issue that allows a taxon node from a tree linked to a different Collection Object Type to be added to a Determination ([#7279](https://github.com/specify/specify7/pull/7279))
+* Fixes an issue preventing the Catalog Number field from displaying the format selector when accessing it via a related table ([#6994](https://github.com/specify/specify7/pull/6994))
+* Fixes an issue where new Taxon trees used `, ` as a separator instead of ` ` ([#7285](https://github.com/specify/specify7/pull/7285))
+* Fixes an issue that did not prompt the user to save when toggling `Distinct` or `Series` in the Query Builder ([#6605](https://github.com/specify/specify7/pull/6605))
+* Fixes an issue where a new record would not be created when [independent](https://speciforum.org/t/dependent-vs-independent-relationships/2635) relationship fields are cleared in Batch Edit ([#7087](https://github.com/specify/specify7/pull/7087))
+* Fixes an issue causing “Deselect All” to remove even required Carry Forward fields ([#7286](https://github.com/specify/specify7/pull/7286))
+* Fixes an issue with the position and appearance of the configure item and table list ([#7062](https://github.com/specify/specify7/pull/7062))
+* Fixes an issue where white space was not preserved when modifying `textBefore` and `textAfter` for tree ranks ([#7332](https://github.com/specify/specify7/pull/7332))
+* GeoMap no longer displays a description about GBIF and iDigBio when not relevant ([#7070](https://github.com/specify/specify7/pull/7070))
+* Fixes an issue when the root node in the Tectonic Unit tree was not assigned a full name ([#6553](https://github.com/specify/specify7/issues/6553))
+
+### Dependency Updates
+
+* Upgrades `form-data` from version `4.0.0` to `4.0.4` ([#7297](https://github.com/specify/specify7/pull/7297))
+* Upgrades `css-tools` from `4.0.1` to `4.4.3` ([#7091](https://github.com/specify/specify7/pull/7091))
+* Upgrades `loader-utils` to `2.0.3` ([#7299](https://github.com/specify/specify7/pull/7299))
+* Upgrades `underscore` from `1.8.3` to `1.12.1` ([#7298](https://github.com/specify/specify7/pull/7298))
+* Upgrades `pyjwt` from `2.3.0` to `2.4.0` ([#7328](https://github.com/specify/specify7/pull/7328))
+* Upgrades `babel-loader` from `8.2.5` to `10.0.0`
+* Upgrades `jest-silent-reporter` to use `braces` ([#7378](https://github.com/specify/specify7/pull/7378))
+* Upgrades Specify Web Portal dependencies ([#90](https://github.com/specify/webportal-installer/pull/90))
+  * Upgrades `python2` to `python3`
+  * Upgrades `ubuntu:18.04` to `ubuntu:24.04`
+  * Upgrades `solr` from `7.6` to `9.6`
+
+## [7.11.1](https://github.com/specify/specify7/compare/v7.11.0.2...v7.11.1) (8 August 2025)
+
+### Added
+
+* Adds new date and precision fields to the Accession form, including `DateAccessioned`, `DateAcknowledged`, `DateReceived`, `Date1`, and `Date2`, along with corresponding precision fields ([#6645](https://github.com/specify/specify7/pull/6645) - *Requested by Museu de Ciències Naturals de Barcelona, Ohio State University, Natural History Museum of Denmark, and Museum für Naturkunde Berlin*)
+* Adds support for specifying a catalog number range during Bulk Carry Forward in Collection Objects ([#6710](https://github.com/specify/specify7/pull/6710) - *Requested by KU Entomology and Louisiana State Arthropod Museum*)
+* Adds a warning dialog before committing changes through Batch Edit to inform users about possible disruptions to other Specify users ([#6599](https://github.com/specify/specify7/pull/6599))
+
+### Changed
+
+* Changes data entry and interaction dialogs to use user settings instead of the legacy XML configuration, and removes the “Copy Specify 6 settings” option ([#6587](https://github.com/specify/specify7/pull/6587))
+* Changes confusing heading text in Batch Edit results to improve clarity for related record matches ([#6573](https://github.com/specify/specify7/pull/6573))
+* Disallows editing coordinate fields in Batch Edit to prevent data inconsistencies. A warning dialog is shown when restricted fields are included in a query ([#6657](https://github.com/specify/specify7/pull/6657))
+* Moves the “Show author in the tree” option to User Preferences for better individual control ([#6842](https://github.com/specify/specify7/pull/6842))
+* Upgrades Python to 3.11 and SQLAlchemy to 1.4.54 as part of the Ubuntu 24.04 update ([#6667](https://github.com/specify/specify7/pull/6667))
+
+### Fixed
+
+* Fixes an issue where GeoMap displayed duplicate markers when multiple collection objects shared the same locality ([#6900](https://github.com/specify/specify7/pull/6900) - *Reported by Commonwealth Scientific and Industrial Research Organisation (CSIRO) and Natural Resources Canada*)
+* Fixes an issue where loans were not automatically closed after all preparations were returned ([#6442](https://github.com/specify/specify7/pull/6442) - *Reported by The University of Kansas*)
+* Fixes an issue where query results returned 1 for `Day` and `Month` fields when the original date only included a year ([#6475](https://github.com/specify/specify7/pull/6475) - *Reported by Royal Botanic Gardens Victoria*)
+* Fixes an issue where new Determinations and Collectors were not automatically marked as current or primary on Collection Objects and Collecting Events ([#6581](https://github.com/specify/specify7/pull/6581) - *Reported by Ohio State University Mollusks*)
+* Fixes an issue where some Django migrations, including those for business rules, were not run by the Makefile ([#6720](https://github.com/specify/specify7/pull/6720) - *Reported by University of Florida*)
+* Fixes an issue where newly created records had an incorrect timestampCreated value set to midnight instead of the actual creation time ([#6734](https://github.com/specify/specify7/pull/6734) - *Reported by Royal Botanic Gardens Victoria*)
+* Fixes an issue where null version fields caused crashes by requiring all version fields to default to 0 ([#6384](https://github.com/specify/specify7/pull/6384) - *Reported by Gothenburg Museum of Natural History*)
+* Fixes an issue where picklists from non-hierarchical tables failed to load ([#5044](https://github.com/specify/specify7/pull/5044) - *Reported by University of Michigan*)
+* Fixes an issue where attachment URLs broke by defaulting to the database name instead of the collection name in single-collection databases ([#7097](https://github.com/specify/specify7/pull/7097) - *Reported by California Academy of Sciences*)
+* Fixes an issue where the catalog number field in the preparations dialog stayed red even after entering a valid number ([#6487](https://github.com/specify/specify7/pull/6487))
+* Fixes an issue where users could enter a negative preparation count and incorrectly see a loan-related error message ([#6462](https://github.com/specify/specify7/pull/6462))
+* Fixes an issue where numeric values exceeding the maximum limit were rounded instead of showing an error message ([#6454](https://github.com/specify/specify7/pull/6454))
+* Fixes an issue where required fields in Schema Config, such as Agent Type, appeared editable but were still enforced by the database ([#6558](https://github.com/specify/specify7/pull/6558))
+* Fixes an issue where the same preparation could be added multiple times to a gift, exceeding the available quantity ([#6482](https://github.com/specify/specify7/pull/6482))
+* Fixes an issue where editing preparation counts in a disposal interaction caused an error ([#6479](https://github.com/specify/specify7/pull/6479))
+* Fixes an issue where entering an invalid catalog number during loan or gift creation prevented users from selecting a record set ([#6466](https://github.com/specify/specify7/pull/6466))
+* Fixes an issue where links to specific tables in the Data Model page did not scroll to the correct section ([#6461](https://github.com/specify/specify7/pull/6461))
+* Fixes a spelling and description error in the Paleo Context table in Schema Config ([#6460](https://github.com/specify/specify7/pull/6460))
+* Fixes an issue where records opened from table formatters or aggregations were editable instead of read-only ([#6483](https://github.com/specify/specify7/pull/6483))
+* Fixes an issue where importing a query with geology fields into a non-geo collection caused an error ([#6455](https://github.com/specify/specify7/pull/6455))
+* Fixes an issue where tree rank titles were blank when the rank name was present but the title field was null ([#6616](https://github.com/specify/specify7/pull/6616))
+* Fixes an issue where Geologic Time Period records had start and end periods in the wrong order, causing inconsistencies in Chronostratigraphy data ([#6434](https://github.com/specify/specify7/pull/6434))
+* Fixes an issue where some queries failed to open due to incorrect relationship handling in the form ([#4966](https://github.com/specify/specify7/pull/4966))
+
+## [7.11.0.2](https://github.com/specify/specify7/compare/v7.11.0...v7.11.0.2) (14 July 2025)
+
+* Fixed an issue that could cause updates to Collection Object to set the incorrect Determination as current and updates to Collecting Event to set the incorrect Collector as primary ([#7073](https://github.com/specify/specify7/pull/7073))
+
+## [7.11.0](https://github.com/specify/specify7/compare/v7.10.2.3...v7.11.0) (8 July 2025)
+
+### Added
+* Extends **[Batch Edit](https://speciforum.org/t/batch-edit/2248/)** to support relationships
+  * Supports the following:
+    * to-one and to-many relationships
+    * matching existing records
+    * creating new records
+    * cloning, deleting, and updating records
+* Extends **Batch Edit** to support editing trees ([#6196](https://github.com/specify/specify7/pull/6196))
+  * Taxon, Geography, Storage, Chronostrat, Lithostrat, and Tectonic Unit
+* Query combo boxes will automatically determine which fields to search if not defined in the `TypeSearches` app resource ([#6369](https://github.com/specify/specify7/pull/6369))
+* Adds a new `spdatasetattachment` table to the database in preparation for WorkBench attachment support in a later update ([#6269](https://github.com/specify/specify7/pull/6269))
+ * Adds a Series tool to the Query Builder for Collection Objects to group records with consecutive catalog numbers and identical fields, displaying catalog number ranges ([#4952](https://github.com/specify/specify7/pull/4952))
+  * Adds user preference to enable/disable relationships in Batch Edit; disables rollback when relationships are enabled by default ([#6509](https://github.com/specify/specify7/pull/6509))
+ * Adds missing business rules from Specify 6, including new uniqueness rules, scoping for collectors, and enforcing single primary determiners and funding agents ([#4892](https://github.com/specify/specify7/pull/4892))
+ * Adds the ability to select a "Record Set" in one-to-many fields from the search dialog ([#6352](https://github.com/specify/specify7/pull/6352))
+ * Adds support for falling back on default `DataObjFormatters` when user-defined table formats and aggregations are not available for a table ([#6324](https://github.com/specify/specify7/pull/6324))
+
+### Changed
+* Major dependency updates:
+   * Updates Ubuntu from 18.04 LTS to 20.04 LTS ([#6364](https://github.com/specify/specify7/pull/6364))
+      * Update to 24.04 LTS planned for an upcoming release
+   * Updates Django from 3.2 to 4.2 ([#6275](https://github.com/specify/specify7/pull/6275))
+   * Updates Celery from 5.2.7 to 5.5.1 ([#6437](https://github.com/specify/specify7/pull/6437))
+   * Updates Python from 3.8 to 3.9 ([#6444](https://github.com/specify/specify7/pull/6444))
+ * Increases default form width from `1200px` to `1600px` ([#6497](https://github.com/specify/specify7/pull/6497))
+ * Changes the pronoun in the crash dialog ([#6353](https://github.com/specify/specify7/pull/6353) – _Requested by UF Fish Collection_)
+ * Removes the “Return Loan Records” button in the query builder ([#6340](https://github.com/specify/specify7/pull/6340))
+ * The first added collector is now set as "primary" by default ([#6348](https://github.com/specify/specify7/pull/6348))
+
+### Fixed
+* Fixes an issue where automatically created Determinations were not marked as "current" ([#6581](https://github.com/specify/specify7/pull/6581) *– Reported by *)  
+* Adds missing default insect XML files for the entomology discipline ([#6383](https://github.com/specify/specify7/pull/6383))
+ * Fixes an issue where tree actions were still accessible in read-only mode ([#6337](https://github.com/specify/specify7/pull/6337))
+ * Fixes an issue where queries generated from the tree interface could not be saved ([#6342](https://github.com/specify/specify7/pull/6342) _- Reported by Beaty Biodiversity Museum_)
+ * Fixes an issue preventing the Collector "Is Primary" field from being carried forward or cloned ([#6331](https://github.com/specify/specify7/pull/6331) – *Reported by Institute of Research for Development, France*)
+ * Fixes an issue in the Query Builder where only the second added line was auto-focused ([#6376](https://github.com/specify/specify7/pull/6376))
+ * Merging record sets no longer discards unsaved data by reloading the form ([#6371](https://github.com/specify/specify7/pull/6371))
+ * Fixes error when deleting a preparation that is currently on loan ([#6374](https://github.com/specify/specify7/pull/6374) _– Reported by FWRI_)
+ * Fixes unintended ability to merge embedded Collecting Event or Paleo Context records from the form meta menu by removing the merge button ([#6372](https://github.com/specify/specify7/pull/6372))
+ * Prevents the 'Age' field from being added to a table format or aggregation ([#6373](https://github.com/specify/specify7/pull/6373))
+ * Fixes query title not updating immediately by reloading the page after renaming ([#6347](https://github.com/specify/specify7/pull/6347))
+ * Fixes auto-created preparations not expanding when opening a Collection Object if `CO_CREATE_PREP` is enabled ([#6362](https://github.com/specify/specify7/pull/6362) – *Reported by Herbier de Guyane and Institute of Research for Development, France*)
+ * Fixes tree view from jumping back to the selected node when clicking empty space ([#6367](https://github.com/specify/specify7/pull/6367) _- Reported by Royal Botanic Gardens Edinburgh_)
+ * Fixes desynonymize dialog message to correctly show the preferred taxon name instead of the synonym name ([#6354](https://github.com/specify/specify7/pull/6354))
+ * Fixes crash when deleting the last record in "Browse in Forms" by closing the dialog automatically ([#6355](https://github.com/specify/specify7/pull/6355))
+ * Fixes an issue where the count field for Bulk Carry Forward cannot be cleared ([#6363](https://github.com/specify/specify7/pull/6363))
+ * Fixes an issue where Specify Users could be edited from the Reports dialog; they are now read-only ([#6356](https://github.com/specify/specify7/pull/6356))
+ * Fixes an issue where attachments could be accidentally deleted by adding a confirmation dialog before deletion ([#6386](https://github.com/specify/specify7/pull/6386) _- Reported by The University of Kansas_)
+ * Fixes taxon links in the prep dialog by displaying 'Not available' when no taxon is present ([#6357](https://github.com/specify/specify7/pull/6357))
+ * Prevents negative values being entered in quantity returned or resolved fields in Loan Return Preparations ([#6341](https://github.com/specify/specify7/pull/6341))
+ * Fixes an issue where loan preparations could be added without a quantity ([#6358](https://github.com/specify/specify7/pull/6358))
+ * Fixes an issue where collection objects without taxon determinations were excluded from queries using 'Any' filter ([#6380](https://github.com/specify/specify7/pull/6380))
+ * Improves Collection Object Type validation in the WorkBench ([#6332](https://github.com/specify/specify7/pull/6332))
+* Fixes an issue with string comparison operators hidden in Query Builder, adding a user preference to show them for text-based fields ([#3501](https://github.com/specify/specify7/pull/3501) _- Reported by Santa Barbara_)
+ * Fixes an issue where Docker container failed to start due to missing shebang in `docker-entrypoint.sh` ([#6424](https://github.com/specify/specify7/pull/6424) _- Reported by biodiversity.cz_)
+ * Fixes an issue where attachments failed to load due to incorrect `coll` parameter; now uses database name by default ([#6176](https://github.com/specify/specify7/pull/6176))
+ * Fixes an issue where users could decrease a preparation’s count below the number currently loaned ([#6438](https://github.com/specify/specify7/pull/6438) _- Reported by The University of Texas_)
+ * Fixes an issue preventing the attachment gallery from loading all attachments visible on screen ([#6400](https://github.com/specify/specify7/pull/6400))
+ * Fixes an issue where data in read-only cells can be search and replaced in WorkBench ([#6456](https://github.com/specify/specify7/pull/6456))
+ * Fixes an issue where the WorkBench upload plan save is enabled without changes ([#6458](https://github.com/specify/specify7/pull/6458))
+ * Fixes an issue where remarks were not saved when creating a record set from a WorkBench dataset ([#6494](https://github.com/specify/specify7/pull/6494))
+ * Fixes cases where a missing record in a query combo box could cause a 404 ([#5139](https://github.com/specify/specify7/pull/5139))
+ * Fixes an issue where new pick list items are not deleted on roll back in the WorkBench and Batch Edit ([#6514](https://github.com/specify/specify7/pull/6514))
+ * Fixes an issue where Batch Edit incorrectly matches CollectionObjectAttribute records when the discipline uses CollectionObject as its PaleoContextChildTable ([#6520](https://github.com/specify/specify7/pull/6520))
+ * Fixes an issue parsing `isnull` field lookup filters ([#6481](https://github.com/specify/specify7/pull/6481))
+ * Fixes an issue where queries with special characters (#, ?, etc.) in the name could not be downloaded ([#5070](https://github.com/specify/specify7/pull/5070) – _Reported by The University of Kansas and Ohio State University Mollusks_
+ * Fixes an issue that allowed users to add a Collection Object with an existing Collection Object Group (COG) parent to as a child to another COG ([#6414](https://github.com/specify/specify7/pull/6414))  
+
 ## [7.10.2.3](https://github.com/specify/specify7/compare/v7.10.2.2...v7.10.2.3) (13 May 2025)
 
 ## Fixed
@@ -37,9 +532,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## Added
 
-- **[Batch Editing](https://discourse.specifysoftware.org/t/batch-edit/2248)** for simple fields ([#5417](https://github.com/specify/specify7/pull/5417) – _Requested by many, many members_)
-- [**Added a 'Download' button** to record set and query results attachments](https://discourse.specifysoftware.org/t/bulk-download-attachments-from-a-query-result-or-record-set/2456) ([#6052](https://github.com/specify/specify7/pull/6052) – _Requested by The University of Michigan, Naturhistorisches Museum Bern, Beaty Biodiversity Museum, Agriculture and Agri-Food Canada, Muséum d'Histoire Naturelle Geneva, and Queensland Herbarium_)
-- The [Form Meta menu](https://discourse.specifysoftware.org/t/form-meta-menu/844) is now accessible when using "View in Forms" ([#5416](https://github.com/specify/specify7/pull/5416))
+- **[Batch Editing](https://speciforum.org/t/batch-edit/2248)** for simple fields ([#5417](https://github.com/specify/specify7/pull/5417) – _Requested by many, many members_)
+- [**Added a 'Download' button** to record set and query results attachments](https://speciforum.org/t/bulk-download-attachments-from-a-query-result-or-record-set/2456) ([#6052](https://github.com/specify/specify7/pull/6052) – _Requested by The University of Michigan, Naturhistorisches Museum Bern, Beaty Biodiversity Museum, Agriculture and Agri-Food Canada, Muséum d'Histoire Naturelle Geneva, and Queensland Herbarium_)
+- The [Form Meta menu](https://speciforum.org/t/form-meta-menu/844) is now accessible when using "View in Forms" ([#5416](https://github.com/specify/specify7/pull/5416))
 - A default value can now be used for a query combo box ([#6037]([https://github.com/specify/specify7/pull/6037]) – _Requested by South African Institute for Aquatic Biodiversity and The Ohio State University Mollusk Division_)
 - Adds tooltip for required fields in bulk carry forward config ([#6202](https://github.com/specify/specify7/pull/6202))
 - Specify will use the default `TypeSearches` when a custom one is not defined for a table ([#6236](https://github.com/specify/specify7/pull/6236))
@@ -170,14 +665,14 @@ This release of Specify 7 now falls under the [GPL-3.0 license](https://github.c
 
 ### Added
 
-- Added a **[tree rank editor](https://discourse.specifysoftware.org/t/editing-tree-definitions-ranks-in-specify-7/1783)** to add, edit, and remove tree ranks ([#4257](https://github.com/specify/specify7/pull/4257) – _Requested by University of Kansas, The University of Michigan, Commonwealth Scientific and Industrial Research Organisation, Natural Resources Canada, College of Idaho, New Mexico State Herbarium, and many others_)
-- **[Extended record merging](https://discourse.specifysoftware.org/t/record-merging/1324#record-merging-1)** to several new tables ([#4606](https://github.com/specify/specify7/pull/4606) – _Requested by Calvert Marine Museum, Commonwealth Scientific and Industrial Research Organisation, Royal Botanic Garden Edinburgh, and many more_)
+- Added a **[tree rank editor](https://speciforum.org/t/editing-tree-definitions-ranks-in-specify-7/1783)** to add, edit, and remove tree ranks ([#4257](https://github.com/specify/specify7/pull/4257) – _Requested by University of Kansas, The University of Michigan, Commonwealth Scientific and Industrial Research Organisation, Natural Resources Canada, College of Idaho, New Mexico State Herbarium, and many others_)
+- **[Extended record merging](https://speciforum.org/t/record-merging/1324#record-merging-1)** to several new tables ([#4606](https://github.com/specify/specify7/pull/4606) – _Requested by Calvert Marine Museum, Commonwealth Scientific and Industrial Research Organisation, Royal Botanic Garden Edinburgh, and many more_)
   - Locality
   - Paleo Context
   - Collecting Event
-- Added a new tool to [**bulk update Locality and Geo Coord Details records**](https://discourse.specifysoftware.org/t/locality-update-tool/1784) that were georeferenced in external applications such as [CoGe](https://coge.geo-locate.org/About.htm) ([#4548](https://github.com/specify/specify7/pull/4548) – _Requested by Specify users in the DigIn TCN, formalized by Dean Pentcheff and Nelson Rios_)
-- Added a new tool to **[bulk move preparations](https://discourse.specifysoftware.org/t/trees-in-specify-7/534/7?u=specify)** from one storage location to another ([#4682](https://github.com/specify/specify7/pull/4682) – _Requested by University of Kansas_)
-- Added **[Deaccessions](https://discourse.specifysoftware.org/t/interactions-in-specify/961#deaccessions-16)** to the Interactions list ([#4806](https://github.com/specify/specify7/pull/4806))
+- Added a new tool to [**bulk update Locality and Geo Coord Details records**](https://speciforum.org/t/locality-update-tool/1784) that were georeferenced in external applications such as [CoGe](https://coge.geo-locate.org/About.htm) ([#4548](https://github.com/specify/specify7/pull/4548) – _Requested by Specify users in the DigIn TCN, formalized by Dean Pentcheff and Nelson Rios_)
+- Added a new tool to **[bulk move preparations](https://speciforum.org/t/trees-in-specify-7/534/7?u=specify)** from one storage location to another ([#4682](https://github.com/specify/specify7/pull/4682) – _Requested by University of Kansas_)
+- Added **[Deaccessions](https://speciforum.org/t/interactions-in-specify/961#deaccessions-16)** to the Interactions list ([#4806](https://github.com/specify/specify7/pull/4806))
 - The name of the accepted node will now show when hovering over a synonymized node ([#4704](https://github.com/specify/specify7/pull/4704) – _Requested by University of Kansas_)
 - Table aggregations can now be chosen explicitly in the Query Builder ([#4646](https://github.com/specify/specify7/pull/4646))
 - Calculated fields for the total number of preparations and total items in Exchange Outs, Disposals, Gifts, and Deaccessions have been added ([#4824](https://github.com/specify/specify7/pull/4824) – _Requested by Royal Botanic Garden Edinburgh, Pioneer Trails Regional Museum, The University of Michigan, and Museu de Ciències Naturals de Barcelona_)
@@ -226,13 +721,13 @@ Workbench functionalities remain unchanged but this release helps improve intern
 
 - **Added a visual editor for some app resources** ([#2796](https://github.com/specify/specify7/pull/2796))
   - The initial release supports
-    - [Form Definitions](https://discourse.specifysoftware.org/t/editing-forms-in-specify-7/1557)
-    - [Table Formats](https://discourse.specifysoftware.org/t/editing-table-formats-and-aggregations-in-specify-7/1558)
-    - [Table Aggregation](https://discourse.specifysoftware.org/t/editing-table-formats-and-aggregations-in-specify-7/1558)
+    - [Form Definitions](https://speciforum.org/t/editing-forms-in-specify-7/1557)
+    - [Table Formats](https://speciforum.org/t/editing-table-formats-and-aggregations-in-specify-7/1558)
+    - [Table Aggregation](https://speciforum.org/t/editing-table-formats-and-aggregations-in-specify-7/1558)
   - Visual editors for additional app resources will be added in the future.
   - Enforce uniqueness requirements for name ([#4164](https://github.com/specify/specify7/pull/4164))
   - Added query combo box for Specify Users in Export Feed ([#4345](https://github.com/specify/specify7/pull/4345))
-  - Added support for [conditional forms](https://discourse.specifysoftware.org/t/editing-forms-in-specify-7/1557#conditional-rendering-22)
+  - Added support for [conditional forms](https://speciforum.org/t/editing-forms-in-specify-7/1557#conditional-rendering-22)
   - Added a preview for web links, table formats, and table aggregations ([#4343](https://github.com/specify/specify7/pull/4343))
 - Added numerous improvements to distinct queries ([#4596](https://github.com/specify/specify7/pull/4596) – _Requested by University of Kansas, University of Michigan, Commonwealth Scientific and Industrial Research Organisation_)
   - Added links to records in distinct queries where all columns returned are the same
@@ -306,14 +801,14 @@ This release fixes an issue that could cause an error when viewing an Accession 
 - **Batch Attachment Upload** ([#3539](https://github.com/specify/specify7/pull/3539)) _– Requested by University of Michigan, Commonwealth Scientific and Industrial Research Organisation, and many others_
 
   - This tool enables users to import attachments in bulk by matching the filenames of the uploaded attachments with identifiers for existing records!
-  - [User Documentation](https://discourse.specifysoftware.org/t/batch-attachment-uploader/1374)
+  - [User Documentation](https://speciforum.org/t/batch-attachment-uploader/1374)
 
 - **Add configurable uniqueness rules** ([#2712](https://github.com/specify/specify7/issues/2712)) – _Requested by Commonwealth Scientific and Industrial Research Organisation, University of Michigan, New Mexico State Herbarium, New Brunswick Museum, Natural History Museum Geneva_
-  - The [Schema Config](https://discourse.specifysoftware.org/t/using-the-schema-config-in-specify-7/535) now allows configuration of Uniqueness Rules.
+  - The [Schema Config](https://speciforum.org/t/using-the-schema-config-in-specify-7/535) now allows configuration of Uniqueness Rules.
     - Each rule consists of two groups: 'fields' and 'scope'.
     - 'Fields' represent the values that must be unique within a specific scope.
     - For example, in the Collection Object, the `catalogNumber` field has a unique rule within the scope of the `Collection`. This ensures that each collection must have a unique catalog number.
-  - [User Documentation](https://discourse.specifysoftware.org/t/wip-configuring-uniqueness-rules/1487)
+  - [User Documentation](https://speciforum.org/t/wip-configuring-uniqueness-rules/1487)
 
 ### Changed
 
@@ -362,7 +857,7 @@ This release fixes an issue that could cause an error when viewing an Accession 
 ### Added
 
 - Added an "Attachment Gallery" for records with more than one attachment ([#3624](https://github.com/specify/specify7/pull/3624))
-- Added an all-new "[Tree Split Viewer](https://discourse.specifysoftware.org/t/trees-in-specify-7/534#split-tree-viewer-split_-11)", supporting both horizontal and vertical splits, syncing, and more ([#3969](https://github.com/specify/specify7/pull/3969) – _Requested by RBGE, UT Austin, and others_)
+- Added an all-new "[Tree Split Viewer](https://speciforum.org/t/trees-in-specify-7/534#split-tree-viewer-split_-11)", supporting both horizontal and vertical splits, syncing, and more ([#3969](https://github.com/specify/specify7/pull/3969) – _Requested by RBGE, UT Austin, and others_)
   - This helps with performing synonymy, moves and merging nodes in large trees
   - New icons for tree actions and customization have been added
 - Made full name updates on tree changes more efficient ([#3175](https://github.com/specify/specify7/pull/3175))
@@ -403,12 +898,12 @@ This release fixes an issue that could cause an error when viewing an Accession 
 
 ## [7.9.0](https://github.com/specify/specify7/compare/v7.8.13...v7.9.0) (25 September 2023)
 
-Specify 7.9 is a major update, introducing the new **Statistics Page**, **Agent Merging**, **Basic Query View**, and numerous behind the scenes improvements and bug fixes. [Learn more](https://discourse.specifysoftware.org/t/specify-7-9-release-announcement/1308).
+Specify 7.9 is a major update, introducing the new **Statistics Page**, **Agent Merging**, **Basic Query View**, and numerous behind the scenes improvements and bug fixes. [Learn more](https://speciforum.org/t/specify-7-9-release-announcement/1308).
 
 ### Added
 
-- [Statistics page](https://discourse.specifysoftware.org/t/statistics-panel-for-specify-7/828) ([#501](https://github.com/specify/specify7/issues/501), [#3760](https://github.com/specify/specify7/issues/3760), [#3662](https://github.com/specify/specify7/issues/3662), [#3687](https://github.com/specify/specify7/issues/3687), [#3722](https://github.com/specify/specify7/issues/3722), [#3670](https://github.com/specify/specify7/issues/3670) _– Requested by CSIRO, CSIC, NHMD, SDSU, The University of Michigan, TERN, KU, Muséum d'histoire naturelle Genève, Cleveland Museum, and many others_)
-- [Agent merging](https://discourse.specifysoftware.org/t/record-merging-in-specify-7/939/9) ([#3864](https://github.com/specify/specify7/pull/3864), [#3887](https://github.com/specify/specify7/issues/3887), [#3832](https://github.com/specify/specify7/pull/3832), [#3818](https://github.com/specify/specify7/pull/3818), [#3894](https://github.com/specify/specify7/pull/3894), [#3855](https://github.com/specify/specify7/pull/3855), [#3846](https://github.com/specify/specify7/pull/3846), [#3822](https://github.com/specify/specify7/issues/3822), [#3818](https://github.com/specify/specify7/pull/3818), [#3842](https://github.com/specify/specify7/pull/3842), [#3838](https://github.com/specify/specify7/pull/3838), [#3825](https://github.com/specify/specify7/pull/3825), [#3809](https://github.com/specify/specify7/pull/3809), [#3474](https://github.com/specify/specify7/pull/3474) _– Requested by RBGE, AAFC-AAC, CSIRO, CSIC, The University of Michigan, and many others_)
+- [Statistics page](https://speciforum.org/t/statistics-panel-for-specify-7/828) ([#501](https://github.com/specify/specify7/issues/501), [#3760](https://github.com/specify/specify7/issues/3760), [#3662](https://github.com/specify/specify7/issues/3662), [#3687](https://github.com/specify/specify7/issues/3687), [#3722](https://github.com/specify/specify7/issues/3722), [#3670](https://github.com/specify/specify7/issues/3670) _– Requested by CSIRO, CSIC, NHMD, SDSU, The University of Michigan, TERN, KU, Muséum d'histoire naturelle Genève, Cleveland Museum, and many others_)
+- [Agent merging](https://speciforum.org/t/record-merging-in-specify-7/939/9) ([#3864](https://github.com/specify/specify7/pull/3864), [#3887](https://github.com/specify/specify7/issues/3887), [#3832](https://github.com/specify/specify7/pull/3832), [#3818](https://github.com/specify/specify7/pull/3818), [#3894](https://github.com/specify/specify7/pull/3894), [#3855](https://github.com/specify/specify7/pull/3855), [#3846](https://github.com/specify/specify7/pull/3846), [#3822](https://github.com/specify/specify7/issues/3822), [#3818](https://github.com/specify/specify7/pull/3818), [#3842](https://github.com/specify/specify7/pull/3842), [#3838](https://github.com/specify/specify7/pull/3838), [#3825](https://github.com/specify/specify7/pull/3825), [#3809](https://github.com/specify/specify7/pull/3809), [#3474](https://github.com/specify/specify7/pull/3474) _– Requested by RBGE, AAFC-AAC, CSIRO, CSIC, The University of Michigan, and many others_)
 - Simple query interface ([#2479](https://github.com/specify/specify7/issues/2479) _– Requested by Muséum d'histoire naturelle Genève_)
 - The field mapper can now be hidden in query dialogs ([#3745](https://github.com/specify/specify7/issues/3745))
 - The Specify logo now reflects the custom color chosen in User Preferences ([#2210](https://github.com/specify/specify7/issues/2210))
@@ -511,7 +1006,7 @@ Specify 7.9 is a major update, introducing the new **Statistics Page**, **Agent 
 
 - Records are now navigable using a paginator after creating new records in the same data entry session ([#511](https://github.com/specify/specify7/issues/511) – _Requested by many users_)
 - A new attachment picker has been added for choosing attachments stored on the asset server ([#2999](https://github.com/specify/specify7/issues/2999))
-- German (Switzerland) has been added to our localization platform, [Weblate](https://discourse.specifysoftware.org/t/get-started-with-specify-7-localization/956/5) ([#3455](https://github.com/specify/specify7/pull/3455) – _Requested by NMBE_)
+- German (Switzerland) has been added to our localization platform, [Weblate](https://speciforum.org/t/get-started-with-specify-7-localization/956/5) ([#3455](https://github.com/specify/specify7/pull/3455) – _Requested by NMBE_)
 
 ### Changed
 
@@ -680,7 +1175,7 @@ Specify 7.9 is a major update, introducing the new **Statistics Page**, **Agent 
 
 - Top menu has been redesigned. It looks better, takes less space and offers
   more customization options - you can change menu position, or order of menu
-  items. [More details](https://discourse.specifysoftware.org/t/seeking-feedback-new-vertical-navigation-menu/970) ([#2820](https://github.com/specify/specify7/issues/2820))
+  items. [More details](https://speciforum.org/t/seeking-feedback-new-vertical-navigation-menu/970) ([#2820](https://github.com/specify/specify7/issues/2820))
 - Instead of using default browser tooltips, Specify now displays modern
   tooltips - they are easier to read thanks to larger font-size and are easier
   to trigger. Plus, they even work on touch screen devices and you can
@@ -753,7 +1248,7 @@ Specify 7.9 is a major update, introducing the new **Statistics Page**, **Agent 
 - Spanish localization has been improved - thanks
   to [@gallegonovato](https://github.com/gallegonovato) ([commits](https://github.com/specify/specify7/commits?author=gallegonovato)).
   If you would like to contribute too,
-  please [see the instructions](https://discourse.specifysoftware.org/t/get-started-with-specify-7-localization/956)
+  please [see the instructions](https://speciforum.org/t/get-started-with-specify-7-localization/956)
 - To be more security conscious, Specify 7 source code is now regularly scanned
   by GitHub's CodeQL tool, which is designed to find security
   vulnerabilities ([commit](https://github.com/specify/specify7/commit/9465b9e0972fcc7b03cfa1aadf50cc1a20749ee9))
@@ -801,7 +1296,7 @@ Specify 7.9 is a major update, introducing the new **Statistics Page**, **Agent 
 - A new preference has been added allowing users to add children to synonymized
   parents as well as synonymizing nodes
   with children ([#751](https://github.com/specify/specify7/issues/751)
-  – [Instructions](https://discourse.specifysoftware.org/t/enable-creating-children-for-synonymized-nodes/987/4) –
+  – [Instructions](https://speciforum.org/t/enable-creating-children-for-synonymized-nodes/987/4) –
   _Requested by FWRI, CSIRO, AAFC, RBGE, Ville de Genève, and more_)
 - Added a Specify crash report visualizer. The tool is mostly for
   internal use, but can be helpful for system administrators. See
@@ -866,7 +1361,7 @@ Specify's UI to support Spanish, French,
 Ukranian, and many more languages. If you are interested in helping support our
 localization effort, please see our
 guide
-on \* \*[Getting Started with Specify 7 Localization](https://discourse.specifysoftware.org/t/get-started-with-specify-7-localization/956)
+on \* \*[Getting Started with Specify 7 Localization](https://speciforum.org/t/get-started-with-specify-7-localization/956)
 \*\*
 and contact us
 at [support@specifysoftware.org](mailto:support@specifysoftware.org) if you have
@@ -910,7 +1405,7 @@ collections' assets in separate folders.
 _Requested By
 NHMD_)
 
-[More information](https://discourse.specifysoftware.org/t/get-started-with-specify-7-localization/956)
+[More information](https://speciforum.org/t/get-started-with-specify-7-localization/956)
 
 ## [7.8.1](https://github.com/specify/specify7/compare/v7.8.0...v7.8.1) (13 December 2022)
 
@@ -931,7 +1426,7 @@ This update introduces a new Form “Meta Menu”, reimplements the App Resource
 Editor, introduces spatial search in the Query Builder, adds numerous usability
 improvements and fixes many bugs.
 
-[Full Release Notes](https://discourse.specifysoftware.org/t/specify-7-8-release-notes/)
+[Full Release Notes](https://speciforum.org/t/specify-7-8-release-notes/)
 
 [Full List of Improvements](https://github.com/specify/specify7/milestone/27?closed=1)
 
@@ -1181,7 +1676,363 @@ Minor fixes:
 - Redesigned Tree Viewer
 - Redesigned Attachments Viewer
 
-[Full list of new features and bug fixes](./release-notes/7.7.0.md)
+_\[System Administrators: This release includes seven new system data tables
+exclusively for Specify 7.7. No existing collection data fields or tables in the
+current production database schema (v2.9) are updated in this release, and
+nothing in this update affects the concurrent operation of Specify 6. A future
+update will add and modify science data fields for Specify 6 and 7.]_
+
+**Introduction**
+
+We are pleased to present this Specify 7.7 update. It represents several
+months of extraordinary programming effort by SCC software engineers and
+testing staff. We have updated, streamlined, standardized, re-styled,
+and added components and functions in this update, while significantly
+enhancing the software infrastructure of the Specify 7 web client
+front-end. We made substantial progress filling in some of the missing
+capabilities from Specify 6 while extending and expanding existing
+components and UI elements, in addition to introducing new capabilities
+beyond the Specify 6 benchmark.
+
+Specify 7.7 takes collections data management to new levels of functionality,
+design, and security. We hope you will agree that it is the best Specify
+yet.
+
+We heartily acknowledge the assistance of the members of the SCC Board,
+Advisory Committees and of the many SCC Specify users who provided
+suggestions and feedback for the development of Specify 7.7. We are
+buoyed every day by this grand SCC collaboration. To modestly mutate an
+adage, “It takes a village to make great software”. Congratulations all!
+
+**Improving the User Experience: New Design and Capabilities**
+
+_The Specify 7 Web Interface_ has been transformed, modernized and styled
+with improved visual design, colors, component properties, consistent
+dialogs and by adding a number of user settable interface preferences to
+make customizations like font choices, font sizes, and color palettes
+meet user aesthetics. Underneath the user interface, Specify 7.7’s
+software infrastructure has been re-engineered for accessibility,
+extensibility, and code maintenance. Compliance with accessibility
+standards improves the software interface and enables the use of screen
+readers. Here is our [_Specify 7 Accessibility
+Statement_](https://docs.google.com/document/d/1KXoNTUFQ1_MmyaJ_VRNTYXeyJc_lhcVCKiiVOOQ4x2o/edit)
+.
+Specify’s tree displays have a new look with accessibility enhancements
+and usability improvements like sticky column headers that don’t scroll
+off the screen, rank information in autofill search box drop down lists
+and new action buttons to move, merge, and synonymize taxa. Technical
+documentation for the Specify Forms system and customization options is
+at:
+[_https://github.com/specify/specify7/wiki/Form-System_](https://speciforum.org/t/editing-forms-in-specify/1557)
+.
+
+_User Preferences_ are now accessible through the User Tools menu, click
+on user name to bring up the User Tools dialog. The Preferences page is
+documented here:
+[_https://speciforum.org/t/user-preferences-page/538_](https://speciforum.org/t/user-preferences-page/538)
+.
+
+_The Query Builder_ has been wholly re-engineered by adding a field
+mapper, better filter value validation, embedded pick list support,
+sticky column headers and record previews.
+
+_Record Set_ handling has been enhanced with the ability to add and
+delete records, and to query on Record Sets to create subsets.
+
+_Linking In and Out of Specify_ has been extended. The Specify
+Network now shows local collection objects on the map on the specify
+network page and click on them to go back to the specify form. A little
+noticed feature allows Collection Objects to be referenced by a URL and
+retrieved for a remote user. If you would like to show a remote
+researcher data for a collection object, simply send a URL in this
+format
+\[https://your-server.institution.edu/specify/bycatalog/institution-codon/catalog-number/\]
+to provide read-only access to your Specify 7 web page for the object.
+
+_Schema Configurator._ We built a user interface Schema Configuration
+tool into Specify 7.7 to view field properties, change field captions,
+Insert field/table descriptions, make fields required, and hide fields
+from query builder, assign table formatter and aggregators, assign field
+formatter and web links and assign field pick list and create new
+picklists, among other customization options.
+
+_Localization._ We improved UI localization (language) support in this
+release. We would be happy to work with bilingual volunteers who want to
+contribute further languages to Specify’s polyglot capacity.
+
+**Improving Security**
+
+_Accounts and Security._ Specify 7.7 includes a long-needed, role-based
+access system that allows great flexibility for institutions to identify
+Specify user roles to set access permissions on accounts in a way that
+reflects collection policies. The new access and security system will be
+introduced in a separate document and we will be providing additional
+detailed information on it in coming weeks and months. We also
+implemented two new mechanisms for external authentication of user
+accounts, enabling single sign on for collections that prefer campus
+authentication services. Technical documentation is at:
+[](https://github.com/specify/specify7/blob/151a2f31ec8b2bca9a10656e9487cc15e0443240/specifyweb/settings/specify_settings.py#L84)[_https://github.com/specify/specify7/blob/151a2f31ec8b2bca9a10656e9487cc15e0443240/specifyweb/settings/specify_settings.py\#L84_](https://github.com/specify/specify7/blob/151a2f31ec8b2bca9a10656e9487cc15e0443240/specifyweb/settings/specify_settings.py#L84)
+
+Specify 7.7 includes many other improvements and changes. Below is a
+listing of most of the user visible enhancements, and external facing
+bug fixes.
+
+<span id="anchor"></span>
+
+<span id="anchor-1"></span>**Itemized Improvements**
+
+[**_Full list of addressed GitHub
+issues_**](https://github.com/specify/specify7/milestone/21?closed=1)
+
+**Interface Design, Accessibility, New Components**
+
+- The Specify 7 web interface has been re-styled and standardized
+  across the application. The web interface now uses the font, font
+  size, font weight, size, and colors specified in a new user
+  Preferences page.
+  [_856_](https://github.com/specify/specify7/issues/856),
+  [_1062_](https://github.com/specify/specify7/issues/1062),
+  [_814_](https://github.com/specify/specify7/issues/814)
+- The web interface has been re-designed to be largely compliant with
+  the web accessibility standard - WCAG 2.1 (AA). Accessibility design
+  enables webapps to work for persons with disabilities, adds screen
+  reader support, and enables Specify to be used in collections
+  institutions mandated to use accessible software. [_More
+  details_](https://docs.google.com/document/d/1KXoNTUFQ1_MmyaJ_VRNTYXeyJc_lhcVCKiiVOOQ4x2o/edit?usp=sharing)
+  .
+- Specify 7 now respects interface preferences set in the browser and
+  at the system level for date formats, interface theme (e.g. dark
+  mode), and language.
+- A new User Tools window and menu, accessed by clicking on the
+  logged-in user name, provides quick access to several end-user
+  functions including interface preference settings.
+- A new interface Schema Configurator allows an institution to change
+  captions on fields, add additional fields to data forms to
+  accommodate unique information, or constrain values of fields to
+  improve quality of keystroke data entry.
+  [_503_](https://github.com/specify/specify7/issues/503)
+- A new database schema inspector enables users to review
+  relationships between Specify data tables, field types, max field
+  length, and if needed, and provides the ability to export the data
+  model for external reference. The inspector is accessible by
+  clicking on “Database Schema” in the user tools menu.
+- Tree-viewer has been updated with a refined design, improved search
+  capability and important accessibility-related improvements.
+- Data forms now have the capability to clone the current record
+  including all data, to create a new record, or to create a new blank
+  record (“Add”) with no carry forward data (Minnesota
+  Dragonfly). [_556_](https://github.com/specify/specify7/issues/556),
+  [_1731_](https://github.com/specify/specify7/issues/1731)
+- Data forms are now more stretchy and flexible when resizing.
+- Dialog windows have consistent layout, icons, and headings
+  throughout the application.
+  [_864_](https://github.com/specify/specify7/issues/864)
+- The current page is indicated with a highlight in the top level
+  navigation bar.
+  [_961_](https://github.com/specify/specify7/issues/961)
+- Long titles for data forms no longer grotesquely widen dialog
+  windows (SANBI).
+  [_703_](https://github.com/specify/specify7/issues/703)
+- Inactive Add, Edit, and Search buttons at the bottom of data forms
+  are now gray when disabled.
+  [_993_](https://github.com/specify/specify7/issues/993)
+- Activation of a form’s Save button is evaluated with each keystroke
+  to ensure saving is needed and valid.
+  [_1690_](https://github.com/specify/specify7/issues/1690)
+- Fields are now validated in real time.
+  [_581_](https://github.com/specify/specify7/issues/581)
+- Calendar date fields are now formatted based on the browser settings
+  unless otherwise specified.
+  [_830_](https://github.com/specify/specify7/issues/830)
+- The visibility and order of collection names when logging in, can be
+  configured in user preferences.
+  [_741_](https://github.com/specify/specify7/issues/741)
+- Forms now hide data from users who do not have read access
+  permission. [_16_](https://github.com/specify/specify7/issues/16)
+- A new paginator has been added, replacing the slider for
+  form-embedded subforms.
+  [_1039_](https://github.com/specify/specify7/issues/1039)
+- XML in app resource files and form definitions are validated when
+  editing and uploading.
+  [_499_](https://github.com/specify/specify7/issues/499)
+
+**Query Builder**
+
+- The redesigned Query Builder now has a "Mapper" for selecting fields
+  and specifying filtering conditions. It works similarly to the Field
+  Mapper for specifying Specify database fields to map to Dataset
+  columns in the WorkBench (Kansas).
+  [_1142_](https://github.com/specify/specify7/issues/1142)
+- Pick list fields in the Query Builder now function as pick lists
+  there, allowing the choice of one or more (using the “in” operator)
+  values from the drop down list.
+  [_793_](https://github.com/specify/specify7/issues/793),
+  [_604_](https://github.com/specify/specify7/issues/604)
+- Saved queries can now be sorted by date and name. One can use the
+  same ordering in Specify 6 and 7.
+  [_615_](https://github.com/specify/specify7/issues/615),
+  [_502_](https://github.com/specify/specify7/issues/502)
+- The Query Builder now defaults the filter criterion to “Any” for any
+  row in a query that does not have an explicit filter value
+  specified.
+- Query results can now be viewed in data forms with the “Browse in
+  Forms” button. All results are browsed by default, selecting some
+  rows (checkbox) will browse only those records.
+- The Query Builder now has the capability to include “OR” queries
+  with multiple values specified within a query row for a single query
+  field.
+- Added the ability to return Loan Preparations from Query Builder.
+  [_1676_](https://github.com/specify/specify7/issues/1676)
+
+**Record Set**
+
+- Existing database records (using the “+” symbol) can now be added to
+  a Record Set using Search or the Query Builder.
+  [_840_](https://github.com/specify/specify7/issues/840),
+  [_544_](https://github.com/specify/specify7/issues/544),
+  [_546_](https://github.com/specify/specify7/issues/546)
+- Records can be removed (using the “-” symbol) from a Record Set,
+  while retaining them in the database.
+  [_840_](https://github.com/specify/specify7/issues/840),
+  [_839_](https://github.com/specify/specify7/issues/839)
+- Added the ability to navigate to the first, last, next, previous, or
+  specified “nth” item in a Record Set.
+  [_840_](https://github.com/specify/specify7/issues/840)
+- One can now query a Record Set and optionally create a new
+  (subsetted) Record Set from it.
+  [_744_](https://github.com/specify/specify7/issues/744)
+- Record Sets can now be created from results of queries on
+  tree-structured data.
+  [_561_](https://github.com/specify/specify7/issues/561)
+
+**WorkBench**
+
+- WorkBench performance and record capacity have been improved. The WorkBench
+  can efficiently upload Data Sets of millions of cells into a Specify
+  database using a standard desktop workstation.
+- Users can now customize pick list filtering behavior.
+  [_849_](https://github.com/specify/specify7/issues/849)
+
+**Other Forms and Workflow Improvements**
+
+- Added the capability to import and export queries between users, in
+  addition to using URLs for sharing queries among accounts.
+  [_1220_](https://github.com/specify/specify7/issues/1220)
+- Agent for loanPreparationReturn is automatically assigned to be the
+  logged-in Specify Agent (Edinburgh).
+  [_1151_](https://github.com/specify/specify7/issues/1151)
+- Added ability to add a Taxon field that displays a higher level
+  taxon distinct from Taxon full name in Taxon form (Geneva).
+  [_659_](https://github.com/specify/specify7/issues/659)
+- Added capability to add and edit metadata including file name for
+  attachments (SANBI).
+  [_739_](https://github.com/specify/specify7/issues/739),
+  [_610_](https://github.com/specify/specify7/issues/610)
+- One can now format numeric fields to “x” decimal points in form
+  definitions.
+  [_1207_](https://github.com/specify/specify7/issues/1207)
+  [_330_](https://github.com/specify/specify7/issues/330)
+- Form definition can now specify the default sort order for items in
+  forms and in grid views, e.g. Collection Object ordering in
+  Collecting Event form (CSIRO).
+  [_1213_](https://github.com/specify/specify7/issues/1213)
+  [_1158_](https://github.com/specify/specify7/issues/1158)
+- Users can dynamically sort records in a subform grid by clicking on
+  a column header (Ohio State).
+  [_1159_](https://github.com/specify/specify7/issues/1159)
+- “+ Add” button added to bottom of Query Combo Box (QCBX) options
+  listing for adding new values.
+  [_1546_](https://github.com/specify/specify7/issues/1546)
+- Specify complains if a user-specified query string is too long to
+  save in a query definition.
+  [_1326_](https://github.com/specify/specify7/issues/1326)
+- The tree rank combo box now defaults to the next enforced rank when
+  creating a new tree record.
+  [_345_](https://github.com/specify/specify7/issues/345)
+- In the grid view definition, you can set colSpan for cells. That
+  colSpan now is respected when the grid is rendered. [_801
+  _](https://github.com/specify/specify7/issues/801)
+- Pick lists can now be created, edited, and deleted.
+  [_158_](https://github.com/specify/specify7/issues/158)
+- Specify 7 now supports default values for pick lists.
+  [_743_](https://github.com/specify/specify7/issues/743)
+- Required fields formatted as pick lists now have a blue background,
+  pick lists in optional fields have a white background.
+  [_991_](https://github.com/specify/specify7/issues/991)
+- Information entered into a query combo box is carried over when
+  creating a new record.
+  [_582_](https://github.com/specify/specify7/issues/582)
+- Loan defaults can now be set in the form definition.
+  [_806_](https://github.com/specify/specify7/issues/806)
+- Can change format of partial dates.
+  [_521_](https://github.com/specify/specify7/issues/521)
+- Yes/no fields can now be set in forms to read-only.
+  [_475_](https://github.com/specify/specify7/issues/475)
+
+**Security**
+
+- Implemented a comprehensive Role-Based Access System that provides a
+  mechanism for defining roles for each collection, with settable
+  permissions to grant privileges to all data tables and components by
+  role or by additional policies applied to a user account. Privileged
+  users known as “Institution Administrators” (IA) and “Collection
+  Administrators” (CA) are defined with super powers for user account
+  creation and access permission management.
+- Implemented support for single sign-on using external authentication
+  with SAML2, and for identity providers that have OpenID endpoints.
+  For system administrators this means improved database security and
+  easier password management. For end users it provides the
+  convenience of having fewer passwords to remember.
+  [_513_](https://github.com/specify/specify7/issues/513),
+  [_353_](https://github.com/specify/specify7/issues/353)
+- The minimum password length was extended to eight characters for
+  local accounts. [_909
+  _](https://github.com/specify/specify7/issues/909)
+- Added a “no restrictions" mode to the WorkBench mapper to handle
+  rare cases where uploads require updates to the contents of a system
+  table, e.g. when uploading a new Taxon tree.
+  [_1226_](https://github.com/specify/specify7/issues/1226)
+- Institution Administrators (IA) can set default user account
+  preferences in App Resources.
+  [_1337_](https://github.com/specify/specify7/issues/1337)
+- User accounts must now be assigned to a Specify Agent record.
+  [_406_](https://github.com/specify/specify7/issues/406)
+
+**External-facing Bugs Fixed**
+
+- Collecting Event Authorizations now function properly.
+  [_1198_](https://github.com/specify/specify7/issues/1198)
+- Now, items can only be added to a Record Set once.
+  [_1657_](https://github.com/specify/specify7/issues/1657)
+- The Specify 6 attachment remote preferences are now respected.
+  [_1167_](https://github.com/specify/specify7/issues/1167)
+- Trees data displays now have the search box available at all times.
+  [_1052_](https://github.com/specify/specify7/issues/1052)
+- Query combo boxes (QCBX) now display “Add” if no records are found.
+  [_1008_](https://github.com/specify/specify7/issues/1008)
+- Inactive form buttons are now disabled.
+  [_993_](https://github.com/specify/specify7/issues/993)
+- The current user can no longer delete their own account (Specicide).
+  [_914_](https://github.com/specify/specify7/issues/914)
+- Pick lists now show the title of listed entries rather than their
+  internal value.
+  [_831_](https://github.com/specify/specify7/issues/831)
+- The “in” operator in queries no longer requires padded catalog
+  numbers (e.g. “00001”) when using a numeric format catalog number.
+  [_560_](https://github.com/specify/specify7/issues/560)
+- Users can no longer be associated with multiple Specify Agent
+  records. [_518_](https://github.com/specify/specify7/issues/518)
+- Admin users can no longer assign their own Agent to another user.
+  [_448_](https://github.com/specify/specify7/issues/448)
+- 'Division' field name and pick list items now appear correctly.
+  [_735_](https://github.com/specify/specify7/issues/735)
+- The "Distinct" filter in queries now functions properly.
+  [_331_](https://github.com/specify/specify7/issues/331)
+- Can create users with user types other than manager.
+  [_441_](https://github.com/specify/specify7/issues/441)
+- [_\[Numerous additional internal-facing bugs and design issues
+  corrected.\]_](https://github.com/specify/specify7/milestone/22?closed=1)
+
 
 ## [7.6.1](https://github.com/specify/specify7/compare/v7.6.0...v7.6.1) (1 November 2021)
 
@@ -1210,6 +2061,68 @@ Minor fixes:
 ## [7.6.0](https://github.com/specify/specify7/compare/v7.5.0...v7.6.0) (16 September 2021)
 
 7.6.0 is a major release with a new Workbench and improved API documentation.
+
+This Specify 7.6.0 update is being released simultaneously with
+Specify 6.8.01. Both platforms require a database schema update for
+existing Specify 6 and 7 installations. The new Specify database
+schema is v2.9 updated from current production v2.7 (v2.8 skipped).
+
+Here is the GitHub list of user-facing software issues (except for the
+WorkBench) fixed or enhanced in this release: [Issues Fixed in the
+Specify 7.6.0 Release](https://github.com/specify/specify7/issues?q=is%3Aissue+milestone%3A7.6.0+label%3Afor-release-notes).
+
+See: [Specify Schema Update (v2.9): Additions, Changes, Virtual
+Fields](https://www.specifysoftware.org/wp-content/uploads/2021/09/Specify-Schema-Update-v2.9-15-Sep-2021.pdf)
+for a list of the data tables and fields added and changed in the
+Specify v2.9 schema update, as well as new virtual, calculated fields
+outside of the schema.
+
+The highlight of this Specify 7 release is a new WorkBench
+module. Much SCC software engineering during 2020 through mid-2021 was
+focused on developing it. The WorkBench is an effective tool for
+capturing new records from specimen digitization or for migrating old
+records from legacy systems. We re-designed the WorkBench to be able
+to import and upload more kinds of data into a Specify collection
+database--with increased flexibility for mapping between external data
+columns and Specify database fields; comprehensive error checking,
+validating and editing of Data sets, and with efficient uploading of
+data into the database. The new WorkBench has intuitive features for
+‘everyday uploading’ and advanced settings for more complex mapping
+and uploading workflows. Data sets created with Specify 6 or previous
+versions of Specify 7 will not be compatible with the new WorkBench
+and will be inaccessible in the new version.
+
+This document: [Specify 7.6.0 Release Notes: New
+WorkBench](https://docs.google.com/document/u/0/d/1P5rPb1ij4uMoQuUDFfzCyWTt1musX3Pj2QllOTLHPp8)
+includes a structured walk-through of the operation of the new Specify
+7 WorkBench on a public Specify7 test server.
+
+Another major push in the development of Specify 7.6.0 was the
+elaboration and documentation of Specify 7 server APIs. This was in
+response to increasing community interest in API integrations and for
+a global, digital object based, biodiversity data architecture.
+
+Current Specify API documentation can be viewed on the demonstration
+server at:
+
+http://api.test.specifycloud.org/documentation/api/tables/
+and http://api.test.specifycloud.org/documentation/api/operations/
+
+Each installation of Specify 7.6.0 will have this API documentation
+interface turned on by default and be accessible at the server URL
+with the `/documentation/…` string postpended.
+
+Last but not least with the concurrent 7.6.0 and 6.8.01 Specify
+releases we are excited to announce the creation of the Specify
+Network. With these updates, both Specify 6 and 7 are now integrated
+with it. The Specify Network’s initial API-based integrations find and
+return information held in aggregators and name authorities about
+specimens in your collection.
+
+For an introduction to the new [Specify
+Network](https://www.specifysoftware.org/specify-network/) and its
+current services see the Specify Network page on the Specify
+Collections Consortium site.
 
 [Full list of new features and bug fixes](./release-notes/7.6.0.md)
 
