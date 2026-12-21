@@ -11,15 +11,13 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
+const legacyOnly = { userid: 3, username: 'carol' };
 const listAdmins = jest.fn(() => ({
   sp7_admins: [
     { userid: 1, username: 'alice' },
     { userid: 2, username: 'bob' },
   ],
-  sp6_admins: [
-    { userid: 2, username: 'bob' },
-    { userid: 3, username: 'carol' },
-  ],
+  sp6_admins: [{ userid: 2, username: 'bob' }, legacyOnly],
 }));
 overrideAjax('/permissions/list_admins/', listAdmins);
 
@@ -29,7 +27,7 @@ test('keeps institution and legacy admin memberships independent', async () => {
 
   await waitFor(() => expect(result.current).toBeDefined());
   expect(result.current?.admins).toEqual(new Set([1, 2]));
-  expect(result.current?.legacyAdmins).toEqual(new Set([2, 3]));
+  expect(result.current?.legacyAdmins).toEqual(new Set([2, legacyOnly.userid]));
 });
 
 test('skips the admin request without permission to list admins', async () => {

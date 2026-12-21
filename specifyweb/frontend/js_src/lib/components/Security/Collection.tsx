@@ -9,7 +9,7 @@ import { commonText } from '../../localization/common';
 import { userText } from '../../localization/user';
 import type { GetOrSet, IR, RA } from '../../utils/types';
 import { defined, localized } from '../../utils/types';
-import { index, sortFunction } from '../../utils/utils';
+import { index } from '../../utils/utils';
 import { Container, Ul } from '../Atoms';
 import { formatConjunction } from '../Atoms/Internationalization';
 import { Link } from '../Atoms/Link';
@@ -43,6 +43,12 @@ export type RoleBase = {
 
 export type PresenceStatus = 'active' | 'inactive' | 'offline';
 
+const presenceColors = {
+  active: 'bg-green-500',
+  inactive: 'bg-yellow-500',
+  offline: 'bg-red-500',
+} as const;
+
 export type UserRoles = RA<{
   readonly userId: number;
   readonly userName: LocalizedString;
@@ -55,57 +61,6 @@ export type SecurityCollectionOutlet = SecurityOutlet & {
   readonly getSetRoles: GetOrSet<IR<Role> | undefined>;
   readonly getSetUserRoles: GetOrSet<UserRoles | undefined>;
 };
-
-export type AdminsShape = {
-  readonly admins: ReadonlySet<number>;
-  readonly adminUsers: ReadonlyArray<{
-    readonly userId: number;
-    readonly userName: LocalizedString;
-  }>;
-};
-
-/**
- * Computes the displayUsers by merging collection users with institution admin users.
- * Deduplicates and sorts alphabetically by userName.
- * Returns mergedUsers unchanged if either argument is undefined.
- */
-export function computeDisplayUsers(
-  mergedUsers: UserRoles | undefined,
-  admins: AdminsShape | undefined
-): UserRoles | undefined {
-  return typeof mergedUsers === 'object' && typeof admins === 'object'
-    ? [
-        ...mergedUsers,
-        ...admins.adminUsers
-          .filter(
-            ({ userId }) =>
-              !mergedUsers.some((user) => user.userId === userId)
-          )
-          .map(({ userId, userName }) => ({
-            userId,
-            userName,
-            presence: null,
-            roles: [] as RA<RoleBase>,
-          })),
-      ].sort(sortFunction(({ userName }) => userName))
-    : mergedUsers;
-}
-
-/**
- * Computes the labels for a user, prepending the institution admin label if applicable.
- */
-export function computeLabels(
-  admins: AdminsShape | undefined,
-  userId: number,
-  roles: RA<RoleBase>,
-  institutionAdminLabel: LocalizedString
-): ReadonlyArray<LocalizedString> {
-  const isAdmin = admins?.admins.has(userId) === true;
-  return [
-    ...(isAdmin ? [institutionAdminLabel] : []),
-    ...roles.map(({ roleName }) => roleName),
-  ];
-}
 
 export function SecurityCollection(): JSX.Element {
   const { collectionId = '' } = useParams();
@@ -154,15 +109,12 @@ export function CollectionView({
   const [userRoles] = getSetUserRoles;
   useErrorContext('userRoles', userRoles);
 
-  const admins = useAdmins();
-
-  /*
-   * Include institution admin users in the collection user list so it is
-   * clear they have power in every collection, even if they don't have
-   * any explicit collection-level roles or policies assigned.
-   */
-  const mergedUsers = mergeCollectionUsers(userRoles, usersWithPolicies);
-  const displayUsers = computeDisplayUsers(mergedUsers, admins);
+  const admins = useAdmins()?.admins;
+  const mergedUsers = mergeCollectionUsers(
+    userRoles,
+    usersWithPolicies,
+    admins
+  );
 
   const navigate = useNavigate();
   const location = useLocation();
@@ -215,24 +167,24 @@ export function CollectionView({
                   collectionTable: tables.Collection.label,
                 })}
               </h4>
-              {typeof displayUsers === 'object' ? (
-                displayUsers.length === 0 ? (
+              {typeof mergedUsers === 'object' ? (
+                mergedUsers.length === 0 ? (
                   commonText.none()
                 ) : (
                   <>
                     <Ul>
-                      {displayUsers.map(
+                      {mergedUsers.map(
                         ({ userId, userName, roles, presence }) => {
                           const canRead =
                             userId === userInformation.id ||
                             hasTablePermission('SpecifyUser', 'read');
                           const currentPresence = presence ?? 'offline';
-                          const labels = computeLabels(
-                            admins,
-                            userId,
-                            roles,
-                            userText.institutionAdmin()
-                          );
+                          const labels = [
+                            ...(admins?.has(userId) === true
+                              ? [userText.institutionAdmin()]
+                              : []),
+                            ...roles.map(({ roleName }) => roleName),
+                          ];
                           const presenceLabel = {
                             active: userText.presenceActive(),
                             inactive: userText.presenceInactive(),
@@ -247,16 +199,10 @@ export function CollectionView({
                                 </span>
                               )}
                               <span
-                                role="img"
                                 aria-label={presenceLabel}
+                                className={`ml-2 inline-block w-2.5 h-2.5 rounded-full ${presenceColors[currentPresence]}`}
+                                role="img"
                                 title={presenceLabel}
-                                className={`ml-2 inline-block w-2.5 h-2.5 rounded-full ${
-                                  currentPresence === 'active'
-                                    ? 'bg-green-500'
-                                    : currentPresence === 'inactive'
-                                      ? 'bg-yellow-500'
-                                      : 'bg-red-500'
-                                }`}
                               />
                             </>
                           );

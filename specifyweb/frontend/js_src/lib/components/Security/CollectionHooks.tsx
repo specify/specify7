@@ -104,29 +104,30 @@ export function useCollectionUserRoles(
   return [userRoles, setUserRoles];
 }
 
-/**
- * Combine users that have only policies or only roles together into one list
- */
-export const mergeCollectionUsers = (
+/** Include institution admins even when they have no collection assignments. */
+export function mergeCollectionUsers(
   userRoles: UserRoles | undefined,
-  usersWithPolicies: RA<User> | undefined = []
-): UserRoles | undefined =>
-  typeof userRoles === 'object'
-    ? [
-        ...userRoles.filter(({ roles }) => roles.length > 0),
-        ...usersWithPolicies
-          .filter(({ userId }) =>
-            userRoles.every(
-              (user) => user.userId !== userId || user.roles.length === 0
-            )
-          )
-          .map(({ userId, userName }) => ({
-            userId,
-            presence:
-              userRoles.find((user) => user.userId === userId)?.presence ??
-              'offline',
-            userName,
-            roles: [],
-          })),
-      ].sort(sortFunction(({ userName }) => userName))
-    : undefined;
+  usersWithPolicies: RA<User> = [],
+  admins?: ReadonlySet<number>
+): UserRoles | undefined {
+  if (userRoles === undefined) return undefined;
+
+  const users = new Map<number, UserRoles[number]>(
+    usersWithPolicies.map((user) => [
+      user.userId,
+      { ...user, roles: [], presence: 'offline' },
+    ])
+  );
+  // The roles endpoint includes every user, including those with no roles.
+  userRoles.forEach((user) => {
+    if (
+      user.roles.length > 0 ||
+      users.has(user.userId) ||
+      admins?.has(user.userId) === true
+    )
+      users.set(user.userId, user);
+  });
+  return Array.from(users.values()).sort(
+    sortFunction(({ userName }) => userName)
+  );
+}
