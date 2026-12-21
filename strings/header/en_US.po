@@ -255,7 +255,11 @@ msgid "documentation"
 msgstr "Documentation"
 
 #: components/Header/userToolDefinitions.ts:80
-#. Used in: Components > Header > User Tool Definitions
+#: components/Header/__tests__/userToolDefinitions.test.ts:57
+#: components/Header/__tests__/userToolDefinitions.test.ts:65
+#: components/Header/__tests__/userToolDefinitions.test.ts:74
+#: components/Header/__tests__/userToolDefinitions.test.ts:80
+#. Used in: Components > Header > User Tool Definitions ⬤ Header > __tests__ > User Tool Definitions
 msgid "administration"
 msgstr "Administrative Tools"
 
