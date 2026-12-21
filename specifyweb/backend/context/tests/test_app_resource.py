@@ -9,7 +9,6 @@ from specifyweb.backend.context.app_resource import (
     get_app_resource,
     get_data_view_queries_resource,
     merge_formatters,
-    merge_ui_formatters,
 )
 from specifyweb.backend.permissions.models import UserPolicy
 from specifyweb.specify.models import (
@@ -24,48 +23,127 @@ from specifyweb.specify.tests.test_api import ApiTests
 
 FOUND_RESOURCE = ('<resource><text>"Value"</text></resource>', "text/xml", 4)
 
-CUSTOM_UI_FORMATTERS = """<?xml version="1.0" encoding="UTF-8"?>
-<formats>
-  <format system="false" name="GridRefMGRS" class="edu.ku.brc.specify.datamodel.Locality" fieldname="text3" default="false">
-    <field type="regex" value="[A-Z]+" pattern="AA" />
-  </format>
-  <format system="false" name="CatalogNumber" class="edu.ku.brc.specify.datamodel.CollectionObject" fieldname="catalogNumber" default="true">
-    <field type="numeric" size="6" inc="true"/>
-  </format>
-</formats>
-"""
 
-COMMON_UI_FORMATTERS = """<?xml version="1.0" encoding="UTF-8"?>
-<formats>
-  <format system="false" name="AccessionNumber" class="edu.ku.brc.specify.datamodel.Accession" fieldname="accessionNumber" default="true">
-    <field type="year" size="4" value="YEAR"/>
-    <field type="separator" value="-"/>
-    <field type="alphanumeric" size="2" value="AA"/>
-    <field type="separator" value="-"/>
-    <field type="numeric" size="3" inc="true"/>
-  </format>
-  <format system="false" name="CatalogNumber" class="edu.ku.brc.specify.datamodel.CollectionObject" fieldname="catalogNumber" default="true">
-    <field type="regex" value="COMMON" pattern="COMMON" />
-  </format>
-</formats>
-"""
+class TestUIFormatters(ApiTests):
+    def get_formatters(self):
+        return get_app_resource(self.collection, self.specifyuser, 'UIFormatters')
 
-BACKSTOP_UI_FORMATTERS = """<?xml version="1.0" encoding="UTF-8"?>
-<formats>
-  <format system="false" name="CatalogNumber" class="edu.ku.brc.specify.datamodel.CollectionObject" fieldname="catalogNumber" default="true">
-    <field type="year" size="4" value="YEAR"/>
-  </format>
-  <format system="false" name="AccessionNumber" class="edu.ku.brc.specify.datamodel.Accession" fieldname="accessionNumber" default="true">
-    <field type="regex" value="BACKSTOP" pattern="BACKSTOP" />
-  </format>
-  <format system="true" name="CatalogNumberNumeric" class="edu.ku.brc.specify.datamodel.CollectionObject" fieldname="catalogNumber" default="false">
-    <external>edu.ku.brc.specify.ui.CatalogNumberUIFieldFormatter</external>
-  </format>
-  <format system="true" name="CatalogNumberString" class="edu.ku.brc.specify.datamodel.CollectionObject" fieldname="catalogNumber" default="false">
-    <external>edu.ku.brc.specify.ui.CatalogNumberStringUIFieldFormatter</external>
-  </format>
-</formats>
-"""
+    def add_formatters(self, xml, **scope):
+        resource = Spappresource.objects.create(
+            spappresourcedir=Spappresourcedir.objects.create(**scope),
+            specifyuser=self.specifyuser,
+            level=0,
+            name='UIFormatters',
+            mimetype='text/xml',
+        )
+        Spappresourcedata.objects.create(spappresource=resource, data=xml)
+        return resource
+
+    def test_collection_locality_formatter_keeps_catalog_number_choices(self):
+        resource = self.add_formatters(
+            b'''<formats>
+              <format system="false" name="GridRefMGRS"
+                      class="edu.ku.brc.specify.datamodel.Locality" fieldname="text3">
+                <field type="regex" value="[A-Z]+" pattern="AA"/>
+              </format>
+            </formats>''',
+            collection=self.collection,
+            discipline=self.discipline,
+        )
+        self.client.force_login(self.specifyuser)
+        self.client.cookies['collection'] = str(self.collection.id)
+        response = self.client.get('/context/app.resource?name=UIFormatters')
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response['Content-Type'], 'text/xml')
+        self.assertEqual(response['X-Record-ID'], str(resource.id))
+        root = ElementTree.fromstring(response.content)
+        self.assertEqual(root.find('format').get('name'), 'GridRefMGRS')
+        self.assertEqual(
+            [fmt.get('name') for fmt in root.findall('format[@fieldname="catalogNumber"]')],
+            [
+                'CatalogNumber',
+                'CatalogNumberAlphaNumByYear',
+                'CatalogNumberNumeric',
+                'CatalogNumberString',
+            ],
+        )
+        # Backstop defines SearchDate twice. The client uses the last one.
+        self.assertEqual(
+            [fmt.get('partialdate') for fmt in root.findall('format[@name="SearchDate"]')],
+            ['Search'],
+        )
+
+    def test_discipline_overrides_common_and_inherits_missing_defaults(self):
+        resource = self.add_formatters(
+            b'''<formats>
+              <format name="CatalogNumber"><field type="numeric" size="6"/></format>
+            </formats>''',
+            discipline=self.discipline,
+        )
+        self.add_formatters(b'''<formats>
+          <format name="CatalogNumber"><field type="regex" value="COMMON"/></format>
+          <format name="AccessionNumber"><field type="regex" value="COMMON"/></format>
+        </formats>''')
+
+        data, mimetype, resource_id = self.get_formatters()
+
+        self.assertEqual((mimetype, resource_id), ('text/xml', resource.id))
+        root = ElementTree.fromstring(data)
+        self.assertEqual(
+            [part.get('type') for part in root.findall('format[@name="CatalogNumber"]/field')],
+            ['numeric'],
+        )
+        self.assertEqual(
+            [part.get('value') for part in root.findall('format[@name="AccessionNumber"]/field')],
+            ['COMMON'],
+        )
+        self.assertIsNotNone(root.find('format[@name="CatalogNumberNumeric"]/external'))
+
+    def test_collection_skips_discipline_and_invalid_common(self):
+        resource = self.add_formatters(
+            b'<formats><format name="Local"/></formats>',
+            collection=self.collection,
+            discipline=self.discipline,
+        )
+        self.add_formatters(
+            b'<formats><format name="DisciplineOnly"/></formats>',
+            discipline=self.discipline,
+        )
+        self.add_formatters(b'<formats>')
+
+        data, _, resource_id = self.get_formatters()
+
+        self.assertEqual(resource_id, resource.id)
+        root = ElementTree.fromstring(data)
+        self.assertIsNotNone(root.find('format[@name="Local"]'))
+        self.assertIsNone(root.find('format[@name="DisciplineOnly"]'))
+        self.assertIsNotNone(root.find('format[@name="CatalogNumber"]'))
+
+    def test_empty_resource_does_not_hide_common(self):
+        self.add_formatters(None, discipline=self.discipline)
+        common = self.add_formatters(b'<formats><format name="Shared"/></formats>')
+
+        data, _, resource_id = self.get_formatters()
+
+        self.assertEqual(resource_id, common.id)
+        root = ElementTree.fromstring(data)
+        self.assertIsNotNone(root.find('format[@name="Shared"]'))
+        self.assertIsNotNone(root.find('format[@name="CatalogNumber"]'))
+
+    def test_default_lookups_return_unmodified_backstop(self):
+        backstop = (
+            Path(settings.SPECIFY_CONFIG_DIR) / 'backstop' / 'uiformatters.xml'
+        ).read_text()
+        self.assertEqual(self.get_formatters(), (backstop, 'text/xml', None))
+
+        self.add_formatters(b'<formats><format name="Custom"/></formats>')
+        self.assertEqual(
+            get_app_resource(
+                self.collection, self.specifyuser, 'UIFormatters', additional_default=True
+            ),
+            (backstop, 'text/xml', None),
+        )
 
 
 class TestMergeFormatters(SimpleTestCase):
@@ -265,145 +343,6 @@ class TestAppResource(ApiTests):
 
         response = c.get("/context/app.resource?name='simple'&quiet='true'")
         self._assertStatusCodeEqual(response, 204)
-
-    def test_merge_ui_formatters_by_name(self):
-        merged = merge_ui_formatters(CUSTOM_UI_FORMATTERS, BACKSTOP_UI_FORMATTERS)
-        root = ElementTree.fromstring(merged)
-        names = [fmt.get('name') for fmt in root.findall('format')]
-
-        self.assertEqual(
-            names,
-            [
-                'GridRefMGRS',
-                'CatalogNumber',
-                'AccessionNumber',
-                'CatalogNumberNumeric',
-                'CatalogNumberString',
-            ],
-        )
-        # Custom CatalogNumber wins over backstop (keeps numeric part, not year).
-        catalog_number = root.find("./format[@name='CatalogNumber']")
-        self.assertIsNotNone(catalog_number)
-        self.assertIsNotNone(catalog_number.find("./field[@type='numeric']"))
-        self.assertIsNone(catalog_number.find("./field[@type='year']"))
-
-    @patch("specifyweb.backend.context.app_resource.load_resource_at_level")
-    @patch("specifyweb.backend.context.app_resource.get_app_resource_from_db")
-    def test_uiformatters_merge_custom_with_backstop(
-        self, get_from_db: Mock, load_from_filesystem: Mock
-    ):
-        get_from_db.side_effect = lambda _collection, _user, level, _name: (
-            (CUSTOM_UI_FORMATTERS, 'text/xml', 23) if level == 'Collection' else None
-        )
-        load_from_filesystem.side_effect = lambda _collection, _user, level, _name: (
-            (BACKSTOP_UI_FORMATTERS, 'text/xml', None) if level == 'Backstop' else None
-        )
-
-        result = get_app_resource(self.collection, self.specifyuser, 'UIFormatters')
-
-        self.assertIsNotNone(result)
-        data, mimetype, resource_id = result
-        self.assertEqual(mimetype, 'text/xml')
-        self.assertEqual(resource_id, 23)
-
-        names = {
-            fmt.get('name')
-            for fmt in ElementTree.fromstring(data).findall('format')
-        }
-        self.assertEqual(
-            names,
-            {
-                'GridRefMGRS',
-                'CatalogNumber',
-                'AccessionNumber',
-                'CatalogNumberNumeric',
-                'CatalogNumberString',
-            },
-        )
-
-    @patch("specifyweb.backend.context.app_resource.load_resource_at_level")
-    @patch("specifyweb.backend.context.app_resource.get_app_resource_from_db")
-    def test_uiformatters_merge_common_before_backstop(
-        self, get_from_db: Mock, load_from_filesystem: Mock
-    ):
-        get_from_db.side_effect = lambda _collection, _user, level, _name: {
-            'Collection': (CUSTOM_UI_FORMATTERS, 'text/xml', 23),
-            'Common': (COMMON_UI_FORMATTERS, 'text/xml', 11),
-        }.get(level)
-        load_from_filesystem.side_effect = lambda _collection, _user, level, _name: (
-            (BACKSTOP_UI_FORMATTERS, 'text/xml', None) if level == 'Backstop' else None
-        )
-
-        result = get_app_resource(self.collection, self.specifyuser, 'UIFormatters')
-
-        self.assertIsNotNone(result)
-        data, mimetype, resource_id = result
-        self.assertEqual(mimetype, 'text/xml')
-        self.assertEqual(resource_id, 23)
-
-        root = ElementTree.fromstring(data)
-        names = [fmt.get('name') for fmt in root.findall('format')]
-        self.assertEqual(
-            names,
-            [
-                'GridRefMGRS',
-                'CatalogNumber',
-                'AccessionNumber',
-                'CatalogNumberNumeric',
-                'CatalogNumberString',
-            ],
-        )
-        # Collection CatalogNumber wins over Common and Backstop.
-        catalog_number = root.find("./format[@name='CatalogNumber']")
-        self.assertIsNotNone(catalog_number.find("./field[@type='numeric']"))
-        self.assertIsNone(catalog_number.find("./field[@type='regex']"))
-        self.assertIsNone(catalog_number.find("./field[@type='year']"))
-        # AccessionNumber is only in Common/Backstop: Common wins over Backstop.
-        accession_number = root.find("./format[@name='AccessionNumber']")
-        self.assertIsNotNone(accession_number.find("./field[@type='year']"))
-        self.assertIsNone(accession_number.find("./field[@type='regex']"))
-
-    @patch("specifyweb.backend.context.app_resource.load_resource_at_level")
-    @patch("specifyweb.backend.context.app_resource.get_app_resource_from_db")
-    def test_uiformatters_additional_default_skips_custom(
-        self, get_from_db: Mock, load_from_filesystem: Mock
-    ):
-        get_from_db.return_value = (CUSTOM_UI_FORMATTERS, 'text/xml', 23)
-        load_from_filesystem.return_value = (
-            BACKSTOP_UI_FORMATTERS,
-            'text/xml',
-            None,
-        )
-
-        result = get_app_resource(
-            self.collection,
-            self.specifyuser,
-            'UIFormatters',
-            additional_default=True,
-        )
-
-        self.assertIsNotNone(result)
-        data, mimetype, resource_id = result
-        self.assertEqual(mimetype, 'text/xml')
-        self.assertIsNone(resource_id)
-        names = {
-            fmt.get('name')
-            for fmt in ElementTree.fromstring(data).findall('format')
-        }
-        self.assertEqual(
-            names,
-            {
-                'CatalogNumber',
-                'AccessionNumber',
-                'CatalogNumberNumeric',
-                'CatalogNumberString',
-            },
-        )
-        self.assertNotIn('GridRefMGRS', names)
-        get_from_db.assert_not_called()
-        load_from_filesystem.assert_called_once_with(
-            self.collection, self.specifyuser, 'Backstop', 'UIFormatters'
-        )
 
     def test_collection_preferences_cannot_be_modified_without_permission(self):
         directory = Spappresourcedir.objects.create(

@@ -55,87 +55,45 @@ def get_app_resource(collection, user, resource_name, additional_default=False):
     if resource_name == 'DataViewQueries':
         return get_data_view_queries_resource(collection, user)
 
-    # UIFormatters + additional_default: return Backstop only (same contract as
-    # TypeSearches with additionaldefault=true). Do not merge custom resources.
-    if resource_name == 'UIFormatters' and additional_default:
-        return load_resource_at_level(collection, user, 'Backstop', resource_name)
+    if resource_name == 'UIFormatters' and not additional_default:
+        return get_ui_formatters_resource(collection, user)
 
-    # Handling for DataObjFormatters / UIFormatters to support fallback to defaults.
-    # Custom resources at a more-specific level would otherwise fully replace
-    # backstop definitions (see #6243, #8676).
-    if resource_name in ('DataObjFormatters', 'UIFormatters'):
+    # Handling for DataObjFormatters to support fallback to defaults
+    if resource_name == 'DataObjFormatters':
         custom_formatter = None
-        custom_level = None
-
-        # Try to search for the custom formatter first
+        default_formatter = None
+        
+        # Try to search for the the custom formatter first
         for level in DIR_LEVELS:
             # First look in the database.
             from_db = get_app_resource_from_db(collection, user, level, resource_name)
             if from_db is not None:
                 custom_formatter = from_db
-                custom_level = level
                 break
 
             # If resource was not found, look on the filesystem.
             from_fs = load_resource_at_level(collection, user, level, resource_name)
             if from_fs is not None:
                 custom_formatter = from_fs
-                custom_level = level
                 break
-
+        
         # If custom formatter not found, try to load the default formatter from the backstop level
         default_formatter = load_resource_at_level(collection, user, 'Backstop', resource_name)
-
-        if resource_name == 'UIFormatters':
-            # Merge by format name: many UIFormatters share the same class
-            # (e.g. several CatalogNumber* formats on CollectionObject).
-            # Order: most-specific custom → Common → Backstop so overlapping
-            # names keep the most-specific definition (#8676).
-            if custom_formatter is not None:
-                merged_xml = custom_formatter[0]
-
-                # When custom is above Common, also pull Common definitions.
-                if custom_level not in ('Common', 'Backstop'):
-                    common_formatter = get_app_resource_from_db(
-                        collection, user, 'Common', resource_name
-                    )
-                    if common_formatter is None:
-                        common_formatter = load_resource_at_level(
-                            collection, user, 'Common', resource_name
-                        )
-                    if common_formatter is not None:
-                        merged_xml = merge_ui_formatters(
-                            merged_xml, common_formatter[0]
-                        )
-
-                if default_formatter is not None:
-                    merged_xml = merge_ui_formatters(
-                        merged_xml, default_formatter[0]
-                    )
-
-                return merged_xml, custom_formatter[1], custom_formatter[2]
-
-            if default_formatter is not None:
-                return default_formatter
-
-            return None
-
-        # DataObjFormatters: merge by class with Backstop only.
+        
+        # If both custom and default formatters are found, merge them
         if custom_formatter is not None and default_formatter is not None:
-            merged_formatter = merge_formatters(
-                custom_formatter[0], default_formatter[0]
-            )
+            merged_formatter = merge_formatters(custom_formatter[0], default_formatter[0])
             return merged_formatter, custom_formatter[1], custom_formatter[2]
-
+        
         # Return the custom formatter if it exists, otherwise return the default
         if custom_formatter is not None:
             return custom_formatter
-
+        
         if default_formatter is not None:
             return default_formatter
-
+        
         return None
-
+    
     if not additional_default:
         # Traverse the hierarchy.
         for level in DIR_LEVELS:
@@ -419,28 +377,41 @@ def merge_formatters(custom_xml, default_xml):
     return ElementTree.tostring(custom_root, encoding='utf-8').decode('utf-8')
 
 
-def merge_ui_formatters(custom_xml, default_xml):
-    """Merge custom and default UIFormatters by format ``name``.
+def get_ui_formatters_resource(collection, user):
+    """Fill missing names in the most specific UIFormatters from Common and Backstop."""
+    merged = None
+    for level in DIR_LEVELS:
+        if merged is not None and level not in ('Common', 'Backstop'):
+            continue
 
-    Unlike DataObjFormatters (merged by ``class``), several UIFormatters can
-    share the same datamodel class (e.g. multiple catalog-number formats on
-    CollectionObject). Custom entries with the same name win; missing names
-    are filled from the default/backstop resource.
-    """
+        resource = get_app_resource_from_db(collection, user, level, 'UIFormatters')
+        if resource is None:
+            resource = load_resource_at_level(collection, user, level, 'UIFormatters')
+        if resource is None:
+            continue
+        if level == 'Backstop' and merged is None:
+            return resource
 
-    custom_root = ElementTree.fromstring(custom_xml)
-    default_root = ElementTree.fromstring(default_xml)
+        try:
+            root = ElementTree.fromstring(resource[0] or b'')
+        except (ElementTree.ParseError, LookupError, ValueError) as exc:
+            logger.warning('Ignoring invalid UIFormatters at %s: %s', level, exc)
+            continue
 
-    custom_names = {
-        format_elem.get('name')
-        for format_elem in custom_root.findall('format')
-        if format_elem.get('name')
-    }
+        if merged is None:
+            merged = root
+            _, mimetype, resource_id = resource
+            names = {fmt.get('name') for fmt in merged.findall('format')}
+            continue
 
-    for format_elem in default_root.findall('format'):
-        name = format_elem.get('name')
-        if name and name not in custom_names:
-            custom_root.append(format_elem)
-            custom_names.add(name)
+        # Multiple formats can target the same field. As in the client, the
+        # last definition of a name within a default resource wins (SearchDate).
+        defaults = {fmt.get('name'): fmt for fmt in root.findall('format')}
+        for name, fmt in defaults.items():
+            if name and name not in names:
+                merged.append(fmt)
+                names.add(name)
 
-    return ElementTree.tostring(custom_root, encoding='utf-8').decode('utf-8')
+    if merged is None:
+        return None
+    return ElementTree.tostring(merged, encoding='unicode'), mimetype, resource_id
