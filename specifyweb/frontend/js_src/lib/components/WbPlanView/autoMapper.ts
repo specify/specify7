@@ -659,14 +659,28 @@ export class AutoMapper {
       if (!pushRankToPath)
         ranks = [getNameFromTreeRankName(mappingPath.at(-1)!)];
       const normalizedRankNames = ranks.map(normalizeRankName);
+      const rankMappingPathStrings = ranks.map((rankName) =>
+        mappingPathToString([
+          ...mappingPath,
+          ...(pushRankToPath ? [formatTreeRank(rankName)] : []),
+        ])
+      );
       const getMatchingRankIndexes = (
         headerName: string,
         lowercaseHeaderName: string
       ): RA<number> => {
         const findMatches = (name: string): RA<number> => {
           const normalizedName = normalizeRankName(name);
-          return normalizedRankNames.flatMap((rankName, index) =>
+          const matches = normalizedRankNames.flatMap((rankName, index) =>
             rankName === normalizedName ? [index] : []
+          );
+          return matches.filter(
+            (rankIndex, index) =>
+              matches.findIndex(
+                (otherRankIndex) =>
+                  rankMappingPathStrings[otherRankIndex] ===
+                  rankMappingPathStrings[rankIndex]
+              ) === index
           );
         };
         const literalMatches = findMatches(headerName);
@@ -686,6 +700,8 @@ export class AutoMapper {
             rankComparisons.every(
               (otherRankSynonyms, otherRankIndex) =>
                 otherRankIndex === rankIndex ||
+                rankMappingPathStrings[otherRankIndex] ===
+                  rankMappingPathStrings[rankIndex] ||
                 !otherRankSynonyms.includes(rankSynonym)
             )
           )
@@ -797,9 +813,14 @@ export class AutoMapper {
         const finalRankName = formatTreeRank(rankName);
         const rankSynonyms = uniqueRankComparisons[rankIndex];
         const primaryRankName = normalizedRankNames[rankIndex];
+        const primaryRankPaths = normalizedRankNames.flatMap(
+          (normalizedRankName, index) =>
+            normalizedRankName === primaryRankName
+              ? [rankMappingPathStrings[index]]
+              : []
+        );
         const rankNames =
-          normalizedRankNames.filter((name) => name === primaryRankName)
-            .length === 1
+          new Set(primaryRankPaths).size === 1
             ? [
                 primaryRankName,
                 ...rankSynonyms.filter((name) => name !== primaryRankName),

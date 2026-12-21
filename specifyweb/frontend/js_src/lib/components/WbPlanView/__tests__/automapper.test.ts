@@ -315,6 +315,21 @@ test('maps a numbered rank header only to the exact rank', () => {
   }
 });
 
+test('maps duplicate rank names when they produce the same path', () => {
+  const spy = mockTreeRanks('Taxon', ['Species', 'Species']);
+  try {
+    const results = new AutoMapperConstructor({
+      headers: ['Species', 'Species Author'],
+      baseTableName: 'Taxon',
+      getMappedFields: () => [],
+    }).map();
+    expect(results.Species).toEqual([['$Species', 'name']]);
+    expect(results['Species Author']).toEqual([['$Species', 'author']]);
+  } finally {
+    spy.mockRestore();
+  }
+});
+
 test('prefers a literal ordinal header over its interpreted rank', () => {
   const spy = mockTreeRanks('Geography', ['Level 1', '1st Level']);
   try {
