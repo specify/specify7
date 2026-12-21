@@ -325,6 +325,13 @@ test('maps duplicate rank names when they produce the same path', () => {
     }).map();
     expect(results.Species).toEqual([['$Species', 'name']]);
     expect(results['Species Author']).toEqual([['$Species', 'author']]);
+
+    const compactResults = new AutoMapperConstructor({
+      headers: ['SpeciesAuthor'],
+      baseTableName: 'Taxon',
+      getMappedFields: () => [],
+    }).map();
+    expect(compactResults.SpeciesAuthor).toEqual([['$Species', 'author']]);
   } finally {
     spy.mockRestore();
   }

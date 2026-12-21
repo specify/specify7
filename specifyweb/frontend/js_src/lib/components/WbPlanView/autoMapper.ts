@@ -665,6 +665,15 @@ export class AutoMapper {
           ...(pushRankToPath ? [formatTreeRank(rankName)] : []),
         ])
       );
+      const getRankAndFieldMappingPathString = (
+        rankIndex: number,
+        fieldName: string
+      ): string =>
+        mappingPathToString([
+          ...mappingPath,
+          ...(pushRankToPath ? [formatTreeRank(ranks[rankIndex])] : []),
+          fieldName,
+        ]);
       const getMatchingRankIndexes = (
         headerName: string,
         lowercaseHeaderName: string
@@ -758,8 +767,14 @@ export class AutoMapper {
               (candidate, index) =>
                 compactCandidates.findIndex(
                   (other) =>
-                    other.rankIndex === candidate.rankIndex &&
-                    other.field.name === candidate.field.name
+                    getRankAndFieldMappingPathString(
+                      other.rankIndex,
+                      other.field.name
+                    ) ===
+                    getRankAndFieldMappingPathString(
+                      candidate.rankIndex,
+                      candidate.field.name
+                    )
                 ) === index
             );
             if (uniqueCompactCandidates.length !== 1) return;
@@ -949,17 +964,27 @@ export class AutoMapper {
                               )
                             )
                           ) &&
-                          rankComparisons.flatMap((synonyms) =>
-                            fields.filter((field) =>
-                              synonyms.some((synonym) =>
-                                matchCompactRankAndFieldName(
-                                  compactHeaderName,
-                                  synonym,
-                                  field.name
+                          new Set(
+                            rankComparisons.flatMap(
+                              (synonyms, matchingRankIndex) =>
+                                fields.flatMap((field) =>
+                                  synonyms.some((synonym) =>
+                                    matchCompactRankAndFieldName(
+                                      compactHeaderName,
+                                      synonym,
+                                      field.name
+                                    )
+                                  )
+                                    ? [
+                                        getRankAndFieldMappingPathString(
+                                          matchingRankIndex,
+                                          field.name
+                                        ),
+                                      ]
+                                    : []
                                 )
-                              )
                             )
-                          ).length === 1));
+                          ).size === 1));
 
                     return (
                       isFallbackMatch &&
