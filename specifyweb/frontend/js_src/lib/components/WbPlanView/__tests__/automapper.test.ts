@@ -378,6 +378,22 @@ test.each([
   }
 );
 
+test('prefers a literal ordinal rank-and-field header', () => {
+  const spy = mockTreeRanks('Taxon', ['Level 1', '1st Level']);
+  try {
+    const results = new AutoMapperConstructor({
+      headers: ['1st Level Author'],
+      baseTableName: 'Taxon',
+      getMappedFields: () => [],
+    }).map();
+    expect(results['1st Level Author']).toEqual([
+      ['$1st Level', 'author'],
+    ]);
+  } finally {
+    spy.mockRestore();
+  }
+});
+
 test('leaves rank headers unmapped when their comparison is ambiguous', () => {
   const spy = mockTreeRanks('Geography', ['Level-1', 'Level 1']);
   try {

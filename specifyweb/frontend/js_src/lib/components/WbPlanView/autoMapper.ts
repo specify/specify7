@@ -245,6 +245,8 @@ export class AutoMapper {
   private readonly headersToMap: IR<{
     // eslint-disable-next-line functional/prefer-readonly-type
     isMapped: boolean;
+    // OriginalHeaderName.toLowerCase(), trimmed, before ordinal rewriting
+    readonly preOrdinalLowercaseHeaderName: string;
     // OriginalHeaderName.toLowerCase() and trimmed
     readonly lowercaseHeaderName: string;
     /*
@@ -327,14 +329,13 @@ export class AutoMapper {
     this.headersToMap = Object.fromEntries(
       rawHeaders
         .map((originalName) => {
-          const lowercaseName = handleOrdinalNumbers(
-            originalName
-              .normalize('NFC')
-              .toLowerCase()
-              .replaceAll(regexReplaceWhiteSpace, ' ')
-              .replaceAll(regexRemoveDuplicateHeaderIndexes, '')
-              .trim()
-          );
+          const preOrdinalLowercaseName = originalName
+            .normalize('NFC')
+            .toLowerCase()
+            .replaceAll(regexReplaceWhiteSpace, ' ')
+            .replaceAll(regexRemoveDuplicateHeaderIndexes, '')
+            .trim();
+          const lowercaseName = handleOrdinalNumbers(preOrdinalLowercaseName);
           const strippedName = lowercaseName
             .replaceAll(regexRemoveNonAz, ' ')
             .replaceAll(regexReplaceWhiteSpace, ' ')
@@ -352,6 +353,7 @@ export class AutoMapper {
             originalName,
             headerData: {
               isMapped: false,
+              preOrdinalLowercaseHeaderName: preOrdinalLowercaseName,
               lowercaseHeaderName: lowercaseName,
               strippedHeaderName: strippedName,
               finalHeaderName: finalName,
@@ -741,19 +743,56 @@ export class AutoMapper {
               .map((field) => [normalizeRankName(field.label), field.name])
               .forEach(([label, fieldName]) =>
                 this.getUnmappedHeaders().some(
-                  ([headerName, { lowercaseHeaderName }]) => {
+                  ([
+                    headerName,
+                    {
+                      lowercaseHeaderName,
+                      preOrdinalLowercaseHeaderName,
+                    },
+                  ]) => {
                     const matchingRankIndexes = getMatchingRankIndexes(
                       headerName,
                       lowercaseHeaderName
                     );
-                    const normalizedHeaderName =
-                      normalizeRankName(lowercaseHeaderName);
-                    const compactHeaderName = normalizeRankName(
-                      lowercaseHeaderName.replaceAll(
-                        regexRemoveParentheses,
-                        ' '
-                      )
-                    ).replaceAll(' ', '');
+                    const preOrdinalNormalizedHeaderName = normalizeRankName(
+                      preOrdinalLowercaseHeaderName
+                    );
+                    const preOrdinalCompactHeaderName =
+                      normalizeRankName(
+                        preOrdinalLowercaseHeaderName.replaceAll(
+                          regexRemoveParentheses,
+                          ' '
+                        )
+                      ).replaceAll(' ', '');
+                    const hasLiteralRankAndFieldMatch =
+                      rankComparisons.some((synonyms) =>
+                        fields.some((field) =>
+                          synonyms.some((synonym) =>
+                            matchSpacedRankAndFieldName(
+                              preOrdinalNormalizedHeaderName,
+                              synonym,
+                              normalizeRankName(field.label),
+                              field.name
+                            ) ||
+                            matchCompactRankAndFieldName(
+                              preOrdinalCompactHeaderName,
+                              synonym,
+                              field.name
+                            )
+                          )
+                        )
+                      );
+                    const normalizedHeaderName = hasLiteralRankAndFieldMatch
+                      ? preOrdinalNormalizedHeaderName
+                      : normalizeRankName(lowercaseHeaderName);
+                    const compactHeaderName = hasLiteralRankAndFieldMatch
+                      ? preOrdinalCompactHeaderName
+                      : normalizeRankName(
+                          lowercaseHeaderName.replaceAll(
+                            regexRemoveParentheses,
+                            ' '
+                          )
+                        ).replaceAll(' ', '');
                     const isUniquePrimaryRankMatch =
                       stripedRankName === primaryRankName &&
                       matchingRankIndexes.length === 1 &&
