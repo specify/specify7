@@ -10,6 +10,8 @@ import { error } from '../Errors/assert';
 import { crash, softFail } from '../Errors/Crash';
 import { ErrorBoundary } from '../Errors/ErrorBoundary';
 import { userPreferences } from '../Preferences/userPreferences';
+import { useUsage } from '../Telemetry/usage';
+import { observeRoutes } from '../Telemetry/visits';
 import { NotFoundView } from './NotFoundView';
 import { overlayRoutes } from './OverlayRoutes';
 import { locationToUrl } from './queryString';
@@ -53,8 +55,8 @@ export function unsafeTriggerNotFound(): boolean {
   return typeof unsafeNavigateFunction === 'function';
 }
 
-const transformedRoutes = toReactRoutes(routes);
-const transformedOverlays = toReactRoutes(overlayRoutes);
+const transformedRoutes = toReactRoutes(observeRoutes(routes));
+const transformedOverlays = toReactRoutes(observeRoutes(overlayRoutes));
 
 /**
  * Wrapper for React-Router with support for overlays and unload protect.
@@ -104,6 +106,7 @@ export function Router(): JSX.Element {
   }, []);
 
   useLinkIntercept(background);
+  useUsage();
 
   const main =
     useRoutes(transformedRoutes, background ?? location) ?? undefined;

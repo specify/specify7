@@ -6,6 +6,7 @@ import { Container } from '../Atoms';
 import { icons } from '../Atoms/Icons';
 import { Link } from '../Atoms/Link';
 import { useTitle } from '../Molecules/AppTitle';
+import { useRejectedRoute } from '../Telemetry/visits';
 
 export function NotFoundView({
   container = true,
@@ -13,6 +14,7 @@ export function NotFoundView({
   readonly container?: boolean;
 }): JSX.Element {
   useTitle(mainText.pageNotFound());
+  useRejectedRoute();
   const content = (
     <Container.Center className="flex flex-1">
       <div className="flex flex-1 flex-col items-center justify-center gap-2 text-center">

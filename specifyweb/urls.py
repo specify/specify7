@@ -6,6 +6,7 @@ from specifyweb.backend.attachment_gw import urls as attachment_urls
 from specifyweb.backend.barvis import urls as tt_urls
 from specifyweb.backend.businessrules import urls as bus_urls
 from specifyweb.backend.context import urls as context_urls
+from specifyweb.backend.context.usage import relay_usage
 from specifyweb.backend.export import urls as export_urls
 from specifyweb.backend.express_search import urls as es_urls
 from .frontend import urls as frontend_urls, doc_urls
@@ -62,6 +63,7 @@ urlpatterns = [
     path('api/workbench/', include(wb_urls)), # permissions added
     path('express_search/', include(es_urls)),
     path('context/', include(context_urls)),
+    path('telemetry/v1/usage', relay_usage),
     path('stored_query/', include(query_urls)), # permissions added
     path('attachment_gw/', include(attachment_urls)),
     path('barvis/', include(tt_urls)),

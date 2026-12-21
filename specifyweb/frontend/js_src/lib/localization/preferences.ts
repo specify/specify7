@@ -9,6 +9,60 @@ import { createDictionary } from './utils';
 // Refer to "Guidelines for Programmers" in ./README.md before editing this file
 
 export const preferencesText = createDictionary({
+  telemetry: {
+    'en-us': 'Usage Statistics',
+    'de-ch': 'Nutzungsstatistiken',
+    'es-es': 'Estadísticas de uso',
+    'fr-fr': 'Statistiques d’utilisation',
+    'hr-hr': 'Statistika korištenja',
+    nb: 'Bruksstatistikk',
+    'pt-br': 'Estatísticas de uso',
+    'ru-ru': 'Статистика использования',
+    'uk-ua': 'Статистика використання',
+  },
+  allowUsageStatistics: {
+    'en-us': 'Allow users to share anonymous usage statistics',
+    'de-ch': 'Benutzern erlauben, anonyme Nutzungsstatistiken zu teilen',
+    'es-es': 'Permitir que los usuarios compartan estadísticas de uso anónimas',
+    'fr-fr':
+      'Autoriser les utilisateurs à partager des statistiques d’utilisation anonymes',
+    'hr-hr': 'Dopusti korisnicima dijeljenje anonimne statistike korištenja',
+    nb: 'La brukere dele anonym bruksstatistikk',
+    'pt-br':
+      'Permitir que os usuários compartilhem estatísticas de uso anônimas',
+    'ru-ru':
+      'Разрешить пользователям делиться анонимной статистикой использования',
+    'uk-ua':
+      'Дозволити користувачам ділитися анонімною статистикою використання',
+  },
+  shareUsageStatistics: {
+    'en-us': 'Share anonymous usage statistics',
+    'de-ch': 'Anonyme Nutzungsstatistiken teilen',
+    'es-es': 'Compartir estadísticas de uso anónimas',
+    'fr-fr': 'Partager des statistiques d’utilisation anonymes',
+    'hr-hr': 'Dijeli anonimnu statistiku korištenja',
+    nb: 'Del anonym bruksstatistikk',
+    'pt-br': 'Compartilhar estatísticas de uso anônimas',
+    'ru-ru': 'Делиться анонимной статистикой использования',
+    'uk-ua': 'Ділитися анонімною статистикою використання',
+  },
+  usageDescription: {
+    'en-us': 'Shares the Specify version and how often each tool is opened.',
+    'de-ch':
+      'Übermittelt die Specify-Version und wie oft jedes Werkzeug geöffnet wird.',
+    'es-es':
+      'Comparte la versión de Specify y la frecuencia con la que se abre cada herramienta.',
+    'fr-fr':
+      'Partage la version de Specify et la fréquence d’ouverture de chaque outil.',
+    'hr-hr':
+      'Šalje verziju programa Specify i podatak o tome koliko se često otvara pojedini alat.',
+    nb: 'Deler Specify-versjonen og hvor ofte hvert verktøy åpnes.',
+    'pt-br':
+      'Compartilha a versão do Specify e a frequência de abertura de cada ferramenta.',
+    'ru-ru': 'Передаёт версию Specify и частоту открытия каждого инструмента.',
+    'uk-ua':
+      'Надсилає версію Specify та частоту відкриття кожного інструмента.',
+  },
   shortcutConflict: {
     'en-us':
       'Also assigned to the following actions. Only one action may run when they are available together.',

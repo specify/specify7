@@ -17,6 +17,7 @@ export type PreferenceRendererProps<VALUE> = {
 export type PreferencesVisibilityContext = {
   readonly isDarkMode: boolean;
   readonly isRedirecting: boolean;
+  readonly allowUsage: boolean;
 };
 
 /**
@@ -33,6 +34,8 @@ export type PreferenceItem<VALUE> = {
     | (() => LocalizedString);
   // Whether the page needs to be reloaded for this preference to apply
   readonly requiresReload: boolean;
+  // Use the built-in default instead of a shared DefaultUserPreferences resource.
+  readonly ignoreDefaultResource?: boolean;
   /*
    * Set value only on field blur, rather than as soon as the user changed it.
    * Fixes https://github.com/specify/specify7/issues/1555

@@ -1,0 +1,113 @@
+import { render, waitFor } from '@testing-library/react';
+import React from 'react';
+import { MemoryRouter } from 'react-router-dom';
+
+import { requireContext } from '../../../tests/helpers';
+import type { RA } from '../../../utils/types';
+import { globalPreferences } from '../../Preferences/globalPreferences';
+import { userPreferences } from '../../Preferences/userPreferences';
+import { overlayRoutes } from '../../Router/OverlayRoutes';
+import type { EnhancedRoute } from '../../Router/RouterUtils';
+import { routes } from '../../Router/Routes';
+import tools from '../routes.json';
+import { useUsage, visit } from '../usage';
+import { observeRoutes } from '../visits';
+
+requireContext();
+
+const post = jest.fn<ReturnType<typeof fetch>, Parameters<typeof fetch>>();
+const original = globalThis.fetch;
+beforeEach(() => {
+  Object.defineProperty(globalThis, 'isSecureContext', {
+    configurable: true,
+    value: true,
+  });
+  globalPreferences.setRaw({});
+  userPreferences.setRaw({});
+  globalThis.fetch = post
+    .mockReset()
+    .mockResolvedValue(new Response(null, { status: 202 }));
+});
+afterEach(() => {
+  globalThis.fetch = original;
+});
+
+const emptyPage = Promise.resolve(() => null);
+
+async function openSearch(): Promise<void> {
+  const [route] = observeRoutes([
+    { path: 'express-search', element: async () => emptyPage },
+  ]);
+  if (typeof route.element !== 'function') return;
+  const Search = await route.element();
+  function App(): JSX.Element {
+    useUsage();
+    return <Search />;
+  }
+  render(
+    <React.StrictMode>
+      <MemoryRouter initialEntries={['/specify/express-search/?q=private']}>
+        <App />
+      </MemoryRouter>
+    </React.StrictMode>
+  );
+  await waitFor(() => expect(post).toHaveBeenCalledTimes(1));
+}
+
+test('counts one search page and batches subsequent tool opens without URLs or IDs', async () => {
+  await openSearch();
+  visit('statistics');
+  visit('statistics');
+  visit('locality.update');
+  globalThis.dispatchEvent(new Event('pagehide'));
+  expect(
+    post.mock.calls.map(([url, options]) => [
+      url,
+      JSON.parse(String(options?.body)),
+    ])
+  ).toEqual([
+    ['/telemetry/v1/usage', { 'search.express': 1 }],
+    ['/telemetry/v1/usage', { statistics: 2, 'locality.update': 1 }],
+  ]);
+});
+
+test.each([globalPreferences, userPreferences])(
+  'an opt-out discards queued counts (%#)',
+  async (preferences) => {
+    await openSearch();
+    visit('statistics');
+    preferences.setRaw({ general: { telemetry: { usage: false } } });
+    globalThis.dispatchEvent(new Event('pagehide'));
+    expect(post).toHaveBeenCalledTimes(1);
+    expect(post.mock.calls[0][1]?.signal?.aborted).toBe(true);
+  }
+);
+
+// New top-level tools should be counted or deliberately excluded.
+test('covers the main router and dialogs, grouping nested tabs under their tool', () => {
+  function pages(definitions: RA<EnhancedRoute>, parent = ''): RA<string> {
+    return definitions.flatMap(({ path, element, children }) => {
+      const template = [parent, path].filter(Boolean).join('/');
+      return typeof element === 'function'
+        ? [template]
+        : pages(children ?? [], template);
+    });
+  }
+  expect(new Set(pages([...routes, ...overlayRoutes]))).toEqual(
+    new Set([
+      ...Object.keys(tools),
+      '',
+      'overlay/not-found',
+      'developer/crash-report-visualizer',
+      'command/logout',
+      'command/clear-cache',
+      'command/switch-collection/:collectionId',
+      'command/test-error',
+      // These resolve a record or schema and redirect to its canonical page.
+      'bycatalog/:collectionCode/:catalogNumber/',
+      'data-model/:tableName',
+      'record-set/:id',
+      'record-set/:id/:index',
+    ])
+  );
+});
