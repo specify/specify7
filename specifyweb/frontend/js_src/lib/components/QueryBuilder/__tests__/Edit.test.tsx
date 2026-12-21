@@ -261,9 +261,7 @@ test('allows retrying a failed refresh without changing the query beforehand', a
     fireEvent.click(screen.getByRole('button', { name: 'Refresh' }));
     await pending[0];
   });
-  expect(screen.getByRole('alert')).toHaveTextContent(
-    'Query GET failed'
-  );
+  expect(screen.getByRole('alert')).toHaveTextContent('Query GET failed');
   expect(resource.get('version')).toBe(5);
   expect(resource.get('remarks')).toBe('Local draft');
   expect(fetch).toHaveBeenCalledTimes(1);

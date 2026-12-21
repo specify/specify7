@@ -217,7 +217,8 @@ function ReportList({
     >
       {resources.map(({ title, fallbackIcon, entry }, index) => (
         <React.Fragment key={entry.appResource.id}>
-          {(index === 0 || resources[index - 1].fallbackIcon !== fallbackIcon) && (
+          {(index === 0 ||
+            resources[index - 1].fallbackIcon !== fallbackIcon) && (
             <tr>
               <th
                 className="border-b border-gray-200 bg-gray-100 px-2 py-1.5 text-left font-semibold dark:border-neutral-700 dark:bg-neutral-800"
