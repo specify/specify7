@@ -12,6 +12,7 @@ import { getAppResourceUrl } from '../../utils/ajax/helpers';
 import type { IR, RA } from '../../utils/types';
 import { filterArray, localized } from '../../utils/types';
 import { escapeRegExp } from '../../utils/utils';
+import { getLocalFormatCount } from '../AppResources/xmlUtils';
 import { parseJavaClassName } from '../DataModel/resource';
 import type { LiteralField } from '../DataModel/specifyField';
 import type { SpecifyTable } from '../DataModel/specifyTable';
@@ -35,9 +36,8 @@ const loadUiFormatters = (refresh = false): Promise<IR<UiFormatter>> => {
   ]).then(([formatters]) => {
     const { fieldFormatters } = xmlToSpec(formatters, fieldFormattersSpec());
     // Schema Config edits the stored resource, which excludes inherited formats.
-    const localCount = Number(
-      formatters.getAttribute('data-local-count') ?? fieldFormatters.length
-    );
+    const localCount =
+      getLocalFormatCount(formatters) ?? fieldFormatters.length;
     const result = Object.fromEntries(
       filterArray(
         fieldFormatters.map((formatter, index) => {
