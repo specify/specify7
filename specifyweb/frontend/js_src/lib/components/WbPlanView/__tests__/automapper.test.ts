@@ -418,7 +418,7 @@ test('maps exact rank names even when reciprocal synonyms overlap', () => {
     }).map();
     expect(results.Division).toEqual([['$Division', 'name']]);
     expect(results['Division Author']).toEqual([['$Division', 'author']]);
-    expect(results.DivisionAuthor).toEqual([['$Division', 'author']]);
+    expect(results.DivisionAuthor).toBeUndefined();
     expect(results.Phylum).toEqual([['$Phylum', 'name']]);
   } finally {
     spy.mockRestore();
