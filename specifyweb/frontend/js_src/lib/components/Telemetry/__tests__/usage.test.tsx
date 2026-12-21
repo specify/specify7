@@ -3,6 +3,7 @@ import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 
 import { requireContext } from '../../../tests/helpers';
+import { setCache } from '../../../utils/cache';
 import type { RA } from '../../../utils/types';
 import { globalPreferences } from '../../Preferences/globalPreferences';
 import { userPreferences } from '../../Preferences/userPreferences';
@@ -70,6 +71,37 @@ test('counts one search page and batches subsequent tool opens without URLs or I
     ['/telemetry/v1/usage', { statistics: 2, 'locality.update': 1 }],
   ]);
 });
+
+const shareNames = { general: { telemetry: { organization: true } } };
+const flag = 'X-Specify-Organization';
+
+test('cached preferences cannot opt another user into sharing names', async () => {
+  globalPreferences.setRaw(shareNames);
+  setCache('userPreferences', 'cached', shareNames);
+  expect(userPreferences.get('general', 'telemetry', 'organization')).toBe(
+    false
+  );
+  await openSearch();
+  expect(post.mock.calls[0][1]?.headers).not.toHaveProperty(flag);
+});
+
+test.each([globalPreferences, userPreferences])(
+  'withdrawing either permission keeps queued counts anonymous (%#)',
+  async (preferences) => {
+    globalPreferences.setRaw(shareNames);
+    userPreferences.setRaw(shareNames);
+    await openSearch();
+    expect(post.mock.calls[0][1]?.headers).toHaveProperty(flag, '1');
+    visit('statistics');
+    preferences.setRaw({});
+    globalThis.dispatchEvent(new Event('pagehide'));
+    expect(post.mock.calls[0][1]?.signal?.aborted).toBe(true);
+    expect(post.mock.calls[1][1]?.headers).not.toHaveProperty(flag);
+    expect(JSON.parse(String(post.mock.calls[1][1]?.body))).toEqual({
+      statistics: 1,
+    });
+  }
+);
 
 test.each([globalPreferences, userPreferences])(
   'an opt-out discards queued counts (%#)',

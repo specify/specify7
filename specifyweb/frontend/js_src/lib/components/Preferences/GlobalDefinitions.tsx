@@ -66,6 +66,14 @@ export const globalPreferenceDefinitions = {
             defaultValue: true,
             type: 'java.lang.Boolean',
           }),
+          organization: definePref<boolean>({
+            title: preferencesText.allowOrganizationDetails(),
+            description: preferencesText.organizationDetailsDescription(),
+            requiresReload: true,
+            visible: ({ allowUsage }) => allowUsage,
+            defaultValue: false,
+            type: 'java.lang.Boolean',
+          }),
         },
       },
       auditing: {

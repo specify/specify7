@@ -18,6 +18,7 @@ export type PreferencesVisibilityContext = {
   readonly isDarkMode: boolean;
   readonly isRedirecting: boolean;
   readonly allowUsage: boolean;
+  readonly allowOrganization: boolean;
 };
 
 /**

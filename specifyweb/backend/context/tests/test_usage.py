@@ -1,6 +1,6 @@
 import json
 import os
-from unittest.mock import patch
+from unittest.mock import PropertyMock, patch
 from uuid import UUID
 
 from django.test import override_settings
@@ -20,9 +20,9 @@ class TestUsage(ApiTests):
         self.connection = self.https.return_value
         self.connection.getresponse.return_value.__enter__.return_value.status = 202
 
-    def post(self, counts):
+    def post(self, counts, **headers):
         return self.client.post("/telemetry/v1/usage", counts, content_type="application/json",
-                                HTTP_REFERER="https://private.invalid/?q=private")
+                                HTTP_REFERER="https://private.invalid/?q=private", **headers)
 
     def test_only_tool_counts_go_to_the_new_collector(self):
         self.assertEqual(self.post({"statistics": 2}).status_code, 202)
@@ -42,13 +42,50 @@ class TestUsage(ApiTests):
         self.assertEqual(self.post(too_many).status_code, 400)
         self.https.assert_not_called()
 
-    def check_opt_out(self, scope):
+    def preferences(self, scope, **choices):
         response = self.client.post(f"/context/{scope}_resource/", {
             "name": f"{scope.title()}Preferences", "mimetype": "application/json", "metadata": "",
-            "data": json.dumps({"general": {"telemetry": {"usage": False}}}),
+            "data": json.dumps({"general": {"telemetry": choices}}),
         }, content_type="application/json")
         self.assertEqual(response.status_code, 201)
-        self.assertEqual(self.post({"statistics": 1}).status_code, 403)
+
+    def test_named_usage_requires_both_preferences_and_an_explicit_request(self):
+        def send(**headers):
+            self.assertEqual(self.post({"statistics": 1}, **headers).status_code, 202)
+            return json.loads(self.connection.request.call_args.kwargs["body"]).get("organization")
+
+        flag = {"HTTP_X_SPECIFY_ORGANIZATION": "1"}
+        self.assertIsNone(send(**flag))
+        self.preferences("global", organization=True)
+        self.assertIsNone(send(**flag))
+        self.preferences("user", organization=True)
+        self.assertIsNone(send())
+        self.assertEqual(send(**flag), {
+            "institution": self.institution.name, "division": self.division.name,
+            "discipline": self.discipline.name, "discipline_type": self.discipline.type,
+            "collection": self.collection.collectionname,
+        })
+        self.assertEqual(self.post({"organization": {"institution": "fake"}}, **flag).status_code, 400)
+
+    def test_retry_drops_only_the_unsupported_field(self):
+        self.preferences("global", organization=True)
+        self.preferences("user", organization=True)
+        response = self.connection.getresponse.return_value.__enter__.return_value
+        for reason in ("schema", "catalog"):
+            type(response).status = PropertyMock(side_effect=[422, 202])
+            response.read.return_value = json.dumps({"reason": reason}).encode()
+            self.connection.request.reset_mock()
+            self.assertEqual(self.post({"statistics": 1}, HTTP_X_SPECIFY_ORGANIZATION="1").status_code, 202)
+            first, retry = [json.loads(call.kwargs["body"]) for call in self.connection.request.call_args_list]
+            if reason == "schema":
+                del first["organization"]
+            else:
+                first["release"] = "unknown"
+            self.assertEqual(retry, first)
+
+    def check_opt_out(self, scope):
+        self.preferences(scope, usage=False, organization=True)
+        self.assertEqual(self.post({"statistics": 1}, HTTP_X_SPECIFY_ORGANIZATION="1").status_code, 403)
         self.https.assert_not_called()
 
     def test_global_opt_out(self):

@@ -21,47 +21,88 @@ export const preferencesText = createDictionary({
     'uk-ua': 'Статистика використання',
   },
   allowUsageStatistics: {
-    'en-us': 'Allow users to share anonymous usage statistics',
-    'de-ch': 'Benutzern erlauben, anonyme Nutzungsstatistiken zu teilen',
-    'es-es': 'Permitir que los usuarios compartan estadísticas de uso anónimas',
+    'en-us': 'Allow users to share usage statistics',
+    'de-ch': 'Benutzern erlauben, Nutzungsstatistiken zu teilen',
+    'es-es': 'Permitir que los usuarios compartan estadísticas de uso',
     'fr-fr':
-      'Autoriser les utilisateurs à partager des statistiques d’utilisation anonymes',
-    'hr-hr': 'Dopusti korisnicima dijeljenje anonimne statistike korištenja',
-    nb: 'La brukere dele anonym bruksstatistikk',
-    'pt-br':
-      'Permitir que os usuários compartilhem estatísticas de uso anônimas',
-    'ru-ru':
-      'Разрешить пользователям делиться анонимной статистикой использования',
-    'uk-ua':
-      'Дозволити користувачам ділитися анонімною статистикою використання',
+      'Autoriser les utilisateurs à partager des statistiques d’utilisation',
+    'hr-hr': 'Dopusti korisnicima dijeljenje statistike korištenja',
+    nb: 'La brukere dele bruksstatistikk',
+    'pt-br': 'Permitir que os usuários compartilhem estatísticas de uso',
+    'ru-ru': 'Разрешить пользователям делиться статистикой использования',
+    'uk-ua': 'Дозволити користувачам ділитися статистикою використання',
   },
   shareUsageStatistics: {
-    'en-us': 'Share anonymous usage statistics',
-    'de-ch': 'Anonyme Nutzungsstatistiken teilen',
-    'es-es': 'Compartir estadísticas de uso anónimas',
-    'fr-fr': 'Partager des statistiques d’utilisation anonymes',
-    'hr-hr': 'Dijeli anonimnu statistiku korištenja',
-    nb: 'Del anonym bruksstatistikk',
-    'pt-br': 'Compartilhar estatísticas de uso anônimas',
-    'ru-ru': 'Делиться анонимной статистикой использования',
-    'uk-ua': 'Ділитися анонімною статистикою використання',
+    'en-us': 'Share usage statistics',
+    'de-ch': 'Nutzungsstatistiken teilen',
+    'es-es': 'Compartir estadísticas de uso',
+    'fr-fr': 'Partager des statistiques d’utilisation',
+    'hr-hr': 'Dijeli statistiku korištenja',
+    nb: 'Del bruksstatistikk',
+    'pt-br': 'Compartilhar estatísticas de uso',
+    'ru-ru': 'Делиться статистикой использования',
+    'uk-ua': 'Ділитися статистикою використання',
   },
   usageDescription: {
-    'en-us': 'Shares the Specify version and how often each tool is opened.',
+    'en-us':
+      'Tells the Specify Collections Consortium which Specify version you use and how often you open each tool.',
     'de-ch':
-      'Übermittelt die Specify-Version und wie oft jedes Werkzeug geöffnet wird.',
+      'Übermittelt die Specify-Version und die Aufrufzahlen der Werkzeuge an das Specify Collections Consortium.',
     'es-es':
-      'Comparte la versión de Specify y la frecuencia con la que se abre cada herramienta.',
+      'Comparte con el Specify Collections Consortium la versión de Specify y cuántas veces se abre cada herramienta.',
     'fr-fr':
-      'Partage la version de Specify et la fréquence d’ouverture de chaque outil.',
+      'Transmet au Specify Collections Consortium la version de Specify et le nombre d’ouvertures de chaque outil.',
     'hr-hr':
-      'Šalje verziju programa Specify i podatak o tome koliko se često otvara pojedini alat.',
-    nb: 'Deler Specify-versjonen og hvor ofte hvert verktøy åpnes.',
+      'Dijeli verziju programa Specify i broj otvaranja svakog alata s konzorcijem Specify Collections Consortium.',
+    nb: 'Deler Specify-versjonen og hvor ofte hvert verktøy åpnes med Specify Collections Consortium.',
     'pt-br':
-      'Compartilha a versão do Specify e a frequência de abertura de cada ferramenta.',
-    'ru-ru': 'Передаёт версию Specify и частоту открытия каждого инструмента.',
+      'Compartilha com o Specify Collections Consortium a versão do Specify e quantas vezes cada ferramenta é aberta.',
+    'ru-ru':
+      'Передаёт консорциуму Specify Collections Consortium версию Specify и число открытий каждого инструмента.',
     'uk-ua':
-      'Надсилає версію Specify та частоту відкриття кожного інструмента.',
+      'Надсилає консорціуму Specify Collections Consortium версію Specify та кількість відкриттів кожного інструмента.',
+  },
+  allowOrganizationDetails: {
+    'en-us': 'Allow users to include organization details',
+    'de-ch': 'Benutzern erlauben, Organisationsangaben zu übermitteln',
+    'es-es': 'Permitir que los usuarios incluyan datos de la organización',
+    'fr-fr':
+      'Autoriser les utilisateurs à inclure les informations sur leur organisation',
+    'hr-hr': 'Dopusti korisnicima uključivanje podataka o organizaciji',
+    nb: 'La brukere inkludere organisasjonsopplysninger',
+    'pt-br': 'Permitir que os usuários incluam dados da organização',
+    'ru-ru': 'Разрешить пользователям передавать данные организации',
+    'uk-ua': 'Дозволити користувачам надавати відомості про організацію',
+  },
+  shareOrganizationDetails: {
+    'en-us': 'Include organization details',
+    'de-ch': 'Organisationsangaben übermitteln',
+    'es-es': 'Incluir datos de la organización',
+    'fr-fr': 'Inclure les informations sur l’organisation',
+    'hr-hr': 'Uključi podatke o organizaciji',
+    nb: 'Inkluder organisasjonsopplysninger',
+    'pt-br': 'Incluir dados da organização',
+    'ru-ru': 'Включать данные организации',
+    'uk-ua': 'Включати відомості про організацію',
+  },
+  organizationDetailsDescription: {
+    'en-us':
+      'Adds institution, division, discipline and collection names, plus discipline type. These details can identify your organization.',
+    'de-ch':
+      'Ergänzt die Namen von Institution, Abteilung, Disziplin und Sammlung sowie den Disziplinstyp. Damit kann Ihre Organisation identifiziert werden.',
+    'es-es':
+      'Añade los nombres de la institución, división, disciplina y colección, y el tipo de disciplina. Estos datos pueden identificar a su organización.',
+    'fr-fr':
+      'Ajoute les noms de l’institution, de la division, de la discipline et de la collection, ainsi que le type de discipline. Ces données peuvent identifier votre organisation.',
+    'hr-hr':
+      'Dodaje nazive ustanove, odjela, discipline i zbirke te vrstu discipline. Ovi podaci mogu otkriti identitet vaše organizacije.',
+    nb: 'Legger til navn på institusjon, avdeling, fagområde og samling samt type fagområde. Opplysningene kan identifisere organisasjonen din.',
+    'pt-br':
+      'Adiciona os nomes da instituição, divisão, disciplina e coleção, além do tipo de disciplina. Esses dados podem identificar sua organização.',
+    'ru-ru':
+      'Добавляет названия учреждения, подразделения, дисциплины и коллекции, а также тип дисциплины. По этим данным можно определить вашу организацию.',
+    'uk-ua':
+      'Додає назви установи, підрозділу, дисципліни й колекції, а також тип дисципліни. Ці відомості можуть ідентифікувати вашу організацію.',
   },
   shortcutConflict: {
     'en-us':

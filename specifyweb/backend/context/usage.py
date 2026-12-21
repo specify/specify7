@@ -1,4 +1,4 @@
-"""Forward anonymous tool counts without exposing browser headers to the collector."""
+"""Forward tool counts and optional collection details without exposing browser headers to the collector."""
 import json
 import os
 import re
@@ -37,23 +37,41 @@ def _collector():
     return target
 
 
-def _enabled(name, **scope):
-    # Specify omits default values. Only a missing preference defaults to on.
+def _preferences(name, **scope):
+    # Specify omits defaults. Usage defaults to on, organization sharing to off.
     try:
         row = Spappresourcedata.objects.get(
             spappresource__name=name, spappresource__mimetype="application/json", **scope
         )
     except Spappresourcedata.DoesNotExist:
-        return True
-    return json.loads(row.data).get("general", {}).get("telemetry", {}).get("usage", True) is True
+        return {}
+    return json.loads(row.data).get("general", {}).get("telemetry", {})
+
+
+def _organization(collection):
+    # Take names from the authorized collection, never from the browser.
+    discipline = collection.discipline
+    division = discipline.division
+    fields = dict(institution=division.institution.name, division=division.name,
+                  discipline=discipline.name, discipline_type=discipline.type,
+                  collection=collection.collectionname)
+    return {key: name for key, name in fields.items() if isinstance(name, str) and name.strip()
+            and re.fullmatch(r"[^\x00-\x1f\x7f-\x9f\u2028\u2029\ud800-\udfff]{1,256}", name)}
 
 
 def _send(target, payload):
     with closing(HTTPSConnection(target.netloc, timeout=2)) as connection:
-        connection.request("POST", f"{target.path}/v1/usage", body=json.dumps(payload),
+        connection.request("POST", f"{target.path}/v1/usage",
+                           body=json.dumps(payload, ensure_ascii=False).encode(),
                            headers={"Content-Type": "application/json"})
         with connection.getresponse() as response:
-            return response.status
+            status = response.status
+            if status == 422 and "organization" in payload:
+                try:
+                    return status, json.loads(response.read(256)).get("reason")
+                except (ValueError, AttributeError):
+                    pass
+            return status, None
 
 
 @require_POST
@@ -78,11 +96,13 @@ def relay_usage(request):
         ):
             return HttpResponse(status=400)
 
-        if not _enabled("GlobalPreferences", spappresource__spappresourcedir__in=global_directory()) or not _enabled(
+        admin = _preferences("GlobalPreferences", spappresource__spappresourcedir__in=global_directory())
+        user = _preferences(
             "UserPreferences", spappresource__spappresourcedir__specifyuser=request.user,
             spappresource__spappresourcedir__ispersonal=True,
             spappresource__spappresourcedir__collection=request.specify_collection,
-        ):
+        )
+        if admin.get("usage", True) is not True or user.get("usage", True) is not True:
             return HttpResponse(status=403)
 
         # Bound requests per installation without tracking individual users.
@@ -97,10 +117,19 @@ def relay_usage(request):
         version = re.fullmatch(r"v?([0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3})(?:\(debug\))?", settings.VERSION)
         payload = dict(schema=1, delivery_id=str(uuid4()), release=version[1] if version else "unknown",
                        counters=[dict(key=k, count=n) for k, n in counts.items()])
-        status = _send(target, payload)
-        # A new Specify release may not be registered with the collector yet.
+        if (request.headers.get("X-Specify-Organization") == "1"
+                and admin.get("organization") is True and user.get("organization") is True):
+            if names := _organization(request.specify_collection):
+                payload["organization"] = names
+        status, reason = _send(target, payload)
+        # Older collectors reject the optional object before recording counts.
+        if status == 422 and "organization" in payload and reason != "catalog":
+            del payload["organization"]
+            status, _ = _send(target, payload)
+        # A new release may not be registered yet. Keep the supported fields.
         if status == 422 and version:
-            status = _send(target, dict(payload, release="unknown"))
+            payload["release"] = "unknown"
+            status, _ = _send(target, payload)
         return HttpResponse(status=202 if status == 202 else 503)
     except (json.JSONDecodeError, UnicodeError, RecursionError):
         return HttpResponse(status=400)

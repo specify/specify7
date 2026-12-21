@@ -205,6 +205,16 @@ export const userPreferenceDefinitions = {
             defaultValue: true,
             type: 'java.lang.Boolean',
           }),
+          organization: definePref<boolean>({
+            title: preferencesText.shareOrganizationDetails(),
+            description: preferencesText.organizationDetailsDescription(),
+            requiresReload: true,
+            ignoreDefaultResource: true,
+            visible: ({ allowOrganization, isRedirecting }) =>
+              allowOrganization && !isRedirecting,
+            defaultValue: false,
+            type: 'java.lang.Boolean',
+          }),
         },
       },
       ui: {
