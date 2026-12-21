@@ -223,7 +223,7 @@ export const userText = createDictionary({
     'uk-ua':
       'Вам запропоновано пов’язати зовнішній логін із вашим обліковим записом користувача Specify. Це дозволить вам надалі входити в Specify за допомогою обраного вами постачальника.',
     'de-ch':
-      'Sie wurden eingeladen, ein externes Login mit Ihrem Specify-Benutzerkonto zu verknüpfen. Dadurch können Sie sich zukünftig mit Ihrem gewählten Anbieter bei Specify anmelden.',
+      'Sie wurden eingeladen, Ihrem Specify-Benutzerkonto einen externen Login zuzuordnen. Dadurch können Sie sich zukünftig mit Ihrem gewählten Anbieter bei Specify anmelden.',
     'pt-br':
       'Você foi convidado a associar um login externo à sua conta de usuário do Specify. Isso permitirá que você faça login no Specify com o provedor escolhido daqui para frente.',
     'hr-hr':
@@ -257,7 +257,7 @@ export const userText = createDictionary({
     'pt-br':
       'Atualmente, não há nenhum usuário "Especifique" associado à sua conta {providerName:string}. Se você tiver um nome de usuário e senha "Especifique", poderá inseri-los abaixo para associar esse usuário à sua conta {providerName:string} para logins futuros.',
     'hr-hr':
-      'Trenutno nijedan Navedite korisnika nije povezan s vašim {providerName:string} računom. Ako imate Navedite korisničko ime i lozinku, možete ih unijeti u nastavku kako biste povezali tog korisnika s vašim {providerName:string} računom za buduće prijave.',
+      'Trenutno nijedan Navedite korisnika nije povezan s vašim {providerName:string} računom. Ako imate Navedite korisničko ime i lozinku, možete ih unijeti u nastavku kako biste tog korisnika povezali s vašim {providerName:string} računom za buduće prijave.',
     nb: 'Det er for øyeblikket ingen Specify-bruker tilknyttet {providerName:string}-kontoen din. Hvis du har et Specify-brukernavn og -passord, kan du skrive dem inn nedenfor for å tilknytte den brukeren til {providerName:string}-kontoen din for fremtidige pålogginger.',
   },
   generateMasterKey: {
@@ -1131,7 +1131,7 @@ export const userText = createDictionary({
     'uk-ua':
       'Не вдалося завантажити призначених агентів, оскільки у вас немає прав на читання записів агентів.',
     'de-ch':
-      'Die zugewiesenen Agenten konnten nicht geladen werden, da Sie keinen Lesezugriff auf die Agentendatensätze haben.',
+      'Die zugewiesenen Agenten konnten nicht geladen werden, da Sie keine Leseberechtigung für die Agentendatensätze haben.',
     'fr-fr':
       'Impossible de charger les agents assignés car vous ne disposez pas des droits de lecture sur les enregistrements des agents.',
     'pt-br':
