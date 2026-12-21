@@ -357,7 +357,11 @@ test('leaves a header unmapped when it cannot distinguish numbered ranks', () =>
   }
 });
 
-test.each(['Level 2 Author', 'Level2Author'])(
+test.each([
+  'Level 2 Author',
+  'Level2Author',
+  'Level (unranked) 2 Author',
+])(
   'matches numbered rank-and-field headers without losing digits: %s',
   (header) => {
     const spy = mockTreeRanks('Taxon', ['Level', 'Level 2']);
