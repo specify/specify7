@@ -1,11 +1,13 @@
 import React from 'react';
 import { useLocation } from 'react-router-dom';
 
+import { eventListener } from '../../utils/events';
 import type { RA } from '../../utils/types';
 import type { EnhancedRoute } from '../Router/RouterUtils';
 import routes from './routes.json';
-import { visit } from './usage';
 
+// Error views load during preference setup. Keep route observation independent of preferences.
+export const routeEvents = eventListener<{ readonly visit: string }>();
 const catalog = new Map<string, string>(Object.entries(routes));
 const RejectedRoute = React.createContext<
   React.MutableRefObject<boolean> | undefined
@@ -59,7 +61,8 @@ function RouteVisit({
       (isPage || previous.current?.isPage === true) &&
       recordSet !== null &&
       previous.current?.recordSet === recordSet;
-    if (!paging && previous.current?.path !== path) visit(screen);
+    if (!paging && previous.current?.path !== path)
+      routeEvents.trigger('visit', screen);
     previous.current = { path, recordSet, isPage };
   }, [pathname, screen, search, state]);
 

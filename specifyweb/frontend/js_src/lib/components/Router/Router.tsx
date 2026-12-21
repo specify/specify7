@@ -10,7 +10,6 @@ import { error } from '../Errors/assert';
 import { crash, softFail } from '../Errors/Crash';
 import { ErrorBoundary } from '../Errors/ErrorBoundary';
 import { userPreferences } from '../Preferences/userPreferences';
-import { useUsage } from '../Telemetry/usage';
 import { observeRoutes } from '../Telemetry/visits';
 import { NotFoundView } from './NotFoundView';
 import { overlayRoutes } from './OverlayRoutes';
@@ -106,7 +105,6 @@ export function Router(): JSX.Element {
   }, []);
 
   useLinkIntercept(background);
-  useUsage();
 
   const main =
     useRoutes(transformedRoutes, background ?? location) ?? undefined;

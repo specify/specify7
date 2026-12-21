@@ -7,11 +7,10 @@ import { MINUTE } from '../Atoms/timeUnits';
 import { userInformation } from '../InitialContext/userInformation';
 import { globalPreferences } from '../Preferences/globalPreferences';
 import { userPreferences } from '../Preferences/userPreferences';
+import { routeEvents } from './visits';
 
 const maxCount = 1000;
 const maxToolsPerBatch = 32;
-let countVisit: ((key: string) => void) | undefined;
-export const visit = (key: string): void => countVisit?.(key);
 
 const current = (collection?: string, token?: string): boolean =>
   collection === readCookie('collection') &&
@@ -68,7 +67,7 @@ export function useUsage(): void {
 
     function stop(): void {
       if (controller.signal.aborted) return;
-      countVisit = undefined;
+      offVisit();
       pending.clear();
       identified.abort();
       controller.abort();
@@ -88,10 +87,10 @@ export function useUsage(): void {
       first = false;
     }
 
-    countVisit = (key): void => {
+    const offVisit = routeEvents.on('visit', (key) => {
       pending.set(key, Math.min(maxCount, (pending.get(key) ?? 0) + 1));
       if (first) flush();
-    };
+    });
 
     // Both fetches reuse the preference requests already made during startup.
     void Promise.all([globalPreferences.fetch(), userPreferences.fetch()])
@@ -106,7 +105,7 @@ export function useUsage(): void {
     const timer = setInterval(flush, MINUTE);
     globalThis.addEventListener('pagehide', flush);
     return () => {
-      countVisit = undefined;
+      offVisit();
       identified.abort();
       controller.abort();
       offGlobal();

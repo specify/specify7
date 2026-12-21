@@ -17,6 +17,7 @@ import { KeyboardShortcutCheatSheet } from '../KeyboardShortcuts/CheatSheet';
 import { Dialog, dialogClassNames } from '../Molecules/Dialog';
 import { ReactLazy } from '../Router/ReactLazy';
 import { Router } from '../Router/Router';
+import { useUsage } from '../Telemetry/usage';
 import { OnlineStatus } from './OnlineStatus';
 import { VersionMismatch } from './VersionMismatch';
 
@@ -39,6 +40,7 @@ export function Main({
 }: {
   readonly menuItems: RA<MenuItem>;
 }): JSX.Element {
+  useUsage();
   const [hasAgent] = React.useState(
     userInformation.currentCollectionAgent !== null
   );

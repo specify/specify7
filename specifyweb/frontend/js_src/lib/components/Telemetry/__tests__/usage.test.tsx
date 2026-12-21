@@ -11,8 +11,8 @@ import { overlayRoutes } from '../../Router/OverlayRoutes';
 import type { EnhancedRoute } from '../../Router/RouterUtils';
 import { routes } from '../../Router/Routes';
 import tools from '../routes.json';
-import { useUsage, visit } from '../usage';
-import { observeRoutes } from '../visits';
+import { useUsage } from '../usage';
+import { observeRoutes, routeEvents } from '../visits';
 
 requireContext();
 
@@ -57,9 +57,9 @@ async function openSearch(): Promise<void> {
 
 test('counts one search page and batches subsequent tool opens without URLs or IDs', async () => {
   await openSearch();
-  visit('statistics');
-  visit('statistics');
-  visit('locality.update');
+  routeEvents.trigger('visit', 'statistics');
+  routeEvents.trigger('visit', 'statistics');
+  routeEvents.trigger('visit', 'locality.update');
   globalThis.dispatchEvent(new Event('pagehide'));
   expect(
     post.mock.calls.map(([url, options]) => [
@@ -92,7 +92,7 @@ test.each([globalPreferences, userPreferences])(
     userPreferences.setRaw(shareNames);
     await openSearch();
     expect(post.mock.calls[0][1]?.headers).toHaveProperty(flag, '1');
-    visit('statistics');
+    routeEvents.trigger('visit', 'statistics');
     preferences.setRaw({});
     globalThis.dispatchEvent(new Event('pagehide'));
     expect(post.mock.calls[0][1]?.signal?.aborted).toBe(true);
@@ -107,7 +107,7 @@ test.each([globalPreferences, userPreferences])(
   'an opt-out discards queued counts (%#)',
   async (preferences) => {
     await openSearch();
-    visit('statistics');
+    routeEvents.trigger('visit', 'statistics');
     preferences.setRaw({ general: { telemetry: { usage: false } } });
     globalThis.dispatchEvent(new Event('pagehide'));
     expect(post).toHaveBeenCalledTimes(1);
