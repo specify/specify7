@@ -10,7 +10,7 @@
 import { escapeRegExp } from '../utils';
 import booleanAliases from './booleanAliases.json';
 
-const aliases = new Map(Object.entries(booleanAliases));
+const aliases = new Map<string, boolean>(Object.entries(booleanAliases));
 const aliasPattern = Object.keys(booleanAliases).map(escapeRegExp).join('|');
 
 export const booleanPattern = new RegExp(
