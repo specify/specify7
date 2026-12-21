@@ -502,7 +502,9 @@ msgid "carryForwardEnabled"
 msgstr "Show Carry Forward button"
 
 #: components/FormMeta/CarryForward.tsx:201
-#. Used in: Components > Form Meta > Carry Forward
+#: components/FormMeta/__tests__/CarryForwardConfig.test.tsx:50
+#: components/FormMeta/__tests__/CarryForwardConfig.test.tsx:93
+#. Used in: Components > Form Meta > Carry Forward ⬤ Form Meta > __tests__ > Carry Forward Config
 msgid "bulkCarryForwardEnabled"
 msgstr "Show Bulk Carry Forward count"
 
@@ -525,7 +527,8 @@ msgstr "Configure fields to carry forward"
 
 #: components/FormMeta/CarryForward.tsx:204
 #: components/FormMeta/CarryForward.tsx:225
-#. Used in: Components > Form Meta > Carry Forward
+#: components/FormMeta/__tests__/CarryForwardConfig.test.tsx:97
+#. Used in: Components > Form Meta > Carry Forward ⬤ Form Meta > __tests__ > Carry Forward Config
 msgid "bulkCarryForwardSettingsDescription"
 msgstr "Configure fields to bulk carry forward"
 
@@ -550,7 +553,8 @@ msgid "carryForwardRequiredField"
 msgstr "This field is required. It must be carried forward"
 
 #: components/FormMeta/CarryForward.tsx:222
-#. Used in: Components > Form Meta > Carry Forward
+#: components/FormMeta/__tests__/CarryForwardConfig.test.tsx:53
+#. Used in: Components > Form Meta > Carry Forward ⬤ Form Meta > __tests__ > Carry Forward Config
 msgid "bulkCarryForwardRangeEnabled"
 msgstr "Show Bulk Carry Forward range"
 

@@ -2,11 +2,11 @@ msgid ""
 msgstr "Content-Type: text/plain; charset=utf-8\n"
 
 #: components/QueryBuilder/useQueryRefresh.tsx:261
-#: components/QueryBuilder/__tests__/Edit.test.tsx:405
-#: components/QueryBuilder/__tests__/Edit.test.tsx:410
-#: components/QueryBuilder/__tests__/Edit.test.tsx:426
-#: components/QueryBuilder/__tests__/Edit.test.tsx:561
-#: components/QueryBuilder/__tests__/Edit.test.tsx:1039
+#: components/QueryBuilder/__tests__/Edit.test.tsx:403
+#: components/QueryBuilder/__tests__/Edit.test.tsx:408
+#: components/QueryBuilder/__tests__/Edit.test.tsx:424
+#: components/QueryBuilder/__tests__/Edit.test.tsx:559
+#: components/QueryBuilder/__tests__/Edit.test.tsx:1037
 #. Used in: Components > Query Builder > Use Query Refresh ⬤ Query Builder > __tests__ > Edit
 msgid "queryRefreshConflict"
 msgstr ""
@@ -15,7 +15,7 @@ msgstr ""
 
 #: components/QueryBuilder/useQueryRefresh.tsx:197
 #: components/QueryBuilder/useQueryRefresh.tsx:259
-#: components/QueryBuilder/__tests__/Edit.test.tsx:564
+#: components/QueryBuilder/__tests__/Edit.test.tsx:562
 #. Used in: Components > Query Builder > Use Query Refresh ⬤ Query Builder > __tests__ > Edit
 msgid "queryRefreshOutdated"
 msgstr "This conflict is out of date. Close this dialog and refresh the query again."
@@ -33,8 +33,8 @@ msgid "queryRefreshFailedTitle"
 msgstr "Query Refresh Failed"
 
 #: components/QueryBuilder/useQueryRefresh.tsx:223
-#: components/QueryBuilder/__tests__/Edit.test.tsx:280
-#: components/QueryBuilder/__tests__/Edit.test.tsx:969
+#: components/QueryBuilder/__tests__/Edit.test.tsx:278
+#: components/QueryBuilder/__tests__/Edit.test.tsx:967
 #. Used in: Components > Query Builder > Use Query Refresh ⬤ Query Builder > __tests__ > Edit
 msgid "retryQueryRefresh"
 msgstr "Retry Refresh"

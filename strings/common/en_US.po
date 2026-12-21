@@ -121,7 +121,7 @@ msgstr "No"
 #: components/QueryBuilder/LoanReturn.tsx:159
 #: components/QueryBuilder/QueryBuilderResults.tsx:314
 #: components/QueryBuilder/useQueryRefresh.tsx:241
-#: components/QueryBuilder/__tests__/Edit.test.tsx:1022
+#: components/QueryBuilder/__tests__/Edit.test.tsx:1020
 #: components/Reports/Parameters.tsx:89
 #: components/Reports/Report.tsx:201
 #: components/Reports/Report.tsx:228
@@ -474,14 +474,14 @@ msgstr ""
 #: components/Interactions/LoanReturn.tsx:203
 #: components/Interactions/PrepDialog.tsx:152
 #: components/QueryBuilder/useQueryRefresh.tsx:253
-#: components/QueryBuilder/__tests__/Edit.test.tsx:556
-#: components/QueryBuilder/__tests__/Edit.test.tsx:567
-#: components/QueryBuilder/__tests__/Edit.test.tsx:630
+#: components/QueryBuilder/__tests__/Edit.test.tsx:554
+#: components/QueryBuilder/__tests__/Edit.test.tsx:565
+#: components/QueryBuilder/__tests__/Edit.test.tsx:628
+#: components/QueryBuilder/__tests__/Edit.test.tsx:673
 #: components/QueryBuilder/__tests__/Edit.test.tsx:675
-#: components/QueryBuilder/__tests__/Edit.test.tsx:677
-#: components/QueryBuilder/__tests__/Edit.test.tsx:1018
-#: components/QueryBuilder/__tests__/Edit.test.tsx:1031
-#: components/QueryBuilder/__tests__/Edit.test.tsx:1084
+#: components/QueryBuilder/__tests__/Edit.test.tsx:1016
+#: components/QueryBuilder/__tests__/Edit.test.tsx:1029
+#: components/QueryBuilder/__tests__/Edit.test.tsx:1082
 #: components/QueryBuilder/__tests__/SharedQueries.test.tsx:259
 #: components/Security/SetPassword.tsx:37
 #: components/WbPlanView/MapperComponents.tsx:531
@@ -979,21 +979,21 @@ msgstr "New"
 #: components/KeyboardShortcuts/__tests__/Conflicts.test.tsx:162
 #: components/Molecules/ResourceLink.tsx:145
 #: components/Preferences/UserDefinitions.tsx:1644
-#: components/QueryBuilder/__tests__/Edit.test.tsx:603
-#: components/QueryBuilder/__tests__/Edit.test.tsx:666
-#: components/QueryBuilder/__tests__/Edit.test.tsx:702
-#: components/QueryBuilder/__tests__/Edit.test.tsx:719
-#: components/QueryBuilder/__tests__/Edit.test.tsx:756
-#: components/QueryBuilder/__tests__/Edit.test.tsx:818
-#: components/QueryBuilder/__tests__/Edit.test.tsx:841
-#: components/QueryBuilder/__tests__/Edit.test.tsx:937
-#: components/QueryBuilder/__tests__/Edit.test.tsx:1009
-#: components/QueryBuilder/__tests__/Edit.test.tsx:1076
+#: components/QueryBuilder/__tests__/Edit.test.tsx:601
+#: components/QueryBuilder/__tests__/Edit.test.tsx:664
+#: components/QueryBuilder/__tests__/Edit.test.tsx:700
+#: components/QueryBuilder/__tests__/Edit.test.tsx:717
+#: components/QueryBuilder/__tests__/Edit.test.tsx:754
+#: components/QueryBuilder/__tests__/Edit.test.tsx:816
+#: components/QueryBuilder/__tests__/Edit.test.tsx:839
+#: components/QueryBuilder/__tests__/Edit.test.tsx:935
+#: components/QueryBuilder/__tests__/Edit.test.tsx:1007
+#: components/QueryBuilder/__tests__/Edit.test.tsx:1074
 #: components/QueryBuilder/__tests__/SharedQueries.test.tsx:203
 #: components/QueryBuilder/__tests__/SharedQueries.test.tsx:230
 #: components/QueryBuilder/__tests__/SharedQueries.test.tsx:394
-#: components/Reports/index.tsx:255
-#: components/Reports/index.tsx:259
+#: components/Reports/index.tsx:256
+#: components/Reports/index.tsx:260
 #: components/SchemaConfig/Format.tsx:292
 #: components/SchemaConfig/Format.tsx:352
 #: components/SchemaConfig/Format.tsx:397
@@ -1574,7 +1574,7 @@ msgstr "Bulk Resolve"
 msgid "timeRemaining"
 msgstr "Time remaining"
 
-#: components/Molecules/Paginator.tsx:85
+#: components/Molecules/Paginator.tsx:88
 #. Used in: Components > Molecules > Paginator
 msgid "unlimited"
 msgstr "Unlimited"
