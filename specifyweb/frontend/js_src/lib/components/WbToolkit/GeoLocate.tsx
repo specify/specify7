@@ -290,7 +290,9 @@ export function buildGeoLocateData(
   const geographyMappings = filterArray(
     Object.keys(localityColumns).map((fieldName) => {
       const level = geoLocateLevelForPath(splitJoinedMappingPath(fieldName));
-      return level === undefined ? undefined : ([level, fieldName] as const);
+      if (level === undefined) return undefined;
+      const value = getValue(fieldName);
+      return value === '' ? undefined : ([level, fieldName, value] as const);
     })
   );
   const duplicateLevels = new Set(
@@ -310,13 +312,9 @@ export function buildGeoLocateData(
     );
   });
   const geography = Object.fromEntries(
-    filterArray(
-      geographyMappings.flatMap(([level, fieldName]) => {
-        if (duplicateLevels.has(level)) return undefined;
-        const value = getValue(fieldName);
-        return value === '' ? undefined : [[level, value] as const];
-      })
-    )
+    geographyMappings
+      .filter(([level]) => !duplicateLevels.has(level))
+      .map(([level, , value]) => [level, value])
   );
   const rawData = {
     ...geography,
