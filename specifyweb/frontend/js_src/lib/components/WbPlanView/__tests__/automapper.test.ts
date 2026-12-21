@@ -234,13 +234,16 @@ test('circular tables are calculated correctly', () =>
 ]
 `));
 
-const mockGeographyRanks = (rankNames: RA<string>) => {
+const mockTreeRanks = (
+  treeTable: 'Geography' | 'Taxon',
+  rankNames: RA<string>
+) => {
   const getItems = treeRanks.getTreeDefinitionItems;
   return jest
     .spyOn(treeRanks, 'getTreeDefinitionItems')
     .mockImplementation((tableName, includeRoot, definitionId) => {
       const ranks = getItems(tableName, includeRoot, definitionId);
-      return tableName === 'Geography' && ranks !== undefined
+      return tableName === treeTable && ranks !== undefined
         ? rankNames.map((name, index) => ({ ...ranks[index], name }))
         : ranks;
     });
@@ -281,7 +284,7 @@ test.each([
 });
 
 test('maps a numbered rank header only to the exact rank', () => {
-  const spy = mockGeographyRanks(['Level 1', 'Level 2']);
+  const spy = mockTreeRanks('Geography', ['Level 1', 'Level 2']);
   try {
     const results = new AutoMapperConstructor({
       headers: ['Level 2'],
@@ -295,7 +298,7 @@ test('maps a numbered rank header only to the exact rank', () => {
 });
 
 test('leaves a header unmapped when it cannot distinguish numbered ranks', () => {
-  const spy = mockGeographyRanks(['Level 1', 'Level 2']);
+  const spy = mockTreeRanks('Geography', ['Level 1', 'Level 2']);
   try {
     const results = new AutoMapperConstructor({
       headers: ['Level'],
@@ -309,7 +312,7 @@ test('leaves a header unmapped when it cannot distinguish numbered ranks', () =>
 });
 
 test('leaves rank headers unmapped when their comparison is ambiguous', () => {
-  const spy = mockGeographyRanks(['Level-1', 'Level 1']);
+  const spy = mockTreeRanks('Geography', ['Level-1', 'Level 1']);
   try {
     const results = new AutoMapperConstructor({
       headers: ['Level 1'],
@@ -317,6 +320,51 @@ test('leaves rank headers unmapped when their comparison is ambiguous', () => {
       getMappedFields: () => [],
     }).map();
     expect(results['Level 1']).toBeUndefined();
+  } finally {
+    spy.mockRestore();
+  }
+});
+
+test('maps exact rank names even when reciprocal synonyms overlap', () => {
+  const spy = mockTreeRanks('Taxon', ['Division', 'Phylum']);
+  try {
+    const results = new AutoMapperConstructor({
+      headers: ['Division', 'Phylum'],
+      baseTableName: 'Taxon',
+      getMappedFields: () => [],
+    }).map();
+    expect(results.Division).toEqual([['$Division', 'name']]);
+    expect(results.Phylum).toEqual([['$Phylum', 'name']]);
+  } finally {
+    spy.mockRestore();
+  }
+});
+
+test('continues to map unique rank synonyms and their fields', () => {
+  const spy = mockTreeRanks('Taxon', ['Division']);
+  try {
+    const results = new AutoMapperConstructor({
+      headers: ['Phylum', 'Phylum Author'],
+      baseTableName: 'Taxon',
+      getMappedFields: () => [],
+    }).map();
+    expect(results.Phylum).toEqual([['$Division', 'name']]);
+    expect(results['Phylum Author']).toEqual([['$Division', 'author']]);
+  } finally {
+    spy.mockRestore();
+  }
+});
+
+test('rejects duplicate normalized primary names despite reciprocal synonyms', () => {
+  const spy = mockTreeRanks('Taxon', ['Division', 'Division-', 'Phylum']);
+  try {
+    const results = new AutoMapperConstructor({
+      headers: ['Division', 'Phylum'],
+      baseTableName: 'Taxon',
+      getMappedFields: () => [],
+    }).map();
+    expect(results.Division).toBeUndefined();
+    expect(results.Phylum).toEqual([['$Phylum', 'name']]);
   } finally {
     spy.mockRestore();
   }

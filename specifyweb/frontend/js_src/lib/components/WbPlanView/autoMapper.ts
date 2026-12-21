@@ -676,7 +676,32 @@ export class AutoMapper {
         const finalRankName = formatTreeRank(rankName);
         const rankSynonyms = uniqueRankComparisons[rankIndex];
 
-        if (mode === 'synonymsAndMatches')
+        if (mode === 'synonymsAndMatches') {
+          const nameField = fields.find(
+            ({ name }) => name.toLowerCase() === 'name'
+          );
+          if (nameField !== undefined)
+            this.getUnmappedHeaders().some(
+              ([headerName, { lowercaseHeaderName }]) => {
+                const normalizedHeaderName =
+                  normalizeRankName(lowercaseHeaderName);
+                return (
+                  normalizedRankNames[rankIndex] === normalizedHeaderName &&
+                  normalizedRankNames.filter(
+                    (name) => name === normalizedHeaderName
+                  ).length === 1 &&
+                  this.makeMapping(
+                    mappingPath,
+                    pushRankToPath
+                      ? [finalRankName, nameField.name]
+                      : [nameField.name],
+                    headerName,
+                    tableName
+                  )
+                );
+              }
+            );
+
           rankSynonyms.forEach((stripedRankName) =>
             fields
               .map((field) => [normalizeRankName(field.label), field.name])
@@ -697,12 +722,6 @@ export class AutoMapper {
                           ? [index]
                           : []
                     );
-                    const isExactRankMatch =
-                      fieldName.toLowerCase() === 'name' &&
-                      matchingRankIndexes.length === 1 &&
-                      matchingRankIndexes[0] === rankIndex;
-                    const isAmbiguousExactRankMatch =
-                      matchingRankIndexes.length > 1;
                     const isFallbackMatch =
                       matchingRankIndexes.length === 0 &&
                       (matchBaseRankName(
@@ -724,8 +743,7 @@ export class AutoMapper {
                         ));
 
                     return (
-                      !isAmbiguousExactRankMatch &&
-                      (isExactRankMatch || isFallbackMatch) &&
+                      isFallbackMatch &&
                       /*
                        * Don't search for further mappings for this field if we can
                        * only map a single header to this field
@@ -743,6 +761,7 @@ export class AutoMapper {
                 )
               )
           );
+        }
       });
 
       return;
