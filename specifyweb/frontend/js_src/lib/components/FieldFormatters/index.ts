@@ -33,16 +33,22 @@ const loadUiFormatters = (refresh = false): Promise<IR<UiFormatter>> => {
       async ({ fetchContext }) => fetchContext
     ),
   ]).then(([formatters]) => {
+    const { fieldFormatters } = xmlToSpec(formatters, fieldFormattersSpec());
+    // Schema Config edits the stored resource, which excludes inherited formats.
+    const localCount = Number(
+      formatters.getAttribute('data-local-count') ?? fieldFormatters.length
+    );
     const result = Object.fromEntries(
       filterArray(
-        xmlToSpec(formatters, fieldFormattersSpec()).fieldFormatters.map(
-          (formatter, index) => {
-            const resolvedFormatter = resolveFieldFormatter(formatter, index);
-            return resolvedFormatter === undefined
-              ? undefined
-              : [formatter.name, resolvedFormatter];
-          }
-        )
+        fieldFormatters.map((formatter, index) => {
+          const resolvedFormatter = resolveFieldFormatter(
+            formatter,
+            index < localCount ? index : undefined
+          );
+          return resolvedFormatter === undefined
+            ? undefined
+            : [formatter.name, resolvedFormatter];
+        })
       )
     );
     if (generation === uiFormattersGeneration) uiFormatters = result;
@@ -74,15 +80,15 @@ export const getUiFormatters = (): typeof uiFormatters =>
 
 export function resolveFieldFormatter(
   formatter: FieldFormatter,
-  index: number
+  index: number | undefined
 ): UiFormatter | undefined {
   if (typeof formatter.external === 'string') {
     return parseJavaClassName(formatter.external) ===
       'CatalogNumberUIFieldFormatter'
-      ? new CatalogNumberNumeric()
+      ? new CatalogNumberNumeric(index)
       : parseJavaClassName(formatter.external) ===
           'CatalogNumberStringUIFieldFormatter'
-        ? new CatalogNumberString()
+        ? new CatalogNumberString(index)
         : undefined;
   } else {
     const parts = filterArray(
@@ -115,7 +121,7 @@ export class UiFormatter {
     // The field which this formatter is formatting
     public readonly field: LiteralField | undefined,
     public readonly name: string,
-    public readonly originalIndex = 0
+    public readonly originalIndex?: number
   ) {}
 
   public get defaultValue(): string {
@@ -345,7 +351,7 @@ class CatalogNumberNumericField extends NumericPart {
 
 // REFACTOR: tables.CollectionObject is always undefined in the global scope
 export class CatalogNumberNumeric extends UiFormatter {
-  public constructor() {
+  public constructor(index?: number) {
     super(
       true,
       formsText.catalogNumberNumericFormatter(),
@@ -359,13 +365,14 @@ export class CatalogNumberNumeric extends UiFormatter {
       ],
       tables.CollectionObject,
       tables.CollectionObject?.getLiteralField('catalogNumber'),
-      'CatalogNumberNumeric'
+      'CatalogNumberNumeric',
+      index
     );
   }
 }
 
 export class CatalogNumberString extends UiFormatter {
-  public constructor() {
+  public constructor(index?: number) {
     super(
       true,
       commonText.none(),
@@ -382,7 +389,8 @@ export class CatalogNumberString extends UiFormatter {
       ],
       tables.CollectionObject,
       tables.CollectionObject?.getLiteralField('catalogNumber'),
-      'CatalogNumberString'
+      'CatalogNumberString',
+      index
     );
   }
 }

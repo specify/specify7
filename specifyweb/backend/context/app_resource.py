@@ -401,7 +401,10 @@ def get_ui_formatters_resource(collection, user):
         if merged is None:
             merged = root
             _, mimetype, resource_id = resource
-            names = {fmt.get('name') for fmt in merged.findall('format')}
+            local_formats = merged.findall('format')
+            # The editor indexes the stored XML, which lacks the appended defaults.
+            merged.set('data-local-count', str(len(local_formats)))
+            names = {fmt.get('name') for fmt in local_formats}
             continue
 
         # Multiple formats can target the same field. As in the client, the

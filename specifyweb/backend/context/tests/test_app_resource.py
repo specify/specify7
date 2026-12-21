@@ -58,6 +58,7 @@ class TestUIFormatters(ApiTests):
         self.assertEqual(response['Content-Type'], 'text/xml')
         self.assertEqual(response['X-Record-ID'], str(resource.id))
         root = ElementTree.fromstring(response.content)
+        self.assertEqual(root.get('data-local-count'), '1')
         self.assertEqual(root.find('format').get('name'), 'GridRefMGRS')
         self.assertEqual(
             [fmt.get('name') for fmt in root.findall('format[@fieldname="catalogNumber"]')],
@@ -90,6 +91,7 @@ class TestUIFormatters(ApiTests):
 
         self.assertEqual((mimetype, resource_id), ('text/xml', resource.id))
         root = ElementTree.fromstring(data)
+        self.assertEqual(root.get('data-local-count'), '1')
         self.assertEqual(
             [part.get('type') for part in root.findall('format[@name="CatalogNumber"]/field')],
             ['numeric'],

@@ -4,7 +4,7 @@ import { localized, overwriteReadOnly } from '../../../utils/types';
 import { getField } from '../../DataModel/helpers';
 import { getResourceApiUrl } from '../../DataModel/resource';
 import { tables } from '../../DataModel/tables';
-import { CatalogNumberNumeric } from '../../FieldFormatters';
+import { getUiFormatters } from '../../FieldFormatters';
 import {
   exportsForTests,
   fetchFormatters,
@@ -49,8 +49,8 @@ test('CO -> catalogNumber format resolved by COT -> catalogNumberFormatName', ()
     tables.CollectionObject.strictGetLiteralField('catalogNumber');
   const baseCo = new tables.CollectionObject.Resource();
 
-  expect(catalogNumberField.getUiFormatter(baseCo)).toStrictEqual(
-    new CatalogNumberNumeric()
+  expect(catalogNumberField.getUiFormatter(baseCo)).toBe(
+    getUiFormatters().CatalogNumberNumeric
   );
 
   /**
