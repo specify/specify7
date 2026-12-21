@@ -418,6 +418,34 @@ test.each([
   }
 );
 
+test('removes unmatched numeric rank suffixes when the rank is unique', () => {
+  const spy = mockTreeRanks('Taxon', ['Level']);
+  try {
+    const results = new AutoMapperConstructor({
+      headers: ['Level 3 Author'],
+      baseTableName: 'Taxon',
+      getMappedFields: () => [],
+    }).map();
+    expect(results['Level 3 Author']).toEqual([['$Level', 'author']]);
+  } finally {
+    spy.mockRestore();
+  }
+});
+
+test('does not remove unmatched numeric suffixes for ambiguous ranks', () => {
+  const spy = mockTreeRanks('Taxon', ['Division', 'Phylum']);
+  try {
+    const results = new AutoMapperConstructor({
+      headers: ['Division 2 Author'],
+      baseTableName: 'Taxon',
+      getMappedFields: () => [],
+    }).map();
+    expect(results['Division 2 Author']).toBeUndefined();
+  } finally {
+    spy.mockRestore();
+  }
+});
+
 test('prefers a literal ordinal rank-and-field header', () => {
   const spy = mockTreeRanks('Taxon', ['Level 1', '1st Level']);
   try {

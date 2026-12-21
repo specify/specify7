@@ -195,6 +195,7 @@ const regexRemoveDuplicateHeaderIndexes = /\(\d+\)/gu;
 // Used to remove non-letter characters
 const regexRemoveNonAz = /[^\s\p{L}\p{M}]+/gu;
 const regexRemoveNonAzOrNumeric = /[^\s\p{L}\p{M}\p{N}]+/gu;
+const regexRemoveNumericCharacters = /\p{N}+/gu;
 
 const normalizeRankName = (value: string): string =>
   value
@@ -923,17 +924,58 @@ export class AutoMapper {
                           )
                         )
                     );
+                    const numberlessHeaderName = normalizeRankName(
+                      lowercaseHeaderName
+                        .replaceAll(regexRemoveParentheses, ' ')
+                        .replaceAll(regexRemoveNumericCharacters, ' ')
+                    );
+                    const numberlessCompactHeaderName =
+                      numberlessHeaderName.replaceAll(' ', '');
+                    const numberlessMappingPaths = new Set(
+                      rankComparisons.flatMap((synonyms, candidateRankIndex) =>
+                        fields.flatMap((field) =>
+                          synonyms.some(
+                            (synonym) =>
+                              matchSpacedRankAndFieldName(
+                                numberlessHeaderName,
+                                synonym,
+                                normalizeRankName(field.label),
+                                field.name
+                              ) ||
+                              matchCompactRankAndFieldName(
+                                numberlessCompactHeaderName,
+                                synonym,
+                                field.name
+                              )
+                          )
+                            ? [
+                                getRankAndFieldMappingPathString(
+                                  candidateRankIndex,
+                                  field.name
+                                ),
+                              ]
+                            : []
+                        )
+                      )
+                    );
+                    const hasUniqueNumberlessMatch =
+                      !hasLiteralRankAndFieldMatch &&
+                      numberlessMappingPaths.size === 1;
                     const normalizedHeaderName = hasLiteralRankAndFieldMatch
                       ? preOrdinalNormalizedHeaderName
-                      : normalizeRankName(lowercaseHeaderName);
+                      : hasUniqueNumberlessMatch
+                        ? numberlessHeaderName
+                        : normalizeRankName(lowercaseHeaderName);
                     const compactHeaderName = hasLiteralRankAndFieldMatch
                       ? preOrdinalCompactHeaderName
-                      : normalizeRankName(
-                          lowercaseHeaderName.replaceAll(
-                            regexRemoveParentheses,
-                            ' '
-                          )
-                        ).replaceAll(' ', '');
+                      : hasUniqueNumberlessMatch
+                        ? numberlessCompactHeaderName
+                        : normalizeRankName(
+                            lowercaseHeaderName.replaceAll(
+                              regexRemoveParentheses,
+                              ' '
+                            )
+                          ).replaceAll(' ', '');
                     const isUniquePrimaryRankMatch =
                       stripedRankName === primaryRankName &&
                       matchingRankIndexes.length === 1 &&
