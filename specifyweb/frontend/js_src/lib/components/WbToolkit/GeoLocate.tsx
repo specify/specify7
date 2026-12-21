@@ -291,7 +291,7 @@ export function buildGeoLocateData(
     Object.keys(localityColumns).map((fieldName) => {
       const level = geoLocateLevelForPath(splitJoinedMappingPath(fieldName));
       if (level === undefined) return undefined;
-      const value = getValue(fieldName);
+      const value = getValue(fieldName).trim();
       return value === '' ? undefined : ([level, fieldName, value] as const);
     })
   );
