@@ -425,7 +425,7 @@ export class AutoMapper {
    */
   private findMappingsDriver(mode: AutoMapperNode): void {
     const pathMatchesStartingPath = (path: MappingPath, level: number) =>
-      !this.startingPath[level - 1] ??
+      !this.startingPath[level - 1] ||
       findArrayDivergencePoint(path, this.startingPath.slice(0, level)) !== -1;
 
     this.dispatch.searchedTables({ type: 'reset' });

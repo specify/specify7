@@ -13,6 +13,24 @@ import {
 
 requireContext();
 
+test('finds shortcuts within the selected starting path', () => {
+  const results = new AutoMapperConstructor({
+    headers: ['determiner'],
+    baseTableName: 'CollectionObject',
+    startingTable: 'Determination',
+    path: ['determinations', '#1'],
+    scope: 'suggestion',
+    getMappedFields: () => [],
+  }).map();
+
+  expect(results.determiner).toContainEqual([
+    'determinations',
+    '#1',
+    'determiner',
+    'lastName',
+  ]);
+});
+
 theories(
   function AutoMapper(
     parameters: AutoMapperConstructorParameters
