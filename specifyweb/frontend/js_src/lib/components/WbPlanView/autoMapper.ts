@@ -1044,10 +1044,7 @@ export class AutoMapper {
                         isUniquePrimaryRankMatch) &&
                       ((spacedMappingPaths.size === 1 &&
                         spacedMappingPaths.has(
-                          getRankAndFieldMappingPathString(
-                            rankIndex,
-                            fieldName
-                          )
+                          getRankAndFieldMappingPathString(rankIndex, fieldName)
                         ) &&
                         matchSpacedRankAndFieldName(
                           normalizedHeaderName,

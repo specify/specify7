@@ -417,11 +417,7 @@ test('leaves a header unmapped when it cannot distinguish numbered ranks', () =>
   }
 });
 
-test.each([
-  'Level 2 Author',
-  'Level2Author',
-  'Level (unranked) 2 Author',
-])(
+test.each(['Level 2 Author', 'Level2Author', 'Level (unranked) 2 Author'])(
   'matches numbered rank-and-field headers without losing digits: %s',
   (header) => {
     const spy = mockTreeRanks('Taxon', ['Level', 'Level 2']);
@@ -474,9 +470,7 @@ test('prefers a literal ordinal rank-and-field header', () => {
       baseTableName: 'Taxon',
       getMappedFields: () => [],
     }).map();
-    expect(results['1st Level Author']).toEqual([
-      ['$1st Level', 'author'],
-    ]);
+    expect(results['1st Level Author']).toEqual([['$1st Level', 'author']]);
   } finally {
     spy.mockRestore();
   }
