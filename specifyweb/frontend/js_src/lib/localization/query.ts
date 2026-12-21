@@ -12,239 +12,1314 @@ export const queryText = createDictionary({
   queryRefreshConflict: {
     'en-us':
       'The query changed on the server while you were editing it. Choose which value to keep for each conflicting field. Other changes will be combined.',
+    'de-ch':
+      'Die Abfrage wurde serverseitig geändert, während Sie sie bearbeitet haben. Wählen Sie für jedes Feld mit Konflikten den Wert aus, der beibehalten werden soll. Andere Änderungen werden zusammengeführt.',
+    'es-es':
+      'La consulta se modificó en el servidor mientras la editabas. Elige qué valor conservar para cada campo conflictivo. Los demás cambios se combinarán.',
+    'fr-fr':
+      'La requête a été modifiée sur le serveur pendant que vous la modifiiez. Choisissez la valeur à conserver pour chaque champ en conflit. Les autres modifications seront combinées.',
+    'hr-hr':
+      'Upit se promijenio na poslužitelju dok ste ga uređivali. Odaberite koju vrijednost želite zadržati za svako konfliktno polje. Ostale promjene će se kombinirati.',
+    nb: 'Spørringen ble endret på serveren mens du redigerte den. Velg hvilken verdi du vil beholde for hvert felt som er i konflikt. Andre endringer vil bli kombinert.',
+    'pt-br':
+      'A consulta foi alterada no servidor enquanto você a editava. Escolha qual valor manter para cada campo conflitante. As demais alterações serão combinadas.',
+    'ru-ru':
+      'Во время редактирования запроса на сервере произошли изменения. Выберите, какое значение сохранить для каждого конфликтующего поля. Остальные изменения будут объединены.',
+    'uk-ua':
+      "Запит змінився на сервері під час його редагування. Виберіть, яке значення зберегти для кожного конфліктуючого поля. Інші зміни будуть об'єднані.",
   },
   queryRefreshOutdated: {
     'en-us':
       'This conflict is out of date. Close this dialog and refresh the query again.',
+    'de-ch':
+      'Dieser Konflikt ist veraltet. Schließen Sie dieses Dialogfeld und aktualisieren Sie die Abfrage erneut.',
+    'es-es':
+      'Este conflicto está desactualizado. Cierre este cuadro de diálogo y actualice la consulta.',
+    'fr-fr':
+      'Ce conflit est obsolète. Fermez cette boîte de dialogue et actualisez la requête.',
+    'hr-hr':
+      'Ovaj sukob je zastario. Zatvorite ovaj dijalog i ponovno osvježite upit.',
+    nb: 'Denne konflikten er utdatert. Lukk denne dialogboksen og oppdater spørringen på nytt.',
+    'pt-br':
+      'Este conflito está desatualizado. Feche esta caixa de diálogo e atualize a consulta novamente.',
+    'ru-ru':
+      'Данный конфликт устарел. Закройте это диалоговое окно и обновите запрос.',
+    'uk-ua':
+      'Цей конфлікт застарів. Закрийте це діалогове вікно та оновіть запит ще раз.',
   },
   queryRefreshFailed: {
     'en-us':
       'The query definition could not be refreshed: {error:string}. Your current query and local edits are unchanged.',
+    'de-ch':
+      'Die Abfragedefinition konnte nicht aktualisiert werden: {error:string}. Ihre aktuelle Abfrage und lokale Änderungen bleiben unverändert.',
+    'es-es':
+      'No se pudo actualizar la definición de la consulta: {error:string}. Su consulta actual y las ediciones locales permanecen sin cambios.',
+    'fr-fr':
+      "La définition de la requête n'a pas pu être actualisée : {error:string}. Votre requête actuelle et vos modifications locales restent inchangées.",
+    'hr-hr':
+      'Definicija upita nije mogla biti osvježena: {error:string}. Vaš trenutni upit i lokalne izmjene nisu promijenjene.',
+    nb: 'Spørredefinisjonen kunne ikke oppdateres: {error:string}. Din nåværende spørring og lokale redigeringer er uendret.',
+    'pt-br':
+      'A definição da consulta não pôde ser atualizada: {error:string}. Sua consulta atual e edições locais permanecem inalteradas.',
+    'ru-ru':
+      'Не удалось обновить определение запроса: {error:string}. Ваш текущий запрос и локальные изменения остались без изменений.',
+    'uk-ua':
+      'Не вдалося оновити визначення запиту: {error:string}. Ваш поточний запит та локальні редагування залишилися незмінними.',
   },
-  queryRefreshFailedTitle: { 'en-us': 'Query Refresh Failed' },
-  retryQueryRefresh: { 'en-us': 'Retry Refresh' },
-  localQueryChanges: { 'en-us': 'Your Changes' },
-  serverQueryChanges: { 'en-us': 'Server Changes' },
-  chooseQueryChanges: { 'en-us': 'Choose a Value' },
+  queryRefreshFailedTitle: {
+    'en-us': 'Query Refresh Failed',
+    'de-ch': 'Abfrageaktualisierung fehlgeschlagen',
+    'es-es': 'Error al actualizar la consulta',
+    'fr-fr': "Échec de l'actualisation de la requête",
+    'hr-hr': 'Osvježavanje upita nije uspjelo',
+    nb: 'Oppdatering av spørring mislyktes',
+    'pt-br': 'A atualização da consulta falhou.',
+    'ru-ru': 'Сбой обновления запроса',
+    'uk-ua': 'Не вдалося оновити запит',
+  },
+  retryQueryRefresh: {
+    'en-us': 'Retry Refresh',
+    'de-ch': 'Aktualisieren erneut versuchen',
+    'es-es': 'Reintentar Actualizar',
+    'fr-fr': 'Réessayer Actualiser',
+    'hr-hr': 'Ponovi osvježavanje',
+    nb: 'Prøv å oppdatere på nytt',
+    'pt-br': 'Tentar novamente Atualizar',
+    'ru-ru': 'Повторить попытку Обновить',
+    'uk-ua': 'Повторити спробу оновлення',
+  },
+  localQueryChanges: {
+    'en-us': 'Your Changes',
+    'de-ch': 'Ihre Änderungen',
+    'es-es': 'Tus cambios',
+    'fr-fr': 'Vos modifications',
+    'hr-hr': 'Vaše promjene',
+    nb: 'Dine endringer',
+    'pt-br': 'Suas alterações',
+    'ru-ru': 'Ваши изменения',
+    'uk-ua': 'Ваші зміни',
+  },
+  serverQueryChanges: {
+    'en-us': 'Server Changes',
+    'de-ch': 'Serveränderungen',
+    'es-es': 'Cambios en el servidor',
+    'fr-fr': 'Modifications du serveur',
+    'hr-hr': 'Promjene na serveru',
+    nb: 'Serverendringer',
+    'pt-br': 'Alterações no servidor',
+    'ru-ru': 'Изменения на сервере',
+    'uk-ua': 'Зміни на сервері',
+  },
+  chooseQueryChanges: {
+    'en-us': 'Choose a Value',
+    'de-ch': 'Wählen Sie einen Wert',
+    'es-es': 'Elige un valor',
+    'fr-fr': 'Choisissez une valeur',
+    'hr-hr': 'Odaberite vrijednost',
+    nb: 'Velg en verdi',
+    'pt-br': 'Escolha um valor',
+    'ru-ru': 'Выберите значение',
+    'uk-ua': 'Виберіть значення',
+  },
   yourQueries: {
     'en-us': 'Your Queries',
+    'de-ch': 'Ihre Anfragen',
+    'es-es': 'Sus consultas',
+    'fr-fr': 'Vos questions',
+    'hr-hr': 'Vaši upiti',
+    nb: 'Dine spørsmål',
+    'pt-br': 'Suas dúvidas',
+    'ru-ru': 'Ваши запросы',
+    'uk-ua': 'Ваші запити',
   },
   folders: {
     'en-us': 'Folders',
+    'de-ch': 'Ordner',
+    'es-es': 'Carpetas',
+    'fr-fr': 'Dossiers',
+    'hr-hr': 'Mape',
+    nb: 'Mapper',
+    'pt-br': 'Pastas',
+    'ru-ru': 'Папки',
+    'uk-ua': 'Папки',
   },
-  expandFolder: { 'en-us': 'Expand "{folderName:string}"' },
-  collapseFolder: { 'en-us': 'Collapse "{folderName:string}"' },
-  resizeQueryNavigation: { 'en-us': 'Resize Query Navigation' },
-  shareFolder: { 'en-us': 'Share Folder' },
-  transferFolderOwnership: { 'en-us': 'Transfer Folder Ownership' },
-  transferFolderOwnershipShort: { 'en-us': 'Transfer' },
+  expandFolder: {
+    'en-us': 'Expand "{folderName:string}"',
+    'de-ch': 'Erweitern Sie "{folderName:string}"',
+    'es-es': 'Expandir "{folderName:string}"',
+    'fr-fr': 'Développer "{folderName:string}"',
+    'hr-hr': 'Proširi "{folderName:string}"',
+    nb: 'Utvid «{folderName:string}»',
+    'pt-br': 'Expandir "{folderName:string}"',
+    'ru-ru': 'Развернуть "{folderName:string}"',
+    'uk-ua': 'Розгорнути "{folderName:string}"',
+  },
+  collapseFolder: {
+    'en-us': 'Collapse "{folderName:string}"',
+    'de-ch': 'Zusammenklappen "{folderName:string}"',
+    'es-es': 'Colapsar "{folderName:string}"',
+    'fr-fr': 'Effacer "{folderName:string}"',
+    'hr-hr': 'Sažmi "{folderName:string}"',
+    nb: 'Skjul «{folderName:string}»',
+    'pt-br': 'Colapso "{folderName:string}"',
+    'ru-ru': 'Свернуть "{folderName:string}"',
+    'uk-ua': 'Згорнути "{folderName:string}"',
+  },
+  resizeQueryNavigation: {
+    'en-us': 'Resize Query Navigation',
+    'de-ch': 'Navigationsleiste der Abfrage anpassen',
+    'es-es': 'Navegación de consulta de redimensionamiento',
+    'fr-fr': 'Redimensionner la navigation de requête',
+    'hr-hr': 'Promjena veličine navigacije upita',
+    nb: 'Endre størrelse på spørringsnavigasjon',
+    'pt-br': 'Redimensionar navegação de consulta',
+    'ru-ru': 'Изменить размер навигации по запросу',
+    'uk-ua': 'Зміна розміру навігації запитів',
+  },
+  shareFolder: {
+    'en-us': 'Share Folder',
+    'de-ch': 'Freigegebener Ordner',
+    'es-es': 'Carpeta compartida',
+    'fr-fr': 'Dossier partagé',
+    'hr-hr': 'Dijeli mapu',
+    nb: 'Del mappe',
+    'pt-br': 'Pasta compartilhada',
+    'ru-ru': 'Поделиться папкой',
+    'uk-ua': 'Спільний доступ до папки',
+  },
+  transferFolderOwnership: {
+    'en-us': 'Transfer Folder Ownership',
+    'de-ch': 'Ordnerbesitz übertragen',
+    'es-es': 'Transferencia de propiedad de la carpeta',
+    'fr-fr': 'Transfert de propriété du dossier',
+    'hr-hr': 'Prijenos vlasništva nad mapom',
+    nb: 'Overfør mappeeierskap',
+    'pt-br': 'Transferir a propriedade da pasta',
+    'ru-ru': 'Передача прав собственности на папку',
+    'uk-ua': 'Передати право власності на папку',
+  },
+  transferFolderOwnershipShort: {
+    'en-us': 'Transfer',
+    'de-ch': 'Überweisen',
+    'es-es': 'Transferir',
+    'fr-fr': 'Transfert',
+    'hr-hr': 'Prijenos',
+    nb: 'Overføre',
+    'pt-br': 'Transferir',
+    'ru-ru': 'Передача',
+    'uk-ua': 'Переказ',
+  },
   folderOwnershipTransferSummary: {
     'en-us':
       'The folder moves to the new owner’s top level. They’ll also own its subfolders and queries. Existing folder sharing is preserved.',
+    'de-ch':
+      'Der Ordner wird in die oberste Ebene des neuen Besitzers verschoben. Dieser ist auch Eigentümer der Unterordner und Abfragen. Die bestehende Ordnerfreigabe bleibt erhalten.',
+    'es-es':
+      'La carpeta se mueve al nivel superior del nuevo propietario. Este también será propietario de sus subcarpetas y consultas. Se conserva la configuración de uso compartido de carpetas existente.',
+    'fr-fr':
+      'Le dossier est déplacé à la racine du nouveau propriétaire. Ce dernier en deviendra également propriétaire, ainsi que de ses sous-dossiers et requêtes. Le partage de dossiers existant est conservé.',
+    'hr-hr':
+      'Mapa se premješta na najvišu razinu novog vlasnika. On će također biti vlasnik njezinih podmapa i upita. Postojeće dijeljenje mapa se čuva.',
+    nb: 'Mappen flyttes til den nye eierens toppnivå. De vil også eie undermappene og spørringene. Eksisterende mappedeling beholdes.',
+    'pt-br':
+      'A pasta é movida para o nível superior do novo proprietário. Ele também será o proprietário das subpastas e consultas. O compartilhamento de pastas existente é preservado.',
+    'ru-ru':
+      'Папка перемещается на верхний уровень нового владельца. Он также будет владеть ее подпапками и запросами. Существующие права доступа к папке сохраняются.',
+    'uk-ua':
+      'Папка переміщується на верхній рівень нового власника. Він також володітиме її підпапками та запитами. Існуючий спільний доступ до папок зберігається.',
   },
-  newFolderOwner: { 'en-us': 'New Owner' },
+  newFolderOwner: {
+    'en-us': 'New Owner',
+    'de-ch': 'Neuer Besitzer',
+    'es-es': 'Nuevo propietario',
+    'fr-fr': 'Nouveau propriétaire',
+    'hr-hr': 'Novi vlasnik',
+    nb: 'Ny eier',
+    'pt-br': 'Novo proprietário',
+    'ru-ru': 'Новый владелец',
+    'uk-ua': 'Новий власник',
+  },
   noEligibleFolderOwners: {
     'en-us': 'There are no other users with access to this collection.',
+    'de-ch': 'Es gibt keine weiteren Benutzer mit Zugriff auf diese Sammlung.',
+    'es-es': 'No hay otros usuarios con acceso a esta colección.',
+    'fr-fr': "Aucun autre utilisateur n'a accès à cette collection.",
+    'hr-hr': 'Nema drugih korisnika s pristupom ovoj kolekciji.',
+    nb: 'Det er ingen andre brukere med tilgang til denne samlingen.',
+    'pt-br': 'Não há outros usuários com acesso a esta coleção.',
+    'ru-ru': 'Других пользователей, имеющих доступ к этой коллекции, нет.',
+    'uk-ua': 'Інших користувачів немає з доступом до цієї колекції.',
   },
-  selectFolderOwner: { 'en-us': 'Select a User' },
+  selectFolderOwner: {
+    'en-us': 'Select a User',
+    'de-ch': 'Wählen Sie einen Benutzer aus',
+    'es-es': 'Seleccione un usuario',
+    'fr-fr': 'Sélectionnez un utilisateur',
+    'hr-hr': 'Odaberite korisnika',
+    nb: 'Velg en bruker',
+    'pt-br': 'Selecione um usuário',
+    'ru-ru': 'Выберите пользователя',
+    'uk-ua': 'Виберіть користувача',
+  },
   folderOwnershipTransferFailed: {
     'en-us': 'Could not transfer ownership. Close this dialog and try again.',
+    'de-ch':
+      'Die Eigentumsübertragung ist fehlgeschlagen. Schließen Sie dieses Dialogfeld und versuchen Sie es erneut.',
+    'es-es':
+      'No se pudo transferir la propiedad. Cierre este cuadro de diálogo e inténtelo de nuevo.',
+    'fr-fr':
+      'Impossible de transférer la propriété. Fermez cette boîte de dialogue et réessayez.',
+    'hr-hr':
+      'Prijenos vlasništva nije uspio. Zatvorite ovaj dijalog i pokušajte ponovno.',
+    nb: 'Kunne ikke overføre eierskapet. Lukk denne dialogboksen og prøv på nytt.',
+    'pt-br':
+      'Não foi possível transferir a propriedade. Feche esta caixa de diálogo e tente novamente.',
+    'ru-ru':
+      'Не удалось передать права собственности. Закройте это диалоговое окно и попробуйте снова.',
+    'uk-ua':
+      'Не вдалося передати право власності. Закрийте це діалогове вікно та повторіть спробу.',
   },
-  folderOwner: { 'en-us': 'Owner: {ownerName:string}' },
-  manageFolderSharing: { 'en-us': 'Manage Folder Sharing' },
+  folderOwner: {
+    'en-us': 'Owner: {ownerName:string}',
+    'de-ch': 'Besitzer: {ownerName:string}',
+    'es-es': 'Propietario: {ownerName:string}',
+    'fr-fr': 'Propriétaire : {ownerName:string}',
+    'hr-hr': 'Vlasnik: {ownerName:string}',
+    nb: 'Eier: {ownerName:string}',
+    'pt-br': 'Proprietário: {ownerName:string}',
+    'ru-ru': 'Владелец: {ownerName:string}',
+    'uk-ua': 'Власник: {ownerName:string}',
+  },
+  manageFolderSharing: {
+    'en-us': 'Manage Folder Sharing',
+    'de-ch': 'Ordnerfreigabe verwalten',
+    'es-es': 'Administrar el uso compartido de carpetas',
+    'fr-fr': 'Gérer le partage de dossiers',
+    'hr-hr': 'Upravljanje dijeljenjem mapa',
+    nb: 'Administrer mappedeling',
+    'pt-br': 'Gerenciar compartilhamento de pastas',
+    'ru-ru': 'Управление общим доступом к папкам',
+    'uk-ua': 'Керування спільним доступом до папок',
+  },
   revokeFolderSharingDescription: {
     'en-us':
       'Revoke folder sharing for all recipients? Queries and existing personal copies will not be deleted.',
+    'de-ch':
+      'Ordnerfreigabe für alle Empfänger widerrufen? Anfragen und bestehende persönliche Kopien werden nicht gelöscht.',
+    'es-es':
+      '¿Revocar el uso compartido de carpetas para todos los destinatarios? Las consultas y las copias personales existentes no se eliminarán.',
+    'fr-fr':
+      'Révoquer le partage du dossier pour tous les destinataires ? Les requêtes et les copies personnelles existantes ne seront pas supprimées.',
+    'hr-hr':
+      'Želite li opozvati dijeljenje mape za sve primatelje? Upiti i postojeće osobne kopije neće biti izbrisani.',
+    nb: 'Vil du oppheve mappedeling for alle mottakere? Spørsmål og eksisterende personlige kopier vil ikke bli slettet.',
+    'pt-br':
+      'Revogar o compartilhamento de pastas para todos os destinatários? As consultas e as cópias pessoais existentes não serão excluídas.',
+    'ru-ru':
+      'Отменить общий доступ к папке для всех получателей? Запросы и существующие личные копии удаляться не будут.',
+    'uk-ua':
+      'Скасувати спільний доступ до папки для всіх одержувачів? Запити та існуючі особисті копії не будуть видалені.',
   },
-  queryIsShared: { 'en-us': 'Shared Query' },
+  queryIsShared: {
+    'en-us': 'Shared Query',
+    'de-ch': 'Gemeinsame Abfrage',
+    'es-es': 'Consulta compartida',
+    'fr-fr': 'Requête partagée',
+    'hr-hr': 'Dijeljeni upit',
+    nb: 'Delt spørring',
+    'pt-br': 'Consulta compartilhada',
+    'ru-ru': 'Общий запрос',
+    'uk-ua': 'Спільний запит',
+  },
   folderSharingDescription: {
     'en-us':
       'Sharing applies to this folder and its subfolders, including queries added later. Archived queries stay private.',
+    'de-ch':
+      'Die Freigabe gilt für diesen Ordner und seine Unterordner, einschließlich später hinzugefügter Abfragen. Archivierte Abfragen bleiben privat.',
+    'es-es':
+      'El uso compartido se aplica a esta carpeta y sus subcarpetas, incluidas las consultas añadidas posteriormente. Las consultas archivadas permanecen privadas.',
+    'fr-fr':
+      "Le partage s'applique à ce dossier et à ses sous-dossiers, y compris aux requêtes ajoutées ultérieurement. Les requêtes archivées restent privées.",
+    'hr-hr':
+      'Dijeljenje se odnosi na ovu mapu i njezine podmape, uključujući upite dodane kasnije. Arhivirani upiti ostaju privatni.',
+    nb: 'Deling gjelder for denne mappen og undermappene, inkludert spørringer som legges til senere. Arkiverte spørringer forblir private.',
+    'pt-br':
+      'O compartilhamento se aplica a esta pasta e suas subpastas, incluindo consultas adicionadas posteriormente. Consultas arquivadas permanecem privadas.',
+    'ru-ru':
+      'Доступ к этой папке и ее подпапкам распространяется и на все запросы, добавленные позже. Архивированные запросы остаются конфиденциальными.',
+    'uk-ua':
+      'Спільний доступ застосовується до цієї папки та її підпапок, включаючи запити, додані пізніше. Архівні запити залишаються приватними.',
   },
-  privateQueryFolder: { 'en-us': 'Private (only you)' },
-  folderSharingAudience: { 'en-us': 'Who can access these queries?' },
+  privateQueryFolder: {
+    'en-us': 'Private (only you)',
+    'de-ch': 'Privat (nur für Sie)',
+    'es-es': 'Privado (solo para ti)',
+    'fr-fr': 'Privé (vous seul)',
+    'hr-hr': 'Privatno (samo vi)',
+    nb: 'Privat (bare deg)',
+    'pt-br': 'Privado (somente você)',
+    'ru-ru': 'Приватное (только для вас)',
+    'uk-ua': 'Приватне (лише для вас)',
+  },
+  folderSharingAudience: {
+    'en-us': 'Who can access these queries?',
+    'de-ch': 'Wer hat Zugriff auf diese Abfragen?',
+    'es-es': '¿Quién puede acceder a estas consultas?',
+    'fr-fr': 'Qui peut accéder à ces requêtes ?',
+    'hr-hr': 'Tko može pristupiti ovim upitima?',
+    nb: 'Hvem har tilgang til disse spørringene?',
+    'pt-br': 'Quem pode acessar essas consultas?',
+    'ru-ru': 'Кто имеет доступ к этим запросам?',
+    'uk-ua': 'Хто може отримати доступ до цих запитів?',
+  },
   noFolderSharingAudiences: {
     'en-us':
       'You don’t have permission to share this folder with a new audience.',
+    'de-ch':
+      'Sie haben keine Berechtigung, diesen Ordner mit einem neuen Publikum zu teilen.',
+    'es-es':
+      'No tienes permiso para compartir esta carpeta con un nuevo público.',
+    'fr-fr':
+      'Vous n’êtes pas autorisé à partager ce dossier avec un nouveau public.',
+    'hr-hr': 'Nemate dopuštenje za dijeljenje ove mape s novom publikom.',
+    nb: 'Du har ikke tillatelse til å dele denne mappen med en ny målgruppe.',
+    'pt-br':
+      'Você não tem permissão para compartilhar esta pasta com um novo público.',
+    'ru-ru':
+      'У вас нет разрешения на предоставление доступа к этой папке новым пользователям.',
+    'uk-ua':
+      'У вас немає дозволу надавати доступ до цієї папки новій аудиторії.',
   },
   folderSharingWarning: {
     'en-us':
       'Some queries are already shared. Their existing sharing will be overwritten by folder sharing.',
+    'de-ch':
+      'Einige Abfragen sind bereits freigegeben. Ihre bestehende Freigabe wird durch die Ordnerfreigabe überschrieben.',
+    'es-es':
+      'Algunas consultas ya están compartidas. Su uso compartido actual se sobrescribirá con el uso compartido de carpetas.',
+    'fr-fr':
+      'Certaines requêtes sont déjà partagées. Leur partage existant sera remplacé par le partage de dossiers.',
+    'hr-hr':
+      'Neki su upiti već podijeljeni. Njihovo postojeće dijeljenje bit će prebrisano dijeljenjem mape.',
+    nb: 'Noen spørringer er allerede delt. Den eksisterende delingen vil bli overskrevet av mappedeling.',
+    'pt-br':
+      'Algumas consultas já estão compartilhadas. O compartilhamento existente será substituído pelo compartilhamento de pastas.',
+    'ru-ru':
+      'Некоторые запросы уже предоставлены для общего доступа. Существующий общий доступ к ним будет перезаписан общим доступом к папкам.',
+    'uk-ua':
+      'Деякі запити вже опубліковано. Їх існуючий спільний доступ буде перезаписано спільним доступом до папок.',
   },
   folderSharingConflict: {
     'en-us':
       'Folder sharing could not be saved. Review the current settings before trying again.',
+    'de-ch':
+      'Die Ordnerfreigabe konnte nicht gespeichert werden. Überprüfen Sie die aktuellen Einstellungen, bevor Sie es erneut versuchen.',
+    'es-es':
+      'No se pudo guardar la configuración de uso compartido de carpetas. Revise la configuración actual antes de intentarlo de nuevo.',
+    'fr-fr':
+      "Le partage de dossiers n'a pas pu être enregistré. Veuillez vérifier vos paramètres actuels avant de réessayer.",
+    'hr-hr':
+      'Dijeljenje mape nije moguće spremiti. Pregledajte trenutne postavke prije ponovnog pokušaja.',
+    nb: 'Mappen kunne ikke lagres. Sjekk de gjeldende innstillingene før du prøver på nytt.',
+    'pt-br':
+      'Não foi possível salvar o compartilhamento de pastas. Verifique as configurações atuais antes de tentar novamente.',
+    'ru-ru':
+      'Не удалось сохранить настройки общего доступа к папкам. Перед повторной попыткой проверьте текущие настройки.',
+    'uk-ua':
+      'Не вдалося зберегти спільний доступ до папки. Перегляньте поточні налаштування, перш ніж повторити спробу.',
   },
   folderSharingManaged: {
     'en-us':
       'Sharing is managed by a shared folder. Remove folder sharing before changing individual sharing.',
+    'de-ch':
+      'Die Freigabe wird über einen freigegebenen Ordner verwaltet. Entfernen Sie die Ordnerfreigabe, bevor Sie die Freigabe einzelner Elemente ändern.',
+    'es-es':
+      'El uso compartido se gestiona mediante una carpeta compartida. Elimine el uso compartido de la carpeta antes de modificar el uso compartido individual.',
+    'fr-fr':
+      'Le partage est géré par un dossier partagé. Supprimez le partage de dossier avant de modifier le partage individuel.',
+    'hr-hr':
+      'Dijeljenjem upravlja dijeljena mapa. Uklonite dijeljenje mape prije promjene pojedinačnog dijeljenja.',
+    nb: 'Deling administreres av en delt mappe. Fjern mappedeling før du endrer individuell deling.',
+    'pt-br':
+      'O compartilhamento é gerenciado por uma pasta compartilhada. Remova o compartilhamento da pasta antes de alterar o compartilhamento individual.',
+    'ru-ru':
+      'Совместное использование осуществляется через общую папку. Перед изменением совместного использования отдельных папок удалите возможность совместного доступа к ним.',
+    'uk-ua':
+      'Спільний доступ керується спільною папкою. Вимкніть спільний доступ до папки, перш ніж змінювати спільний доступ для окремих користувачів.',
   },
   folderSharingInherited: {
     'en-us': 'This folder is already shared through a folder above it.',
+    'de-ch':
+      'Dieser Ordner wird bereits über einen übergeordneten Ordner freigegeben.',
+    'es-es':
+      'Esta carpeta ya está compartida a través de una carpeta superior.',
+    'fr-fr': 'Ce dossier est déjà partagé via un dossier parent.',
+    'hr-hr': 'Ova mapa je već podijeljena putem mape iznad nje.',
+    nb: 'Denne mappen er allerede delt gjennom en mappe over den.',
+    'pt-br':
+      'Esta pasta já está compartilhada através de uma pasta acima dela.',
+    'ru-ru':
+      'Эта папка уже предоставлена в общий доступ через папку, расположенную выше.',
+    'uk-ua': 'Ця папка вже спільно використовується через папку над нею.',
   },
   folderSharingContainsSharedFolder: {
     'en-us':
       'This folder can’t be shared while one of its subfolders is shared.',
+    'de-ch':
+      'Dieser Ordner kann nicht freigegeben werden, solange einer seiner Unterordner freigegeben ist.',
+    'es-es':
+      'Esta carpeta no se puede compartir mientras alguna de sus subcarpetas esté compartida.',
+    'fr-fr':
+      "Ce dossier ne peut pas être partagé si l'un de ses sous-dossiers est partagé.",
+    'hr-hr':
+      'Ova mapa se ne može dijeliti dok se dijeli jedna od njezinih podmapa.',
+    nb: 'Denne mappen kan ikke deles mens en av undermappene er delt.',
+    'pt-br':
+      'Esta pasta não pode ser compartilhada enquanto uma de suas subpastas estiver compartilhada.',
+    'ru-ru':
+      'Эту папку нельзя предоставить в общий доступ, если один из её подпапок уже предоставлен в общий доступ.',
+    'uk-ua':
+      'Цю папку не можна надати спільний доступ, поки спільний доступ надано до однієї з її підпапок.',
   },
-  shareWithEveryone: { 'en-us': 'Share with everyone in this institution' },
-  shareWithAdmins: { 'en-us': 'Share with institution administrators' },
-  shareWithScope: { 'en-us': 'Share with all users in "{scopeName:string}"' },
-  sharingBadgeAdmins: { 'en-us': 'Admins' },
-  sharedWithEveryone: { 'en-us': 'Shared with everyone' },
-  sharedWithAdmins: { 'en-us': 'Shared with administrators' },
-  sharedWithScope: { 'en-us': 'Shared with "{scopeName:string}"' },
+  shareWithEveryone: {
+    'en-us': 'Share with everyone in this institution',
+    'de-ch': 'Bitte teilen Sie dies allen in dieser Institution mit.',
+    'es-es': 'Compártelo con todos en esta institución.',
+    'fr-fr': 'Partagez avec tous les membres de cette institution',
+    'hr-hr': 'Podijeli sa svima u ovoj ustanovi',
+    nb: 'Del med alle i denne institusjonen',
+    'pt-br': 'Compartilhe com todos nesta instituição.',
+    'ru-ru':
+      'Поделитесь этой информацией со всеми сотрудниками этого учреждения.',
+    'uk-ua': 'Поділіться з усіма в цій установі',
+  },
+  shareWithAdmins: {
+    'en-us': 'Share with institution administrators',
+    'de-ch': 'Mit den Verwaltungsmitarbeitern der Institution teilen',
+    'es-es': 'Compartir con los administradores de la institución',
+    'fr-fr': "Partager avec les administrateurs de l'établissement",
+    'hr-hr': 'Podijeli s administratorima ustanove',
+    nb: 'Del med institusjonsadministratorer',
+    'pt-br': 'Compartilhar com os administradores da instituição',
+    'ru-ru': 'Поделиться с администрацией учреждения',
+    'uk-ua': 'Поділитися з адміністраторами установи',
+  },
+  shareWithScope: {
+    'en-us': 'Share with all users in "{scopeName:string}"',
+    'de-ch': 'Mit allen Benutzern in "{scopeName:string}" teilen',
+    'es-es': 'Compartir con todos los usuarios en "{scopeName:string}"',
+    'fr-fr': 'Partager avec tous les utilisateurs dans "{scopeName:string}"',
+    'hr-hr': 'Podijeli sa svim korisnicima u "{scopeName:string}"',
+    nb: 'Del med alle brukere i «{scopeName:string}»',
+    'pt-br': 'Compartilhe com todos os usuários em "{scopeName:string}"',
+    'ru-ru': 'Поделитесь со всеми пользователями в "{scopeName:string}"',
+    'uk-ua': 'Поділитися з усіма користувачами в "{scopeName:string}"',
+  },
+  sharingBadgeAdmins: {
+    'en-us': 'Admins',
+    'de-ch': 'Administratoren',
+    'es-es': 'Administradores',
+    'fr-fr': 'Administrateurs',
+    'hr-hr': 'Administratori',
+    nb: 'Administratorer',
+    'pt-br': 'Administradores',
+    'ru-ru': 'Администраторы',
+    'uk-ua': 'Адміністратори',
+  },
+  sharedWithEveryone: {
+    'en-us': 'Shared with everyone',
+    'de-ch': 'Mit allen geteilt',
+    'es-es': 'Compartido con todos',
+    'fr-fr': 'Partagé avec tout le monde',
+    'hr-hr': 'Podijeljeno sa svima',
+    nb: 'Delt med alle',
+    'pt-br': 'Compartilhado com todos',
+    'ru-ru': 'Поделился со всеми',
+    'uk-ua': 'Спільне використання з усіма',
+  },
+  sharedWithAdmins: {
+    'en-us': 'Shared with administrators',
+    'de-ch': 'Mit Administratoren geteilt',
+    'es-es': 'Compartido con los administradores',
+    'fr-fr': 'Partagé avec les administrateurs',
+    'hr-hr': 'Podijeljeno s administratorima',
+    nb: 'Delt med administratorer',
+    'pt-br': 'Compartilhado com administradores',
+    'ru-ru': 'Предоставлено администраторам',
+    'uk-ua': 'Спільне використання з адміністраторами',
+  },
+  sharedWithScope: {
+    'en-us': 'Shared with "{scopeName:string}"',
+    'de-ch': 'Geteilt mit "{scopeName:string}"',
+    'es-es': 'Compartido con "{scopeName:string}"',
+    'fr-fr': 'Partagé avec "{scopeName:string}"',
+    'hr-hr': 'Podijeljeno s "{scopeName:string}"',
+    nb: 'Delt med «{scopeName:string}»',
+    'pt-br': 'Compartilhado com "{scopeName:string}"',
+    'ru-ru': 'Поделились с "{scopeName:string}"',
+    'uk-ua': 'Спільне використання з "{scopeName:string}"',
+  },
   favorites: {
     'en-us': 'Favorites',
+    'de-ch': 'Favoriten',
+    'es-es': 'Favoritos',
+    'fr-fr': 'Favoris',
+    'hr-hr': 'Favoriti',
+    nb: 'Favoritter',
+    'pt-br': 'Favoritos',
+    'ru-ru': 'Избранное',
+    'uk-ua': 'Улюблені',
   },
   favoriteQuery: {
     'en-us': 'Add "{queryName}" to favorites',
+    'de-ch': 'Füge "{queryName}" zu den Favoriten hinzu',
+    'es-es': 'Agregar "{queryName}" a favoritos',
+    'fr-fr': 'Ajouter « {queryName} » aux favoris',
+    'hr-hr': 'Dodaj "{queryName}" u favorite',
+    nb: 'Legg til «{queryName}» i favoritter',
+    'pt-br': 'Adicione "{queryName}" aos favoritos',
+    'ru-ru': 'Добавить "{queryName}" в избранное',
+    'uk-ua': 'Додати "{queryName}" до обраного',
   },
   removeFavoriteQuery: {
     'en-us': 'Remove "{queryName}" from favorites',
+    'de-ch': '"{queryName}" aus den Favoriten entfernen',
+    'es-es': 'Eliminar "{queryName}" de favoritos',
+    'fr-fr': 'Supprimer « {queryName} » des favoris',
+    'hr-hr': 'Ukloni "{queryName}" iz favorita',
+    nb: 'Fjern «{queryName}» fra favoritter',
+    'pt-br': 'Remover "{queryName}" dos favoritos',
+    'ru-ru': 'Удалите "{queryName}" из избранного',
+    'uk-ua': 'Видалити "{queryName}" з обраного',
   },
   archive: {
     'en-us': 'Archive',
+    'de-ch': 'Archiv',
+    'es-es': 'Archivo',
+    'fr-fr': 'Archive',
+    'hr-hr': 'Arhiva',
+    nb: 'Arkiv',
+    'pt-br': 'Arquivo',
+    'ru-ru': 'Архив',
+    'uk-ua': 'Архів',
   },
   archiveQuery: {
     'en-us': 'Archive "{queryName}"',
+    'de-ch': 'Archiv "{queryName}"',
+    'es-es': 'Archivo "{queryName}"',
+    'fr-fr': 'Archive "{queryName}"',
+    'hr-hr': 'Arhiva "{queryName}"',
+    nb: 'Arkiv «{queryName}»',
+    'pt-br': 'Arquivo "{queryName}"',
+    'ru-ru': 'Архив "{queryName}"',
+    'uk-ua': 'Архів "{queryName}"',
   },
   restoreQuery: {
     'en-us': 'Restore "{queryName}" to Your Queries',
+    'de-ch': 'Stellen Sie "{queryName}" in Ihren Abfragen wieder her',
+    'es-es': 'Restaura "{queryName}" a tus consultas',
+    'fr-fr': 'Rétablissez « {queryName} » dans vos requêtes',
+    'hr-hr': 'Vrati "{queryName}" u svoje upite',
+    nb: 'Gjenopprett «{queryName}» til spørringene dine',
+    'pt-br': 'Restaure "{queryName}" às suas consultas',
+    'ru-ru': 'Восстановите "{queryName}" в ваших запросах',
+    'uk-ua': 'Відновити "{queryName}" до ваших запитів',
   },
   addFolder: {
     'en-us': 'Add Folder',
+    'de-ch': 'Ordner hinzufügen',
+    'es-es': 'Agregar carpeta',
+    'fr-fr': 'Ajouter un dossier',
+    'hr-hr': 'Dodaj mapu',
+    nb: 'Legg til mappe',
+    'pt-br': 'Adicionar pasta',
+    'ru-ru': 'Добавить папку',
+    'uk-ua': 'Додати папку',
   },
   newFolder: {
     'en-us': 'New Folder',
+    'de-ch': 'Neuer Ordner',
+    'es-es': 'Nueva carpeta',
+    'fr-fr': 'Nouveau dossier',
+    'hr-hr': 'Nova mapa',
+    nb: 'Ny mappe',
+    'pt-br': 'Nova pasta',
+    'ru-ru': 'Новая папка',
+    'uk-ua': 'Нова папка',
   },
-  editFolder: { 'en-us': 'Edit Folder' },
-  folderIcon: { 'en-us': 'Folder Icon' },
-  systemIcons: { 'en-us': 'System Icons' },
-  critters: { 'en-us': 'Critters' },
-  selectFolderIcon: { 'en-us': 'Select Icon: {iconName:string}' },
-  folderIconColor: { 'en-us': 'Icon Color' },
+  editFolder: {
+    'en-us': 'Edit Folder',
+    'de-ch': 'Ordner bearbeiten',
+    'es-es': 'Editar carpeta',
+    'fr-fr': 'Modifier le dossier',
+    'hr-hr': 'Uredi mapu',
+    nb: 'Rediger mappe',
+    'pt-br': 'Pasta de edição',
+    'ru-ru': 'Редактировать папку',
+    'uk-ua': 'Редагувати папку',
+  },
+  folderIcon: {
+    'en-us': 'Folder Icon',
+    'de-ch': 'Ordnersymbol',
+    'es-es': 'Icono de carpeta',
+    'fr-fr': 'Icône de dossier',
+    'hr-hr': 'Ikona mape',
+    nb: 'Mappeikon',
+    'pt-br': 'Ícone de pasta',
+    'ru-ru': 'Значок папки',
+    'uk-ua': 'Піктограма папки',
+  },
+  systemIcons: {
+    'en-us': 'System Icons',
+    'de-ch': 'Systemsymbole',
+    'es-es': 'Iconos del sistema',
+    'fr-fr': 'Icônes système',
+    'hr-hr': 'Ikone sustava',
+    nb: 'Systemikoner',
+    'pt-br': 'Ícones do sistema',
+    'ru-ru': 'Системные значки',
+    'uk-ua': 'Системні піктограми',
+  },
+  critters: {
+    'en-us': 'Critters',
+    'de-ch': 'Tiere',
+    'es-es': 'Criaturas',
+    'fr-fr': 'Les bestioles',
+    'hr-hr': 'Životinje',
+    nb: 'Kryp',
+    'pt-br': 'Criaturas',
+    'ru-ru': 'Животные',
+    'uk-ua': 'Тварини',
+  },
+  selectFolderIcon: {
+    'en-us': 'Select Icon: {iconName:string}',
+    'de-ch': 'Symbol auswählen: {iconName:string}',
+    'es-es': 'Seleccione el icono: {iconName:string}',
+    'fr-fr': "Sélectionner l'icône : {iconName:string}",
+    'hr-hr': 'Odaberite ikonu: {iconName:string}',
+    nb: 'Velg ikon: {iconName:string}',
+    'pt-br': 'Selecione o ícone: {iconName:string}',
+    'ru-ru': 'Выберите значок: {iconName:string}',
+    'uk-ua': 'Виберіть значок: {iconName:string}',
+  },
+  folderIconColor: {
+    'en-us': 'Icon Color',
+    'de-ch': 'Symbolfarbe',
+    'es-es': 'Color del icono',
+    'fr-fr': "Couleur de l'icône",
+    'hr-hr': 'Boja ikone',
+    nb: 'Ikonfarge',
+    'pt-br': 'Cor do ícone',
+    'ru-ru': 'Цвет значка',
+    'uk-ua': 'Колір значка',
+  },
   selectFolderIconColor: {
     'en-us': 'Select Icon Color: {colorName:string}',
+    'de-ch': 'Symbolfarbe auswählen: {colorName:string}',
+    'es-es': 'Seleccione el color del icono: {colorName:string}',
+    'fr-fr': "Sélectionnez la couleur de l'icône : {colorName:string}",
+    'hr-hr': 'Odaberite boju ikone: {colorName:string}',
+    nb: 'Velg ikonfarge: {colorName:string}',
+    'pt-br': 'Selecione a cor do ícone: {colorName:string}',
+    'ru-ru': 'Выберите цвет значка: {colorName:string}',
+    'uk-ua': 'Виберіть колір значка: {colorName:string}',
   },
-  defaultFolderIcon: { 'en-us': 'Default Folder' },
+  defaultFolderIcon: {
+    'en-us': 'Default Folder',
+    'de-ch': 'Standardordner',
+    'es-es': 'Carpeta predeterminada',
+    'fr-fr': 'Dossier par défaut',
+    'hr-hr': 'Zadana mapa',
+    nb: 'Standardmappe',
+    'pt-br': 'Pasta padrão',
+    'ru-ru': 'Папка по умолчанию',
+    'uk-ua': 'Папка за замовчуванням',
+  },
   folderMoveSharingWarning: {
     'en-us':
       'Moving this folder will change access to its queries. Individual shares may be replaced by folder sharing. Continue?',
+    'de-ch':
+      'Durch das Verschieben dieses Ordners ändert sich der Zugriff auf seine Abfragen. Einzelne Freigaben können durch Ordnerfreigaben ersetzt werden. Fortfahren?',
+    'es-es':
+      'Al mover esta carpeta, cambiará el acceso a sus consultas. Es posible que las carpetas compartidas individuales se reemplacen por carpetas compartidas. ¿Desea continuar?',
+    'fr-fr':
+      "Le déplacement de ce dossier modifiera l'accès à ses requêtes. Le partage de dossiers peut être remplacé par un partage de dossier. Continuer ?",
+    'hr-hr':
+      'Premještanjem ove mape promijenit će se pristup njezinim upitima. Pojedinačna dijeljenja mogu se zamijeniti dijeljenjem mapa. Želite li nastaviti?',
+    nb: 'Hvis du flytter denne mappen, endres tilgangen til spørringene. Individuelle delinger kan erstattes av mappedeling. Vil du fortsette?',
+    'pt-br':
+      'Mover esta pasta alterará o acesso às suas consultas. Compartilhamentos individuais podem ser substituídos por compartilhamento de pastas. Continuar?',
+    'ru-ru':
+      'Перемещение этой папки изменит доступ к запросам, которые она содержит. Отдельные общие папки могут быть заменены общим доступом к папкам. Продолжить?',
+    'uk-ua':
+      'Переміщення цієї папки змінить доступ до її запитів. Окремі спільні ресурси можуть бути замінені спільним доступом до папок. Продовжити?',
   },
   folderMoveConflict: {
     'en-us':
       'Folder sharing changed. Review the current access before retrying the move.',
+    'de-ch':
+      'Die Ordnerfreigabe wurde geändert. Überprüfen Sie die aktuellen Zugriffsrechte, bevor Sie den Verschiebevorgang erneut versuchen.',
+    'es-es':
+      'Se ha modificado el uso compartido de carpetas. Revise los permisos de acceso actuales antes de intentar mover la carpeta de nuevo.',
+    'fr-fr':
+      "Le partage des dossiers a été modifié. Veuillez vérifier les droits d'accès actuels avant de réessayer le déplacement.",
+    'hr-hr':
+      'Dijeljenje mape je promijenjeno. Pregledajte trenutni pristup prije ponovnog pokušaja premještanja.',
+    nb: 'Mappedeling er endret. Sjekk gjeldende tilgang før du prøver å flytte på nytt.',
+    'pt-br':
+      'O compartilhamento de pastas foi alterado. Verifique o acesso atual antes de tentar mover a pasta novamente.',
+    'ru-ru':
+      'Изменились настройки общего доступа к папкам. Перед повторной попыткой перемещения проверьте текущие права доступа.',
+    'uk-ua':
+      'Спільний доступ до папки змінено. Перегляньте поточні налаштування доступу, перш ніж повторити спробу переміщення.',
   },
   folderReloadFailed: {
     'en-us':
       'The folder list could not be refreshed: {error:string}. Your edits are preserved. Retry the refresh or cancel.',
+    'de-ch':
+      'Die Ordnerliste konnte nicht aktualisiert werden: {error:string}. Ihre Änderungen bleiben erhalten. Versuchen Sie die Aktualisierung erneut oder brechen Sie ab.',
+    'es-es':
+      'No se pudo actualizar la lista de carpetas: {error:string}. Sus cambios se han guardado. Vuelva a intentar la actualización o cancele.',
+    'fr-fr':
+      "Impossible d'actualiser la liste des dossiers : {error:string}. Vos modifications sont conservées. Veuillez réessayer ou annuler.",
+    'hr-hr':
+      'Popis mapa nije moguće osvježiti: {error:string}. Vaše su izmjene sačuvane. Pokušajte ponovno osvježiti ili otkažite.',
+    nb: 'Mapplisten kunne ikke oppdateres: {error:string}. Redigerelsene dine er bevart. Prøv å oppdatere på nytt eller avbryt.',
+    'pt-br':
+      'Não foi possível atualizar a lista de pastas: {error:string}. Suas edições foram preservadas. Tente atualizar novamente ou cancele.',
+    'ru-ru':
+      'Не удалось обновить список папок: {error:string}. Ваши изменения сохранены. Повторите попытку обновления или отмените.',
+    'uk-ua':
+      'Не вдалося оновити список папок: {error:string}. Ваші зміни збережено. Повторіть спробу оновлення або скасуйте.',
   },
-  retryFolderReload: { 'en-us': 'Retry refresh' },
+  retryFolderReload: {
+    'en-us': 'Retry refresh',
+    'de-ch': 'Aktualisierung erneut versuchen',
+    'es-es': 'Reintentar actualizar',
+    'fr-fr': "Réessayer d'actualiser",
+    'hr-hr': 'Ponovi osvježavanje',
+    nb: 'Prøv å oppdatere på nytt',
+    'pt-br': 'Tente atualizar novamente',
+    'ru-ru': 'Повторить попытку обновления',
+    'uk-ua': 'Повторити оновлення',
+  },
   folderMoveSharingDetails: {
     'en-us':
       'Current folder access: {previous:string}. New folder access: {next:string}.',
+    'de-ch':
+      'Aktueller Ordnerzugriff: {previous:string}. Neuer Ordnerzugriff: {next:string}.',
+    'es-es':
+      'Acceso a la carpeta actual: {previous:string}. Acceso a la nueva carpeta: {next:string}.',
+    'fr-fr':
+      'Accès au dossier actuel : {previous:string}. Accès au nouveau dossier : {next:string}.',
+    'hr-hr':
+      'Trenutni pristup mapi: {previous:string}. Novi pristup mapi: {next:string}.',
+    nb: 'Gjeldende mappetilgang: {previous:string}. Ny mappetilgang: {next:string}.',
+    'pt-br':
+      'Acesso à pasta atual: {previous:string}. Novo acesso à pasta: {next:string}.',
+    'ru-ru':
+      'Доступ к текущей папке: {previous:string}. Доступ к новой папке: {next:string}.',
+    'uk-ua':
+      'Поточний доступ до папки: {previous:string}. Новий доступ до папки: {next:string}.',
   },
-  folderNotShared: { 'en-us': 'Not shared through a folder' },
+  folderNotShared: {
+    'en-us': 'Not shared through a folder',
+    'de-ch': 'Nicht über einen Ordner freigegeben',
+    'es-es': 'No se comparte a través de una carpeta',
+    'fr-fr': 'Non partagé via un dossier',
+    'hr-hr': 'Nije podijeljeno putem mape',
+    nb: 'Ikke delt via en mappe',
+    'pt-br': 'Não compartilhado por meio de uma pasta',
+    'ru-ru': 'Не предоставлен доступ через папку',
+    'uk-ua': 'Не надано спільний доступ через папку',
+  },
   queryMoveAudienceWarning: {
     'en-us': 'Moving this query will change who can access it. Continue?',
+    'de-ch':
+      'Durch das Verschieben dieser Abfrage ändert sich, wer darauf Zugriff hat. Fortfahren?',
+    'es-es':
+      'Mover esta consulta cambiará quién puede acceder a ella. ¿Desea continuar?',
+    'fr-fr': 'Déplacer cette requête modifiera qui peut y accéder. Continuer ?',
+    'hr-hr':
+      'Premještanjem ovog upita promijenit će se tko mu može pristupiti. Želite li nastaviti?',
+    nb: 'Å flytte denne spørringen vil endre hvem som har tilgang til den. Vil du fortsette?',
+    'pt-br': 'Mover esta consulta alterará quem pode acessá-la. Continuar?',
+    'ru-ru':
+      'Перемещение этого запроса изменит круг лиц, имеющих к нему доступ. Продолжить?',
+    'uk-ua':
+      'Переміщення цього запиту змінить користувачів, які зможуть отримати до нього доступ. Продовжити?',
   },
   queryMoveConflict: {
     'en-us':
       'Sharing changed since this dialog opened. Review the current sharing before moving the query.',
+    'de-ch':
+      'Die Freigabeeinstellungen haben sich seit dem Öffnen dieses Dialogfelds geändert. Überprüfen Sie die aktuellen Freigabeeinstellungen, bevor Sie die Abfrage verschieben.',
+    'es-es':
+      'La configuración de uso compartido ha cambiado desde que se abrió este diálogo. Revise la configuración actual antes de mover la consulta.',
+    'fr-fr':
+      "Le partage a changé depuis l'ouverture de cette boîte de dialogue. Veuillez vérifier le partage actuel avant de déplacer la requête.",
+    'hr-hr':
+      'Dijeljenje se promijenilo od otvaranja ovog dijaloga. Pregledajte trenutno dijeljenje prije premještanja upita.',
+    nb: 'Delingen er endret siden denne dialogboksen åpnet. Se gjennom gjeldende deling før du flytter spørringen.',
+    'pt-br':
+      'As configurações de compartilhamento foram alteradas desde a abertura desta caixa de diálogo. Revise as configurações de compartilhamento atuais antes de mover a consulta.',
+    'ru-ru':
+      'Настройки доступа изменились с момента открытия этого диалога. Перед перемещением запроса проверьте текущие настройки доступа.',
+    'uk-ua':
+      'Спільний доступ змінився з моменту відкриття цього діалогового вікна. Перегляньте поточний спільний доступ, перш ніж переміщувати запит.',
   },
   queryMoveDestinationAudience: {
     'en-us': 'Destination audience: {audience:string}.',
+    'de-ch': 'Zielgruppe: {audience:string}.',
+    'es-es': 'Público objetivo: {audience:string}.',
+    'fr-fr': 'Public cible : {audience:string}.',
+    'hr-hr': 'Odredišna publika: {audience:string}.',
+    nb: 'Målgruppe: {audience:string}.',
+    'pt-br': 'Público-alvo: {audience:string}.',
+    'ru-ru': 'Целевая аудитория: {audience:string}.',
+    'uk-ua': 'Цільова аудиторія: {audience:string}.',
   },
-  queryMovePrivateAudience: { 'en-us': 'Private (only you)' },
-  queryMoveIndividualAudience: { 'en-us': 'Same people as before' },
-  queryMoveUnchangedAudience: { 'en-us': 'Unchanged' },
+  queryMovePrivateAudience: {
+    'en-us': 'Private (only you)',
+    'de-ch': 'Privat (nur für Sie)',
+    'es-es': 'Privado (solo para ti)',
+    'fr-fr': 'Privé (vous seul)',
+    'hr-hr': 'Privatno (samo vi)',
+    nb: 'Privat (bare deg)',
+    'pt-br': 'Privado (somente você)',
+    'ru-ru': 'Приватное (только для вас)',
+    'uk-ua': 'Приватне (лише для вас)',
+  },
+  queryMoveIndividualAudience: {
+    'en-us': 'Same people as before',
+    'de-ch': 'Die gleichen Leute wie zuvor',
+    'es-es': 'Las mismas personas de antes',
+    'fr-fr': "Les mêmes personnes qu'avant",
+    'hr-hr': 'Isti ljudi kao i prije',
+    nb: 'De samme menneskene som før',
+    'pt-br': 'As mesmas pessoas de antes.',
+    'ru-ru': 'Те же люди, что и раньше.',
+    'uk-ua': 'Ті самі люди, що й раніше',
+  },
+  queryMoveUnchangedAudience: {
+    'en-us': 'Unchanged',
+    'de-ch': 'Unverändert',
+    'es-es': 'Sin alterar',
+    'fr-fr': 'Inchangé',
+    'hr-hr': 'Nepromijenjeno',
+    nb: 'Uendret',
+    'pt-br': 'Inalterado',
+    'ru-ru': 'Без изменений',
+    'uk-ua': 'Без змін',
+  },
   folderName: {
     'en-us': 'Folder Name',
+    'de-ch': 'Ordnername',
+    'es-es': 'Nombre de la carpeta',
+    'fr-fr': 'Nom du dossier',
+    'hr-hr': 'Naziv mape',
+    nb: 'Mappenavn',
+    'pt-br': 'Nome da pasta',
+    'ru-ru': 'Название папки',
+    'uk-ua': 'Назва папки',
   },
   parentFolder: {
     'en-us': 'Parent Folder',
+    'de-ch': 'Übergeordneter Ordner',
+    'es-es': 'Carpeta principal',
+    'fr-fr': 'Dossier parent',
+    'hr-hr': 'Nadređena mapa',
+    nb: 'Overordnet mappe',
+    'pt-br': 'Pasta principal',
+    'ru-ru': 'Родительская папка',
+    'uk-ua': 'Батьківська папка',
   },
   topLevelFolder: {
     'en-us': 'Top Level',
+    'de-ch': 'oberste Ebene',
+    'es-es': 'Nivel superior',
+    'fr-fr': 'Niveau supérieur',
+    'hr-hr': 'Najviša razina',
+    nb: 'Toppnivå',
+    'pt-br': 'Nível superior',
+    'ru-ru': 'Верхний уровень',
+    'uk-ua': 'Верхній рівень',
   },
-  noFolder: { 'en-us': 'No Folder' },
+  noFolder: {
+    'en-us': 'No Folder',
+    'de-ch': 'Kein Ordner',
+    'es-es': 'Sin carpeta',
+    'fr-fr': 'Aucun dossier',
+    'hr-hr': 'Nema mape',
+    nb: 'Ingen mappe',
+    'pt-br': 'Sem pasta',
+    'ru-ru': 'Нет папки',
+    'uk-ua': 'Без папки',
+  },
   savedQueryFolderError: {
     'en-us':
       'The query was saved, but it could not be moved. Choose a folder or select No Folder and save again.',
+    'de-ch':
+      'Die Abfrage wurde gespeichert, konnte aber nicht verschoben werden. Wählen Sie einen Ordner aus oder wählen Sie „Kein Ordner“ und speichern Sie erneut.',
+    'es-es':
+      'La consulta se guardó, pero no se pudo mover. Elija una carpeta o seleccione "Sin carpeta" y guarde de nuevo.',
+    'fr-fr':
+      "La requête a été enregistrée, mais n'a pas pu être déplacée. Choisissez un dossier ou sélectionnez « Aucun dossier », puis enregistrez à nouveau.",
+    'hr-hr':
+      'Upit je spremljen, ali ga nije bilo moguće premjestiti. Odaberite mapu ili odaberite Nema mape i ponovno spremite.',
+    nb: 'Spørringen ble lagret, men den kunne ikke flyttes. Velg en mappe eller velg Ingen mappe og lagre på nytt.',
+    'pt-br':
+      'A consulta foi salva, mas não pôde ser movida. Escolha uma pasta ou selecione "Sem pasta" e salve novamente.',
+    'ru-ru':
+      'Запрос был сохранен, но переместить его не удалось. Выберите папку или выберите «Без папки» и сохраните запрос еще раз.',
+    'uk-ua':
+      'Запит збережено, але його не вдалося перемістити. Виберіть папку або виберіть «Без папки» та збережіть ще раз.',
   },
-  removeQueryFromFolder: { 'en-us': 'Remove From Folder' },
+  removeQueryFromFolder: {
+    'en-us': 'Remove From Folder',
+    'de-ch': 'Aus Ordner entfernen',
+    'es-es': 'Eliminar de la carpeta',
+    'fr-fr': 'Supprimer du dossier',
+    'hr-hr': 'Ukloni iz mape',
+    nb: 'Fjern fra mappe',
+    'pt-br': 'Remover da pasta',
+    'ru-ru': 'Удалить из папки',
+    'uk-ua': 'Видалити з папки',
+  },
   noFolders: {
     'en-us': 'No folders yet',
+    'de-ch': 'Noch keine Ordner',
+    'es-es': 'Aún no hay carpetas',
+    'fr-fr': 'Aucun dossier pour le moment',
+    'hr-hr': 'Još nema mapa',
+    nb: 'Ingen mapper ennå',
+    'pt-br': 'Ainda não há pastas.',
+    'ru-ru': 'Папок пока нет.',
+    'uk-ua': 'Папок поки що немає',
   },
   moveQueryToFolder: {
     'en-us': 'Move "{queryName}" to a folder',
+    'de-ch': 'Verschieben Sie "{queryName}" in einen Ordner',
+    'es-es': 'Mover "{queryName}" a una carpeta',
+    'fr-fr': 'Déplacer « {queryName} » vers un dossier',
+    'hr-hr': 'Premjesti "{queryName}" u mapu',
+    nb: 'Flytt «{queryName}» til en mappe',
+    'pt-br': 'Mova "{queryName}" para uma pasta',
+    'ru-ru': 'Переместить "{queryName}" в папку',
+    'uk-ua': 'Перемістити "{queryName}" до папки',
   },
   chooseFolder: {
     'en-us': 'Choose a Folder',
+    'de-ch': 'Wählen Sie einen Ordner aus',
+    'es-es': 'Seleccione una carpeta',
+    'fr-fr': 'Choisissez un dossier',
+    'hr-hr': 'Odaberite mapu',
+    nb: 'Velg en mappe',
+    'pt-br': 'Escolha uma pasta',
+    'ru-ru': 'Выберите папку',
+    'uk-ua': 'Виберіть папку',
   },
   queryCurrentLocation: {
     'en-us': 'Current location: {location:string}',
+    'de-ch': 'Aktueller Standort: {location:string}',
+    'es-es': 'Ubicación actual: {location:string}',
+    'fr-fr': 'Emplacement actuel : {location:string}',
+    'hr-hr': 'Trenutna lokacija: {location:string}',
+    nb: 'Nåværende plassering: {location:string}',
+    'pt-br': 'Localização atual: {location:string}',
+    'ru-ru': 'Текущее местоположение: {location:string}',
+    'uk-ua': 'Поточне місцезнаходження: {location:string}',
   },
   moveQuery: {
     'en-us': 'Move',
+    'de-ch': 'Bewegen',
+    'es-es': 'Mover',
+    'fr-fr': 'Se déplacer',
+    'hr-hr': 'Potez',
+    nb: 'Flytte',
+    'pt-br': 'Mover',
+    'ru-ru': 'Двигаться',
+    'uk-ua': 'Перемістити',
   },
   sharedQueries: {
     'en-us': 'Shared Queries',
+    'de-ch': 'Gemeinsame Abfragen',
+    'es-es': 'Consultas compartidas',
+    'fr-fr': 'Requêtes partagées',
+    'hr-hr': 'Dijeljeni upiti',
+    nb: 'Delte spørringer',
+    'pt-br': 'Consultas compartilhadas',
+    'ru-ru': 'Общие запросы',
+    'uk-ua': 'Спільні запити',
   },
   queriesIShare: {
     'en-us': 'Queries I Share',
+    'de-ch': 'Anfragen, die ich teile',
+    'es-es': 'Consultas que comparto',
+    'fr-fr': 'Questions que je partage',
+    'hr-hr': 'Upiti koje dijelim',
+    nb: 'Spørsmål jeg deler',
+    'pt-br': 'Perguntas que compartilho',
+    'ru-ru': 'Запросы, которыми я делюсь',
+    'uk-ua': 'Запити, якими я ділюся',
   },
   cloneSharedQuery: {
     'en-us': 'Clone Shared Query',
+    'de-ch': 'Gemeinsame Abfrage klonen',
+    'es-es': 'Clonar consulta compartida',
+    'fr-fr': 'Requête partagée de clonage',
+    'hr-hr': 'Kloniraj dijeljeni upit',
+    nb: 'Klon delt spørring',
+    'pt-br': 'Clonar consulta compartilhada',
+    'ru-ru': 'Клонировать общий запрос',
+    'uk-ua': 'Клонувати спільний запит',
   },
   confirmCloneSharedQuery: {
     'en-us': 'Clone "{queryName}" to your personal queries?',
+    'de-ch': 'Klonen Sie "{queryName}" für Ihre persönlichen Anfragen?',
+    'es-es': '¿Clonar "{queryName}" para tus consultas personales?',
+    'fr-fr': 'Cloner "{queryName}" pour vos requêtes personnelles ?',
+    'hr-hr': 'Klonirati "{queryName}" na vaše osobne upite?',
+    nb: 'Klone «{queryName}» til dine personlige spørringer?',
+    'pt-br': 'Clonar "{queryName}" para suas consultas pessoais?',
+    'ru-ru': 'Клонируйте "{queryName}" в свои личные запросы?',
+    'uk-ua': 'Клонувати "{queryName}" до ваших особистих запитів?',
   },
   shareQuery: {
     'en-us': 'Share This Query',
+    'de-ch': 'Diese Anfrage teilen',
+    'es-es': 'Comparte esta consulta',
+    'fr-fr': 'Partager cette requête',
+    'hr-hr': 'Podijeli ovaj upit',
+    nb: 'Del denne spørringen',
+    'pt-br': 'Compartilhe esta consulta',
+    'ru-ru': 'Поделиться этим запросом',
+    'uk-ua': 'Поділитися цим запитом',
   },
   revokeQuerySharing: {
     'en-us': 'Revoke Sharing',
+    'de-ch': 'Freigabe widerrufen',
+    'es-es': 'Revocar la función de compartir',
+    'fr-fr': 'Révoquer le partage',
+    'hr-hr': 'Poništi dijeljenje',
+    nb: 'Tilbakekalling av deling',
+    'pt-br': 'Revogar compartilhamento',
+    'ru-ru': 'Отменить совместное использование',
+    'uk-ua': 'Скасувати спільний доступ',
   },
-  queryOperationsPermissionResource: { 'en-us': 'Run and Export Queries' },
-  querySharingPermissionGroup: { 'en-us': 'Query Sharing' },
+  queryOperationsPermissionResource: {
+    'en-us': 'Run and Export Queries',
+    'de-ch': 'Abfragen ausführen und exportieren',
+    'es-es': 'Ejecutar y exportar consultas',
+    'fr-fr': 'Exécuter et exporter des requêtes',
+    'hr-hr': 'Pokretanje i izvoz upita',
+    nb: 'Kjør og eksporter spørringer',
+    'pt-br': 'Executar e exportar consultas',
+    'ru-ru': 'Выполнение и экспорт запросов',
+    'uk-ua': 'Виконання та експорт запитів',
+  },
+  querySharingPermissionGroup: {
+    'en-us': 'Query Sharing',
+    'de-ch': 'Abfragefreigabe',
+    'es-es': 'Compartir consultas',
+    'fr-fr': 'Partage de requêtes',
+    'hr-hr': 'Dijeljenje upita',
+    nb: 'Deling av spørringer',
+    'pt-br': 'Compartilhamento de consultas',
+    'ru-ru': 'Совместное использование запросов',
+    'uk-ua': 'Спільний доступ до запитів',
+  },
   individualQuerySharingPermissionResource: {
     'en-us': 'Individual Queries',
+    'de-ch': 'Einzelanfragen',
+    'es-es': 'Consultas individuales',
+    'fr-fr': 'Demandes individuelles',
+    'hr-hr': 'Pojedinačni upiti',
+    nb: 'Individuelle spørringer',
+    'pt-br': 'Consultas individuais',
+    'ru-ru': 'Индивидуальные запросы',
+    'uk-ua': 'Індивідуальні запити',
   },
-  queryFolderPermissionResource: { 'en-us': 'Folders in a Collection' },
+  queryFolderPermissionResource: {
+    'en-us': 'Folders in a Collection',
+    'de-ch': 'Ordner in einer Sammlung',
+    'es-es': 'Carpetas en una colección',
+    'fr-fr': "Dossiers d'une collection",
+    'hr-hr': 'Mape u kolekciji',
+    nb: 'Mapper i en samling',
+    'pt-br': 'Pastas em uma coleção',
+    'ru-ru': 'Папки в коллекции',
+    'uk-ua': 'Папки в колекції',
+  },
   queryFolderAudiencePermissionResource: {
     'en-us': 'Folders Across Collections',
+    'de-ch': 'Ordner in verschiedenen Sammlungen',
+    'es-es': 'Carpetas en todas las colecciones',
+    'fr-fr': 'Dossiers dans différentes collections',
+    'hr-hr': 'Mape u različitim zbirkama',
+    nb: 'Mapper på tvers av samlinger',
+    'pt-br': 'Pastas em todas as coleções',
+    'ru-ru': 'Папки в разных коллекциях',
+    'uk-ua': 'Папки в різних колекціях',
   },
   shareOwnQueriesPermission: {
     'en-us': 'Share with People in This Collection',
+    'de-ch': 'Mit Personen in dieser Sammlung teilen',
+    'es-es': 'Compartir con personas de esta colección',
+    'fr-fr': 'Partager avec les personnes de cette collection',
+    'hr-hr': 'Podijeli s osobama u ovoj zbirci',
+    nb: 'Del med personer i denne samlingen',
+    'pt-br': 'Compartilhe com as pessoas desta coleção',
+    'ru-ru': 'Поделитесь с людьми из этой коллекции',
+    'uk-ua': 'Поділитися з людьми з цієї колекції',
   },
   shareFoldersWithCollectionPermission: {
     'en-us': 'Share with Collection',
+    'de-ch': 'Mit der Sammlung teilen',
+    'es-es': 'Compartir con la colección',
+    'fr-fr': 'Partager avec la collection',
+    'hr-hr': 'Podijeli sa zbirkom',
+    nb: 'Del med samling',
+    'pt-br': 'Compartilhar com a Coleção',
+    'ru-ru': 'Поделиться с коллекцией',
+    'uk-ua': 'Поділитися з колекцією',
   },
   shareFoldersWithDisciplinePermission: {
     'en-us': 'Share with Discipline',
+    'de-ch': 'Teilen mit Disziplin',
+    'es-es': 'Compartir con disciplina',
+    'fr-fr': 'Partager avec la discipline',
+    'hr-hr': 'Podijeli s Disciplinom',
+    nb: 'Del med disiplin',
+    'pt-br': 'Compartilhe com disciplina',
+    'ru-ru': 'Делитесь с дисциплиной',
+    'uk-ua': 'Поділитися з дисципліною',
   },
   shareFoldersWithDivisionPermission: {
     'en-us': 'Share with Division',
+    'de-ch': 'Mit der Abteilung teilen',
+    'es-es': 'Compartir con la División',
+    'fr-fr': 'Partager avec la division',
+    'hr-hr': 'Podijeli s Odjelom',
+    nb: 'Del med divisjon',
+    'pt-br': 'Compartilhar com a Divisão',
+    'ru-ru': 'Поделиться с подразделением',
+    'uk-ua': 'Поділитися з відділом',
   },
   shareFoldersWithInstitutionPermission: {
     'en-us': 'Share with Institution',
+    'de-ch': 'Mit der Institution teilen',
+    'es-es': 'Compartir con la institución',
+    'fr-fr': "Partager avec l'établissement",
+    'hr-hr': 'Podijeli s institucijom',
+    nb: 'Del med institusjon',
+    'pt-br': 'Compartilhar com a instituição',
+    'ru-ru': 'Поделиться с учреждением',
+    'uk-ua': 'Поділитися з установою',
   },
-  queryPeopleWithAccess: { 'en-us': 'People with access' },
-  addQueryRecipient: { 'en-us': 'Share with a User' },
-  selectQueryRecipient: { 'en-us': 'Select a User' },
+  queryPeopleWithAccess: {
+    'en-us': 'People with access',
+    'de-ch': 'Personen mit Zugang',
+    'es-es': 'Personas con acceso',
+    'fr-fr': 'Les personnes ayant accès',
+    'hr-hr': 'Osobe s pristupom',
+    nb: 'Personer med tilgang',
+    'pt-br': 'Pessoas com acesso',
+    'ru-ru': 'Люди, имеющие доступ',
+    'uk-ua': 'Люди з доступом',
+  },
+  addQueryRecipient: {
+    'en-us': 'Share with a User',
+    'de-ch': 'Mit einem Nutzer teilen',
+    'es-es': 'Compartir con un usuario',
+    'fr-fr': 'Partager avec un utilisateur',
+    'hr-hr': 'Podijeli s korisnikom',
+    nb: 'Del med en bruker',
+    'pt-br': 'Compartilhar com um usuário',
+    'ru-ru': 'Поделиться с пользователем',
+    'uk-ua': 'Поділитися з користувачем',
+  },
+  selectQueryRecipient: {
+    'en-us': 'Select a User',
+    'de-ch': 'Wählen Sie einen Benutzer aus',
+    'es-es': 'Seleccione un usuario',
+    'fr-fr': 'Sélectionnez un utilisateur',
+    'hr-hr': 'Odaberite korisnika',
+    nb: 'Velg en bruker',
+    'pt-br': 'Selecione um usuário',
+    'ru-ru': 'Выберите пользователя',
+    'uk-ua': 'Виберіть користувача',
+  },
   queryMoveReplacesRecipients: {
     'en-us':
       'Folder sharing will replace individual sharing. Moving the query back won’t restore the recipient list.',
+    'de-ch':
+      'Die Ordnerfreigabe ersetzt die Einzelfreigabe. Das Zurückverschieben der Abfrage stellt die Empfängerliste nicht wieder her.',
+    'es-es':
+      'El uso compartido de carpetas reemplazará al uso compartido individual. Al revertir la consulta, la lista de destinatarios no se restaurará.',
+    'fr-fr':
+      'Le partage de dossiers remplacera le partage individuel. Le rétablissement de la requête précédente ne restaurera pas la liste des destinataires.',
+    'hr-hr':
+      'Dijeljenje mapa zamijenit će pojedinačno dijeljenje. Pomicanje upita unatrag neće vratiti popis primatelja.',
+    nb: 'Mappedeling vil erstatte individuell deling. Å flytte spørringen tilbake vil ikke gjenopprette mottakerlisten.',
+    'pt-br':
+      'O compartilhamento de pastas substituirá o compartilhamento individual. Mover a consulta de volta não restaurará a lista de destinatários.',
+    'ru-ru':
+      'Совместный доступ к папкам заменит индивидуальный доступ. Перемещение запроса назад не восстановит список получателей.',
+    'uk-ua':
+      'Спільний доступ до папок замінить індивідуальний спільний доступ. Переміщення запиту назад не відновить список одержувачів.',
   },
-  removeQueryRecipient: { 'en-us': 'Remove access for {name:string}' },
-  saveQuerySharing: { 'en-us': 'Save Sharing' },
+  removeQueryRecipient: {
+    'en-us': 'Remove access for {name:string}',
+    'de-ch': 'Zugriff für {name:string} entfernen',
+    'es-es': 'Eliminar el acceso para {name:string}',
+    'fr-fr': "Supprimer l'accès pour {name:string}",
+    'hr-hr': 'Ukloni pristup za {name:string}',
+    nb: 'Fjern tilgang for {name:string}',
+    'pt-br': 'Remover acesso para {name:string}',
+    'ru-ru': 'Запретить доступ для {name:string}',
+    'uk-ua': 'Видалити доступ для {name:string}',
+  },
+  saveQuerySharing: {
+    'en-us': 'Save Sharing',
+    'de-ch': 'Speichern Teilen',
+    'es-es': 'Guardar Compartir',
+    'fr-fr': 'Enregistrer le partage',
+    'hr-hr': 'Spremi dijeljenje',
+    nb: 'Lagre deling',
+    'pt-br': 'Salvar compartilhamento',
+    'ru-ru': 'Сохранить и поделиться',
+    'uk-ua': 'Зберегти спільний доступ',
+  },
   manageQueryFolderAndSharing: {
     'en-us': 'Folder and Sharing · {queryName:string}',
+    'de-ch': 'Ordner und Freigabe · {queryName:string}',
+    'es-es': 'Carpetas y uso compartido · {queryName:string}',
+    'fr-fr': 'Dossier et partage · {queryName:string}',
+    'hr-hr': 'Mapa i dijeljenje · {queryName:string}',
+    nb: 'Mappe og deling · {queryName:string}',
+    'pt-br': 'Pastas e compartilhamento · {queryName:string}',
+    'ru-ru': 'Папки и общий доступ · {queryName:string}',
+    'uk-ua': 'Папка та спільний доступ · {queryName:string}',
   },
   querySharingDescription: {
     'en-us':
       'Recipients can run this query with their permissions. Only you can edit the original.',
+    'de-ch':
+      'Empfänger können diese Abfrage mit ihren Berechtigungen ausführen. Nur Sie können das Original bearbeiten.',
+    'es-es':
+      'Los destinatarios pueden ejecutar esta consulta con sus permisos. Solo usted puede editar el original.',
+    'fr-fr':
+      "Les destinataires peuvent exécuter cette requête en fonction de leurs autorisations. Vous seul pouvez modifier l'original.",
+    'hr-hr':
+      'Primatelji mogu pokrenuti ovaj upit sa svojim dopuštenjima. Samo vi možete uređivati original.',
+    nb: 'Mottakere kan kjøre denne spørringen med sine tillatelser. Bare du kan redigere originalen.',
+    'pt-br':
+      'Os destinatários podem executar esta consulta com as permissões que possuem. Somente você pode editar o original.',
+    'ru-ru':
+      'Получатели могут выполнить этот запрос в соответствии со своими правами доступа. Только вы можете редактировать исходный код.',
+    'uk-ua':
+      'Одержувачі можуть виконувати цей запит зі своїми дозволами. Тільки ви можете редагувати оригінал.',
   },
   selectionCount: {
     'en-us': '{selected:string} of {total:string} result rows selected',
@@ -614,6 +1689,14 @@ export const queryText = createDictionary({
   },
   queryRecordSetAction: {
     'en-us': 'Run a query on "{recordSetName:string}"',
+    'de-ch': 'Führe eine Abfrage für "{recordSetName:string}" aus',
+    'es-es': 'Ejecuta una consulta en "{recordSetName:string}"',
+    'fr-fr': 'Exécutez une requête sur "{recordSetName:string}"',
+    'hr-hr': 'Pokreni upit za "{recordSetName:string}"',
+    nb: 'Kjør en spørring på «{recordSetName:string}»',
+    'pt-br': 'Execute uma consulta em "{recordSetName:string}"',
+    'ru-ru': 'Выполните запрос по "{recordSetName:string}"',
+    'uk-ua': 'Виконати запит для "{recordSetName:string}"',
   },
   queryRecordSetTitle: {
     comment: 'Used in query builder header when querying on record set',
@@ -1632,13 +2715,46 @@ export const queryText = createDictionary({
     'hr-hr': 'Spremite upit prije pokretanja skupnog uređivanja',
     nb: 'Lagre søket før du kjører batchredigering',
   },
-  saveQueryCopy: { 'en-us': 'Save a Copy' },
+  saveQueryCopy: {
+    'en-us': 'Save a Copy',
+    'de-ch': 'Kopie speichern',
+    'es-es': 'Guardar una copia',
+    'fr-fr': 'Enregistrer une copie',
+    'hr-hr': 'Spremi kopiju',
+    nb: 'Lagre en kopi',
+    'pt-br': 'Salvar uma cópia',
+    'ru-ru': 'Сохраните копию',
+    'uk-ua': 'Зберегти копію',
+  },
   saveQueryCopyForBatchEdit: {
     'en-us':
       'You can save a personal copy of this query to keep your changes and use it for Batch Edit.',
+    'de-ch':
+      'Sie können eine persönliche Kopie dieser Abfrage speichern, um Ihre Änderungen beizubehalten und sie für die Stapelbearbeitung zu verwenden.',
+    'es-es':
+      'Puedes guardar una copia personal de esta consulta para conservar tus cambios y utilizarla para la edición por lotes.',
+    'fr-fr':
+      "Vous pouvez enregistrer une copie personnelle de cette requête pour conserver vos modifications et l'utiliser pour l'édition par lots.",
+    'hr-hr':
+      'Možete spremiti osobnu kopiju ovog upita kako biste sačuvali promjene i koristili je za skupno uređivanje.',
+    nb: 'Du kan lagre en personlig kopi av denne spørringen for å beholde endringene dine og bruke den til batchredigering.',
+    'pt-br':
+      'Você pode salvar uma cópia pessoal desta consulta para manter suas alterações e usá-la para edição em lote.',
+    'ru-ru':
+      'Вы можете сохранить личную копию этого запроса, чтобы сохранить внесенные изменения и использовать ее для пакетного редактирования.',
+    'uk-ua':
+      'Ви можете зберегти особисту копію цього запиту, щоб зберегти зміни та використовувати її для пакетного редагування.',
   },
   discardTemporarySort: {
     'en-us': 'Use Original Sort',
+    'de-ch': 'Originalsortierung verwenden',
+    'es-es': 'Utilizar la ordenación original',
+    'fr-fr': "Utiliser le tri d'origine",
+    'hr-hr': 'Koristi izvorno sortiranje',
+    nb: 'Bruk original sortering',
+    'pt-br': 'Usar classificação original',
+    'ru-ru': 'Использовать исходную сортировку',
+    'uk-ua': 'Використовувати оригінальне сортування',
   },
   discardTemporarySortDescription: {
     'en-us':
