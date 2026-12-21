@@ -14,6 +14,7 @@ import { toResource } from '../DataModel/helpers';
 import type { SerializedResource } from '../DataModel/helperTypes';
 import { fetchResource } from '../DataModel/resource';
 import type { SpAppResource, SpViewSetObj } from '../DataModel/types';
+import { invalidateViews } from '../FormParse/viewCache';
 import { userInformation } from '../InitialContext/userInformation';
 import { NotFoundView } from '../Router/NotFoundView';
 import { formatUrl, parseUrl } from '../Router/queryString';
@@ -25,7 +26,6 @@ import {
 import { AppResourceEditor } from './Editor';
 import { getAppResourceType } from './filtersHelpers';
 import type { AppResourceMode } from './helpers';
-import { getAppResourceMode } from './helpers';
 import type { AppResources, AppResourcesTree } from './hooks';
 import { useResourcesTree } from './hooks';
 import type { AppResourcesOutlet } from './index';
@@ -111,13 +111,12 @@ export function Wrapper({
         )
       }
       onDeleted={(): void => {
-        const mode = getAppResourceMode(
-          resource
-          // Casting to simplify typing
-        ) as 'appResources';
+        if (mode === 'viewSets') invalidateViews();
         setResources({
           ...resources,
-          [mode]: resources[mode].filter((record) => record !== resource),
+          [mode]: resources[mode as 'appResources'].filter(
+            (record) => record !== resource
+          ),
         });
         navigate('/specify/resources/', { replace: true });
       }}

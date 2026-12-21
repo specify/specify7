@@ -36,7 +36,6 @@ describe('AppResourcesTab', () => {
         resource={testAppResources.appResources[0]}
         tab={Component}
         onChange={f.void}
-        onSetCleanup={f.void}
         onSetSaveConfirmation={f.void}
       />
     );
@@ -58,7 +57,6 @@ describe('AppResourcesTab', () => {
           resource={testAppResources.appResources[0]}
           tab={Component}
           onChange={f.void}
-          onSetCleanup={f.void}
           onSetSaveConfirmation={f.void}
         />
       </UnloadProtectsContext.Provider>

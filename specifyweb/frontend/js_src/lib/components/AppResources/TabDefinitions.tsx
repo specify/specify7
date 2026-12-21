@@ -66,7 +66,6 @@ export type AppResourceTabProps = {
   readonly onChange: (
     data: string | (() => string | null | undefined) | null
   ) => void;
-  readonly onSetCleanup: (callback: () => Promise<void>) => void;
   readonly onSetSaveConfirmation: (
     confirmation: SaveConfirmation | undefined
   ) => void;
@@ -78,10 +77,7 @@ const generateEditor = (xmlSpec: (() => BaseSpec<SimpleXmlNode>) | undefined) =>
     data,
     className = '',
     onChange: handleChange,
-  }: Omit<
-    AppResourceTabProps,
-    'onChange' | 'onSetCleanup' | 'onSetSaveConfirmation'
-  > & {
+  }: Omit<AppResourceTabProps, 'onChange' | 'onSetSaveConfirmation'> & {
     readonly onChange: (data: string) => void;
     readonly className?: string;
   }): JSX.Element {

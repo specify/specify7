@@ -9,12 +9,14 @@ import { commonText } from '../../localization/common';
 import { headerText } from '../../localization/header';
 import { Http } from '../../utils/ajax/definitions';
 import { ping } from '../../utils/ajax/ping';
+import { invalidateViews } from '../FormParse/viewCache';
 import { cachableUrls } from '../InitialContext';
 import { Dialog } from '../Molecules/Dialog';
 
 export const clearAllCache = async (): Promise<true> =>
   Promise.all(Array.from(cachableUrls, clearUrlCache)).then(() => {
     localStorage.clear();
+    invalidateViews();
     return true;
   });
 
