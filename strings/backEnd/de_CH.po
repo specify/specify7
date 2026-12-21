@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: support@specifysoftware.org\n"
-"PO-Revision-Date: 2026-12-17 12:51+0000\n"
+"PO-Revision-Date: 2026-12-21 07:51+0000\n"
 "Last-Translator: Google Translate <noreply-mt-google-translate@weblate.org>\n"
 "Language-Team: German (Switzerland) <https://hosted.weblate.org/projects/"
 "specify-7/backEnd/de_CH/>\n"
@@ -269,7 +269,7 @@ msgstr "Traceback anzeigen"
 #: components/WorkBench/resultMessageResolvers.ts:157
 #, fuzzy
 msgid "fieldNotUnique"
-msgstr "{tableName:string} muss ein eindeutiges {fieldName:string} haben."
+msgstr "{tableName:string} muss ein eindeutiges {fieldName:string} haben"
 
 #. Used in: Components > Errors > Json Error ⬤ Components > Work Bench > Result Message Resolvers
 #: components/Errors/JsonError.tsx:194
@@ -426,7 +426,7 @@ msgstr ""
 #, fuzzy
 msgid "noCollectionInQuery"
 msgstr ""
-"In der Abfrage für die Tabelle {table:string} wurde keine Sammlung gefunden."
+"In der Abfrage für Tabelle {table:string} wurde keine Sammlung gefunden."
 
 #. Used in: Components > Errors > Json Error ⬤ Components > Work Bench > Result Message Resolvers
 #: components/Errors/JsonError.tsx:228
@@ -434,8 +434,8 @@ msgstr ""
 #, fuzzy
 msgid "invalidDatePart"
 msgstr ""
-"Ungültiger Datumsteil „{datePart:string}“. Erwartet wurde einer der Werte "
-"{validDateParts:string}."
+"Ungültiger Datumsbestandteil „{datePart:string}“. Erwartet wurde einer der "
+"folgenden Werte: {validDateParts:string}."
 
 #. Used in: Components > Errors > Json Error ⬤ Components > Work Bench > Result Message Resolvers
 #: components/Errors/JsonError.tsx:233
