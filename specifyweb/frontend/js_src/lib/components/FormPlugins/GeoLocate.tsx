@@ -152,22 +152,26 @@ async function getGeoLocateData(
 
   const constructGeography = async (
     geography: SpecifyResource<Geography>
-  ): Promise<IR<string>> =>
-    f
-      .all({
-        parent: geography.rgetPromise('parent'),
-        geographyDefinition: geography.rgetPromise('definitionItem', true),
-      })
-      .then(async ({ parent, geographyDefinition }) => {
-        const level = geoLocateLevel(
-          geographyDefinition.get('rankId'),
-          geographyDefinition.get('name')
-        );
-        return {
-          ...(level !== undefined ? { [level]: geography.get('name') } : {}),
-          ...(parent === null ? {} : await constructGeography(parent)),
-        };
-      });
+  ): Promise<
+    ReadonlyArray<
+      readonly [NonNullable<ReturnType<typeof geoLocateLevel>>, string]
+    >
+  > => {
+    const { parent, geographyDefinition } = await f.all({
+      parent: geography.rgetPromise('parent'),
+      geographyDefinition: geography.rgetPromise('definitionItem', true),
+    });
+    const level = geoLocateLevel(
+      geographyDefinition.get('rankId'),
+      geographyDefinition.get('name')
+    );
+    return [
+      ...(level === undefined
+        ? []
+        : [[level, geography.get('name')] as const]),
+      ...(parent === null ? [] : await constructGeography(parent)),
+    ];
+  };
 
   const uncertainty =
     point === undefined
@@ -182,19 +186,47 @@ async function getGeoLocateData(
       geography === null ? undefined : constructGeography(geography)
     );
 
-  return f.all({ geography, uncertainty }).then(({ geography, uncertainty }) =>
-    geography === undefined
-      ? undefined
-      : {
-          locality: resource.get('localityName') ?? '',
-          ...geography,
-          ...(Array.isArray(point)
-            ? {
-                points: filterArray([...point, uncertainty])
-                  .map((part) => part.toString().replaceAll(/[:|]/gu, ' '))
-                  .join('|'),
-              }
-            : {}),
-        }
-  );
+  return f
+    .all({ geography, uncertainty })
+    .then(({ geography, uncertainty }) => {
+      if (geography === undefined) return undefined;
+
+      const valuesByLevel = new Map<
+        NonNullable<ReturnType<typeof geoLocateLevel>>,
+        Set<string>
+      >();
+      geography.forEach(([level, value]) => {
+        const values = valuesByLevel.get(level) ?? new Set();
+        values.add(value);
+        valuesByLevel.set(level, values);
+      });
+      const conflictingLevels = new Set(
+        [...valuesByLevel]
+          .filter(([, values]) => values.size > 1)
+          .map(([level]) => level)
+      );
+      conflictingLevels.forEach((level) => {
+        const values = valuesByLevel.get(level);
+        if (values !== undefined)
+          console.warn(
+            `Ambiguous GEOLocate level in ancestry: ${level} (${[
+              ...values,
+            ].join(', ')})`
+          );
+      });
+
+      return {
+        locality: resource.get('localityName') ?? '',
+        ...Object.fromEntries(
+          geography.filter(([level]) => !conflictingLevels.has(level))
+        ),
+        ...(Array.isArray(point)
+          ? {
+              points: filterArray([...point, uncertainty])
+                .map((part) => part.toString().replaceAll(/[:|]/gu, ' '))
+                .join('|'),
+            }
+          : {}),
+      };
+    });
 }

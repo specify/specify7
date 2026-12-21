@@ -85,6 +85,41 @@ test('uses geography rank IDs when rank names are localized', async () => {
   );
 });
 
+test('omits ancestry levels with conflicting values and reports them', async () => {
+  const country = makeGeography('USA', 'Country', null);
+  const ancestorState = makeGeography('Kansas', 'State', country);
+  const duplicateState = makeGeography('Nebraska', 'State', ancestorState);
+  const county = makeGeography('Douglas', 'County', duplicateState);
+  const locality = new tables.Locality.Resource(
+    { localityName: 'Lawrence' },
+    { noBusinessRules: true }
+  );
+  locality.set('geography', county);
+  const warning = jest.spyOn(console, 'warn').mockImplementation(() => {});
+
+  render(
+    <UnloadProtectsContext.Provider value={[]}>
+      <LoadingContext.Provider value={(promise) => void promise}>
+        <GeoLocatePlugin resource={locality} />
+      </LoadingContext.Provider>
+    </UnloadProtectsContext.Provider>
+  );
+  const user = userEvent.setup();
+  await act(async () => {
+    await user.click(screen.getByRole('button', { name: 'GEOLocate' }));
+  });
+  const iframe = await screen.findByTitle('GEOLocate');
+  const params = new URL(iframe.getAttribute('src')!).searchParams;
+
+  expect(params.get('country')).toBe('USA');
+  expect(params.get('county')).toBe('Douglas');
+  expect(params.has('state')).toBe(false);
+  expect(warning).toHaveBeenCalledWith(
+    'Ambiguous GEOLocate level in ancestry: state (Nebraska, Kansas)'
+  );
+  warning.mockRestore();
+});
+
 test.each([
   { latitude: 38.98, longitude: -95.14 },
   { latitude: 0, longitude: -95.14 },
