@@ -425,6 +425,22 @@ test('maps exact rank names even when reciprocal synonyms overlap', () => {
   }
 });
 
+test('does not duplicate compact rank-and-field suggestions', () => {
+  const spy = mockTreeRanks('Taxon', ['Division', 'Phylum']);
+  try {
+    const results = new AutoMapperConstructor({
+      headers: ['DivisionAuthor', 'PhylumAuthor'],
+      baseTableName: 'Taxon',
+      getMappedFields: () => [],
+      scope: 'suggestion',
+    }).map();
+    expect(results.DivisionAuthor).toEqual([['$Division', 'author']]);
+    expect(results.PhylumAuthor).toEqual([['$Phylum', 'author']]);
+  } finally {
+    spy.mockRestore();
+  }
+});
+
 test('continues to map unique rank synonyms and their fields', () => {
   const spy = mockTreeRanks('Taxon', ['Division']);
   try {

@@ -699,6 +699,7 @@ export class AutoMapper {
         isTreeRank: true,
       });
 
+      const headersWithCompactRankFieldMapping = new Set<string>();
       if (mode === 'synonymsAndMatches')
         this.getUnmappedHeaders().forEach(
           ([headerName, { preOrdinalLowercaseHeaderName }]) => {
@@ -762,6 +763,8 @@ export class AutoMapper {
             if (hasSpacedSiblingMatch) return;
 
             const finalRankName = formatTreeRank(ranks[rankIndex]);
+            const mappingCountBefore =
+              this.results[headerName]?.length ?? 0;
             this.makeMapping(
               mappingPath,
               pushRankToPath
@@ -770,6 +773,10 @@ export class AutoMapper {
               headerName,
               tableName
             );
+            if (
+              (this.results[headerName]?.length ?? 0) > mappingCountBefore
+            )
+              headersWithCompactRankFieldMapping.add(headerName);
           }
         );
 
@@ -821,6 +828,9 @@ export class AutoMapper {
                     headerName,
                     { lowercaseHeaderName, preOrdinalLowercaseHeaderName },
                   ]) => {
+                    if (headersWithCompactRankFieldMapping.has(headerName))
+                      return false;
+
                     const matchingRankIndexes = getMatchingRankIndexes(
                       headerName,
                       lowercaseHeaderName
