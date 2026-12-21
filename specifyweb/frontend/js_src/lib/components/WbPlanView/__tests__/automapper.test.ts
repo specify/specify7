@@ -412,12 +412,13 @@ test('maps exact rank names even when reciprocal synonyms overlap', () => {
   const spy = mockTreeRanks('Taxon', ['Division', 'Phylum']);
   try {
     const results = new AutoMapperConstructor({
-      headers: ['Division', 'Division Author', 'Phylum'],
+      headers: ['Division', 'Division Author', 'DivisionAuthor', 'Phylum'],
       baseTableName: 'Taxon',
       getMappedFields: () => [],
     }).map();
     expect(results.Division).toEqual([['$Division', 'name']]);
     expect(results['Division Author']).toEqual([['$Division', 'author']]);
+    expect(results.DivisionAuthor).toEqual([['$Division', 'author']]);
     expect(results.Phylum).toEqual([['$Phylum', 'name']]);
   } finally {
     spy.mockRestore();

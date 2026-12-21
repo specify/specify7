@@ -797,43 +797,68 @@ export class AutoMapper {
                       stripedRankName === primaryRankName &&
                       matchingRankIndexes.length === 1 &&
                       matchingRankIndexes[0] === rankIndex;
-                    const isFallbackMatch =
-                      (matchingRankIndexes.length === 0 ||
-                        isUniquePrimaryRankMatch) &&
-                      (matchSpacedRankAndFieldName(
+                    const isSpacedMatch =
+                      matchSpacedRankAndFieldName(
                         normalizedHeaderName,
                         stripedRankName,
                         label,
                         fieldName
-                      ) ||
-                        (matchCompactRankAndFieldName(
+                      );
+                    const hasAnySpacedMatch =
+                      rankComparisons.some((synonyms) =>
+                        fields.some((field) =>
+                          synonyms.some((synonym) =>
+                            matchSpacedRankAndFieldName(
+                              normalizedHeaderName,
+                              synonym,
+                              normalizeRankName(field.label),
+                              field.name
+                            )
+                          )
+                        )
+                      );
+                    const compactPrimaryMatchCount = ranks.filter(
+                      (rankName) =>
+                        matchCompactRankAndFieldName(
                           compactHeaderName,
-                          stripedRankName,
+                          normalizeRankName(rankName),
                           fieldName
-                        ) &&
-                          !rankComparisons.some((synonyms) =>
-                            fields.some((field) =>
-                              synonyms.some((synonym) =>
-                                matchSpacedRankAndFieldName(
-                                  normalizedHeaderName,
-                                  synonym,
-                                  normalizeRankName(field.label),
-                                  field.name
-                                )
-                              )
+                        )
+                    ).length;
+                    const compactSynonymMatchCount =
+                      rankComparisons.flatMap((synonyms) =>
+                        fields.filter((field) =>
+                          synonyms.some((synonym) =>
+                            matchCompactRankAndFieldName(
+                              compactHeaderName,
+                              synonym,
+                              field.name
                             )
-                          ) &&
-                          rankComparisons.flatMap((synonyms) =>
-                            fields.filter((field) =>
-                              synonyms.some((synonym) =>
-                                matchCompactRankAndFieldName(
-                                  compactHeaderName,
-                                  synonym,
-                                  field.name
-                                )
-                              )
-                            )
-                          ).length === 1));
+                          )
+                        )
+                      ).length;
+                    const isCompactPrimaryMatch =
+                      compactPrimaryMatchCount === 1 &&
+                      matchCompactRankAndFieldName(
+                        compactHeaderName,
+                        stripedRankName,
+                        fieldName
+                      );
+                    const isUniqueCompactSynonymMatch =
+                      compactPrimaryMatchCount === 0 &&
+                      compactSynonymMatchCount === 1;
+                    const isFallbackMatch =
+                      (matchingRankIndexes.length === 0 ||
+                        isUniquePrimaryRankMatch) &&
+                      (isSpacedMatch ||
+                        (!hasAnySpacedMatch &&
+                          (isCompactPrimaryMatch ||
+                            (matchCompactRankAndFieldName(
+                              compactHeaderName,
+                              stripedRankName,
+                              fieldName
+                            ) &&
+                              isUniqueCompactSynonymMatch))));
 
                     return (
                       isFallbackMatch &&
