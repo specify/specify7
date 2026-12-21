@@ -1,10 +1,10 @@
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: support@specifysoftware.org\n"
-"PO-Revision-Date: 2026-12-21 11:53+0000\n"
+"PO-Revision-Date: 2026-12-21 13:52+0000\n"
 "Last-Translator: Google Translate <noreply-mt-google-translate@weblate.org>\n"
-"Language-Team: German (Switzerland) "
-"<https://hosted.weblate.org/projects/specify-7/query/de_CH/>\n"
+"Language-Team: German (Switzerland) <https://hosted.weblate.org/projects/"
+"specify-7/query/de_CH/>\n"
 "Language: de_CH\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=utf-8\n"
@@ -12,13 +12,13 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
 "X-Generator: Weblate 2027.1.0.dev0\n"
 
+#. Used in: Components > Query Builder > Use Query Refresh ⬤ Query Builder > __tests__ > Edit
 #: components/QueryBuilder/useQueryRefresh.tsx:261
 #: components/QueryBuilder/__tests__/Edit.test.tsx:405
 #: components/QueryBuilder/__tests__/Edit.test.tsx:410
 #: components/QueryBuilder/__tests__/Edit.test.tsx:426
 #: components/QueryBuilder/__tests__/Edit.test.tsx:561
 #: components/QueryBuilder/__tests__/Edit.test.tsx:1039
-#. Used in: Components > Query Builder > Use Query Refresh ⬤ Query Builder > __tests__ > Edit
 #, fuzzy
 msgid "queryRefreshConflict"
 msgstr ""
@@ -26,58 +26,59 @@ msgstr ""
 "Wählen Sie für jedes Feld mit Konflikten den Wert aus, der beibehalten "
 "werden soll. Andere Änderungen werden zusammengeführt."
 
+#. Used in: Components > Query Builder > Use Query Refresh ⬤ Query Builder > __tests__ > Edit
 #: components/QueryBuilder/useQueryRefresh.tsx:197
 #: components/QueryBuilder/useQueryRefresh.tsx:259
 #: components/QueryBuilder/__tests__/Edit.test.tsx:564
-#. Used in: Components > Query Builder > Use Query Refresh ⬤ Query Builder > __tests__ > Edit
 #, fuzzy
 msgid "queryRefreshOutdated"
 msgstr ""
 "Dieser Konflikt ist veraltet. Schließen Sie dieses Dialogfeld und "
 "aktualisieren Sie die Abfrage erneut."
 
-#: components/QueryBuilder/useQueryRefresh.tsx:229
 #. Used in: Components > Query Builder > Use Query Refresh
+#: components/QueryBuilder/useQueryRefresh.tsx:229
 #, fuzzy
 msgid "queryRefreshFailed"
 msgstr ""
-"Die Abfragedefinition konnte nicht aktualisiert werden: {error:string}. "
-"Ihre aktuelle Abfrage und lokale Änderungen bleiben unverändert."
+"Die Abfragedefinition konnte nicht aktualisiert werden: {error:string}. Ihre "
+"aktuelle Abfrage und lokale Änderungen bleiben unverändert."
 
-#: components/QueryBuilder/useQueryRefresh.tsx:215
 #. Used in: Components > Query Builder > Use Query Refresh
+#: components/QueryBuilder/useQueryRefresh.tsx:215
 #, fuzzy
 msgid "queryRefreshFailedTitle"
 msgstr "Abfrageaktualisierung fehlgeschlagen"
 
+#. Used in: Components > Query Builder > Use Query Refresh ⬤ Query Builder > __tests__ > Edit
 #: components/QueryBuilder/useQueryRefresh.tsx:223
 #: components/QueryBuilder/__tests__/Edit.test.tsx:280
 #: components/QueryBuilder/__tests__/Edit.test.tsx:969
-#. Used in: Components > Query Builder > Use Query Refresh ⬤ Query Builder > __tests__ > Edit
 #, fuzzy
 msgid "retryQueryRefresh"
 msgstr "Aktualisieren erneut versuchen"
 
+#. Used in: Components > Query Builder > Use Query Refresh
 #: components/QueryBuilder/useQueryRefresh.tsx:267
 #: components/QueryBuilder/useQueryRefresh.tsx:285
-#. Used in: Components > Query Builder > Use Query Refresh
 #, fuzzy
 msgid "localQueryChanges"
 msgstr "Ihre Änderungen"
 
+#. Used in: Components > Query Builder > Use Query Refresh
 #: components/QueryBuilder/useQueryRefresh.tsx:270
 #: components/QueryBuilder/useQueryRefresh.tsx:286
-#. Used in: Components > Query Builder > Use Query Refresh
 #, fuzzy
 msgid "serverQueryChanges"
 msgstr "Serveränderungen"
 
-#: components/QueryBuilder/useQueryRefresh.tsx:283
 #. Used in: Components > Query Builder > Use Query Refresh
+#: components/QueryBuilder/useQueryRefresh.tsx:283
 #, fuzzy
 msgid "chooseQueryChanges"
 msgstr "Wählen Sie einen Wert"
 
+#. Used in: Components > Toolbar > Query ⬤ Components > Toolbar > Query Folder Dialogs ⬤ Toolbar > __tests__ > Query Clone
 #: components/Toolbar/Query.tsx:810
 #: components/Toolbar/QueryFolderDialogs.tsx:399
 #: components/Toolbar/__tests__/QueryClone.test.tsx:580
@@ -88,11 +89,11 @@ msgstr "Wählen Sie einen Wert"
 #: components/Toolbar/__tests__/QueryClone.test.tsx:1239
 #: components/Toolbar/__tests__/QueryClone.test.tsx:1403
 #: components/Toolbar/__tests__/QueryClone.test.tsx:2267
-#. Used in: Components > Toolbar > Query ⬤ Components > Toolbar > Query Folder Dialogs ⬤ Toolbar > __tests__ > Query Clone
 #, fuzzy
 msgid "yourQueries"
 msgstr "Ihre Anfragen"
 
+#. Used in: Components > Toolbar > Query ⬤ Components > Toolbar > Query Folder Dialogs ⬤ Toolbar > __tests__ > Query Clone
 #: components/Toolbar/Query.tsx:847
 #: components/Toolbar/Query.tsx:852
 #: components/Toolbar/QueryFolderDialogs.tsx:418
@@ -111,62 +112,61 @@ msgstr "Ihre Anfragen"
 #: components/Toolbar/__tests__/QueryClone.test.tsx:2159
 #: components/Toolbar/__tests__/QueryClone.test.tsx:2283
 #: components/Toolbar/__tests__/QueryClone.test.tsx:2287
-#. Used in: Components > Toolbar > Query ⬤ Components > Toolbar > Query Folder Dialogs ⬤ Toolbar > __tests__ > Query Clone
 #, fuzzy
 msgid "folders"
 msgstr "Ordner"
 
-#: components/Toolbar/QueryFolderTree.tsx:239
 #. Used in: Components > Toolbar > Query Folder Tree
+#: components/Toolbar/QueryFolderTree.tsx:239
 #, fuzzy
 msgid "expandFolder"
 msgstr "Erweitern Sie \"{folderName:string}\""
 
+#. Used in: Components > Toolbar > Query Folder Tree ⬤ Toolbar > __tests__ > Query Clone
 #: components/Toolbar/QueryFolderTree.tsx:240
 #: components/Toolbar/__tests__/QueryClone.test.tsx:3192
 #: components/Toolbar/__tests__/QueryClone.test.tsx:3202
 #: components/Toolbar/__tests__/QueryClone.test.tsx:3207
-#. Used in: Components > Toolbar > Query Folder Tree ⬤ Toolbar > __tests__ > Query Clone
 #, fuzzy
 msgid "collapseFolder"
 msgstr "Zusammenklappen \"{folderName:string}\""
 
+#. Used in: Components > Toolbar > Resizable Query List ⬤ Toolbar > __tests__ > Query Clone
 #: components/Toolbar/ResizableQueryList.tsx:48
 #: components/Toolbar/__tests__/QueryClone.test.tsx:2338
-#. Used in: Components > Toolbar > Resizable Query List ⬤ Toolbar > __tests__ > Query Clone
 #, fuzzy
 msgid "resizeQueryNavigation"
 msgstr "Navigationsleiste der Abfrage anpassen"
 
+#. Used in: Components > Toolbar > Query Folder Dialogs ⬤ Components > Toolbar > Query Folder Tree ⬤ Toolbar > __tests__ > Query Clone
 #: components/Toolbar/QueryFolderDialogs.tsx:136
 #: components/Toolbar/QueryFolderTree.tsx:299
 #: components/Toolbar/__tests__/QueryClone.test.tsx:202
 #: components/Toolbar/__tests__/QueryClone.test.tsx:207
 #: components/Toolbar/__tests__/QueryClone.test.tsx:221
 #: components/Toolbar/__tests__/QueryClone.test.tsx:281
-#. Used in: Components > Toolbar > Query Folder Dialogs ⬤ Components > Toolbar > Query Folder Tree ⬤ Toolbar > __tests__ > Query Clone
 #, fuzzy
 msgid "shareFolder"
 msgstr "Freigegebener Ordner"
 
+#. Used in: Components > Security > Utils ⬤ Components > Toolbar > Query ⬤ Components > Toolbar > Query Folder Dialogs
 #: components/Security/utils.ts:177
 #: components/Toolbar/Query.tsx:972
 #: components/Toolbar/QueryFolderDialogs.tsx:691
 #: components/Toolbar/QueryFolderDialogs.tsx:864
 #: components/Toolbar/QueryFolderDialogs.tsx:878
-#. Used in: Components > Security > Utils ⬤ Components > Toolbar > Query ⬤ Components > Toolbar > Query Folder Dialogs
 #, fuzzy
 msgid "transferFolderOwnership"
 msgstr "Ordnerbesitz übertragen"
 
-#: components/Toolbar/QueryFolderDialogs.tsx:695
 #. Used in: Components > Toolbar > Query Folder Dialogs
+#: components/Toolbar/QueryFolderDialogs.tsx:695
 #, fuzzy
 msgid "transferFolderOwnershipShort"
 msgstr "Überweisen"
 
-#: components/Toolbar/QueryFolderDialogs.tsx:887
 #. Used in: Components > Toolbar > Query Folder Dialogs
+#: components/Toolbar/QueryFolderDialogs.tsx:887
 #, fuzzy
 msgid "folderOwnershipTransferSummary"
 msgstr ""
@@ -174,39 +174,40 @@ msgstr ""
 "ist auch Eigentümer der Unterordner und Abfragen. Die bestehende "
 "Ordnerfreigabe bleibt erhalten."
 
-#: components/Toolbar/QueryFolderDialogs.tsx:896
 #. Used in: Components > Toolbar > Query Folder Dialogs
+#: components/Toolbar/QueryFolderDialogs.tsx:896
 #, fuzzy
 msgid "newFolderOwner"
 msgstr "Neuer Besitzer"
 
-#: components/Toolbar/QueryFolderDialogs.tsx:893
 #. Used in: Components > Toolbar > Query Folder Dialogs
+#: components/Toolbar/QueryFolderDialogs.tsx:893
 #, fuzzy
 msgid "noEligibleFolderOwners"
 msgstr "Es gibt keine weiteren Benutzer mit Zugriff auf diese Sammlung."
 
-#: components/Toolbar/QueryFolderDialogs.tsx:898
 #. Used in: Components > Toolbar > Query Folder Dialogs
+#: components/Toolbar/QueryFolderDialogs.tsx:898
 #, fuzzy
 msgid "selectFolderOwner"
 msgstr "Wählen Sie einen Benutzer aus"
 
-#: components/Toolbar/QueryFolderDialogs.tsx:889
 #. Used in: Components > Toolbar > Query Folder Dialogs
+#: components/Toolbar/QueryFolderDialogs.tsx:889
 #, fuzzy
 msgid "folderOwnershipTransferFailed"
 msgstr ""
-"Die Eigentumsübertragung ist fehlgeschlagen. Schließen Sie dieses "
-"Dialogfeld und versuchen Sie es erneut."
+"Die Eigentumsübertragung ist fehlgeschlagen. Schließen Sie dieses Dialogfeld "
+"und versuchen Sie es erneut."
 
+#. Used in: Components > Toolbar > Query Folder Dialogs
 #: components/Toolbar/QueryFolderDialogs.tsx:688
 #: components/Toolbar/QueryFolderDialogs.tsx:885
-#. Used in: Components > Toolbar > Query Folder Dialogs
 #, fuzzy
 msgid "folderOwner"
 msgstr "Besitzer: {ownerName:string}"
 
+#. Used in: Components > Toolbar > Query Folder Dialogs ⬤ Components > Toolbar > Query Folder Tree ⬤ Toolbar > __tests__ > Query Clone
 #: components/Toolbar/QueryFolderDialogs.tsx:135
 #: components/Toolbar/QueryFolderTree.tsx:300
 #: components/Toolbar/__tests__/QueryClone.test.tsx:302
@@ -214,20 +215,20 @@ msgstr "Besitzer: {ownerName:string}"
 #: components/Toolbar/__tests__/QueryClone.test.tsx:477
 #: components/Toolbar/__tests__/QueryClone.test.tsx:493
 #: components/Toolbar/__tests__/QueryClone.test.tsx:945
-#. Used in: Components > Toolbar > Query Folder Dialogs ⬤ Components > Toolbar > Query Folder Tree ⬤ Toolbar > __tests__ > Query Clone
 #, fuzzy
 msgid "manageFolderSharing"
 msgstr "Ordnerfreigabe verwalten"
 
+#. Used in: Components > Toolbar > Query Folder Dialogs ⬤ Toolbar > __tests__ > Query Clone
 #: components/Toolbar/QueryFolderDialogs.tsx:203
 #: components/Toolbar/__tests__/QueryClone.test.tsx:470
-#. Used in: Components > Toolbar > Query Folder Dialogs ⬤ Toolbar > __tests__ > Query Clone
 #, fuzzy
 msgid "revokeFolderSharingDescription"
 msgstr ""
 "Ordnerfreigabe für alle Empfänger widerrufen? Anfragen und bestehende "
 "persönliche Kopien werden nicht gelöscht."
 
+#. Used in: Components > Toolbar > Query List Row ⬤ Toolbar > __tests__ > Query Clone
 #: components/Toolbar/QueryListRow.tsx:123
 #: components/Toolbar/QueryListRow.tsx:125
 #: components/Toolbar/__tests__/QueryClone.test.tsx:1462
@@ -238,141 +239,142 @@ msgstr ""
 #: components/Toolbar/__tests__/QueryClone.test.tsx:1534
 #: components/Toolbar/__tests__/QueryClone.test.tsx:1646
 #: components/Toolbar/__tests__/QueryClone.test.tsx:1794
-#. Used in: Components > Toolbar > Query List Row ⬤ Toolbar > __tests__ > Query Clone
 #, fuzzy
 msgid "queryIsShared"
 msgstr "Gemeinsame Abfrage"
 
-#: components/Toolbar/QueryFolderDialogs.tsx:215
 #. Used in: Components > Toolbar > Query Folder Dialogs
+#: components/Toolbar/QueryFolderDialogs.tsx:215
 #, fuzzy
 msgid "folderSharingDescription"
 msgstr ""
 "Die Freigabe gilt für diesen Ordner und seine Unterordner, einschließlich "
 "später hinzugefügter Abfragen. Archivierte Abfragen bleiben privat."
 
-#: components/Toolbar/QueryFolderDialogs.tsx:189
 #. Used in: Components > Toolbar > Query Folder Dialogs
+#: components/Toolbar/QueryFolderDialogs.tsx:189
 #, fuzzy
 msgid "privateQueryFolder"
 msgstr "Privat (nur für Sie)"
 
-#: components/Toolbar/QueryFolderDialogs.tsx:218
 #. Used in: Components > Toolbar > Query Folder Dialogs
+#: components/Toolbar/QueryFolderDialogs.tsx:218
 #, fuzzy
 msgid "folderSharingAudience"
 msgstr "Wer hat Zugriff auf diese Abfragen?"
 
-#: components/Toolbar/QueryFolderDialogs.tsx:212
 #. Used in: Components > Toolbar > Query Folder Dialogs
+#: components/Toolbar/QueryFolderDialogs.tsx:212
 #, fuzzy
 msgid "noFolderSharingAudiences"
 msgstr ""
 "Sie haben keine Berechtigung, diesen Ordner mit einem neuen Publikum zu "
 "teilen."
 
+#. Used in: Components > Toolbar > Query Folder Dialogs ⬤ Toolbar > __tests__ > Query Clone
 #: components/Toolbar/QueryFolderDialogs.tsx:209
 #: components/Toolbar/QueryFolderDialogs.tsx:675
 #: components/Toolbar/__tests__/QueryClone.test.tsx:211
 #: components/Toolbar/__tests__/QueryClone.test.tsx:223
 #: components/Toolbar/__tests__/QueryClone.test.tsx:285
 #: components/Toolbar/__tests__/QueryClone.test.tsx:334
-#. Used in: Components > Toolbar > Query Folder Dialogs ⬤ Toolbar > __tests__ > Query Clone
 #, fuzzy
 msgid "folderSharingWarning"
 msgstr ""
 "Einige Abfragen sind bereits freigegeben. Ihre bestehende Freigabe wird "
 "durch die Ordnerfreigabe überschrieben."
 
+#. Used in: Components > Toolbar > Query Folder Dialogs ⬤ Toolbar > __tests__ > Query Clone
 #: components/Toolbar/QueryFolderDialogs.tsx:199
 #: components/Toolbar/__tests__/QueryClone.test.tsx:389
-#. Used in: Components > Toolbar > Query Folder Dialogs ⬤ Toolbar > __tests__ > Query Clone
 #, fuzzy
 msgid "folderSharingConflict"
 msgstr ""
 "Die Ordnerfreigabe konnte nicht gespeichert werden. Überprüfen Sie die "
 "aktuellen Einstellungen, bevor Sie es erneut versuchen."
 
+#. Used in: Components > Query Builder > Share ⬤ Query Builder > __tests__ > Share
 #: components/QueryBuilder/Share.tsx:66
 #: components/QueryBuilder/__tests__/Share.test.tsx:84
-#. Used in: Components > Query Builder > Share ⬤ Query Builder > __tests__ > Share
 #, fuzzy
 msgid "folderSharingManaged"
 msgstr ""
 "Die Freigabe wird über einen freigegebenen Ordner verwaltet. Entfernen Sie "
 "die Ordnerfreigabe, bevor Sie die Freigabe einzelner Elemente ändern."
 
-#: components/Toolbar/QueryFolderTree.tsx:295
 #. Used in: Components > Toolbar > Query Folder Tree
+#: components/Toolbar/QueryFolderTree.tsx:295
 #, fuzzy
 msgid "folderSharingInherited"
-msgstr "Dieser Ordner wird bereits über einen übergeordneten Ordner freigegeben."
+msgstr ""
+"Dieser Ordner wird bereits über einen übergeordneten Ordner freigegeben."
 
-#: components/Toolbar/QueryFolderTree.tsx:297
 #. Used in: Components > Toolbar > Query Folder Tree
+#: components/Toolbar/QueryFolderTree.tsx:297
 #, fuzzy
 msgid "folderSharingContainsSharedFolder"
 msgstr ""
 "Dieser Ordner kann nicht freigegeben werden, solange einer seiner "
 "Unterordner freigegeben ist."
 
+#. Used in: Components > Toolbar > Query Folder Dialogs ⬤ Toolbar > __tests__ > Query Clone
 #: components/Toolbar/QueryFolderDialogs.tsx:106
 #: components/Toolbar/__tests__/QueryClone.test.tsx:401
-#. Used in: Components > Toolbar > Query Folder Dialogs ⬤ Toolbar > __tests__ > Query Clone
 #, fuzzy
 msgid "shareWithEveryone"
 msgstr "Bitte teilen Sie dies allen in dieser Institution mit."
 
+#. Used in: Components > Toolbar > Query Folder Dialogs ⬤ Toolbar > __tests__ > Query Clone
 #: components/Toolbar/QueryFolderDialogs.tsx:111
 #: components/Toolbar/__tests__/QueryClone.test.tsx:292
 #: components/Toolbar/__tests__/QueryClone.test.tsx:320
 #: components/Toolbar/__tests__/QueryClone.test.tsx:402
-#. Used in: Components > Toolbar > Query Folder Dialogs ⬤ Toolbar > __tests__ > Query Clone
 #, fuzzy
 msgid "shareWithAdmins"
 msgstr "Mit den Verwaltungsmitarbeitern der Institution teilen"
 
+#. Used in: Components > Toolbar > Query Folder Dialogs ⬤ Toolbar > __tests__ > Query Clone
 #: components/Toolbar/QueryFolderDialogs.tsx:86
 #: components/Toolbar/QueryFolderDialogs.tsx:97
 #: components/Toolbar/__tests__/QueryClone.test.tsx:329
 #: components/Toolbar/__tests__/QueryClone.test.tsx:415
 #: components/Toolbar/__tests__/QueryClone.test.tsx:463
 #: components/Toolbar/__tests__/QueryClone.test.tsx:480
-#. Used in: Components > Toolbar > Query Folder Dialogs ⬤ Toolbar > __tests__ > Query Clone
 #, fuzzy
 msgid "shareWithScope"
 msgstr "Mit allen Benutzern in \"{scopeName:string}\" teilen"
 
+#. Used in: Components > Toolbar > Query Folder Tree ⬤ Toolbar > __tests__ > Query Clone
 #: components/Toolbar/QueryFolderTree.tsx:159
 #: components/Toolbar/__tests__/QueryClone.test.tsx:306
 #: components/Toolbar/__tests__/QueryClone.test.tsx:309
 #: components/Toolbar/__tests__/QueryClone.test.tsx:314
-#. Used in: Components > Toolbar > Query Folder Tree ⬤ Toolbar > __tests__ > Query Clone
 #, fuzzy
 msgid "sharingBadgeAdmins"
 msgstr "Administratoren"
 
-#: components/Toolbar/QueryFolderTree.tsx:150
 #. Used in: Components > Toolbar > Query Folder Tree
+#: components/Toolbar/QueryFolderTree.tsx:150
 #, fuzzy
 msgid "sharedWithEveryone"
 msgstr "Mit allen geteilt"
 
+#. Used in: Components > Toolbar > Query Folder Tree ⬤ Toolbar > __tests__ > Query Clone
 #: components/Toolbar/QueryFolderTree.tsx:152
 #: components/Toolbar/__tests__/QueryClone.test.tsx:311
 #: components/Toolbar/__tests__/QueryClone.test.tsx:316
-#. Used in: Components > Toolbar > Query Folder Tree ⬤ Toolbar > __tests__ > Query Clone
 #, fuzzy
 msgid "sharedWithAdmins"
 msgstr "Mit Administratoren geteilt"
 
+#. Used in: Components > Toolbar > Query Folder Tree ⬤ Toolbar > __tests__ > Query Clone
 #: components/Toolbar/QueryFolderTree.tsx:153
 #: components/Toolbar/__tests__/QueryClone.test.tsx:456
-#. Used in: Components > Toolbar > Query Folder Tree ⬤ Toolbar > __tests__ > Query Clone
 #, fuzzy
 msgid "sharedWithScope"
 msgstr "Geteilt mit \"{scopeName:string}\""
 
+#. Used in: Components > Toolbar > Query ⬤ Toolbar > __tests__ > Query Clone
 #: components/Toolbar/Query.tsx:917
 #: components/Toolbar/Query.tsx:919
 #: components/Toolbar/__tests__/QueryClone.test.tsx:1113
@@ -383,11 +385,11 @@ msgstr "Geteilt mit \"{scopeName:string}\""
 #: components/Toolbar/__tests__/QueryClone.test.tsx:1338
 #: components/Toolbar/__tests__/QueryClone.test.tsx:2194
 #: components/Toolbar/__tests__/QueryClone.test.tsx:2296
-#. Used in: Components > Toolbar > Query ⬤ Toolbar > __tests__ > Query Clone
 #, fuzzy
 msgid "favorites"
 msgstr "Favoriten"
 
+#. Used in: Components > Toolbar > Query List Row ⬤ Toolbar > __tests__ > Query Clone
 #: components/Toolbar/QueryListRow.tsx:207
 #: components/Toolbar/__tests__/QueryClone.test.tsx:545
 #: components/Toolbar/__tests__/QueryClone.test.tsx:829
@@ -400,11 +402,11 @@ msgstr "Favoriten"
 #: components/Toolbar/__tests__/QueryClone.test.tsx:1222
 #: components/Toolbar/__tests__/QueryClone.test.tsx:1368
 #: components/Toolbar/__tests__/QueryClone.test.tsx:1386
-#. Used in: Components > Toolbar > Query List Row ⬤ Toolbar > __tests__ > Query Clone
 #, fuzzy
 msgid "favoriteQuery"
 msgstr "Füge \"{queryName}\" zu den Favoriten hinzu"
 
+#. Used in: Components > Toolbar > Query List Row ⬤ Toolbar > __tests__ > Query Clone
 #: components/Toolbar/QueryListRow.tsx:206
 #: components/Toolbar/__tests__/QueryClone.test.tsx:828
 #: components/Toolbar/__tests__/QueryClone.test.tsx:842
@@ -414,22 +416,22 @@ msgstr "Füge \"{queryName}\" zu den Favoriten hinzu"
 #: components/Toolbar/__tests__/QueryClone.test.tsx:1138
 #: components/Toolbar/__tests__/QueryClone.test.tsx:1144
 #: components/Toolbar/__tests__/QueryClone.test.tsx:1221
-#. Used in: Components > Toolbar > Query List Row ⬤ Toolbar > __tests__ > Query Clone
 #, fuzzy
 msgid "removeFavoriteQuery"
 msgstr "\"{queryName}\" aus den Favoriten entfernen"
 
+#. Used in: Components > Toolbar > Query ⬤ Toolbar > __tests__ > Query Clone
 #: components/Toolbar/Query.tsx:941
 #: components/Toolbar/Query.tsx:942
 #: components/Toolbar/__tests__/QueryClone.test.tsx:1346
 #: components/Toolbar/__tests__/QueryClone.test.tsx:1353
 #: components/Toolbar/__tests__/QueryClone.test.tsx:1378
 #: components/Toolbar/__tests__/QueryClone.test.tsx:2299
-#. Used in: Components > Toolbar > Query ⬤ Toolbar > __tests__ > Query Clone
 #, fuzzy
 msgid "archive"
 msgstr "Archiv"
 
+#. Used in: Components > Toolbar > Query List Row ⬤ Toolbar > __tests__ > Query Clone
 #: components/Toolbar/QueryListRow.tsx:218
 #: components/Toolbar/__tests__/QueryClone.test.tsx:548
 #: components/Toolbar/__tests__/QueryClone.test.tsx:1309
@@ -437,100 +439,99 @@ msgstr "Archiv"
 #: components/Toolbar/__tests__/QueryClone.test.tsx:1520
 #: components/Toolbar/__tests__/QueryClone.test.tsx:2200
 #: components/Toolbar/__tests__/QueryClone.test.tsx:2233
-#. Used in: Components > Toolbar > Query List Row ⬤ Toolbar > __tests__ > Query Clone
 #, fuzzy
 msgid "archiveQuery"
 msgstr "Archiv \"{queryName}\""
 
+#. Used in: Components > Toolbar > Query List Row ⬤ Toolbar > __tests__ > Query Clone
 #: components/Toolbar/QueryListRow.tsx:217
 #: components/Toolbar/__tests__/QueryClone.test.tsx:1357
 #: components/Toolbar/__tests__/QueryClone.test.tsx:1363
 #: components/Toolbar/__tests__/QueryClone.test.tsx:1391
-#. Used in: Components > Toolbar > Query List Row ⬤ Toolbar > __tests__ > Query Clone
 #, fuzzy
 msgid "restoreQuery"
 msgstr "Stellen Sie \"{queryName}\" in Ihren Abfragen wieder her"
 
+#. Used in: Components > Toolbar > Query ⬤ Toolbar > __tests__ > Query Clone
 #: components/Toolbar/Query.tsx:858
 #: components/Toolbar/Query.tsx:862
 #: components/Toolbar/__tests__/QueryClone.test.tsx:2319
 #: components/Toolbar/__tests__/QueryClone.test.tsx:2455
 #: components/Toolbar/__tests__/QueryClone.test.tsx:2524
 #: components/Toolbar/__tests__/QueryClone.test.tsx:2963
-#. Used in: Components > Toolbar > Query ⬤ Toolbar > __tests__ > Query Clone
 #, fuzzy
 msgid "addFolder"
 msgstr "Ordner hinzufügen"
 
-#: components/Toolbar/QueryFolderDialogs.tsx:657
 #. Used in: Components > Toolbar > Query Folder Dialogs
+#: components/Toolbar/QueryFolderDialogs.tsx:657
 #, fuzzy
 msgid "newFolder"
 msgstr "Neuer Ordner"
 
+#. Used in: Components > Toolbar > Query ⬤ Components > Toolbar > Query Folder Dialogs ⬤ Toolbar > __tests__ > Query Clone
 #: components/Toolbar/Query.tsx:957
 #: components/Toolbar/Query.tsx:961
 #: components/Toolbar/QueryFolderDialogs.tsx:657
 #: components/Toolbar/__tests__/QueryClone.test.tsx:3036
 #: components/Toolbar/__tests__/QueryClone.test.tsx:3040
-#. Used in: Components > Toolbar > Query ⬤ Components > Toolbar > Query Folder Dialogs ⬤ Toolbar > __tests__ > Query Clone
 #, fuzzy
 msgid "editFolder"
 msgstr "Ordner bearbeiten"
 
-#: components/Toolbar/QueryFolderDialogs.tsx:740
 #. Used in: Components > Toolbar > Query Folder Dialogs
+#: components/Toolbar/QueryFolderDialogs.tsx:740
 #, fuzzy
 msgid "folderIcon"
 msgstr "Ordnersymbol"
 
-#: components/Toolbar/QueryFolderDialogs.tsx:743
 #. Used in: Components > Toolbar > Query Folder Dialogs
+#: components/Toolbar/QueryFolderDialogs.tsx:743
 #, fuzzy
 msgid "systemIcons"
 msgstr "Systemsymbole"
 
-#: components/Toolbar/QueryFolderDialogs.tsx:747
 #. Used in: Components > Toolbar > Query Folder Dialogs
+#: components/Toolbar/QueryFolderDialogs.tsx:747
 #, fuzzy
 msgid "critters"
 msgstr "Tiere"
 
+#. Used in: Components > Toolbar > Query Folder Dialogs ⬤ Toolbar > __tests__ > Query Clone
 #: components/Toolbar/QueryFolderDialogs.tsx:592
 #: components/Toolbar/__tests__/QueryClone.test.tsx:2869
 #: components/Toolbar/__tests__/QueryClone.test.tsx:2903
 #: components/Toolbar/__tests__/QueryClone.test.tsx:3061
-#. Used in: Components > Toolbar > Query Folder Dialogs ⬤ Toolbar > __tests__ > Query Clone
 #, fuzzy
 msgid "selectFolderIcon"
 msgstr "Symbol auswählen: {iconName:string}"
 
-#: components/Toolbar/QueryFolderDialogs.tsx:753
 #. Used in: Components > Toolbar > Query Folder Dialogs
+#: components/Toolbar/QueryFolderDialogs.tsx:753
 #, fuzzy
 msgid "folderIconColor"
 msgstr "Symbolfarbe"
 
+#. Used in: Components > Toolbar > Query Folder Dialogs ⬤ Toolbar > __tests__ > Query Clone
 #: components/Toolbar/QueryFolderDialogs.tsx:757
 #: components/Toolbar/__tests__/QueryClone.test.tsx:2874
 #: components/Toolbar/__tests__/QueryClone.test.tsx:2908
 #: components/Toolbar/__tests__/QueryClone.test.tsx:3066
-#. Used in: Components > Toolbar > Query Folder Dialogs ⬤ Toolbar > __tests__ > Query Clone
 #, fuzzy
 msgid "selectFolderIconColor"
 msgstr "Symbolfarbe auswählen: {colorName:string}"
 
+#. Used in: Components > Toolbar > Query Folder Dialogs ⬤ Toolbar > __tests__ > Query Clone
 #: components/Toolbar/QueryFolderDialogs.tsx:577
 #: components/Toolbar/__tests__/QueryClone.test.tsx:2904
-#. Used in: Components > Toolbar > Query Folder Dialogs ⬤ Toolbar > __tests__ > Query Clone
 #, fuzzy
 msgid "defaultFolderIcon"
 msgstr "Standardordner"
 
+#. Used in: Components > Toolbar > Query Folder Dialogs ⬤ Toolbar > __tests__ > Query Clone
 #: components/Toolbar/QueryFolderDialogs.tsx:674
 #: components/Toolbar/__tests__/QueryClone.test.tsx:2595
 #: components/Toolbar/__tests__/QueryClone.test.tsx:3073
-#. Used in: Components > Toolbar > Query Folder Dialogs ⬤ Toolbar > __tests__ > Query Clone
 #, fuzzy
 msgid "folderMoveSharingWarning"
 msgstr ""
@@ -538,18 +539,18 @@ msgstr ""
 "Abfragen. Einzelne Freigaben können durch Ordnerfreigaben ersetzt werden. "
 "Fortfahren?"
 
+#. Used in: Components > Toolbar > Query Folder Dialogs ⬤ Toolbar > __tests__ > Query Clone
 #: components/Toolbar/QueryFolderDialogs.tsx:665
 #: components/Toolbar/__tests__/QueryClone.test.tsx:3091
-#. Used in: Components > Toolbar > Query Folder Dialogs ⬤ Toolbar > __tests__ > Query Clone
 #, fuzzy
 msgid "folderMoveConflict"
 msgstr ""
 "Die Ordnerfreigabe wurde geändert. Überprüfen Sie die aktuellen "
 "Zugriffsrechte, bevor Sie den Verschiebevorgang erneut versuchen."
 
+#. Used in: Components > Toolbar > Query Folder Dialogs ⬤ Toolbar > __tests__ > Query Clone
 #: components/Toolbar/QueryFolderDialogs.tsx:669
 #: components/Toolbar/__tests__/QueryClone.test.tsx:3095
-#. Used in: Components > Toolbar > Query Folder Dialogs ⬤ Toolbar > __tests__ > Query Clone
 #, fuzzy
 msgid "folderReloadFailed"
 msgstr ""
@@ -557,43 +558,43 @@ msgstr ""
 "Änderungen bleiben erhalten. Versuchen Sie die Aktualisierung erneut oder "
 "brechen Sie ab."
 
+#. Used in: Components > Toolbar > Query Folder Dialogs ⬤ Toolbar > __tests__ > Query Clone
 #: components/Toolbar/QueryFolderDialogs.tsx:617
 #: components/Toolbar/__tests__/QueryClone.test.tsx:3105
 #: components/Toolbar/__tests__/QueryClone.test.tsx:3127
-#. Used in: Components > Toolbar > Query Folder Dialogs ⬤ Toolbar > __tests__ > Query Clone
 #, fuzzy
 msgid "retryFolderReload"
 msgstr "Aktualisierung erneut versuchen"
 
+#. Used in: Components > Toolbar > Query Folder Dialogs ⬤ Toolbar > __tests__ > Query Clone
 #: components/Toolbar/QueryFolderDialogs.tsx:677
 #: components/Toolbar/__tests__/QueryClone.test.tsx:3137
-#. Used in: Components > Toolbar > Query Folder Dialogs ⬤ Toolbar > __tests__ > Query Clone
 #, fuzzy
 msgid "folderMoveSharingDetails"
 msgstr ""
 "Aktueller Ordnerzugriff: {previous:string}. Neuer Ordnerzugriff: "
 "{next:string}."
 
+#. Used in: Components > Toolbar > Query Folder Dialogs ⬤ Toolbar > __tests__ > Query Clone
 #: components/Toolbar/QueryFolderDialogs.tsx:558
 #: components/Toolbar/__tests__/QueryClone.test.tsx:3138
 #: components/Toolbar/__tests__/QueryClone.test.tsx:3139
-#. Used in: Components > Toolbar > Query Folder Dialogs ⬤ Toolbar > __tests__ > Query Clone
 #, fuzzy
 msgid "folderNotShared"
 msgstr "Nicht über einen Ordner freigegeben"
 
+#. Used in: Components > Toolbar > Query Folder Dialogs ⬤ Toolbar > __tests__ > Query Clone
 #: components/Toolbar/QueryFolderDialogs.tsx:407
 #: components/Toolbar/__tests__/QueryClone.test.tsx:1621
-#. Used in: Components > Toolbar > Query Folder Dialogs ⬤ Toolbar > __tests__ > Query Clone
 #, fuzzy
 msgid "queryMoveAudienceWarning"
 msgstr ""
 "Durch das Verschieben dieser Abfrage ändert sich, wer darauf Zugriff hat. "
 "Fortfahren?"
 
+#. Used in: Components > Toolbar > Query Folder Dialogs ⬤ Toolbar > __tests__ > Query Clone
 #: components/Toolbar/QueryFolderDialogs.tsx:404
 #: components/Toolbar/__tests__/QueryClone.test.tsx:1631
-#. Used in: Components > Toolbar > Query Folder Dialogs ⬤ Toolbar > __tests__ > Query Clone
 #, fuzzy
 msgid "queryMoveConflict"
 msgstr ""
@@ -601,32 +602,33 @@ msgstr ""
 "geändert. Überprüfen Sie die aktuellen Freigabeeinstellungen, bevor Sie die "
 "Abfrage verschieben."
 
+#. Used in: Components > Query Builder > Save ⬤ Components > Toolbar > Query Folder Dialogs ⬤ Toolbar > __tests__ > Query Clone
 #: components/QueryBuilder/Save.tsx:231
 #: components/Toolbar/QueryFolderDialogs.tsx:349
 #: components/Toolbar/__tests__/QueryClone.test.tsx:1997
-#. Used in: Components > Query Builder > Save ⬤ Components > Toolbar > Query Folder Dialogs ⬤ Toolbar > __tests__ > Query Clone
 #, fuzzy
 msgid "queryMoveDestinationAudience"
 msgstr "Zielgruppe: {audience:string}."
 
-#: components/Toolbar/QueryFolderDialogs.tsx:348
 #. Used in: Components > Toolbar > Query Folder Dialogs
+#: components/Toolbar/QueryFolderDialogs.tsx:348
 #, fuzzy
 msgid "queryMovePrivateAudience"
 msgstr "Privat (nur für Sie)"
 
-#: components/Toolbar/QueryFolderDialogs.tsx:347
 #. Used in: Components > Toolbar > Query Folder Dialogs
+#: components/Toolbar/QueryFolderDialogs.tsx:347
 #, fuzzy
 msgid "queryMoveIndividualAudience"
 msgstr "Die gleichen Leute wie zuvor"
 
-#: components/Toolbar/QueryFolderDialogs.tsx:343
 #. Used in: Components > Toolbar > Query Folder Dialogs
+#: components/Toolbar/QueryFolderDialogs.tsx:343
 #, fuzzy
 msgid "queryMoveUnchangedAudience"
 msgstr "Unverändert"
 
+#. Used in: Components > Toolbar > Query Folder Dialogs ⬤ Toolbar > __tests__ > Query Clone
 #: components/Toolbar/QueryFolderDialogs.tsx:701
 #: components/Toolbar/__tests__/QueryClone.test.tsx:2459
 #: components/Toolbar/__tests__/QueryClone.test.tsx:2527
@@ -636,11 +638,11 @@ msgstr "Unverändert"
 #: components/Toolbar/__tests__/QueryClone.test.tsx:2900
 #: components/Toolbar/__tests__/QueryClone.test.tsx:3054
 #: components/Toolbar/__tests__/QueryClone.test.tsx:3108
-#. Used in: Components > Toolbar > Query Folder Dialogs ⬤ Toolbar > __tests__ > Query Clone
 #, fuzzy
 msgid "folderName"
 msgstr "Ordnername"
 
+#. Used in: Components > Toolbar > Query Folder Dialogs ⬤ Toolbar > __tests__ > Query Clone
 #: components/Toolbar/QueryFolderDialogs.tsx:713
 #: components/Toolbar/QueryFolderDialogs.tsx:715
 #: components/Toolbar/__tests__/QueryClone.test.tsx:2468
@@ -652,67 +654,67 @@ msgstr "Ordnername"
 #: components/Toolbar/__tests__/QueryClone.test.tsx:2901
 #: components/Toolbar/__tests__/QueryClone.test.tsx:3047
 #: components/Toolbar/__tests__/QueryClone.test.tsx:3111
-#. Used in: Components > Toolbar > Query Folder Dialogs ⬤ Toolbar > __tests__ > Query Clone
 #, fuzzy
 msgid "parentFolder"
 msgstr "Übergeordneter Ordner"
 
-#: components/Toolbar/QueryFolderDialogs.tsx:720
 #. Used in: Components > Toolbar > Query Folder Dialogs
+#: components/Toolbar/QueryFolderDialogs.tsx:720
 #, fuzzy
 msgid "topLevelFolder"
 msgstr "oberste Ebene"
 
+#. Used in: Components > Query Builder > Save ⬤ Components > Toolbar > Query Folder Dialogs
 #: components/QueryBuilder/Save.tsx:205
 #: components/Toolbar/QueryFolderDialogs.tsx:426
-#. Used in: Components > Query Builder > Save ⬤ Components > Toolbar > Query Folder Dialogs
 #, fuzzy
 msgid "noFolder"
 msgstr "Kein Ordner"
 
-#: components/QueryBuilder/Save.tsx:237
 #. Used in: Components > Query Builder > Save
+#: components/QueryBuilder/Save.tsx:237
 #, fuzzy
 msgid "savedQueryFolderError"
 msgstr ""
 "Die Abfrage wurde gespeichert, konnte aber nicht verschoben werden. Wählen "
 "Sie einen Ordner aus oder wählen Sie „Kein Ordner“ und speichern Sie erneut."
 
-#: components/Toolbar/QueryFolderDialogs.tsx:386
 #. Used in: Components > Toolbar > Query Folder Dialogs
+#: components/Toolbar/QueryFolderDialogs.tsx:386
 #, fuzzy
 msgid "removeQueryFromFolder"
 msgstr "Aus Ordner entfernen"
 
+#. Used in: Components > Toolbar > Query Folder Dialogs ⬤ Components > Toolbar > Query Folder Tree
 #: components/Toolbar/QueryFolderDialogs.tsx:414
 #: components/Toolbar/QueryFolderTree.tsx:217
-#. Used in: Components > Toolbar > Query Folder Dialogs ⬤ Components > Toolbar > Query Folder Tree
 #, fuzzy
 msgid "noFolders"
 msgstr "Noch keine Ordner"
 
+#. Used in: Components > Toolbar > Query Folder Dialogs ⬤ Components > Toolbar > Query List Row ⬤ Toolbar > __tests__ > Query Clone
 #: components/Toolbar/QueryFolderDialogs.tsx:356
 #: components/Toolbar/QueryListRow.tsx:98
 #: components/Toolbar/__tests__/QueryClone.test.tsx:87
 #: components/Toolbar/__tests__/QueryClone.test.tsx:742
-#. Used in: Components > Toolbar > Query Folder Dialogs ⬤ Components > Toolbar > Query List Row ⬤ Toolbar > __tests__ > Query Clone
 #, fuzzy
 msgid "moveQueryToFolder"
 msgstr "Verschieben Sie \"{queryName}\" in einen Ordner"
 
+#. Used in: Components > Query Builder > Save ⬤ Components > Toolbar > Query Folder Dialogs
 #: components/QueryBuilder/Save.tsx:199
 #: components/Toolbar/QueryFolderDialogs.tsx:424
-#. Used in: Components > Query Builder > Save ⬤ Components > Toolbar > Query Folder Dialogs
 #, fuzzy
 msgid "chooseFolder"
 msgstr "Wählen Sie einen Ordner aus"
 
-#: components/Toolbar/QueryFolderDialogs.tsx:395
 #. Used in: Components > Toolbar > Query Folder Dialogs
+#: components/Toolbar/QueryFolderDialogs.tsx:395
 #, fuzzy
 msgid "queryCurrentLocation"
 msgstr "Aktueller Standort: {location:string}"
 
+#. Used in: Components > Toolbar > Query Folder Dialogs ⬤ Toolbar > __tests__ > Query Clone
 #: components/Toolbar/QueryFolderDialogs.tsx:387
 #: components/Toolbar/__tests__/QueryClone.test.tsx:651
 #: components/Toolbar/__tests__/QueryClone.test.tsx:791
@@ -726,11 +728,11 @@ msgstr "Aktueller Standort: {location:string}"
 #: components/Toolbar/__tests__/QueryClone.test.tsx:2000
 #: components/Toolbar/__tests__/QueryClone.test.tsx:2070
 #: components/Toolbar/__tests__/QueryClone.test.tsx:2075
-#. Used in: Components > Toolbar > Query Folder Dialogs ⬤ Toolbar > __tests__ > Query Clone
 #, fuzzy
 msgid "moveQuery"
 msgstr "Bewegen"
 
+#. Used in: Query Builder > __tests__ > Shared Queries ⬤ Components > Toolbar > Query ⬤ Components > Toolbar > Query Folder Dialogs ⬤ Toolbar > __tests__ > Query Clone
 #: components/QueryBuilder/__tests__/SharedQueries.test.tsx:351
 #: components/Toolbar/Query.tsx:811
 #: components/Toolbar/QueryFolderDialogs.tsx:400
@@ -743,27 +745,27 @@ msgstr "Bewegen"
 #: components/Toolbar/__tests__/QueryClone.test.tsx:2927
 #: components/Toolbar/__tests__/QueryClone.test.tsx:3257
 #: components/Toolbar/__tests__/QueryClone.test.tsx:3389
-#. Used in: Query Builder > __tests__ > Shared Queries ⬤ Components > Toolbar > Query ⬤ Components > Toolbar > Query Folder Dialogs ⬤ Toolbar > __tests__ > Query Clone
 #, fuzzy
 msgid "sharedQueries"
 msgstr "Gemeinsame Abfragen"
 
+#. Used in: Query Builder > __tests__ > Shared Queries ⬤ Toolbar > __tests__ > Query Clone
 #: components/QueryBuilder/__tests__/SharedQueries.test.tsx:361
 #: components/Toolbar/__tests__/QueryClone.test.tsx:1458
-#. Used in: Query Builder > __tests__ > Shared Queries ⬤ Toolbar > __tests__ > Query Clone
 #, fuzzy
 msgid "queriesIShare"
 msgstr "Anfragen, die ich teile"
 
+#. Used in: Components > Toolbar > Query List Row ⬤ Toolbar > __tests__ > Query Clone
 #: components/Toolbar/QueryListRow.tsx:132
 #: components/Toolbar/QueryListRow.tsx:249
 #: components/Toolbar/__tests__/QueryClone.test.tsx:3394
 #: components/Toolbar/__tests__/QueryClone.test.tsx:3426
-#. Used in: Components > Toolbar > Query List Row ⬤ Toolbar > __tests__ > Query Clone
 #, fuzzy
 msgid "cloneSharedQuery"
 msgstr "Gemeinsame Abfrage klonen"
 
+#. Used in: Components > Toolbar > Query List Row ⬤ Toolbar > __tests__ > Query Clone
 #: components/Toolbar/QueryListRow.tsx:252
 #: components/Toolbar/__tests__/QueryClone.test.tsx:3365
 #: components/Toolbar/__tests__/QueryClone.test.tsx:3398
@@ -771,17 +773,17 @@ msgstr "Gemeinsame Abfrage klonen"
 #: components/Toolbar/__tests__/QueryClone.test.tsx:3411
 #: components/Toolbar/__tests__/QueryClone.test.tsx:3459
 #: components/Toolbar/__tests__/QueryClone.test.tsx:3467
-#. Used in: Components > Toolbar > Query List Row ⬤ Toolbar > __tests__ > Query Clone
 #, fuzzy
 msgid "confirmCloneSharedQuery"
 msgstr "Klonen Sie \"{queryName}\" für Ihre persönlichen Anfragen?"
 
-#: components/QueryBuilder/__tests__/SharedQueries.test.tsx:441
 #. Used in: Query Builder > __tests__ > Shared Queries
+#: components/QueryBuilder/__tests__/SharedQueries.test.tsx:441
 #, fuzzy
 msgid "shareQuery"
 msgstr "Diese Anfrage teilen"
 
+#. Used in: Components > Toolbar > Query Folder Dialogs ⬤ Toolbar > __tests__ > Query Clone
 #: components/Toolbar/QueryFolderDialogs.tsx:133
 #: components/Toolbar/QueryFolderDialogs.tsx:149
 #: components/Toolbar/QueryFolderDialogs.tsx:157
@@ -789,150 +791,149 @@ msgstr "Diese Anfrage teilen"
 #: components/Toolbar/__tests__/QueryClone.test.tsx:467
 #: components/Toolbar/__tests__/QueryClone.test.tsx:483
 #: components/Toolbar/__tests__/QueryClone.test.tsx:487
-#. Used in: Components > Toolbar > Query Folder Dialogs ⬤ Toolbar > __tests__ > Query Clone
 #, fuzzy
 msgid "revokeQuerySharing"
 msgstr "Freigabe widerrufen"
 
-#: components/Security/utils.ts:210
 #. Used in: Components > Security > Utils
+#: components/Security/utils.ts:210
 #, fuzzy
 msgid "queryOperationsPermissionResource"
 msgstr "Abfragen ausführen und exportieren"
 
-#: components/Security/utils.ts:207
 #. Used in: Components > Security > Utils
+#: components/Security/utils.ts:207
 #, fuzzy
 msgid "querySharingPermissionGroup"
 msgstr "Abfragefreigabe"
 
-#: components/Security/utils.ts:212
 #. Used in: Components > Security > Utils
+#: components/Security/utils.ts:212
 #, fuzzy
 msgid "individualQuerySharingPermissionResource"
 msgstr "Einzelanfragen"
 
-#: components/Security/utils.ts:214
 #. Used in: Components > Security > Utils
+#: components/Security/utils.ts:214
 #, fuzzy
 msgid "queryFolderPermissionResource"
 msgstr "Ordner in einer Sammlung"
 
-#: components/Security/utils.ts:216
 #. Used in: Components > Security > Utils
+#: components/Security/utils.ts:216
 #, fuzzy
 msgid "queryFolderAudiencePermissionResource"
 msgstr "Ordner in verschiedenen Sammlungen"
 
-#: components/Security/utils.ts:180
 #. Used in: Components > Security > Utils
+#: components/Security/utils.ts:180
 #, fuzzy
 msgid "shareOwnQueriesPermission"
 msgstr "Mit Personen in dieser Sammlung teilen"
 
-#: components/Security/utils.ts:183
 #. Used in: Components > Security > Utils
+#: components/Security/utils.ts:183
 #, fuzzy
 msgid "shareFoldersWithCollectionPermission"
 msgstr "Mit der Sammlung teilen"
 
-#: components/Security/utils.ts:186
 #. Used in: Components > Security > Utils
+#: components/Security/utils.ts:186
 #, fuzzy
 msgid "shareFoldersWithDisciplinePermission"
 msgstr "Teilen mit Disziplin"
 
-#: components/Security/utils.ts:187
 #. Used in: Components > Security > Utils
+#: components/Security/utils.ts:187
 #, fuzzy
 msgid "shareFoldersWithDivisionPermission"
 msgstr "Mit der Abteilung teilen"
 
-#: components/Security/utils.ts:188
 #. Used in: Components > Security > Utils
+#: components/Security/utils.ts:188
 #, fuzzy
 msgid "shareFoldersWithInstitutionPermission"
 msgstr "Mit der Institution teilen"
 
-#: components/QueryBuilder/Share.tsx:104
 #. Used in: Components > Query Builder > Share
+#: components/QueryBuilder/Share.tsx:104
 #, fuzzy
 msgid "queryPeopleWithAccess"
 msgstr "Personen mit Zugang"
 
+#. Used in: Components > Query Builder > Share ⬤ Query Builder > __tests__ > Share ⬤ Toolbar > __tests__ > Query Clone
 #: components/QueryBuilder/Share.tsx:84
 #: components/QueryBuilder/__tests__/Share.test.tsx:64
 #: components/QueryBuilder/__tests__/Share.test.tsx:87
 #: components/Toolbar/__tests__/QueryClone.test.tsx:1809
-#. Used in: Components > Query Builder > Share ⬤ Query Builder > __tests__ > Share ⬤ Toolbar > __tests__ > Query Clone
 #, fuzzy
 msgid "addQueryRecipient"
 msgstr "Mit einem Nutzer teilen"
 
-#: components/QueryBuilder/Share.tsx:92
 #. Used in: Components > Query Builder > Share
+#: components/QueryBuilder/Share.tsx:92
 #, fuzzy
 msgid "selectQueryRecipient"
 msgstr "Wählen Sie einen Benutzer aus"
 
+#. Used in: Components > Toolbar > Query Folder Dialogs ⬤ Toolbar > __tests__ > Query Clone
 #: components/Toolbar/QueryFolderDialogs.tsx:409
 #: components/Toolbar/__tests__/QueryClone.test.tsx:1680
 #: components/Toolbar/__tests__/QueryClone.test.tsx:1832
-#. Used in: Components > Toolbar > Query Folder Dialogs ⬤ Toolbar > __tests__ > Query Clone
 #, fuzzy
 msgid "queryMoveReplacesRecipients"
 msgstr ""
 "Die Ordnerfreigabe ersetzt die Einzelfreigabe. Das Zurückverschieben der "
 "Abfrage stellt die Empfängerliste nicht wieder her."
 
+#. Used in: Components > Query Builder > Share ⬤ Query Builder > __tests__ > Share
 #: components/QueryBuilder/Share.tsx:116
 #: components/QueryBuilder/__tests__/Share.test.tsx:60
-#. Used in: Components > Query Builder > Share ⬤ Query Builder > __tests__ > Share
 #, fuzzy
 msgid "removeQueryRecipient"
 msgstr "Zugriff für {name:string} entfernen"
 
+#. Used in: Components > Query Builder > Share ⬤ Query Builder > __tests__ > Share ⬤ Toolbar > __tests__ > Query Clone
 #: components/QueryBuilder/Share.tsx:152
 #: components/QueryBuilder/__tests__/Share.test.tsx:71
 #: components/Toolbar/__tests__/QueryClone.test.tsx:1814
-#. Used in: Components > Query Builder > Share ⬤ Query Builder > __tests__ > Share ⬤ Toolbar > __tests__ > Query Clone
 #, fuzzy
 msgid "saveQuerySharing"
 msgstr "Speichern Teilen"
 
+#. Used in: Components > Toolbar > Query Folder Dialogs ⬤ Components > Toolbar > Query List Row ⬤ Toolbar > __tests__ > Query Clone
 #: components/Toolbar/QueryFolderDialogs.tsx:357
 #: components/Toolbar/QueryListRow.tsx:97
 #: components/Toolbar/__tests__/QueryClone.test.tsx:88
-#. Used in: Components > Toolbar > Query Folder Dialogs ⬤ Components > Toolbar > Query List Row ⬤ Toolbar > __tests__ > Query Clone
 #, fuzzy
 msgid "manageQueryFolderAndSharing"
 msgstr "Ordner und Freigabe · {queryName:string}"
 
+#. Used in: Components > Query Builder > Share ⬤ Toolbar > __tests__ > Query Clone
 #: components/QueryBuilder/Share.tsx:80
 #: components/Toolbar/__tests__/QueryClone.test.tsx:957
-#. Used in: Components > Query Builder > Share ⬤ Toolbar > __tests__ > Query Clone
 #, fuzzy
 msgid "querySharingDescription"
 msgstr ""
 "Empfänger können diese Abfrage mit ihren Berechtigungen ausführen. Nur Sie "
 "können das Original bearbeiten."
 
-#: components/QueryBuilder/Results.tsx:563
 #. Used in: Components > Query Builder > Results
+#: components/QueryBuilder/Results.tsx:563
 #, fuzzy
 msgid "selectionCount"
 msgstr "{selected:string} von {total:string} Ergebniszeilen ausgewählt"
 
-#: components/QueryBuilder/Results.tsx:589
 #. Used in: Components > Query Builder > Results
+#: components/QueryBuilder/Results.tsx:589
 #, fuzzy
 msgid "selectionUnavailable"
 msgstr ""
 "Die Datensatzauswahl ist für gruppierte Ergebnisse oder Ergebnisse, die nur "
 "die Anzahl der Datensätze anzeigen, nicht verfügbar."
 
-#: components/QueryBuilder/Results.tsx:825
 #. Used in: Components > Query Builder > Results
+#: components/QueryBuilder/Results.tsx:825
 #, fuzzy
 msgid "selectionLimit"
 msgstr ""
@@ -940,15 +941,16 @@ msgstr ""
 "unterstützt. Verfeinern Sie die Abfrage, um eine größere Teilmenge "
 "auszuwählen."
 
+#. Used in: Components > Query Builder > To Map ⬤ Query Builder > __tests__ > To Map
 #: components/QueryBuilder/ToMap.tsx:96
 #: components/QueryBuilder/__tests__/ToMap.test.tsx:65
-#. Used in: Components > Query Builder > To Map ⬤ Query Builder > __tests__ > To Map
 #, fuzzy
 msgid "mapSelectionLimit"
 msgstr ""
 "Wählen Sie maximal {limit:number} Ergebniszeilen aus, die auf der Karte "
 "angezeigt werden sollen."
 
+#. Used in: Components > Preferences > User Definitions ⬤ Components > Query Builder > Header ⬤ Components > Query Builder > Toolbar ⬤ Query Builder > __tests__ > Submit ⬤ Components > Reports > Record Sets ⬤ Components > Toolbar > Record Set Edit ⬤ Components > Tree View > Actions
 #: components/Preferences/UserDefinitions.tsx:1643
 #: components/Preferences/UserDefinitions.tsx:2019
 #: components/Preferences/UserDefinitions.tsx:2464
@@ -960,10 +962,10 @@ msgstr ""
 #: components/TreeView/Actions.tsx:100
 #: components/TreeView/Actions.tsx:113
 #: components/TreeView/Actions.tsx:259
-#. Used in: Components > Preferences > User Definitions ⬤ Components > Query Builder > Header ⬤ Components > Query Builder > Toolbar ⬤ Query Builder > __tests__ > Submit ⬤ Components > Reports > Record Sets ⬤ Components > Toolbar > Record Set Edit ⬤ Components > Tree View > Actions
 msgid "query"
 msgstr "Abfrage"
 
+#. Used in: Components > Header > Menu Item Definitions ⬤ Components > Router > Overlay Routes ⬤ Components > Toolbar > Query
 #: components/Header/menuItemDefinitions.ts:70
 #: components/Router/OverlayRoutes.tsx:131
 #: components/Toolbar/Query.tsx:79
@@ -971,36 +973,36 @@ msgstr "Abfrage"
 #: components/Toolbar/Query.tsx:246
 #: components/Toolbar/Query.tsx:268
 #: components/Toolbar/Query.tsx:270
-#. Used in: Components > Header > Menu Item Definitions ⬤ Components > Router > Overlay Routes ⬤ Components > Toolbar > Query
 msgid "queries"
 msgstr "Abfragen"
 
+#. Used in: Components > Preferences > Collection Definitions ⬤ Components > Preferences > User Definitions ⬤ Components > Preferences > Index ⬤ Components > Search Dialog > Index ⬤ Components > Security > Registry
 #: components/Preferences/CollectionDefinitions.tsx:317
 #: components/Preferences/UserDefinitions.tsx:1888
 #: components/Preferences/index.tsx:279
 #: components/SearchDialog/index.tsx:243
 #: components/SearchDialog/index.tsx:387
 #: components/Security/registry.ts:210
-#. Used in: Components > Preferences > Collection Definitions ⬤ Components > Preferences > User Definitions ⬤ Components > Preferences > Index ⬤ Components > Search Dialog > Index ⬤ Components > Security > Registry
 msgid "queryBuilder"
 msgstr "Query Builder"
 
+#. Used in: Components > Query Builder > Fields ⬤ Components > Query Builder > Wrapped ⬤ Query Builder > __tests__ > Line
 #: components/QueryBuilder/Fields.tsx:89
 #: components/QueryBuilder/Wrapped.tsx:629
 #: components/QueryBuilder/__tests__/Line.test.tsx:21
-#. Used in: Components > Query Builder > Fields ⬤ Components > Query Builder > Wrapped ⬤ Query Builder > __tests__ > Line
 #, fuzzy
 msgid "queryField"
 msgstr "Feld"
 
+#. Used in: Components > Query Builder > Fields ⬤ Components > Query Builder > Wrapped ⬤ Query Builder > __tests__ > Line
 #: components/QueryBuilder/Fields.tsx:91
 #: components/QueryBuilder/Wrapped.tsx:631
 #: components/QueryBuilder/__tests__/Line.test.tsx:23
-#. Used in: Components > Query Builder > Fields ⬤ Components > Query Builder > Wrapped ⬤ Query Builder > __tests__ > Line
 #, fuzzy
 msgid "queryOptions"
 msgstr "Optionen"
 
+#. Used in: Components > Query Builder > Export ⬤ Components > Query Builder > Index ⬤ Components > Router > Overlay Routes ⬤ Components > Statistics > Add Stat Dialog ⬤ Statistics > __tests__ > Stats Page Create Statistic ⬤ Components > Toolbar > Query Tables Wrapper
 #: components/QueryBuilder/Export.tsx:147
 #: components/QueryBuilder/index.tsx:130
 #: components/Router/OverlayRoutes.tsx:139
@@ -1011,223 +1013,222 @@ msgstr "Optionen"
 #: components/Statistics/__tests__/StatsPageCreateStatistic.test.tsx:66
 #: components/Statistics/__tests__/StatsPageCreateStatistic.test.tsx:100
 #: components/Toolbar/QueryTablesWrapper.tsx:187
-#. Used in: Components > Query Builder > Export ⬤ Components > Query Builder > Index ⬤ Components > Router > Overlay Routes ⬤ Components > Statistics > Add Stat Dialog ⬤ Statistics > __tests__ > Stats Page Create Statistic ⬤ Components > Toolbar > Query Tables Wrapper
 #, fuzzy
 msgid "newQueryName"
 msgstr "Neue Anfrage"
 
-#: components/QueryComboBox/spec.ts:73
 #. 🟥Used in a Query Combo Box's hover-over message to show which fields are being searched on. Used in: Components > Query Combo Box > Spec
+#: components/QueryComboBox/spec.ts:73
 #, fuzzy
 msgid "searchFields"
 msgstr "Durchsuchte Felder"
 
-#: components/QueryBuilder/FieldFilterSpec.tsx:427
 #. Used in: Components > Query Builder > Field Filter Spec
+#: components/QueryBuilder/FieldFilterSpec.tsx:427
 #, fuzzy
 msgid "any"
 msgstr "Beliebig"
 
+#. Used in: Components > Query Builder > Field Filter Spec
 #: components/QueryBuilder/FieldFilterSpec.tsx:342
 #: components/QueryBuilder/FieldFilterSpec.tsx:392
-#. Used in: Components > Query Builder > Field Filter Spec
 #, fuzzy
 msgid "startValue"
 msgstr "Startwert"
 
-#: components/QueryBuilder/FieldFilterSpec.tsx:353
 #. Used in: Components > Query Builder > Field Filter Spec
+#: components/QueryBuilder/FieldFilterSpec.tsx:353
 #, fuzzy
 msgid "endValue"
 msgstr "Endwert"
 
+#. Used in: Components > Query Builder > Components ⬤ Components > Query Builder > Save
 #: components/QueryBuilder/Components.tsx:114
 #: components/QueryBuilder/Save.tsx:73
-#. Used in: Components > Query Builder > Components ⬤ Components > Query Builder > Save
 #, fuzzy
 msgid "saveQuery"
 msgstr "Anfrage speichern"
 
-#: components/QueryBuilder/Save.tsx:73
 #. Used in: Components > Query Builder > Save
+#: components/QueryBuilder/Save.tsx:73
 #, fuzzy
 msgid "saveClonedQuery"
 msgstr "Abfrage speichern unter..."
 
-#: components/QueryBuilder/Save.tsx:76
 #. Used in: Components > Query Builder > Save
+#: components/QueryBuilder/Save.tsx:76
 #, fuzzy
 msgid "saveClonedQueryDescription"
 msgstr ""
 "Die Abfrage wird unter einem neuen Namen gespeichert, die aktuelle Abfrage "
 "bleibt dabei unverändert."
 
-#: components/QueryBuilder/Components.tsx:175
 #. Used in: Components > Query Builder > Components
+#: components/QueryBuilder/Components.tsx:175
 #, fuzzy
 msgid "queryDeleteIncomplete"
 msgstr "Die Abfragedefinition enthält unvollständige Felder"
 
-#: components/QueryBuilder/Components.tsx:176
 #. Used in: Components > Query Builder > Components
+#: components/QueryBuilder/Components.tsx:176
 #, fuzzy
 msgid "queryDeleteIncompleteDescription"
 msgstr ""
 "Die Abfragedefinition enthält unvollständige Felder. Möchten Sie diese "
 "entfernen?"
 
-#: components/QueryBuilder/Wrapped.tsx:183
 #. Used in: Components > Query Builder > Wrapped
+#: components/QueryBuilder/Wrapped.tsx:183
 #, fuzzy
 msgid "queryUnloadProtect"
 msgstr "Die neue oder geänderte Abfragedefinition wurde nicht gespeichert."
 
-#: components/QueryBuilder/Components.tsx:290
 #. 🟥Example: Creating a Record Set from Query. Used in: Components > Query Builder > Components
+#: components/QueryBuilder/Components.tsx:290
 #, fuzzy
 msgid "recordSetToQuery"
 msgstr "Erstellen eines {recordSetTable:string} aus der Abfrage"
 
+#. Used in: Components > Query Builder > Components ⬤ Components > Query Builder > Create Record Set
 #: components/QueryBuilder/Components.tsx:295
 #: components/QueryBuilder/CreateRecordSet.tsx:134
-#. Used in: Components > Query Builder > Components ⬤ Components > Query Builder > Create Record Set
 #, fuzzy
 msgid "recordSetToQueryDescription"
 msgstr "Generiere {recordSetTable:string}..."
 
-#: components/QueryBuilder/Components.tsx:312
 #. Used in: Components > Query Builder > Components
+#: components/QueryBuilder/Components.tsx:312
 #, fuzzy
 msgid "recordSetCreated"
 msgstr "{recordSetTable:string} Erstellt"
 
-#: components/QueryBuilder/Export.tsx:197
 #. Used in: Components > Query Builder > Export
+#: components/QueryBuilder/Export.tsx:197
 #, fuzzy
 msgid "missingCoordinatesForKml"
 msgstr "Export nach KML nicht möglich"
 
-#: components/QueryBuilder/Export.tsx:200
 #. Used in: Components > Query Builder > Export
+#: components/QueryBuilder/Export.tsx:200
 #, fuzzy
 msgid "missingCoordinatesForKmlDescription"
 msgstr "Bitte fügen Sie der Abfrage Breiten- und Längengradfelder hinzu."
 
-#: components/QueryBuilder/Export.tsx:189
 #. Used in: Components > Query Builder > Export
+#: components/QueryBuilder/Export.tsx:189
 #, fuzzy
 msgid "queryExportStarted"
 msgstr "Exportdatei wird erstellt"
 
-#: components/QueryBuilder/Export.tsx:192
 #. Used in: Components > Query Builder > Export
+#: components/QueryBuilder/Export.tsx:192
 #, fuzzy
 msgid "queryExportStartedDescription"
 msgstr ""
 "Eine Benachrichtigung wird angezeigt, sobald die Exportdatei fertiggestellt "
 "und zum Download bereit ist."
 
+#. 🟥Used when selected pick list value is not one of allowed values. Used in: Components > Pick Lists > Index ⬤ Components > Query Builder > Formatter ⬤ Components > Schema Config > Components
 #: components/PickLists/index.tsx:188
 #: components/QueryBuilder/Formatter.tsx:220
 #: components/SchemaConfig/Components.tsx:122
-#. 🟥Used when selected pick list value is not one of allowed values. Used in: Components > Pick Lists > Index ⬤ Components > Query Builder > Formatter ⬤ Components > Schema Config > Components
 #, fuzzy
 msgid "invalidPicklistValue"
 msgstr "{value:string} (aktueller, ungültiger Wert)"
 
-#: components/Toolbar/RecordSets.tsx:362
 #. Used in: Components > Toolbar > Record Sets
+#: components/Toolbar/RecordSets.tsx:362
 #, fuzzy
 msgid "queryRecordSetAction"
 msgstr "Führe eine Abfrage für \"{recordSetName:string}\" aus"
 
-#: components/QueryBuilder/Header.tsx:102
 #. 🟥Used in query builder header when querying on record set. Used in: Components > Query Builder > Header
+#: components/QueryBuilder/Header.tsx:102
 #, fuzzy
 msgid "queryRecordSetTitle"
 msgstr ""
-"Anfrage: \"{queryName:string}\" auf {recordSetTable:string}: "
-"\"{recordSetName:string}\""
+"Anfrage: \"{queryName:string}\" auf {recordSetTable:string}: \""
+"{recordSetName:string}\""
 
-#: components/QueryBuilder/fromTree.ts:218
 #. 🟥Used in query builder header when querying on tree node usages. Used in: Components > Query Builder > From Tree
+#: components/QueryBuilder/fromTree.ts:218
 #, fuzzy
 msgid "treeQueryName"
 msgstr "{tableName:string} verwendet \"{nodeFullName:string}\""
 
-#: components/QueryBuilder/Wrapped.tsx:501
 #. Used in: Components > Query Builder > Wrapped
+#: components/QueryBuilder/Wrapped.tsx:501
 #, fuzzy
 msgid "newButtonDescription"
 msgstr "Neues Feld hinzufügen"
 
+#. 🟥Verb. Used in: Components > Preferences > User Definitions ⬤ Components > Query Builder > Toolbar
 #: components/Preferences/UserDefinitions.tsx:2020
 #: components/QueryBuilder/Toolbar.tsx:114
-#. 🟥Verb. Used in: Components > Preferences > User Definitions ⬤ Components > Query Builder > Toolbar
 #, fuzzy
 msgid "countOnly"
 msgstr "Zählen"
 
+#. Used in: Components > Preferences > User Definitions ⬤ Components > Query Builder > Toolbar
 #: components/Preferences/UserDefinitions.tsx:2021
 #: components/QueryBuilder/Toolbar.tsx:98
-#. Used in: Components > Preferences > User Definitions ⬤ Components > Query Builder > Toolbar
 #, fuzzy
 msgid "distinct"
 msgstr "Unterscheidbar"
 
-#: components/QueryBuilder/Toolbar.tsx:84
 #. Used in: Components > Query Builder > Toolbar
+#: components/QueryBuilder/Toolbar.tsx:84
 #, fuzzy
 msgid "series"
 msgstr "Serie"
 
-#: components/QueryBuilder/Toolbar.tsx:107
 #. Used in: Components > Query Builder > Toolbar
+#: components/QueryBuilder/Toolbar.tsx:107
 #, fuzzy
 msgid "searchSynonyms"
 msgstr "Synonyme suchen"
 
+#. Used in: Components > Query Builder > Export ⬤ Query Builder > __tests__ > Export ⬤ Query Builder > __tests__ > Selection Actions
 #: components/QueryBuilder/Export.tsx:234
 #: components/QueryBuilder/__tests__/Export.test.tsx:108
 #: components/QueryBuilder/__tests__/Export.test.tsx:130
 #: components/QueryBuilder/__tests__/SelectionActions.test.tsx:73
 #: components/QueryBuilder/__tests__/SelectionActions.test.tsx:97
-#. Used in: Components > Query Builder > Export ⬤ Query Builder > __tests__ > Export ⬤ Query Builder > __tests__ > Selection Actions
 #, fuzzy
 msgid "createCsv"
 msgstr "CSV erstellen"
 
+#. Used in: Components > Query Builder > Export ⬤ Query Builder > __tests__ > Export
 #: components/QueryBuilder/Export.tsx:256
 #: components/QueryBuilder/__tests__/Export.test.tsx:145
 #: components/QueryBuilder/__tests__/Export.test.tsx:168
-#. Used in: Components > Query Builder > Export ⬤ Query Builder > __tests__ > Export
 #, fuzzy
 msgid "createKml"
 msgstr "KML erstellen"
 
+#. Used in: Components > Query Builder > Export ⬤ Query Builder > __tests__ > Selection Actions
 #: components/QueryBuilder/Export.tsx:282
 #: components/QueryBuilder/__tests__/SelectionActions.test.tsx:145
-#. Used in: Components > Query Builder > Export ⬤ Query Builder > __tests__ > Selection Actions
 #, fuzzy
 msgid "exportToWebPortal"
 msgstr "Zum Webportal exportieren"
 
-#: components/QueryBuilder/Export.tsx:206
 #. Used in: Components > Query Builder > Export
+#: components/QueryBuilder/Export.tsx:206
 #, fuzzy
 msgid "webPortalExportDuplicateRecordIds"
 msgstr "Die Abfrage enthält doppelte Datensatz-IDs"
 
-#: components/QueryBuilder/Export.tsx:209
 #. Used in: Components > Query Builder > Export
+#: components/QueryBuilder/Export.tsx:209
 #, fuzzy
 msgid "webPortalExportDuplicateRecordIdsDescription"
 msgstr ""
 "Bitte ändern Sie die Abfrage so, dass sie für jede zurückgegebene Zeile "
 "eindeutige Datensätze liefert."
 
-#: components/QueryBuilder/Export.tsx:211
 #. Used in: Components > Query Builder > Export
+#: components/QueryBuilder/Export.tsx:211
 #, fuzzy
 msgid "webPortalExportDuplicateHint"
 msgstr ""
@@ -1235,6 +1236,7 @@ msgstr ""
 "Ermittlung hinzufügen oder einen Aggregator für Präparationen oder Sammler "
 "verwenden.)"
 
+#. Used in: Components > Batch Identify > Index ⬤ Components > Query Builder > Components ⬤ Components > Query Builder > Create Record Set ⬤ Query Builder > __tests__ > Make Record Set Button ⬤ Query Builder > __tests__ > Search Results Actions ⬤ Query Builder > __tests__ > Selection Actions
 #: components/BatchIdentify/index.tsx:769
 #: components/QueryBuilder/Components.tsx:254
 #: components/QueryBuilder/CreateRecordSet.tsx:68
@@ -1243,245 +1245,245 @@ msgstr ""
 #: components/QueryBuilder/__tests__/SearchResultsActions.test.tsx:230
 #: components/QueryBuilder/__tests__/SelectionActions.test.tsx:101
 #: components/QueryBuilder/__tests__/SelectionActions.test.tsx:114
-#. Used in: Components > Batch Identify > Index ⬤ Components > Query Builder > Components ⬤ Components > Query Builder > Create Record Set ⬤ Query Builder > __tests__ > Make Record Set Button ⬤ Query Builder > __tests__ > Search Results Actions ⬤ Query Builder > __tests__ > Selection Actions
 #, fuzzy
 msgid "createRecordSet"
 msgstr "{recordSetTable:string} erstellen"
 
-#: components/QueryBuilder/Components.tsx:125
 #. Used in: Components > Query Builder > Components
+#: components/QueryBuilder/Components.tsx:125
 #, fuzzy
 msgid "saveAs"
 msgstr "Speichern unter"
 
-#: components/WbPlanView/navigator.ts:453
 #. Used in: Components > Wb Plan View > Navigator
+#: components/WbPlanView/navigator.ts:453
 #, fuzzy
 msgid "anyRank"
 msgstr "(beliebiger Rang)"
 
-#: components/WbPlanView/navigator.ts:405
 #. Used in: Components > Wb Plan View > Navigator
+#: components/WbPlanView/navigator.ts:405
 #, fuzzy
 msgid "anyTree"
 msgstr "(beliebiger Baum)"
 
+#. 🟥As in move it up. Used in: Components > Formatters > Fields ⬤ Components > Query Builder > Query Line Tools ⬤ Query Builder > __tests__ > Query Line Tools ⬤ Components > Toolbar > List Edit
 #: components/Formatters/Fields.tsx:244
 #: components/Formatters/Fields.tsx:245
 #: components/QueryBuilder/QueryLineTools.tsx:103
 #: components/QueryBuilder/QueryLineTools.tsx:105
 #: components/QueryBuilder/__tests__/QueryLineTools.test.tsx:45
 #: components/Toolbar/ListEdit.tsx:111
-#. 🟥As in move it up. Used in: Components > Formatters > Fields ⬤ Components > Query Builder > Query Line Tools ⬤ Query Builder > __tests__ > Query Line Tools ⬤ Components > Toolbar > List Edit
 #, fuzzy
 msgid "moveUp"
 msgstr "Aufsteigen"
 
+#. 🟥As in move it down. Used in: Components > Formatters > Fields ⬤ Components > Query Builder > Query Line Tools ⬤ Query Builder > __tests__ > Query Line Tools ⬤ Components > Toolbar > List Edit
 #: components/Formatters/Fields.tsx:251
 #: components/Formatters/Fields.tsx:252
 #: components/QueryBuilder/QueryLineTools.tsx:111
 #: components/QueryBuilder/QueryLineTools.tsx:113
 #: components/QueryBuilder/__tests__/QueryLineTools.test.tsx:49
 #: components/Toolbar/ListEdit.tsx:117
-#. 🟥As in move it down. Used in: Components > Formatters > Fields ⬤ Components > Query Builder > Query Line Tools ⬤ Query Builder > __tests__ > Query Line Tools ⬤ Components > Toolbar > List Edit
 #, fuzzy
 msgid "moveDown"
 msgstr "Nach unten bewegen"
 
+#. Used in: Components > Query Builder > Query Line Tools ⬤ Query Builder > __tests__ > Query Line Tools
 #: components/QueryBuilder/QueryLineTools.tsx:76
 #: components/QueryBuilder/QueryLineTools.tsx:86
 #: components/QueryBuilder/__tests__/QueryLineTools.test.tsx:71
-#. Used in: Components > Query Builder > Query Line Tools ⬤ Query Builder > __tests__ > Query Line Tools
 #, fuzzy
 msgid "sort"
 msgstr "Sortieren"
 
+#. Used in: Components > Query Builder > Query Line Tools ⬤ Query Builder > __tests__ > Query Line Tools
 #: components/QueryBuilder/QueryLineTools.tsx:73
 #: components/QueryBuilder/QueryLineTools.tsx:83
 #: components/QueryBuilder/__tests__/QueryLineTools.test.tsx:93
-#. Used in: Components > Query Builder > Query Line Tools ⬤ Query Builder > __tests__ > Query Line Tools
 #, fuzzy
 msgid "ascendingSort"
 msgstr "Aufsteigende Sortierung"
 
+#. Used in: Components > Query Builder > Query Line Tools ⬤ Query Builder > __tests__ > Query Line Tools
 #: components/QueryBuilder/QueryLineTools.tsx:75
 #: components/QueryBuilder/QueryLineTools.tsx:85
 #: components/QueryBuilder/__tests__/QueryLineTools.test.tsx:116
-#. Used in: Components > Query Builder > Query Line Tools ⬤ Query Builder > __tests__ > Query Line Tools
 #, fuzzy
 msgid "descendingSort"
 msgstr "Absteigende Sortierung"
 
+#. 🟥as in negate query condition. Used in: Components > Query Builder > Field Filter Tool
 #: components/QueryBuilder/FieldFilterTool.tsx:113
 #: components/QueryBuilder/FieldFilterTool.tsx:117
-#. 🟥as in negate query condition. Used in: Components > Query Builder > Field Filter Tool
 #, fuzzy
 msgid "negate"
 msgstr "Negieren"
 
+#. Used in: Components > Query Builder > Query Line Tools
 #: components/QueryBuilder/QueryLineTools.tsx:50
 #: components/QueryBuilder/QueryLineTools.tsx:57
-#. Used in: Components > Query Builder > Query Line Tools
 #, fuzzy
 msgid "showButtonDescription"
 msgstr "In den Ergebnissen anzeigen"
 
+#. Used in: Components > Wb Plan View > Field Search ⬤ Components > Wb Plan View > Navigator
 #: components/WbPlanView/fieldSearch.ts:350
 #: components/WbPlanView/navigator.ts:510
-#. Used in: Components > Wb Plan View > Field Search ⬤ Components > Wb Plan View > Navigator
 #, fuzzy
 msgid "aggregatedInline"
 msgstr "(aggregiert)"
 
+#. Used in: Components > Wb Plan View > Field Search ⬤ Components > Wb Plan View > Navigator
 #: components/WbPlanView/fieldSearch.ts:351
 #: components/WbPlanView/navigator.ts:511
-#. Used in: Components > Wb Plan View > Field Search ⬤ Components > Wb Plan View > Navigator
 #, fuzzy
 msgid "formattedInline"
 msgstr "(formatiert)"
 
-#: components/QueryBuilder/FieldFilterSpec.tsx:434
 #. Used in: Components > Query Builder > Field Filter Spec
+#: components/QueryBuilder/FieldFilterSpec.tsx:434
 #, fuzzy
 msgid "like"
 msgstr "Wie"
 
-#: components/QueryBuilder/FieldFilterSpec.tsx:435
 #. 🟥Explains the use of special symbols for the "like" query filter. Used in: Components > Query Builder > Field Filter Spec
+#: components/QueryBuilder/FieldFilterSpec.tsx:435
 #, fuzzy
 msgid "likeDescription"
 msgstr ""
 "Verwenden Sie „%“, um eine beliebige Anzahl von Zeichen zu finden.\n"
 "Verwenden Sie „_“, um ein einzelnes Zeichen zu finden."
 
-#: components/QueryBuilder/FieldFilterSpec.tsx:442
 #. Used in: Components > Query Builder > Field Filter Spec
+#: components/QueryBuilder/FieldFilterSpec.tsx:442
 #, fuzzy
 msgid "equal"
 msgstr "Gleich"
 
-#: components/QueryBuilder/FieldFilterSpec.tsx:450
 #. Used in: Components > Query Builder > Field Filter Spec
+#: components/QueryBuilder/FieldFilterSpec.tsx:450
 #, fuzzy
 msgid "greaterThan"
 msgstr "Größer als"
 
-#: components/QueryBuilder/FieldFilterSpec.tsx:458
 #. Used in: Components > Query Builder > Field Filter Spec
+#: components/QueryBuilder/FieldFilterSpec.tsx:458
 #, fuzzy
 msgid "lessThan"
 msgstr "Weniger als"
 
-#: components/QueryBuilder/FieldFilterSpec.tsx:466
 #. Used in: Components > Query Builder > Field Filter Spec
+#: components/QueryBuilder/FieldFilterSpec.tsx:466
 #, fuzzy
 msgid "greaterOrEqualTo"
 msgstr "Größer oder gleich"
 
-#: components/QueryBuilder/FieldFilterSpec.tsx:474
 #. Used in: Components > Query Builder > Field Filter Spec
+#: components/QueryBuilder/FieldFilterSpec.tsx:474
 #, fuzzy
 msgid "lessOrEqualTo"
 msgstr "Kleiner oder gleich"
 
-#: components/QueryBuilder/FieldFilterSpec.tsx:482
 #. Used in: Components > Query Builder > Field Filter Spec
+#: components/QueryBuilder/FieldFilterSpec.tsx:482
 #, fuzzy
 msgid "true"
 msgstr "WAHR"
 
-#: components/QueryBuilder/FieldFilterSpec.tsx:489
 #. Used in: Components > Query Builder > Field Filter Spec
+#: components/QueryBuilder/FieldFilterSpec.tsx:489
 #, fuzzy
 msgid "false"
 msgstr "FALSCH"
 
-#: components/QueryBuilder/FieldFilterSpec.tsx:543
 #. Used in: Components > Query Builder > Field Filter Spec
+#: components/QueryBuilder/FieldFilterSpec.tsx:543
 #, fuzzy
 msgid "trueOrNull"
 msgstr "Wahr oder leer"
 
-#: components/QueryBuilder/FieldFilterSpec.tsx:550
 #. Used in: Components > Query Builder > Field Filter Spec
+#: components/QueryBuilder/FieldFilterSpec.tsx:550
 #, fuzzy
 msgid "falseOrNull"
 msgstr "Falsch oder leer"
 
-#: components/QueryBuilder/FieldFilterSpec.tsx:496
 #. Used in: Components > Query Builder > Field Filter Spec
+#: components/QueryBuilder/FieldFilterSpec.tsx:496
 #, fuzzy
 msgid "between"
 msgstr "Zwischen"
 
-#: components/QueryBuilder/FieldFilterSpec.tsx:504
 #. Used in: Components > Query Builder > Field Filter Spec
+#: components/QueryBuilder/FieldFilterSpec.tsx:504
 #, fuzzy
 msgid "in"
 msgstr "In"
 
-#: components/QueryBuilder/FieldFilterSpec.tsx:505
 #. Used in: Components > Query Builder > Field Filter Spec
+#: components/QueryBuilder/FieldFilterSpec.tsx:505
 #, fuzzy
 msgid "inDescription"
 msgstr "Eine durch Kommas getrennte Liste von Werten"
 
+#. Used in: Components > Preferences > User Definitions ⬤ Components > Query Builder > Field Filter Spec
 #: components/Preferences/UserDefinitions.tsx:1633
 #: components/QueryBuilder/FieldFilterSpec.tsx:512
-#. Used in: Components > Preferences > User Definitions ⬤ Components > Query Builder > Field Filter Spec
 #, fuzzy
 msgid "contains"
 msgstr "Enthält"
 
-#: components/QueryBuilder/FieldFilterSpec.tsx:536
 #. Used in: Components > Query Builder > Field Filter Spec
+#: components/QueryBuilder/FieldFilterSpec.tsx:536
 #, fuzzy
 msgid "empty"
 msgstr "Leer"
 
-#: components/QueryBuilder/FieldFilterSpec.tsx:348
 #. Used in: Components > Query Builder > Field Filter Spec
+#: components/QueryBuilder/FieldFilterSpec.tsx:348
 #, fuzzy
 msgid "and"
 msgstr "Und"
 
+#. Used in: Components > Preferences > User Definitions ⬤ Components > Query Builder > Field Filter Spec
 #: components/Preferences/UserDefinitions.tsx:1629
 #: components/QueryBuilder/FieldFilterSpec.tsx:520
-#. Used in: Components > Preferences > User Definitions ⬤ Components > Query Builder > Field Filter Spec
 #, fuzzy
 msgid "startsWith"
 msgstr "Beginnt mit"
 
-#: components/QueryBuilder/FieldFilterSpec.tsx:528
 #. Used in: Components > Query Builder > Field Filter Spec
+#: components/QueryBuilder/FieldFilterSpec.tsx:528
 #, fuzzy
 msgid "endsWith"
 msgstr "Endet mit"
 
+#. Used in: Components > Query Builder > Field Filter Tool
 #: components/QueryBuilder/FieldFilterTool.tsx:60
 #: components/QueryBuilder/FieldFilterTool.tsx:68
 #: components/QueryBuilder/FieldFilterTool.tsx:96
-#. Used in: Components > Query Builder > Field Filter Tool
 #, fuzzy
 msgid "or"
 msgstr "oder"
 
+#. Used in: Components > Setup Tool > Setup Overview ⬤ Components > Tree View > Create Tree ⬤ Utils > __tests__ > Field Format ⬤ Utils > Parser > Definitions
 #: components/SetupTool/SetupOverview.tsx:85
 #: components/TreeView/CreateTree.tsx:552
 #: utils/__tests__/fieldFormat.test.ts:92
 #: utils/parser/definitions.ts:121
-#. Used in: Components > Setup Tool > Setup Overview ⬤ Components > Tree View > Create Tree ⬤ Utils > __tests__ > Field Format ⬤ Utils > Parser > Definitions
 #, fuzzy
 msgid "yes"
 msgstr "Ja"
 
+#. Used in: Components > Query Builder > Results Table ⬤ Components > Query Builder > Selected Query Forms
 #: components/QueryBuilder/ResultsTable.tsx:236
 #: components/QueryBuilder/SelectedQueryForms.tsx:116
-#. Used in: Components > Query Builder > Results Table ⬤ Components > Query Builder > Selected Query Forms
 #, fuzzy
 msgid "queryResults"
 msgstr "Suchergebnisse"
 
+#. Used in: Components > Batch Identify > Index ⬤ Components > Locality Update > Status ⬤ Components > Preferences > User Definitions ⬤ Components > Query Builder > Selected Query Forms ⬤ Query Builder > __tests__ > Search Results Actions ⬤ Query Builder > __tests__ > Selected Query Forms
 #: components/BatchIdentify/index.tsx:778
 #: components/LocalityUpdate/Status.tsx:371
 #: components/Preferences/UserDefinitions.tsx:2023
@@ -1491,112 +1493,112 @@ msgstr "Suchergebnisse"
 #: components/QueryBuilder/__tests__/SelectedQueryForms.test.tsx:62
 #: components/QueryBuilder/__tests__/SelectedQueryForms.test.tsx:144
 #: components/QueryBuilder/__tests__/SelectedQueryForms.test.tsx:166
-#. Used in: Components > Batch Identify > Index ⬤ Components > Locality Update > Status ⬤ Components > Preferences > User Definitions ⬤ Components > Query Builder > Selected Query Forms ⬤ Query Builder > __tests__ > Search Results Actions ⬤ Query Builder > __tests__ > Selected Query Forms
 #, fuzzy
 msgid "browseInForms"
 msgstr "Formulare durchsuchen"
 
-#: components/Toolbar/QueryTablesEdit.tsx:32
 #. Used in: Components > Toolbar > Query Tables Edit
+#: components/Toolbar/QueryTablesEdit.tsx:32
 #, fuzzy
 msgid "configureQueryTables"
 msgstr "Sichtbare Abfragetabellen konfigurieren"
 
+#. Used in: Components > Query Builder > Edit
 #: components/QueryBuilder/Edit.tsx:95
 #: components/QueryBuilder/Edit.tsx:148
-#. Used in: Components > Query Builder > Edit
 #, fuzzy
 msgid "exportQueryForDwca"
 msgstr "Exportabfrage für DwCA-Definition"
 
-#: components/QueryBuilder/Edit.tsx:100
 #. Used in: Components > Query Builder > Edit
+#: components/QueryBuilder/Edit.tsx:100
 #, fuzzy
 msgid "exportQueryAsReport"
 msgstr "Bericht basierend auf einer Abfrage definieren"
 
-#: components/QueryBuilder/Edit.tsx:103
 #. Used in: Components > Query Builder > Edit
+#: components/QueryBuilder/Edit.tsx:103
 #, fuzzy
 msgid "exportQueryAsLabel"
 msgstr "Definiere Label basierend auf der Abfrage"
 
-#: components/PickLists/definitions.ts:50
 #. 🟥Audit Log Action Type. Used in: Components > Pick Lists > Definitions
+#: components/PickLists/definitions.ts:50
 #, fuzzy
 msgid "treeMerge"
 msgstr "Baumzusammenführung"
 
-#: components/PickLists/definitions.ts:51
 #. 🟥Audit Log Action Type. Used in: Components > Pick Lists > Definitions
+#: components/PickLists/definitions.ts:51
 #, fuzzy
 msgid "treeMove"
 msgstr "Baumversetzung"
 
-#: components/PickLists/definitions.ts:52
 #. 🟥Audit Log Action Type. Used in: Components > Pick Lists > Definitions
+#: components/PickLists/definitions.ts:52
 #, fuzzy
 msgid "treeSynonymize"
 msgstr "Baum Synonymisieren"
 
-#: components/PickLists/definitions.ts:53
 #. 🟥Audit Log Action Type. Used in: Components > Pick Lists > Definitions
+#: components/PickLists/definitions.ts:53
 #, fuzzy
 msgid "treeDesynonymize"
 msgstr "Baum Desynonymisieren"
 
-#: components/PickLists/definitions.ts:54
 #. 🟥Audit Log Action Type. Used in: Components > Pick Lists > Definitions
+#: components/PickLists/definitions.ts:54
 #, fuzzy
 msgid "treeBulkMove"
 msgstr "Baumtransport"
 
-#: components/QueryBuilder/FieldFilterSpec.tsx:118
 #. Used in: Components > Query Builder > Field Filter Spec
+#: components/QueryBuilder/FieldFilterSpec.tsx:118
 #, fuzzy
 msgid "tooLongErrorMessage"
 msgstr ""
 "Der Feldwert ist zu lang. Die maximal zulässige Länge beträgt "
 "{maxLength:number|formatted}."
 
-#: components/QueryBuilder/RelativeDate.tsx:216
 #. Used in: Components > Query Builder > Relative Date
+#: components/QueryBuilder/RelativeDate.tsx:216
 #, fuzzy
 msgid "future"
 msgstr "in der Zukunft"
 
-#: components/QueryBuilder/RelativeDate.tsx:215
 #. Used in: Components > Query Builder > Relative Date
+#: components/QueryBuilder/RelativeDate.tsx:215
 #, fuzzy
 msgid "past"
 msgstr "in der Vergangenheit"
 
-#: components/QueryBuilder/RelativeDate.tsx:189
 #. Used in: Components > Query Builder > Relative Date
+#: components/QueryBuilder/RelativeDate.tsx:189
 msgid "days"
 msgstr "Tage"
 
-#: components/QueryBuilder/RelativeDate.tsx:190
 #. Used in: Components > Query Builder > Relative Date
+#: components/QueryBuilder/RelativeDate.tsx:190
 msgid "weeks"
 msgstr "Wochen"
 
-#: components/QueryBuilder/RelativeDate.tsx:191
 #. Used in: Components > Query Builder > Relative Date
+#: components/QueryBuilder/RelativeDate.tsx:191
 msgid "months"
 msgstr "Monate"
 
-#: components/QueryBuilder/RelativeDate.tsx:192
 #. Used in: Components > Query Builder > Relative Date
+#: components/QueryBuilder/RelativeDate.tsx:192
 msgid "years"
 msgstr "Jahre"
 
-#: components/FieldFormatters/index.ts:404
 #. Used in: Components > Field Formatters > Index
+#: components/FieldFormatters/index.ts:404
 #, fuzzy
 msgid "year"
 msgstr "Jahr"
 
+#. 🟥Used in query builder lines, will be shown as a number followed by a period of time (ie: day, month or week) then a direction (past or future). Used in: Components > Query Builder > Relative Date
 #: components/QueryBuilder/RelativeDate.tsx:146
 #: components/QueryBuilder/RelativeDate.tsx:153
 #: components/QueryBuilder/RelativeDate.tsx:171
@@ -1604,161 +1606,161 @@ msgstr "Jahr"
 #: components/QueryBuilder/RelativeDate.tsx:197
 #: components/QueryBuilder/RelativeDate.tsx:203
 #: components/QueryBuilder/RelativeDate.tsx:220
-#. 🟥Used in query builder lines, will be shown as a number followed by a period of time (ie: day, month or week) then a direction (past or future). Used in: Components > Query Builder > Relative Date
 #, fuzzy
 msgid "relativeDate"
 msgstr ""
-"<count>{size:number}</count> <length>{type:string}</length> "
-"<direction>{direction:string}</direction>"
+"<count>{size:number}</count> <length>{type:string}</length> <direction>"
+"{direction:string}</direction>"
 
-#: components/QueryBuilder/Import.tsx:159
 #. Used in: Components > Query Builder > Import
+#: components/QueryBuilder/Import.tsx:159
 #, fuzzy
 msgid "importHiddenFields"
 msgstr "Die folgenden Felder sind in der importierten Abfrage ausgeblendet:"
 
-#: components/QueryBuilder/CheckReadAccess.tsx:46
 #. Used in: Components > Query Builder > Check Read Access
+#: components/QueryBuilder/CheckReadAccess.tsx:46
 #, fuzzy
 msgid "importNoReadPermission"
 msgstr ""
-"Die importierte Abfrage enthält Tabellen, für die Sie keine "
-"Leseberechtigung haben:"
+"Die importierte Abfrage enthält Tabellen, für die Sie keine Leseberechtigung "
+"haben:"
 
-#: components/QueryBuilder/CheckReadAccess.tsx:43
 #. Used in: Components > Query Builder > Check Read Access
+#: components/QueryBuilder/CheckReadAccess.tsx:43
 #, fuzzy
 msgid "noReadPermission"
 msgstr "Keine Leseberechtigung"
 
-#: components/QueryBuilder/RelativeDate.tsx:60
 #. Used in: Components > Query Builder > Relative Date
+#: components/QueryBuilder/RelativeDate.tsx:60
 #, fuzzy
 msgid "switchToRelative"
 msgstr "Wechseln Sie zu relativ"
 
-#: components/QueryBuilder/RelativeDate.tsx:61
 #. Used in: Components > Query Builder > Relative Date
+#: components/QueryBuilder/RelativeDate.tsx:61
 #, fuzzy
 msgid "switchToAbsolute"
 msgstr "Auf absolut umschalten"
 
-#: components/QueryBuilder/Header.tsx:116
 #. Used in: Components > Query Builder > Header
+#: components/QueryBuilder/Header.tsx:116
 #, fuzzy
 msgid "scrollToEditor"
 msgstr "Zum Editor scrollen"
 
+#. Used in: Components > Locality Update > Status ⬤ Components > Query Builder > Results Table
 #: components/LocalityUpdate/Status.tsx:313
 #: components/QueryBuilder/ResultsTable.tsx:221
-#. Used in: Components > Locality Update > Status ⬤ Components > Query Builder > Results Table
 #, fuzzy
 msgid "viewRecords"
 msgstr "Datensätze anzeigen"
 
+#. Used in: Components > Query Builder > Formatter
 #: components/QueryBuilder/Formatter.tsx:184
 #: components/QueryBuilder/Formatter.tsx:194
 #: components/QueryBuilder/Formatter.tsx:202
-#. Used in: Components > Query Builder > Formatter
 #, fuzzy
 msgid "chooseFormatter"
 msgstr "Formatierer auswählen"
 
-#: components/QueryBuilder/FieldFilterSpec.tsx:565
 #. Used in: Components > Query Builder > Field Filter Spec
+#: components/QueryBuilder/FieldFilterSpec.tsx:565
 #, fuzzy
 msgid "range"
 msgstr "Reichweite"
 
+#. Used in: Components > Query Builder > Field Filter Tool
 #: components/QueryBuilder/FieldFilterTool.tsx:137
 #: components/QueryBuilder/FieldFilterTool.tsx:145
-#. Used in: Components > Query Builder > Field Filter Tool
 #, fuzzy
 msgid "strict"
 msgstr "Strikt"
 
+#. Used in: Components > Query Builder > Field Filter Tool
 #: components/QueryBuilder/FieldFilterTool.tsx:138
 #: components/QueryBuilder/FieldFilterTool.tsx:146
-#. Used in: Components > Query Builder > Field Filter Tool
 #, fuzzy
 msgid "nonStrict"
 msgstr "Nicht streng"
 
-#: components/Preferences/CollectionDefinitions.tsx:213
 #. Used in: Components > Preferences > Collection Definitions
+#: components/Preferences/CollectionDefinitions.tsx:213
 #, fuzzy
 msgid "primaryCatalogNumberInheritance"
 msgstr "{collectionObjectTableName: string}"
 
-#: components/Preferences/CollectionDefinitions.tsx:253
 #. Used in: Components > Preferences > Collection Definitions
+#: components/Preferences/CollectionDefinitions.tsx:253
 #, fuzzy
 msgid "parentCatalogNumberInheritance"
 msgstr "{componentTableName: string}"
 
-#: components/Preferences/CollectionDefinitions.tsx:289
 #. Used in: Components > Preferences > Collection Definitions
+#: components/Preferences/CollectionDefinitions.tsx:289
 #, fuzzy
 msgid "uniqueCatalogNumberAcrossComponentAndCoTitle"
 msgstr "{componentTableName: string} & {collectionObjectTableName: string}"
 
-#: components/QueryBuilder/Formatter.tsx:127
 #. 🟥Used to indicate a text field will be formatted with a specific format. If a format can be identified/named in more than one way, names can be displayed in a comma-separated format Example: Format As: Ichthyology Example: Format As: Rock, Mineral. Used in: Components > Query Builder > Formatter
+#: components/QueryBuilder/Formatter.tsx:127
 #, fuzzy
 msgid "formatInputAs"
 msgstr "Format als: {commaSeparatedFormats:string}"
 
+#. Used in: Components > Batch Edit > Index ⬤ Batch Edit > __tests__ > Batch Edit From Query
 #: components/BatchEdit/index.tsx:241
 #: components/BatchEdit/__tests__/BatchEditFromQuery.test.tsx:147
 #: components/BatchEdit/__tests__/BatchEditFromQuery.test.tsx:156
-#. Used in: Components > Batch Edit > Index ⬤ Batch Edit > __tests__ > Batch Edit From Query
 #, fuzzy
 msgid "unsavedChangesInQuery"
 msgstr "Die Abfrage enthält ungespeicherte Änderungen"
 
-#: components/BatchEdit/index.tsx:244
 #. Used in: Components > Batch Edit > Index
+#: components/BatchEdit/index.tsx:244
 #, fuzzy
 msgid "unsavedChangesInQueryDescription"
-msgstr "Bitte speichern Sie die Abfrage, bevor Sie die Stapelbearbeitung ausführen."
+msgstr ""
+"Bitte speichern Sie die Abfrage, bevor Sie die Stapelbearbeitung ausführen."
 
+#. Used in: Components > Batch Edit > Index ⬤ Query Builder > __tests__ > Shared Batch Edit
 #: components/BatchEdit/index.tsx:280
 #: components/QueryBuilder/__tests__/SharedBatchEdit.test.tsx:183
-#. Used in: Components > Batch Edit > Index ⬤ Query Builder > __tests__ > Shared Batch Edit
 #, fuzzy
 msgid "saveQueryCopy"
 msgstr "Kopie speichern"
 
+#. Used in: Components > Batch Edit > Index ⬤ Query Builder > __tests__ > Shared Batch Edit
 #: components/BatchEdit/index.tsx:290
 #: components/QueryBuilder/__tests__/SharedBatchEdit.test.tsx:181
-#. Used in: Components > Batch Edit > Index ⬤ Query Builder > __tests__ > Shared Batch Edit
 #, fuzzy
 msgid "saveQueryCopyForBatchEdit"
 msgstr ""
 "Sie können eine persönliche Kopie dieser Abfrage speichern, um Ihre "
 "Änderungen beizubehalten und sie für die Stapelbearbeitung zu verwenden."
 
+#. Used in: Components > Batch Edit > Index ⬤ Query Builder > __tests__ > Shared Batch Edit
 #: components/BatchEdit/index.tsx:269
 #: components/QueryBuilder/__tests__/SharedBatchEdit.test.tsx:177
 #: components/QueryBuilder/__tests__/SharedBatchEdit.test.tsx:195
-#. Used in: Components > Batch Edit > Index ⬤ Query Builder > __tests__ > Shared Batch Edit
 #, fuzzy
 msgid "discardTemporarySort"
 msgstr "Originalsortierung verwenden"
 
-#: components/BatchEdit/index.tsx:293
 #. Used in: Components > Batch Edit > Index
+#: components/BatchEdit/index.tsx:293
 msgid "discardTemporarySortDescription"
 msgstr ""
 "Verwerfen Sie die vorübergehende Sortierung und führen Sie die Abfrage "
 "erneut aus, bevor Sie die Stapelbearbeitung starten."
 
-#: components/QueryBuilder/LoanReturn.tsx:173
 #. Used in: Components > Query Builder > Loan Return
+#: components/QueryBuilder/LoanReturn.tsx:173
 msgid "noPreparationsToReturn"
 msgstr "Es gibt keine ungelösten Elemente, die zurückgegeben werden müssen"
 
-#: components/QueryBuilder/LoanReturn.tsx:226
 #. Used in: Components > Query Builder > Loan Return
+#: components/QueryBuilder/LoanReturn.tsx:226
 msgid "itemsReturned"
 msgstr "Artikel wurden zurückgegeben"
