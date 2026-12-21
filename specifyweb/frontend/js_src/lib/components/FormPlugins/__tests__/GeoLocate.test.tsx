@@ -85,6 +85,37 @@ test('uses geography rank IDs when rank names are localized', async () => {
   );
 });
 
+test('prefers English geography names when standard rank IDs are occupied', async () => {
+  const country = makeGeography('USA', 'Country', null, 300);
+  const state = makeGeography('Kansas', 'State', country, 200);
+  const locality = new tables.Locality.Resource(
+    { localityName: 'Lawrence' },
+    { noBusinessRules: true }
+  );
+  locality.set('geography', state);
+  const user = userEvent.setup();
+
+  render(
+    <UnloadProtectsContext.Provider value={[]}>
+      <LoadingContext.Provider value={(promise) => void promise}>
+        <GeoLocatePlugin resource={locality} />
+      </LoadingContext.Provider>
+    </UnloadProtectsContext.Provider>
+  );
+  await act(async () => {
+    await user.click(screen.getByRole('button', { name: 'GEOLocate' }));
+  });
+  const iframe = await screen.findByTitle('GEOLocate');
+  expect(
+    Object.fromEntries(new URL(iframe.getAttribute('src')!).searchParams)
+  ).toEqual(
+    expect.objectContaining({
+      country: 'USA',
+      state: 'Kansas',
+    })
+  );
+});
+
 test('omits ancestry levels with conflicting values and reports them', async () => {
   const country = makeGeography('USA', 'Country', null);
   const ancestorState = makeGeography('Kansas', 'State', country);

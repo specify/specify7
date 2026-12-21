@@ -223,7 +223,7 @@ test('does not guess between conflicting unqualified geography ranks', () => {
         '$country',
         'name',
       ])
-    ).toBe('state');
+    ).toBe('country');
   } finally {
     warning.mockRestore();
     spy.mockRestore();
@@ -280,6 +280,29 @@ test('recognizes English rank names with nonstandard rank IDs', () => {
       ...english,
       ranks: english.ranks.map((rank) =>
         rank.rankId === 200 ? { ...rank, rankId: 250 } : rank
+      ),
+    },
+  ]);
+  try {
+    expect(
+      geoLocateLevelForPath(['locality', 'geography', '$country', 'name'])
+    ).toBe('country');
+  } finally {
+    spy.mockRestore();
+  }
+});
+
+test('prefers English rank names when standard rank IDs are occupied', () => {
+  const [english] = treeRanks.getTreeDefinitions('Geography', 'all');
+  const spy = jest.spyOn(treeRanks, 'getTreeDefinitions').mockReturnValue([
+    {
+      ...english,
+      ranks: english.ranks.map((rank) =>
+        rank.rankId === 200
+          ? { ...rank, name: 'Province' }
+          : rank.rankId === 300
+            ? { ...rank, name: 'Country' }
+            : rank
       ),
     },
   ]);

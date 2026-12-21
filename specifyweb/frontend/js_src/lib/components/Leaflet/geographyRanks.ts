@@ -18,8 +18,9 @@ type GeoLocateLevel = 'country' | 'state' | 'county';
 /**
  * Standard Specify Geography ranks; intermediate custom ranks may be inserted.
  * geoLocateLevels maps Specify’s standard geography rank IDs to GEOLocate’s
- * three structured geography fields: country, state, and county. Using IDs
- * lets those ranks have different names, such as Pays or Country.
+ * three structured geography fields: country, state, and county. English
+ * names take precedence when IDs are occupied; IDs also recognize localized
+ * standard ranks, such as Pays.
  */
 const geoLocateLevels: Partial<Record<number, GeoLocateLevel>> = {
   200: 'country',
@@ -46,7 +47,7 @@ export const geoLocateLevel = (
   rankId: number,
   rankName?: string
 ): GeoLocateLevel | undefined =>
-  geoLocateLevels[rankId] ?? geoLocateLevelForRankName(rankName);
+  geoLocateLevelForRankName(rankName) ?? geoLocateLevels[rankId];
 
 export function geographyRankPaths(): RA<MappingPath> {
   return getGeographyDefinitions().flatMap(({ definition, ranks }) =>
