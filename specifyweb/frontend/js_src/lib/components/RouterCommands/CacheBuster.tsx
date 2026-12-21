@@ -18,10 +18,11 @@ export const clearAllCache = async (): Promise<true> =>
     return true;
   });
 
+/** Reload the response body since Firefox can retain a cached GET after HEAD. */
 export const clearUrlCache = async (url: string): Promise<void> =>
   ping(url, {
-    method: 'HEAD',
-    cache: 'no-cache',
+    method: 'GET',
+    cache: 'reload',
     errorMode: 'silent',
     expectedErrors: [Http.NOT_FOUND, Http.NOT_ALLOWED],
   }).then(() => console.log(`Cleaned cache from ${url}`));

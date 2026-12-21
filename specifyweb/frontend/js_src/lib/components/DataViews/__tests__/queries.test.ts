@@ -178,9 +178,7 @@ overrideAjax(
 overrideAjax(`/context/user_resource/${duplicateRecord.id}/`, '', {
   method: 'DELETE',
 });
-overrideAjax('/context/app.resource?name=DataViewQueries', '', {
-  method: 'HEAD',
-});
+overrideAjax('/context/app.resource?name=DataViewQueries', '');
 
 test('duplicate Data View resources preserve all table overrides before deletion', async () => {
   await saveUserDataViewQueries(

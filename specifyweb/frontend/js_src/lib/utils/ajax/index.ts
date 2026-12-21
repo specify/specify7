@@ -128,10 +128,16 @@ export async function ajax<RESPONSE_TYPE = string>(
       ...options,
     });
   }
-  if (method === 'GET' && typeof pendingRequests[url] === 'object')
+  /*
+   * Don't share a pre-save request with a forced refresh. Regular GETs may
+   * also expect a different response type from the refresh request.
+   */
+  const reload = options.cache === 'reload';
+  if (reload) pendingRequests[url] = undefined;
+  else if (method === 'GET' && typeof pendingRequests[url] === 'object')
     return pendingRequests[url] as Promise<AjaxResponseObject<RESPONSE_TYPE>>;
   const acceptBlobResponse = accept === 'application/octet-stream';
-  pendingRequests[url] = fetch(url, {
+  const request = fetch(url, {
     ...options,
     method,
     body:
@@ -177,7 +183,7 @@ export async function ajax<RESPONSE_TYPE = string>(
           status: Http.MISDIRECTED,
         });
         Object.defineProperty(response, 'url', { value: url });
-        return handleAjaxResponse({
+        return handleAjaxResponse<RESPONSE_TYPE>({
           expectedErrors,
           accept,
           errorMode,
@@ -187,10 +193,11 @@ export async function ajax<RESPONSE_TYPE = string>(
       }
     )
     .finally(() => {
-      pendingRequests[url] = undefined;
+      if (pendingRequests[url] === request) pendingRequests[url] = undefined;
     });
 
-  return pendingRequests[url] as Promise<AjaxResponseObject<RESPONSE_TYPE>>;
+  if (!reload) pendingRequests[url] = request;
+  return request;
 }
 
 setDevelopmentGlobal('_ajax', ajax);
