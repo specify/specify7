@@ -401,6 +401,54 @@ test('continues to map unique rank synonyms and their fields', () => {
   }
 });
 
+test.each([
+  ['SuperFamily', 'Super Family'],
+  ['Super Family', 'SuperFamily'],
+])('prefers a spaced rank and field match across ranks', (...rankNames) => {
+  const spy = mockTreeRanks('Taxon', rankNames);
+  try {
+    const results = new AutoMapperConstructor({
+      headers: ['Super Family Author'],
+      baseTableName: 'Taxon',
+      getMappedFields: () => [],
+    }).map();
+    expect(results['Super Family Author']).toEqual([
+      ['$Super Family', 'author'],
+    ]);
+  } finally {
+    spy.mockRestore();
+  }
+});
+
+test('prefers a spaced rank and field match over a compact rank name', () => {
+  const spy = mockTreeRanks('Taxon', ['FamilyAuthor', 'Family']);
+  try {
+    const results = new AutoMapperConstructor({
+      headers: ['Family Author'],
+      baseTableName: 'Taxon',
+      getMappedFields: () => [],
+    }).map();
+    expect(results['Family Author']).toEqual([['$Family', 'author']]);
+  } finally {
+    spy.mockRestore();
+  }
+});
+
+test('leaves ambiguous compact rank and field matches unmapped', () => {
+  const spy = mockTreeRanks('Taxon', ['SuperFamily', 'Super Family', 'Genus']);
+  try {
+    const results = new AutoMapperConstructor({
+      headers: ['SuperFamilyAuthor', 'GenusAuthor'],
+      baseTableName: 'Taxon',
+      getMappedFields: () => [],
+    }).map();
+    expect(results.SuperFamilyAuthor).toBeUndefined();
+    expect(results.GenusAuthor).toEqual([['$Genus', 'author']]);
+  } finally {
+    spy.mockRestore();
+  }
+});
+
 test('rejects duplicate normalized primary names despite reciprocal synonyms', () => {
   const spy = mockTreeRanks('Taxon', ['Division', 'Division-', 'Phylum']);
   try {

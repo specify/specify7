@@ -114,17 +114,27 @@ const matchBaseRankName = (
 ): boolean =>
   fieldName.toLowerCase() === 'name' && stripedRankName === strippedHeaderName;
 
-const matchRankAndFieldName = (
-  // Find cases like `Kingdom Author`
+const matchSpacedRankAndFieldName = (
   strippedHeaderName: string,
-  stripedRankName: string,
+  strippedRankName: string,
   label: string,
-  finalHeaderName: string,
   fieldName: string
 ): boolean =>
-  strippedHeaderName === `${stripedRankName} ${label}` ||
+  matchBaseRankName(fieldName, strippedRankName, strippedHeaderName) ||
+  strippedHeaderName === `${strippedRankName} ${label}`;
+
+const matchCompactRankAndFieldName = (
+  finalHeaderName: string,
+  strippedRankName: string,
+  fieldName: string
+): boolean =>
+  matchBaseRankName(
+    fieldName,
+    strippedRankName.replaceAll(' ', ''),
+    finalHeaderName
+  ) ||
   finalHeaderName ===
-    `${stripedRankName.replaceAll(' ', '')}${fieldName.toLowerCase()}`;
+    `${strippedRankName.replaceAll(' ', '')}${fieldName.toLowerCase()}`;
 
 const isFieldInDontMatch = (
   tableName: keyof Tables,
@@ -736,23 +746,40 @@ export class AutoMapper {
                     );
                     const isFallbackMatch =
                       matchingRankIndexes.length === 0 &&
-                      (matchBaseRankName(
-                        fieldName,
+                      (matchSpacedRankAndFieldName(
+                        strippedHeaderName,
                         stripedRankName,
-                        strippedHeaderName
+                        label,
+                        fieldName
                       ) ||
-                        matchBaseRankName(
-                          fieldName,
-                          stripedRankName.replaceAll(' ', ''),
-                          finalHeaderName
-                        ) ||
-                        matchRankAndFieldName(
-                          strippedHeaderName,
-                          stripedRankName,
-                          label,
+                        (matchCompactRankAndFieldName(
                           finalHeaderName,
+                          stripedRankName,
                           fieldName
-                        ));
+                        ) &&
+                          !rankComparisons.some((synonyms) =>
+                            fields.some((field) =>
+                              synonyms.some((synonym) =>
+                                matchSpacedRankAndFieldName(
+                                  strippedHeaderName,
+                                  synonym,
+                                  normalizeRankName(field.label),
+                                  field.name
+                                )
+                              )
+                            )
+                          ) &&
+                          rankComparisons.flatMap((synonyms) =>
+                            fields.filter((field) =>
+                              synonyms.some((synonym) =>
+                                matchCompactRankAndFieldName(
+                                  finalHeaderName,
+                                  synonym,
+                                  field.name
+                                )
+                              )
+                            )
+                          ).length === 1));
 
                     return (
                       isFallbackMatch &&
