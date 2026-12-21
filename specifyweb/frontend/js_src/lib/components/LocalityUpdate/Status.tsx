@@ -420,7 +420,7 @@ export function LocalityUpdateParseErrors({
       }
       header={localityText.localityUpdateFailureResults()}
       icon="error"
-      specialMode="noGradient"
+      specialMode="opaque"
       onClose={handleClose}
     >
       <table

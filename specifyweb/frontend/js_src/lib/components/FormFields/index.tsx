@@ -225,6 +225,10 @@ const fieldRenderers: {
   Blank: () => null,
 };
 
+export const ReadOnlyFieldContext = React.createContext<
+  LiteralField | Relationship | undefined
+>(undefined);
+
 export function FormField({
   resource,
   fields,
@@ -243,8 +247,11 @@ export function FormField({
   ] as typeof fieldRenderers.Checkbox;
 
   const data = useDistantRelated(resource, fields);
+  const readOnlyField = React.useContext(ReadOnlyFieldContext);
   const isReadOnly =
-    React.useContext(ReadOnlyContext) || fieldDefinition.isReadOnly;
+    React.useContext(ReadOnlyContext) ||
+    fieldDefinition.isReadOnly ||
+    (readOnlyField !== undefined && data?.field === readOnlyField);
   const isSearchDialog = React.useContext(SearchDialogContext);
   const isIndependent =
     fields
