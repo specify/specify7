@@ -789,6 +789,7 @@ export class AutoMapper {
                 if (siblingHeaderName === headerName) return false;
                 const literalRankMatches = getMatchingRankIndexes(
                   siblingHeaderName,
+                  siblingHeader.preOrdinalLowercaseHeaderName,
                   siblingHeader.lowercaseHeaderName
                 );
                 if (literalRankMatches.length > 0)
@@ -864,9 +865,13 @@ export class AutoMapper {
         if (mode === 'synonymsAndMatches') {
           if (nameField !== undefined)
             this.getUnmappedHeaders().some(
-              ([headerName, { lowercaseHeaderName }]) => {
+              ([
+                headerName,
+                { preOrdinalLowercaseHeaderName, lowercaseHeaderName },
+              ]) => {
                 const matchingRankIndexes = getMatchingRankIndexes(
                   headerName,
+                  preOrdinalLowercaseHeaderName,
                   lowercaseHeaderName
                 );
                 if (
@@ -922,6 +927,7 @@ export class AutoMapper {
 
                     const matchingRankIndexes = getMatchingRankIndexes(
                       headerName,
+                      preOrdinalLowercaseHeaderName,
                       lowercaseHeaderName
                     );
                     const preOrdinalNormalizedHeaderName = normalizeRankName(
