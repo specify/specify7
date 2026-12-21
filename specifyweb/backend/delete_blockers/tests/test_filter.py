@@ -6,6 +6,7 @@ from specifyweb.backend.delete_blockers.filter import (
 )
 from specifyweb.backend.delete_blockers.paginate import ReferencePaginator
 from specifyweb.specify import models
+from specifyweb.specify.api.crud import delete_resource
 from specifyweb.specify.tests.test_api import ApiTests
 
 class DeleteBlockerFilterTests(ApiTests):
@@ -175,3 +176,100 @@ class MergeDeleteBlockerCountsTests(ApiTests):
             merge_delete_blocker_counts(initial, current),
             {"results": [*initial["results"], current], "total_count": 5},
         )
+
+
+class ManyToManyDeleteBlockerTests(ApiTests):
+    def setUp(self):
+        super().setUp()
+        self.user = models.Specifyuser.objects.create(name="new-manager", password="")
+        self.group = models.Spprincipal.objects.create(
+            name="Manager", groupsubclass="edu.ku.brc.af.auth.specify.principal.UserGroup",
+            grouptype="Manager", priority=0,
+        )
+        self.user.spprincipals.add(self.group)
+        self.specifyuser.spprincipals.add(self.group)
+        self.directory = models.Spappresourcedir.objects.create(
+            specifyuser=self.specifyuser, collection=self.collection,
+        )
+        self.resource = models.Spappresource.objects.create(
+            name="Shared resource", level=0, group=self.group,
+            specifyuser=self.specifyuser, spappresourcedir=self.directory,
+        )
+
+    def test_manager_membership_does_not_defer_shared_group(self):
+        self.assertEqual(DeleteBlockerFilters(self.user).fetch(), ([], []))
+
+    def test_explicit_cascading_membership_filter_has_no_deferred_endpoints(self):
+        for obj, table, field in (
+            (self.user, "spprincipal", "specifyusers"),
+            (self.group, "specifyuser", "spprincipals"),
+        ):
+            with self.subTest(table=table):
+                filters = DeleteBlockerFilters.from_json(
+                    obj,
+                    {
+                        "limit": 40,
+                        "filters": [{
+                            "table": table, "field": field, "limit": 40,
+                            "anchor": None, "backwards": False,
+                        }],
+                    },
+                )
+                self.assertEqual(filters.fetch(), ([], []))
+
+    def test_deleting_manager_preserves_agent_users_and_shared_resources(self):
+        agent = models.Agent.objects.create(
+            agenttype=0, division=self.division, specifyuser=self.user,
+        )
+        self.client.force_login(self.specifyuser)
+        response = self.client.get(
+            f"/delete_blockers/delete_blockers/specifyuser/{self.user.pk}/"
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), {"results": [], "next": []})
+        delete_resource(
+            self.collection, self.agent, "specifyuser", self.user.pk, self.user.version
+        )
+        self.assertFalse(models.Specifyuser.objects.filter(pk=self.user.pk).exists())
+        agent.refresh_from_db()
+        self.assertIsNone(agent.specifyuser_id)
+        self.assertTrue(models.Specifyuser.objects.filter(pk=self.specifyuser.pk).exists())
+        self.assertTrue(models.Spprincipal.objects.filter(pk=self.group.pk).exists())
+        self.assertTrue(models.Spappresource.objects.filter(pk=self.resource.pk).exists())
+        self.assertTrue(models.Spappresourcedir.objects.filter(pk=self.directory.pk).exists())
+        self.assertEqual(list(self.group.specifyusers.all()), [self.specifyuser])
+
+    def test_group_keeps_direct_resource_blocker_but_does_not_defer_members(self):
+        blocked, deferred = DeleteBlockerFilters(self.group).fetch()
+        self.assertEqual(
+            [(page["table"], page["field"], page["ids"]) for page in blocked],
+            [("spappresource", "group", [self.resource.pk])],
+        )
+        self.assertEqual(deferred, [])
+
+    def test_protected_join_is_a_direct_blocker_on_both_sides(self):
+        schema = models.Spexportschema.objects.create(discipline=self.discipline)
+        mapping = models.Spexportschemamapping.objects.create(
+            collectionmemberid=self.collection.pk,
+        )
+        schema.mappings.add(mapping)
+        for obj, related in ((schema, mapping), (mapping, schema)):
+            with self.subTest(model=obj._meta.model_name):
+                blocked, deferred = DeleteBlockerFilters(obj).fetch()
+                self.assertEqual(len(blocked), 1)
+                self.assertEqual(blocked[0]["ids"], [related.pk])
+                self.assertEqual(deferred, [])
+                counts = DeleteBlockerFilters(obj, count_only=True).count()
+                self.assertEqual(counts["total_count"], 1)
+                self.assertEqual(counts["results"][0]["table"], related._meta.model_name)
+                explicit = DeleteBlockerFilters.from_json(
+                    obj,
+                    {
+                        "limit": 40,
+                        "filters": [{
+                            "table": blocked[0]["table"], "field": blocked[0]["field"],
+                            "limit": 40, "anchor": None, "backwards": False,
+                        }],
+                    },
+                )
+                self.assertEqual(explicit.fetch(), (blocked, deferred))

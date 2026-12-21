@@ -648,3 +648,60 @@ class FormatterAggregatorTests(SQLAlchemySetup):
                 .scalar(),
                 '',
             )
+
+    def test_trimzeros(self):
+        formatter_def = SIMPLE_DEF.replace(
+            '<field>accessionNumber</field>',
+            '<field trimzeros="true">accessionNumber</field>',
+        )
+        object_formatter = self.get_formatter(formatter_def)
+        self.assertIn('trimzeros="true"', formatter_def)
+
+        accessions = [
+            spmodels.Accession.objects.create(
+                accessionnumber=value, division=self.division
+            )
+            for value in [
+                '00123',
+                '1.500',
+                '10.000',
+                '-001.200',
+                'ABC',
+                '0.000',
+                '100',
+                '000',
+            ]
+        ]
+
+        with FormatterAggregatorTests.test_session_context() as session:
+            query = QueryConstruct(
+                collection=self.collection,
+                objectformatter=object_formatter,
+                query=session.query(),
+                base_table=self.query_table,
+            )
+            query, accession_expr = object_formatter.objformat(
+                query, models.Accession, None
+            )
+            query = query.query.add_columns(
+                models.Accession.accessionNumber, accession_expr
+            )
+            results = dict(
+                query.filter(
+                    models.Accession._id.in_([accession.id for accession in accessions])
+                ).all()
+            )
+
+        self.assertEqual(
+            results,
+            {
+                '00123': '123',
+                '1.500': '1.5',
+                '10.000': '10',
+                '-001.200': '-1.2',
+                'ABC': 'ABC',
+                '0.000': '0',
+                '100': '100',
+                '000': '0',
+            },
+        )

@@ -32,11 +32,11 @@ function xmlToConfig(xml: string | null | undefined): any {
     };
 
     const tableElements = Array.from(
-      parsed.getElementsByTagName('searchtable')
+      parsed.querySelectorAll('search > tables > searchtable')
     );
     const tables = tableElements.map((tableElement) => {
       const searchFields = Array.from(
-        tableElement.getElementsByTagName('searchfield'),
+        tableElement.querySelectorAll('searchFields > searchfield'),
         (fieldElement) => {
           const fieldName = getChildText(fieldElement, 'fieldName') ?? '';
           const orderValue = getChildText(fieldElement, 'order');
@@ -53,7 +53,7 @@ function xmlToConfig(xml: string | null | undefined): any {
       );
 
       const displayFields = Array.from(
-        tableElement.getElementsByTagName('displayfield'),
+        tableElement.querySelectorAll('displayFields > displayfield'),
         (fieldElement) => ({
           fieldName: getChildText(fieldElement, 'fieldName') ?? '',
         })
@@ -72,7 +72,7 @@ function xmlToConfig(xml: string | null | undefined): any {
     });
 
     const relatedQueries = Array.from(
-      parsed.getElementsByTagName('relatedquery'),
+      parsed.querySelectorAll('search > relatedQueries > relatedquery'),
       (queryElement) => {
         const id = getChildText(queryElement, 'id') ?? '';
         const displayOrderValue = getChildText(queryElement, 'displayOrder');
@@ -112,9 +112,10 @@ function configToXml(config: any): string {
       .replaceAll('>', '&gt;');
 
   const tables = (config.tables ?? [])
+    .filter((table: any) => table.tableName?.trim())
     .map((table: any) => {
       const activeSearchFields = (table.searchFields ?? [])
-        .filter((sf: any) => sf.inUse !== false)
+        .filter((sf: any) => sf.inUse !== false && sf.fieldName?.trim())
         .sort((a: any, b: any) => (a.order ?? 0) - (b.order ?? 0));
 
       const sfs = activeSearchFields
@@ -124,7 +125,7 @@ function configToXml(config: any): string {
         )
         .join('');
       const dfs = (table.displayFields ?? [])
-        .filter((df: any) => df.inUse !== false)
+        .filter((df: any) => df.inUse !== false && df.fieldName?.trim())
         .map(
           (df: any) =>
             `<displayfield><fieldName>${escape(df.fieldName)}</fieldName></displayfield>`
@@ -135,6 +136,7 @@ function configToXml(config: any): string {
     .join('');
 
   const rqs = (config.relatedQueries ?? [])
+    .filter((rq: any) => rq.id?.trim())
     .map(
       (rq: any) =>
         `<relatedquery isactive="${rq.isActive ? 'true' : 'false'}" issystem="${rq.isSystem ? 'true' : 'false'}"><id>${escape(rq.id)}</id><displayOrder>${rq.displayOrder ?? 0}</displayOrder></relatedquery>`

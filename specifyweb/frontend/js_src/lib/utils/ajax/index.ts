@@ -1,4 +1,4 @@
-import type { IR, R, RA } from '../types';
+import type { IR, RA } from '../types';
 import { setDevelopmentGlobal } from '../types';
 import { csrfToken } from './csrfToken';
 import { Http } from './definitions';
@@ -34,7 +34,7 @@ export type AjaxErrorMode = 'dismissible' | 'silent' | 'visible';
  * If making a GET request to a URL before previous request resolved, return
  * the previous promise rather then make a new request.
  */
-const pendingRequests: R<Promise<unknown> | undefined> = {};
+const pendingRequests = new Map<string, Promise<unknown>>();
 
 export type AjaxMethod =
   | 'DELETE'
@@ -87,6 +87,8 @@ export type AjaxProps = Omit<RequestInit, 'body' | 'headers' | 'method'> & {
    * If 'dismissible', show the error dialog, but allow closing it
    */
   readonly errorMode?: AjaxErrorMode;
+  /** Wait for an existing GET to finish before fetching this URL again. */
+  readonly waitForPendingGet?: boolean;
 };
 
 /**
@@ -108,6 +110,7 @@ export async function ajax<RESPONSE_TYPE = string>(
     /** Ajax-specific options that are not passed to fetch() */
     expectedErrors = [],
     errorMode = safeMethods.has(method) ? 'dismissible' : 'visible',
+    waitForPendingGet = false,
     ...options
   }: AjaxProps
 ): Promise<AjaxResponseObject<RESPONSE_TYPE>> {
@@ -128,10 +131,21 @@ export async function ajax<RESPONSE_TYPE = string>(
       ...options,
     });
   }
-  if (method === 'GET' && typeof pendingRequests[url] === 'object')
-    return pendingRequests[url] as Promise<AjaxResponseObject<RESPONSE_TYPE>>;
+  const pending = pendingRequests.get(url);
+  if (method === 'GET' && pending !== undefined) {
+    if (!waitForPendingGet)
+      return pending as Promise<AjaxResponseObject<RESPONSE_TYPE>>;
+    // The original caller handles any error; a refresh should still proceed.
+    await pending.then(
+      () => undefined,
+      () => undefined
+    );
+    const replacement = pendingRequests.get(url);
+    if (replacement !== undefined)
+      return replacement as Promise<AjaxResponseObject<RESPONSE_TYPE>>;
+  }
   const acceptBlobResponse = accept === 'application/octet-stream';
-  pendingRequests[url] = fetch(url, {
+  const request = fetch(url, {
     ...options,
     method,
     body:
@@ -177,7 +191,7 @@ export async function ajax<RESPONSE_TYPE = string>(
           status: Http.MISDIRECTED,
         });
         Object.defineProperty(response, 'url', { value: url });
-        return handleAjaxResponse({
+        return handleAjaxResponse<RESPONSE_TYPE>({
           expectedErrors,
           accept,
           errorMode,
@@ -187,10 +201,11 @@ export async function ajax<RESPONSE_TYPE = string>(
       }
     )
     .finally(() => {
-      pendingRequests[url] = undefined;
+      if (pendingRequests.get(url) === request) pendingRequests.delete(url);
     });
 
-  return pendingRequests[url] as Promise<AjaxResponseObject<RESPONSE_TYPE>>;
+  if (method === 'GET') pendingRequests.set(url, request);
+  return request;
 }
 
 setDevelopmentGlobal('_ajax', ajax);
