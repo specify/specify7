@@ -6,6 +6,7 @@ import { commonText } from '../../../localization/common';
 import { overrideAjax } from '../../../tests/ajax';
 import { requireContext } from '../../../tests/helpers';
 import { mount } from '../../../tests/reactUtils';
+import { testTime } from '../../../tests/testTime';
 import type { IR } from '../../../utils/types';
 import { localized } from '../../../utils/types';
 import { Contexts } from '../../Core/Contexts';
@@ -57,11 +58,13 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  jest.useRealTimers();
   jest.restoreAllMocks();
 });
 
 // [Security] Export collection roles with their permissions
 test('exports roles as JSON', async () => {
+  jest.useFakeTimers({ now: testTime, advanceTimers: true });
   const download = jest
     .spyOn(filePicker, 'downloadFile')
     .mockResolvedValue(undefined);
@@ -71,7 +74,7 @@ test('exports roles as JSON', async () => {
 
   expect(download).toHaveBeenCalledTimes(1);
   const [name, data] = download.mock.calls[0]!;
-  expect(name).toMatch(/^user roles - fish - .+\.json$/iu);
+  expect(name).toBe(`User Roles - Fish - ${testTime.toDateString()}.json`);
   expect(JSON.parse(String(data))).toEqual([reader, editor]);
 });
 
