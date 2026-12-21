@@ -699,69 +699,72 @@ export class AutoMapper {
         isTreeRank: true,
       });
 
-      this.getUnmappedHeaders().forEach(
-        ([headerName, { preOrdinalLowercaseHeaderName }]) => {
-          const preOrdinalCompactHeaderName = normalizeRankName(
-            preOrdinalLowercaseHeaderName.replaceAll(
-              regexRemoveParentheses,
-              ' '
-            )
-          ).replaceAll(' ', '');
-          const hasAnySpacedMatch = rankComparisons.some((synonyms) =>
-            fields.some((field) =>
-              synonyms.some((synonym) =>
-                matchSpacedRankAndFieldName(
-                  normalizeRankName(preOrdinalLowercaseHeaderName),
-                  synonym,
-                  normalizeRankName(field.label),
-                  field.name
-                )
+      if (mode === 'synonymsAndMatches')
+        this.getUnmappedHeaders().forEach(
+          ([headerName, { preOrdinalLowercaseHeaderName }]) => {
+            const preOrdinalCompactHeaderName = normalizeRankName(
+              preOrdinalLowercaseHeaderName.replaceAll(
+                regexRemoveParentheses,
+                ' '
               )
-            )
-          );
-
-          if (hasAnySpacedMatch) return;
-
-          fields.forEach((field) => {
-            const compactPrimaryMatches = ranks.flatMap(
-              (rankName, rankIndex) =>
-                matchCompactRankAndFieldName(
-                  preOrdinalCompactHeaderName,
-                  normalizeRankName(rankName),
-                  field.name
-                )
-                  ? [rankIndex]
-                  : []
-            );
-            if (compactPrimaryMatches.length !== 1) return;
-
-            const rankIndex = compactPrimaryMatches[0];
-            const hasSpacedSiblingMatch = this.getUnmappedHeaders().some(
-              ([siblingHeaderName, siblingHeader]) =>
-                siblingHeaderName !== headerName &&
-                rankComparisons[rankIndex].some((synonym) =>
+            ).replaceAll(' ', '');
+            const hasAnySpacedMatch = rankComparisons.some((synonyms) =>
+              fields.some((field) =>
+                synonyms.some((synonym) =>
                   matchSpacedRankAndFieldName(
-                    normalizeRankName(
-                      siblingHeader.preOrdinalLowercaseHeaderName
-                    ),
+                    normalizeRankName(preOrdinalLowercaseHeaderName),
                     synonym,
                     normalizeRankName(field.label),
                     field.name
                   )
                 )
+              )
             );
-            if (hasSpacedSiblingMatch) return;
 
-            const finalRankName = formatTreeRank(ranks[rankIndex]);
-            this.makeMapping(
-              mappingPath,
-              pushRankToPath ? [finalRankName, field.name] : [field.name],
-              headerName,
-              tableName
-            );
-          });
-        }
-      );
+            if (hasAnySpacedMatch) return;
+
+            fields.forEach((field) => {
+              const compactPrimaryMatches = ranks.flatMap(
+                (rankName, rankIndex) =>
+                  matchCompactRankAndFieldName(
+                    preOrdinalCompactHeaderName,
+                    normalizeRankName(rankName),
+                    field.name
+                  )
+                    ? [rankIndex]
+                    : []
+              );
+              if (compactPrimaryMatches.length !== 1) return;
+
+              const rankIndex = compactPrimaryMatches[0];
+              const hasSpacedSiblingMatch = this.getUnmappedHeaders().some(
+                ([siblingHeaderName, siblingHeader]) =>
+                  siblingHeaderName !== headerName &&
+                  rankComparisons[rankIndex].some((synonym) =>
+                    matchSpacedRankAndFieldName(
+                      normalizeRankName(
+                        siblingHeader.preOrdinalLowercaseHeaderName
+                      ),
+                      synonym,
+                      normalizeRankName(field.label),
+                      field.name
+                    )
+                  )
+              );
+              if (hasSpacedSiblingMatch) return;
+
+              const finalRankName = formatTreeRank(ranks[rankIndex]);
+              this.makeMapping(
+                mappingPath,
+                pushRankToPath
+                  ? [finalRankName, field.name]
+                  : [field.name],
+                headerName,
+                tableName
+              );
+            });
+          }
+        );
 
       ranks.forEach((rankName, rankIndex) => {
         const finalRankName = formatTreeRank(rankName);
