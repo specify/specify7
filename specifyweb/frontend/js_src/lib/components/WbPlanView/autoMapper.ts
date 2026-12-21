@@ -738,18 +738,15 @@ export class AutoMapper {
               .map((field) => [normalizeRankName(field.label), field.name])
               .forEach(([label, fieldName]) =>
                 this.getUnmappedHeaders().some(
-                  ([
-                    headerName,
-                    {
-                      lowercaseHeaderName,
-                      strippedHeaderName,
-                      finalHeaderName,
-                    },
-                  ]) => {
+                  ([headerName, { lowercaseHeaderName }]) => {
                     const matchingRankIndexes = getMatchingRankIndexes(
                       headerName,
                       lowercaseHeaderName
                     );
+                    const normalizedHeaderName =
+                      normalizeRankName(lowercaseHeaderName);
+                    const compactHeaderName =
+                      normalizedHeaderName.replaceAll(' ', '');
                     const isUniquePrimaryRankMatch =
                       stripedRankName === primaryRankName &&
                       matchingRankIndexes.length === 1 &&
@@ -758,13 +755,13 @@ export class AutoMapper {
                       (matchingRankIndexes.length === 0 ||
                         isUniquePrimaryRankMatch) &&
                       (matchSpacedRankAndFieldName(
-                        strippedHeaderName,
+                        normalizedHeaderName,
                         stripedRankName,
                         label,
                         fieldName
                       ) ||
                         (matchCompactRankAndFieldName(
-                          finalHeaderName,
+                          compactHeaderName,
                           stripedRankName,
                           fieldName
                         ) &&
@@ -772,7 +769,7 @@ export class AutoMapper {
                             fields.some((field) =>
                               synonyms.some((synonym) =>
                                 matchSpacedRankAndFieldName(
-                                  strippedHeaderName,
+                                  normalizedHeaderName,
                                   synonym,
                                   normalizeRankName(field.label),
                                   field.name
@@ -784,7 +781,7 @@ export class AutoMapper {
                             fields.filter((field) =>
                               synonyms.some((synonym) =>
                                 matchCompactRankAndFieldName(
-                                  finalHeaderName,
+                                  compactHeaderName,
                                   synonym,
                                   field.name
                                 )

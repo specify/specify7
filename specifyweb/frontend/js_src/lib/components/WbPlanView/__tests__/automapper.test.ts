@@ -357,6 +357,23 @@ test('leaves a header unmapped when it cannot distinguish numbered ranks', () =>
   }
 });
 
+test.each(['Level 2 Author', 'Level2Author'])(
+  'matches numbered rank-and-field headers without losing digits: %s',
+  (header) => {
+    const spy = mockTreeRanks('Taxon', ['Level', 'Level 2']);
+    try {
+      const results = new AutoMapperConstructor({
+        headers: [header],
+        baseTableName: 'Taxon',
+        getMappedFields: () => [],
+      }).map();
+      expect(results[header]).toEqual([['$Level 2', 'author']]);
+    } finally {
+      spy.mockRestore();
+    }
+  }
+);
+
 test('leaves rank headers unmapped when their comparison is ambiguous', () => {
   const spy = mockTreeRanks('Geography', ['Level-1', 'Level 1']);
   try {
