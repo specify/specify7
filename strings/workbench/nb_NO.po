@@ -727,11 +727,6 @@ msgstr "Eieren av datasettet er endret"
 msgid "dataSet"
 msgstr "Datasett"
 
-#: components/Toolbar/WbsDialog.tsx:122
-#. Used in: Components > Toolbar > Wbs Dialog
-msgid "dataSetTimestampUploaded"
-msgstr "Tidsstempel lastet opp"
-
 #: components/WorkBench/DataSetMeta.tsx:384
 #. Used in: Components > Work Bench > Data Set Meta
 msgid "dataSetUploadedLabel"

@@ -176,10 +176,10 @@ msgstr "Feil ved lesing av fil"
 msgid "unhandledFatalResourceError"
 msgstr "Uhåndtert fatal ressursfeil:"
 
-#: components/AttachmentsBulkImport/Datasets.tsx:141
+#: components/AttachmentsBulkImport/Datasets.tsx:111
 #. Used in: Components > Attachments Bulk Import > Datasets
-msgid "attachmentImportDatasetsCount"
-msgstr "Datasett for import av vedlegg ({count:number})"
+msgid "attachmentImportDatasets"
+msgstr "Datasett for import av vedlegg"
 
 #: components/AttachmentsBulkImport/Datasets.tsx:245
 #. Used in: Components > Attachments Bulk Import > Datasets

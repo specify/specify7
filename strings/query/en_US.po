@@ -1,6 +1,788 @@
 msgid ""
 msgstr "Content-Type: text/plain; charset=utf-8\n"
 
+#: components/QueryBuilder/useQueryRefresh.tsx:261
+#: components/QueryBuilder/__tests__/Edit.test.tsx:405
+#: components/QueryBuilder/__tests__/Edit.test.tsx:410
+#: components/QueryBuilder/__tests__/Edit.test.tsx:426
+#: components/QueryBuilder/__tests__/Edit.test.tsx:561
+#: components/QueryBuilder/__tests__/Edit.test.tsx:1039
+#. Used in: Components > Query Builder > Use Query Refresh ⬤ Query Builder > __tests__ > Edit
+msgid "queryRefreshConflict"
+msgstr ""
+"The query changed on the server while you were editing it. Choose which "
+"value to keep for each conflicting field. Other changes will be combined."
+
+#: components/QueryBuilder/useQueryRefresh.tsx:197
+#: components/QueryBuilder/useQueryRefresh.tsx:259
+#: components/QueryBuilder/__tests__/Edit.test.tsx:564
+#. Used in: Components > Query Builder > Use Query Refresh ⬤ Query Builder > __tests__ > Edit
+msgid "queryRefreshOutdated"
+msgstr "This conflict is out of date. Close this dialog and refresh the query again."
+
+#: components/QueryBuilder/useQueryRefresh.tsx:229
+#. Used in: Components > Query Builder > Use Query Refresh
+msgid "queryRefreshFailed"
+msgstr ""
+"The query definition could not be refreshed: {error:string}. Your current "
+"query and local edits are unchanged."
+
+#: components/QueryBuilder/useQueryRefresh.tsx:215
+#. Used in: Components > Query Builder > Use Query Refresh
+msgid "queryRefreshFailedTitle"
+msgstr "Query Refresh Failed"
+
+#: components/QueryBuilder/useQueryRefresh.tsx:223
+#: components/QueryBuilder/__tests__/Edit.test.tsx:280
+#: components/QueryBuilder/__tests__/Edit.test.tsx:969
+#. Used in: Components > Query Builder > Use Query Refresh ⬤ Query Builder > __tests__ > Edit
+msgid "retryQueryRefresh"
+msgstr "Retry Refresh"
+
+#: components/QueryBuilder/useQueryRefresh.tsx:267
+#: components/QueryBuilder/useQueryRefresh.tsx:285
+#. Used in: Components > Query Builder > Use Query Refresh
+msgid "localQueryChanges"
+msgstr "Your Changes"
+
+#: components/QueryBuilder/useQueryRefresh.tsx:270
+#: components/QueryBuilder/useQueryRefresh.tsx:286
+#. Used in: Components > Query Builder > Use Query Refresh
+msgid "serverQueryChanges"
+msgstr "Server Changes"
+
+#: components/QueryBuilder/useQueryRefresh.tsx:283
+#. Used in: Components > Query Builder > Use Query Refresh
+msgid "chooseQueryChanges"
+msgstr "Choose a Value"
+
+#: components/Toolbar/Query.tsx:810
+#: components/Toolbar/QueryFolderDialogs.tsx:399
+#: components/Toolbar/__tests__/QueryClone.test.tsx:580
+#: components/Toolbar/__tests__/QueryClone.test.tsx:665
+#: components/Toolbar/__tests__/QueryClone.test.tsx:689
+#: components/Toolbar/__tests__/QueryClone.test.tsx:701
+#: components/Toolbar/__tests__/QueryClone.test.tsx:1170
+#: components/Toolbar/__tests__/QueryClone.test.tsx:1239
+#: components/Toolbar/__tests__/QueryClone.test.tsx:1403
+#: components/Toolbar/__tests__/QueryClone.test.tsx:2267
+#. Used in: Components > Toolbar > Query ⬤ Components > Toolbar > Query Folder Dialogs ⬤ Toolbar > __tests__ > Query Clone
+msgid "yourQueries"
+msgstr "Your Queries"
+
+#: components/Toolbar/Query.tsx:847
+#: components/Toolbar/Query.tsx:852
+#: components/Toolbar/QueryFolderDialogs.tsx:418
+#: components/Toolbar/__tests__/QueryClone.test.tsx:653
+#: components/Toolbar/__tests__/QueryClone.test.tsx:784
+#: components/Toolbar/__tests__/QueryClone.test.tsx:959
+#: components/Toolbar/__tests__/QueryClone.test.tsx:1585
+#: components/Toolbar/__tests__/QueryClone.test.tsx:1636
+#: components/Toolbar/__tests__/QueryClone.test.tsx:1648
+#: components/Toolbar/__tests__/QueryClone.test.tsx:1724
+#: components/Toolbar/__tests__/QueryClone.test.tsx:1803
+#: components/Toolbar/__tests__/QueryClone.test.tsx:1823
+#: components/Toolbar/__tests__/QueryClone.test.tsx:1941
+#: components/Toolbar/__tests__/QueryClone.test.tsx:1991
+#: components/Toolbar/__tests__/QueryClone.test.tsx:2056
+#: components/Toolbar/__tests__/QueryClone.test.tsx:2159
+#: components/Toolbar/__tests__/QueryClone.test.tsx:2283
+#: components/Toolbar/__tests__/QueryClone.test.tsx:2287
+#. Used in: Components > Toolbar > Query ⬤ Components > Toolbar > Query Folder Dialogs ⬤ Toolbar > __tests__ > Query Clone
+msgid "folders"
+msgstr "Folders"
+
+#: components/Toolbar/QueryFolderTree.tsx:239
+#. Used in: Components > Toolbar > Query Folder Tree
+msgid "expandFolder"
+msgstr "Expand \"{folderName:string}\""
+
+#: components/Toolbar/QueryFolderTree.tsx:240
+#: components/Toolbar/__tests__/QueryClone.test.tsx:3192
+#: components/Toolbar/__tests__/QueryClone.test.tsx:3202
+#: components/Toolbar/__tests__/QueryClone.test.tsx:3207
+#. Used in: Components > Toolbar > Query Folder Tree ⬤ Toolbar > __tests__ > Query Clone
+msgid "collapseFolder"
+msgstr "Collapse \"{folderName:string}\""
+
+#: components/Toolbar/ResizableQueryList.tsx:48
+#: components/Toolbar/__tests__/QueryClone.test.tsx:2338
+#. Used in: Components > Toolbar > Resizable Query List ⬤ Toolbar > __tests__ > Query Clone
+msgid "resizeQueryNavigation"
+msgstr "Resize Query Navigation"
+
+#: components/Toolbar/QueryFolderDialogs.tsx:136
+#: components/Toolbar/QueryFolderTree.tsx:299
+#: components/Toolbar/__tests__/QueryClone.test.tsx:202
+#: components/Toolbar/__tests__/QueryClone.test.tsx:207
+#: components/Toolbar/__tests__/QueryClone.test.tsx:221
+#: components/Toolbar/__tests__/QueryClone.test.tsx:281
+#. Used in: Components > Toolbar > Query Folder Dialogs ⬤ Components > Toolbar > Query Folder Tree ⬤ Toolbar > __tests__ > Query Clone
+msgid "shareFolder"
+msgstr "Share Folder"
+
+#: components/Security/utils.ts:177
+#: components/Toolbar/Query.tsx:972
+#: components/Toolbar/QueryFolderDialogs.tsx:691
+#: components/Toolbar/QueryFolderDialogs.tsx:864
+#: components/Toolbar/QueryFolderDialogs.tsx:878
+#. Used in: Components > Security > Utils ⬤ Components > Toolbar > Query ⬤ Components > Toolbar > Query Folder Dialogs
+msgid "transferFolderOwnership"
+msgstr "Transfer Folder Ownership"
+
+#: components/Toolbar/QueryFolderDialogs.tsx:695
+#. Used in: Components > Toolbar > Query Folder Dialogs
+msgid "transferFolderOwnershipShort"
+msgstr "Transfer"
+
+#: components/Toolbar/QueryFolderDialogs.tsx:887
+#. Used in: Components > Toolbar > Query Folder Dialogs
+msgid "folderOwnershipTransferSummary"
+msgstr ""
+"The folder moves to the new owner’s top level. They’ll also own its "
+"subfolders and queries. Existing folder sharing is preserved."
+
+#: components/Toolbar/QueryFolderDialogs.tsx:896
+#. Used in: Components > Toolbar > Query Folder Dialogs
+msgid "newFolderOwner"
+msgstr "New Owner"
+
+#: components/Toolbar/QueryFolderDialogs.tsx:893
+#. Used in: Components > Toolbar > Query Folder Dialogs
+msgid "noEligibleFolderOwners"
+msgstr "There are no other users with access to this collection."
+
+#: components/Toolbar/QueryFolderDialogs.tsx:898
+#. Used in: Components > Toolbar > Query Folder Dialogs
+msgid "selectFolderOwner"
+msgstr "Select a User"
+
+#: components/Toolbar/QueryFolderDialogs.tsx:889
+#. Used in: Components > Toolbar > Query Folder Dialogs
+msgid "folderOwnershipTransferFailed"
+msgstr "Could not transfer ownership. Close this dialog and try again."
+
+#: components/Toolbar/QueryFolderDialogs.tsx:688
+#: components/Toolbar/QueryFolderDialogs.tsx:885
+#. Used in: Components > Toolbar > Query Folder Dialogs
+msgid "folderOwner"
+msgstr "Owner: {ownerName:string}"
+
+#: components/Toolbar/QueryFolderDialogs.tsx:135
+#: components/Toolbar/QueryFolderTree.tsx:300
+#: components/Toolbar/__tests__/QueryClone.test.tsx:302
+#: components/Toolbar/__tests__/QueryClone.test.tsx:459
+#: components/Toolbar/__tests__/QueryClone.test.tsx:477
+#: components/Toolbar/__tests__/QueryClone.test.tsx:493
+#: components/Toolbar/__tests__/QueryClone.test.tsx:945
+#. Used in: Components > Toolbar > Query Folder Dialogs ⬤ Components > Toolbar > Query Folder Tree ⬤ Toolbar > __tests__ > Query Clone
+msgid "manageFolderSharing"
+msgstr "Manage Folder Sharing"
+
+#: components/Toolbar/QueryFolderDialogs.tsx:203
+#: components/Toolbar/__tests__/QueryClone.test.tsx:470
+#. Used in: Components > Toolbar > Query Folder Dialogs ⬤ Toolbar > __tests__ > Query Clone
+msgid "revokeFolderSharingDescription"
+msgstr ""
+"Revoke folder sharing for all recipients? Queries and existing personal "
+"copies will not be deleted."
+
+#: components/Toolbar/QueryListRow.tsx:123
+#: components/Toolbar/QueryListRow.tsx:125
+#: components/Toolbar/__tests__/QueryClone.test.tsx:1462
+#: components/Toolbar/__tests__/QueryClone.test.tsx:1471
+#: components/Toolbar/__tests__/QueryClone.test.tsx:1479
+#: components/Toolbar/__tests__/QueryClone.test.tsx:1524
+#: components/Toolbar/__tests__/QueryClone.test.tsx:1528
+#: components/Toolbar/__tests__/QueryClone.test.tsx:1534
+#: components/Toolbar/__tests__/QueryClone.test.tsx:1646
+#: components/Toolbar/__tests__/QueryClone.test.tsx:1794
+#. Used in: Components > Toolbar > Query List Row ⬤ Toolbar > __tests__ > Query Clone
+msgid "queryIsShared"
+msgstr "Shared Query"
+
+#: components/Toolbar/QueryFolderDialogs.tsx:215
+#. Used in: Components > Toolbar > Query Folder Dialogs
+msgid "folderSharingDescription"
+msgstr ""
+"Sharing applies to this folder and its subfolders, including queries added "
+"later. Archived queries stay private."
+
+#: components/Toolbar/QueryFolderDialogs.tsx:189
+#. Used in: Components > Toolbar > Query Folder Dialogs
+msgid "privateQueryFolder"
+msgstr "Private (only you)"
+
+#: components/Toolbar/QueryFolderDialogs.tsx:218
+#. Used in: Components > Toolbar > Query Folder Dialogs
+msgid "folderSharingAudience"
+msgstr "Who can access these queries?"
+
+#: components/Toolbar/QueryFolderDialogs.tsx:212
+#. Used in: Components > Toolbar > Query Folder Dialogs
+msgid "noFolderSharingAudiences"
+msgstr "You don’t have permission to share this folder with a new audience."
+
+#: components/Toolbar/QueryFolderDialogs.tsx:209
+#: components/Toolbar/QueryFolderDialogs.tsx:675
+#: components/Toolbar/__tests__/QueryClone.test.tsx:211
+#: components/Toolbar/__tests__/QueryClone.test.tsx:223
+#: components/Toolbar/__tests__/QueryClone.test.tsx:285
+#: components/Toolbar/__tests__/QueryClone.test.tsx:334
+#. Used in: Components > Toolbar > Query Folder Dialogs ⬤ Toolbar > __tests__ > Query Clone
+msgid "folderSharingWarning"
+msgstr ""
+"Some queries are already shared. Their existing sharing will be overwritten "
+"by folder sharing."
+
+#: components/Toolbar/QueryFolderDialogs.tsx:199
+#: components/Toolbar/__tests__/QueryClone.test.tsx:389
+#. Used in: Components > Toolbar > Query Folder Dialogs ⬤ Toolbar > __tests__ > Query Clone
+msgid "folderSharingConflict"
+msgstr ""
+"Folder sharing could not be saved. Review the current settings before "
+"trying again."
+
+#: components/QueryBuilder/Share.tsx:66
+#: components/QueryBuilder/__tests__/Share.test.tsx:84
+#. Used in: Components > Query Builder > Share ⬤ Query Builder > __tests__ > Share
+msgid "folderSharingManaged"
+msgstr ""
+"Sharing is managed by a shared folder. Remove folder sharing before "
+"changing individual sharing."
+
+#: components/Toolbar/QueryFolderTree.tsx:295
+#. Used in: Components > Toolbar > Query Folder Tree
+msgid "folderSharingInherited"
+msgstr "This folder is already shared through a folder above it."
+
+#: components/Toolbar/QueryFolderTree.tsx:297
+#. Used in: Components > Toolbar > Query Folder Tree
+msgid "folderSharingContainsSharedFolder"
+msgstr "This folder can’t be shared while one of its subfolders is shared."
+
+#: components/Toolbar/QueryFolderDialogs.tsx:106
+#: components/Toolbar/__tests__/QueryClone.test.tsx:401
+#. Used in: Components > Toolbar > Query Folder Dialogs ⬤ Toolbar > __tests__ > Query Clone
+msgid "shareWithEveryone"
+msgstr "Share with everyone in this institution"
+
+#: components/Toolbar/QueryFolderDialogs.tsx:111
+#: components/Toolbar/__tests__/QueryClone.test.tsx:292
+#: components/Toolbar/__tests__/QueryClone.test.tsx:320
+#: components/Toolbar/__tests__/QueryClone.test.tsx:402
+#. Used in: Components > Toolbar > Query Folder Dialogs ⬤ Toolbar > __tests__ > Query Clone
+msgid "shareWithAdmins"
+msgstr "Share with institution administrators"
+
+#: components/Toolbar/QueryFolderDialogs.tsx:86
+#: components/Toolbar/QueryFolderDialogs.tsx:97
+#: components/Toolbar/__tests__/QueryClone.test.tsx:329
+#: components/Toolbar/__tests__/QueryClone.test.tsx:415
+#: components/Toolbar/__tests__/QueryClone.test.tsx:463
+#: components/Toolbar/__tests__/QueryClone.test.tsx:480
+#. Used in: Components > Toolbar > Query Folder Dialogs ⬤ Toolbar > __tests__ > Query Clone
+msgid "shareWithScope"
+msgstr "Share with all users in \"{scopeName:string}\""
+
+#: components/Toolbar/QueryFolderTree.tsx:159
+#: components/Toolbar/__tests__/QueryClone.test.tsx:306
+#: components/Toolbar/__tests__/QueryClone.test.tsx:309
+#: components/Toolbar/__tests__/QueryClone.test.tsx:314
+#. Used in: Components > Toolbar > Query Folder Tree ⬤ Toolbar > __tests__ > Query Clone
+msgid "sharingBadgeAdmins"
+msgstr "Admins"
+
+#: components/Toolbar/QueryFolderTree.tsx:150
+#. Used in: Components > Toolbar > Query Folder Tree
+msgid "sharedWithEveryone"
+msgstr "Shared with everyone"
+
+#: components/Toolbar/QueryFolderTree.tsx:152
+#: components/Toolbar/__tests__/QueryClone.test.tsx:311
+#: components/Toolbar/__tests__/QueryClone.test.tsx:316
+#. Used in: Components > Toolbar > Query Folder Tree ⬤ Toolbar > __tests__ > Query Clone
+msgid "sharedWithAdmins"
+msgstr "Shared with administrators"
+
+#: components/Toolbar/QueryFolderTree.tsx:153
+#: components/Toolbar/__tests__/QueryClone.test.tsx:456
+#. Used in: Components > Toolbar > Query Folder Tree ⬤ Toolbar > __tests__ > Query Clone
+msgid "sharedWithScope"
+msgstr "Shared with \"{scopeName:string}\""
+
+#: components/Toolbar/Query.tsx:917
+#: components/Toolbar/Query.tsx:919
+#: components/Toolbar/__tests__/QueryClone.test.tsx:1113
+#: components/Toolbar/__tests__/QueryClone.test.tsx:1119
+#: components/Toolbar/__tests__/QueryClone.test.tsx:1132
+#: components/Toolbar/__tests__/QueryClone.test.tsx:1174
+#: components/Toolbar/__tests__/QueryClone.test.tsx:1215
+#: components/Toolbar/__tests__/QueryClone.test.tsx:1338
+#: components/Toolbar/__tests__/QueryClone.test.tsx:2194
+#: components/Toolbar/__tests__/QueryClone.test.tsx:2296
+#. Used in: Components > Toolbar > Query ⬤ Toolbar > __tests__ > Query Clone
+msgid "favorites"
+msgstr "Favorites"
+
+#: components/Toolbar/QueryListRow.tsx:207
+#: components/Toolbar/__tests__/QueryClone.test.tsx:545
+#: components/Toolbar/__tests__/QueryClone.test.tsx:829
+#: components/Toolbar/__tests__/QueryClone.test.tsx:841
+#: components/Toolbar/__tests__/QueryClone.test.tsx:894
+#: components/Toolbar/__tests__/QueryClone.test.tsx:1000
+#: components/Toolbar/__tests__/QueryClone.test.tsx:1032
+#: components/Toolbar/__tests__/QueryClone.test.tsx:1102
+#: components/Toolbar/__tests__/QueryClone.test.tsx:1165
+#: components/Toolbar/__tests__/QueryClone.test.tsx:1222
+#: components/Toolbar/__tests__/QueryClone.test.tsx:1368
+#: components/Toolbar/__tests__/QueryClone.test.tsx:1386
+#. Used in: Components > Toolbar > Query List Row ⬤ Toolbar > __tests__ > Query Clone
+msgid "favoriteQuery"
+msgstr "Add \"{queryName}\" to favorites"
+
+#: components/Toolbar/QueryListRow.tsx:206
+#: components/Toolbar/__tests__/QueryClone.test.tsx:828
+#: components/Toolbar/__tests__/QueryClone.test.tsx:842
+#: components/Toolbar/__tests__/QueryClone.test.tsx:909
+#: components/Toolbar/__tests__/QueryClone.test.tsx:999
+#: components/Toolbar/__tests__/QueryClone.test.tsx:1033
+#: components/Toolbar/__tests__/QueryClone.test.tsx:1138
+#: components/Toolbar/__tests__/QueryClone.test.tsx:1144
+#: components/Toolbar/__tests__/QueryClone.test.tsx:1221
+#. Used in: Components > Toolbar > Query List Row ⬤ Toolbar > __tests__ > Query Clone
+msgid "removeFavoriteQuery"
+msgstr "Remove \"{queryName}\" from favorites"
+
+#: components/Toolbar/Query.tsx:941
+#: components/Toolbar/Query.tsx:942
+#: components/Toolbar/__tests__/QueryClone.test.tsx:1346
+#: components/Toolbar/__tests__/QueryClone.test.tsx:1353
+#: components/Toolbar/__tests__/QueryClone.test.tsx:1378
+#: components/Toolbar/__tests__/QueryClone.test.tsx:2299
+#. Used in: Components > Toolbar > Query ⬤ Toolbar > __tests__ > Query Clone
+msgid "archive"
+msgstr "Archive"
+
+#: components/Toolbar/QueryListRow.tsx:218
+#: components/Toolbar/__tests__/QueryClone.test.tsx:548
+#: components/Toolbar/__tests__/QueryClone.test.tsx:1309
+#: components/Toolbar/__tests__/QueryClone.test.tsx:1483
+#: components/Toolbar/__tests__/QueryClone.test.tsx:1520
+#: components/Toolbar/__tests__/QueryClone.test.tsx:2200
+#: components/Toolbar/__tests__/QueryClone.test.tsx:2233
+#. Used in: Components > Toolbar > Query List Row ⬤ Toolbar > __tests__ > Query Clone
+msgid "archiveQuery"
+msgstr "Archive \"{queryName}\""
+
+#: components/Toolbar/QueryListRow.tsx:217
+#: components/Toolbar/__tests__/QueryClone.test.tsx:1357
+#: components/Toolbar/__tests__/QueryClone.test.tsx:1363
+#: components/Toolbar/__tests__/QueryClone.test.tsx:1391
+#. Used in: Components > Toolbar > Query List Row ⬤ Toolbar > __tests__ > Query Clone
+msgid "restoreQuery"
+msgstr "Restore \"{queryName}\" to Your Queries"
+
+#: components/Toolbar/Query.tsx:858
+#: components/Toolbar/Query.tsx:862
+#: components/Toolbar/__tests__/QueryClone.test.tsx:2319
+#: components/Toolbar/__tests__/QueryClone.test.tsx:2455
+#: components/Toolbar/__tests__/QueryClone.test.tsx:2524
+#: components/Toolbar/__tests__/QueryClone.test.tsx:2963
+#. Used in: Components > Toolbar > Query ⬤ Toolbar > __tests__ > Query Clone
+msgid "addFolder"
+msgstr "Add Folder"
+
+#: components/Toolbar/QueryFolderDialogs.tsx:657
+#. Used in: Components > Toolbar > Query Folder Dialogs
+msgid "newFolder"
+msgstr "New Folder"
+
+#: components/Toolbar/Query.tsx:957
+#: components/Toolbar/Query.tsx:961
+#: components/Toolbar/QueryFolderDialogs.tsx:657
+#: components/Toolbar/__tests__/QueryClone.test.tsx:3036
+#: components/Toolbar/__tests__/QueryClone.test.tsx:3040
+#. Used in: Components > Toolbar > Query ⬤ Components > Toolbar > Query Folder Dialogs ⬤ Toolbar > __tests__ > Query Clone
+msgid "editFolder"
+msgstr "Edit Folder"
+
+#: components/Toolbar/QueryFolderDialogs.tsx:740
+#. Used in: Components > Toolbar > Query Folder Dialogs
+msgid "folderIcon"
+msgstr "Folder Icon"
+
+#: components/Toolbar/QueryFolderDialogs.tsx:743
+#. Used in: Components > Toolbar > Query Folder Dialogs
+msgid "systemIcons"
+msgstr "System Icons"
+
+#: components/Toolbar/QueryFolderDialogs.tsx:747
+#. Used in: Components > Toolbar > Query Folder Dialogs
+msgid "critters"
+msgstr "Critters"
+
+#: components/Toolbar/QueryFolderDialogs.tsx:592
+#: components/Toolbar/__tests__/QueryClone.test.tsx:2869
+#: components/Toolbar/__tests__/QueryClone.test.tsx:2903
+#: components/Toolbar/__tests__/QueryClone.test.tsx:3061
+#. Used in: Components > Toolbar > Query Folder Dialogs ⬤ Toolbar > __tests__ > Query Clone
+msgid "selectFolderIcon"
+msgstr "Select Icon: {iconName:string}"
+
+#: components/Toolbar/QueryFolderDialogs.tsx:753
+#. Used in: Components > Toolbar > Query Folder Dialogs
+msgid "folderIconColor"
+msgstr "Icon Color"
+
+#: components/Toolbar/QueryFolderDialogs.tsx:757
+#: components/Toolbar/__tests__/QueryClone.test.tsx:2874
+#: components/Toolbar/__tests__/QueryClone.test.tsx:2908
+#: components/Toolbar/__tests__/QueryClone.test.tsx:3066
+#. Used in: Components > Toolbar > Query Folder Dialogs ⬤ Toolbar > __tests__ > Query Clone
+msgid "selectFolderIconColor"
+msgstr "Select Icon Color: {colorName:string}"
+
+#: components/Toolbar/QueryFolderDialogs.tsx:577
+#: components/Toolbar/__tests__/QueryClone.test.tsx:2904
+#. Used in: Components > Toolbar > Query Folder Dialogs ⬤ Toolbar > __tests__ > Query Clone
+msgid "defaultFolderIcon"
+msgstr "Default Folder"
+
+#: components/Toolbar/QueryFolderDialogs.tsx:674
+#: components/Toolbar/__tests__/QueryClone.test.tsx:2595
+#: components/Toolbar/__tests__/QueryClone.test.tsx:3073
+#. Used in: Components > Toolbar > Query Folder Dialogs ⬤ Toolbar > __tests__ > Query Clone
+msgid "folderMoveSharingWarning"
+msgstr ""
+"Moving this folder will change access to its queries. Individual shares may "
+"be replaced by folder sharing. Continue?"
+
+#: components/Toolbar/QueryFolderDialogs.tsx:665
+#: components/Toolbar/__tests__/QueryClone.test.tsx:3091
+#. Used in: Components > Toolbar > Query Folder Dialogs ⬤ Toolbar > __tests__ > Query Clone
+msgid "folderMoveConflict"
+msgstr "Folder sharing changed. Review the current access before retrying the move."
+
+#: components/Toolbar/QueryFolderDialogs.tsx:669
+#: components/Toolbar/__tests__/QueryClone.test.tsx:3095
+#. Used in: Components > Toolbar > Query Folder Dialogs ⬤ Toolbar > __tests__ > Query Clone
+msgid "folderReloadFailed"
+msgstr ""
+"The folder list could not be refreshed: {error:string}. Your edits are "
+"preserved. Retry the refresh or cancel."
+
+#: components/Toolbar/QueryFolderDialogs.tsx:617
+#: components/Toolbar/__tests__/QueryClone.test.tsx:3105
+#: components/Toolbar/__tests__/QueryClone.test.tsx:3127
+#. Used in: Components > Toolbar > Query Folder Dialogs ⬤ Toolbar > __tests__ > Query Clone
+msgid "retryFolderReload"
+msgstr "Retry refresh"
+
+#: components/Toolbar/QueryFolderDialogs.tsx:677
+#: components/Toolbar/__tests__/QueryClone.test.tsx:3137
+#. Used in: Components > Toolbar > Query Folder Dialogs ⬤ Toolbar > __tests__ > Query Clone
+msgid "folderMoveSharingDetails"
+msgstr "Current folder access: {previous:string}. New folder access: {next:string}."
+
+#: components/Toolbar/QueryFolderDialogs.tsx:558
+#: components/Toolbar/__tests__/QueryClone.test.tsx:3138
+#: components/Toolbar/__tests__/QueryClone.test.tsx:3139
+#. Used in: Components > Toolbar > Query Folder Dialogs ⬤ Toolbar > __tests__ > Query Clone
+msgid "folderNotShared"
+msgstr "Not shared through a folder"
+
+#: components/Toolbar/QueryFolderDialogs.tsx:407
+#: components/Toolbar/__tests__/QueryClone.test.tsx:1621
+#. Used in: Components > Toolbar > Query Folder Dialogs ⬤ Toolbar > __tests__ > Query Clone
+msgid "queryMoveAudienceWarning"
+msgstr "Moving this query will change who can access it. Continue?"
+
+#: components/Toolbar/QueryFolderDialogs.tsx:404
+#: components/Toolbar/__tests__/QueryClone.test.tsx:1631
+#. Used in: Components > Toolbar > Query Folder Dialogs ⬤ Toolbar > __tests__ > Query Clone
+msgid "queryMoveConflict"
+msgstr ""
+"Sharing changed since this dialog opened. Review the current sharing before "
+"moving the query."
+
+#: components/QueryBuilder/Save.tsx:231
+#: components/Toolbar/QueryFolderDialogs.tsx:349
+#: components/Toolbar/__tests__/QueryClone.test.tsx:1997
+#. Used in: Components > Query Builder > Save ⬤ Components > Toolbar > Query Folder Dialogs ⬤ Toolbar > __tests__ > Query Clone
+msgid "queryMoveDestinationAudience"
+msgstr "Destination audience: {audience:string}."
+
+#: components/Toolbar/QueryFolderDialogs.tsx:348
+#. Used in: Components > Toolbar > Query Folder Dialogs
+msgid "queryMovePrivateAudience"
+msgstr "Private (only you)"
+
+#: components/Toolbar/QueryFolderDialogs.tsx:347
+#. Used in: Components > Toolbar > Query Folder Dialogs
+msgid "queryMoveIndividualAudience"
+msgstr "Same people as before"
+
+#: components/Toolbar/QueryFolderDialogs.tsx:343
+#. Used in: Components > Toolbar > Query Folder Dialogs
+msgid "queryMoveUnchangedAudience"
+msgstr "Unchanged"
+
+#: components/Toolbar/QueryFolderDialogs.tsx:701
+#: components/Toolbar/__tests__/QueryClone.test.tsx:2459
+#: components/Toolbar/__tests__/QueryClone.test.tsx:2527
+#: components/Toolbar/__tests__/QueryClone.test.tsx:2658
+#: components/Toolbar/__tests__/QueryClone.test.tsx:2728
+#: components/Toolbar/__tests__/QueryClone.test.tsx:2864
+#: components/Toolbar/__tests__/QueryClone.test.tsx:2900
+#: components/Toolbar/__tests__/QueryClone.test.tsx:3054
+#: components/Toolbar/__tests__/QueryClone.test.tsx:3108
+#. Used in: Components > Toolbar > Query Folder Dialogs ⬤ Toolbar > __tests__ > Query Clone
+msgid "folderName"
+msgstr "Folder Name"
+
+#: components/Toolbar/QueryFolderDialogs.tsx:713
+#: components/Toolbar/QueryFolderDialogs.tsx:715
+#: components/Toolbar/__tests__/QueryClone.test.tsx:2468
+#: components/Toolbar/__tests__/QueryClone.test.tsx:2533
+#: components/Toolbar/__tests__/QueryClone.test.tsx:2588
+#: components/Toolbar/__tests__/QueryClone.test.tsx:2662
+#: components/Toolbar/__tests__/QueryClone.test.tsx:2732
+#: components/Toolbar/__tests__/QueryClone.test.tsx:2817
+#: components/Toolbar/__tests__/QueryClone.test.tsx:2901
+#: components/Toolbar/__tests__/QueryClone.test.tsx:3047
+#: components/Toolbar/__tests__/QueryClone.test.tsx:3111
+#. Used in: Components > Toolbar > Query Folder Dialogs ⬤ Toolbar > __tests__ > Query Clone
+msgid "parentFolder"
+msgstr "Parent Folder"
+
+#: components/Toolbar/QueryFolderDialogs.tsx:720
+#. Used in: Components > Toolbar > Query Folder Dialogs
+msgid "topLevelFolder"
+msgstr "Top Level"
+
+#: components/QueryBuilder/Save.tsx:205
+#: components/Toolbar/QueryFolderDialogs.tsx:426
+#. Used in: Components > Query Builder > Save ⬤ Components > Toolbar > Query Folder Dialogs
+msgid "noFolder"
+msgstr "No Folder"
+
+#: components/QueryBuilder/Save.tsx:237
+#. Used in: Components > Query Builder > Save
+msgid "savedQueryFolderError"
+msgstr ""
+"The query was saved, but it could not be moved. Choose a folder or select "
+"No Folder and save again."
+
+#: components/Toolbar/QueryFolderDialogs.tsx:386
+#. Used in: Components > Toolbar > Query Folder Dialogs
+msgid "removeQueryFromFolder"
+msgstr "Remove From Folder"
+
+#: components/Toolbar/QueryFolderDialogs.tsx:414
+#: components/Toolbar/QueryFolderTree.tsx:217
+#. Used in: Components > Toolbar > Query Folder Dialogs ⬤ Components > Toolbar > Query Folder Tree
+msgid "noFolders"
+msgstr "No folders yet"
+
+#: components/Toolbar/QueryFolderDialogs.tsx:356
+#: components/Toolbar/QueryListRow.tsx:98
+#: components/Toolbar/__tests__/QueryClone.test.tsx:87
+#: components/Toolbar/__tests__/QueryClone.test.tsx:742
+#. Used in: Components > Toolbar > Query Folder Dialogs ⬤ Components > Toolbar > Query List Row ⬤ Toolbar > __tests__ > Query Clone
+msgid "moveQueryToFolder"
+msgstr "Move \"{queryName}\" to a folder"
+
+#: components/QueryBuilder/Save.tsx:199
+#: components/Toolbar/QueryFolderDialogs.tsx:424
+#. Used in: Components > Query Builder > Save ⬤ Components > Toolbar > Query Folder Dialogs
+msgid "chooseFolder"
+msgstr "Choose a Folder"
+
+#: components/Toolbar/QueryFolderDialogs.tsx:395
+#. Used in: Components > Toolbar > Query Folder Dialogs
+msgid "queryCurrentLocation"
+msgstr "Current location: {location:string}"
+
+#: components/Toolbar/QueryFolderDialogs.tsx:387
+#: components/Toolbar/__tests__/QueryClone.test.tsx:651
+#: components/Toolbar/__tests__/QueryClone.test.tsx:791
+#: components/Toolbar/__tests__/QueryClone.test.tsx:795
+#: components/Toolbar/__tests__/QueryClone.test.tsx:1617
+#: components/Toolbar/__tests__/QueryClone.test.tsx:1677
+#: components/Toolbar/__tests__/QueryClone.test.tsx:1731
+#: components/Toolbar/__tests__/QueryClone.test.tsx:1819
+#: components/Toolbar/__tests__/QueryClone.test.tsx:1827
+#: components/Toolbar/__tests__/QueryClone.test.tsx:1946
+#: components/Toolbar/__tests__/QueryClone.test.tsx:2000
+#: components/Toolbar/__tests__/QueryClone.test.tsx:2070
+#: components/Toolbar/__tests__/QueryClone.test.tsx:2075
+#. Used in: Components > Toolbar > Query Folder Dialogs ⬤ Toolbar > __tests__ > Query Clone
+msgid "moveQuery"
+msgstr "Move"
+
+#: components/QueryBuilder/__tests__/SharedQueries.test.tsx:351
+#: components/Toolbar/Query.tsx:811
+#: components/Toolbar/QueryFolderDialogs.tsx:400
+#: components/Toolbar/__tests__/QueryClone.test.tsx:581
+#: components/Toolbar/__tests__/QueryClone.test.tsx:733
+#: components/Toolbar/__tests__/QueryClone.test.tsx:1095
+#: components/Toolbar/__tests__/QueryClone.test.tsx:1156
+#: components/Toolbar/__tests__/QueryClone.test.tsx:2194
+#: components/Toolbar/__tests__/QueryClone.test.tsx:2268
+#: components/Toolbar/__tests__/QueryClone.test.tsx:2927
+#: components/Toolbar/__tests__/QueryClone.test.tsx:3257
+#: components/Toolbar/__tests__/QueryClone.test.tsx:3389
+#. Used in: Query Builder > __tests__ > Shared Queries ⬤ Components > Toolbar > Query ⬤ Components > Toolbar > Query Folder Dialogs ⬤ Toolbar > __tests__ > Query Clone
+msgid "sharedQueries"
+msgstr "Shared Queries"
+
+#: components/QueryBuilder/__tests__/SharedQueries.test.tsx:361
+#: components/Toolbar/__tests__/QueryClone.test.tsx:1458
+#. Used in: Query Builder > __tests__ > Shared Queries ⬤ Toolbar > __tests__ > Query Clone
+msgid "queriesIShare"
+msgstr "Queries I Share"
+
+#: components/Toolbar/QueryListRow.tsx:132
+#: components/Toolbar/QueryListRow.tsx:249
+#: components/Toolbar/__tests__/QueryClone.test.tsx:3394
+#: components/Toolbar/__tests__/QueryClone.test.tsx:3426
+#. Used in: Components > Toolbar > Query List Row ⬤ Toolbar > __tests__ > Query Clone
+msgid "cloneSharedQuery"
+msgstr "Clone Shared Query"
+
+#: components/Toolbar/QueryListRow.tsx:252
+#: components/Toolbar/__tests__/QueryClone.test.tsx:3365
+#: components/Toolbar/__tests__/QueryClone.test.tsx:3398
+#: components/Toolbar/__tests__/QueryClone.test.tsx:3403
+#: components/Toolbar/__tests__/QueryClone.test.tsx:3411
+#: components/Toolbar/__tests__/QueryClone.test.tsx:3459
+#: components/Toolbar/__tests__/QueryClone.test.tsx:3467
+#. Used in: Components > Toolbar > Query List Row ⬤ Toolbar > __tests__ > Query Clone
+msgid "confirmCloneSharedQuery"
+msgstr "Clone \"{queryName}\" to your personal queries?"
+
+#: components/QueryBuilder/__tests__/SharedQueries.test.tsx:441
+#. Used in: Query Builder > __tests__ > Shared Queries
+msgid "shareQuery"
+msgstr "Share This Query"
+
+#: components/Toolbar/QueryFolderDialogs.tsx:133
+#: components/Toolbar/QueryFolderDialogs.tsx:149
+#: components/Toolbar/QueryFolderDialogs.tsx:157
+#: components/Toolbar/__tests__/QueryClone.test.tsx:393
+#: components/Toolbar/__tests__/QueryClone.test.tsx:467
+#: components/Toolbar/__tests__/QueryClone.test.tsx:483
+#: components/Toolbar/__tests__/QueryClone.test.tsx:487
+#. Used in: Components > Toolbar > Query Folder Dialogs ⬤ Toolbar > __tests__ > Query Clone
+msgid "revokeQuerySharing"
+msgstr "Revoke Sharing"
+
+#: components/Security/utils.ts:210
+#. Used in: Components > Security > Utils
+msgid "queryOperationsPermissionResource"
+msgstr "Run and Export Queries"
+
+#: components/Security/utils.ts:207
+#. Used in: Components > Security > Utils
+msgid "querySharingPermissionGroup"
+msgstr "Query Sharing"
+
+#: components/Security/utils.ts:212
+#. Used in: Components > Security > Utils
+msgid "individualQuerySharingPermissionResource"
+msgstr "Individual Queries"
+
+#: components/Security/utils.ts:214
+#. Used in: Components > Security > Utils
+msgid "queryFolderPermissionResource"
+msgstr "Folders in a Collection"
+
+#: components/Security/utils.ts:216
+#. Used in: Components > Security > Utils
+msgid "queryFolderAudiencePermissionResource"
+msgstr "Folders Across Collections"
+
+#: components/Security/utils.ts:180
+#. Used in: Components > Security > Utils
+msgid "shareOwnQueriesPermission"
+msgstr "Share with People in This Collection"
+
+#: components/Security/utils.ts:183
+#. Used in: Components > Security > Utils
+msgid "shareFoldersWithCollectionPermission"
+msgstr "Share with Collection"
+
+#: components/Security/utils.ts:186
+#. Used in: Components > Security > Utils
+msgid "shareFoldersWithDisciplinePermission"
+msgstr "Share with Discipline"
+
+#: components/Security/utils.ts:187
+#. Used in: Components > Security > Utils
+msgid "shareFoldersWithDivisionPermission"
+msgstr "Share with Division"
+
+#: components/Security/utils.ts:188
+#. Used in: Components > Security > Utils
+msgid "shareFoldersWithInstitutionPermission"
+msgstr "Share with Institution"
+
+#: components/QueryBuilder/Share.tsx:104
+#. Used in: Components > Query Builder > Share
+msgid "queryPeopleWithAccess"
+msgstr "People with access"
+
+#: components/QueryBuilder/Share.tsx:84
+#: components/QueryBuilder/__tests__/Share.test.tsx:64
+#: components/QueryBuilder/__tests__/Share.test.tsx:87
+#: components/Toolbar/__tests__/QueryClone.test.tsx:1809
+#. Used in: Components > Query Builder > Share ⬤ Query Builder > __tests__ > Share ⬤ Toolbar > __tests__ > Query Clone
+msgid "addQueryRecipient"
+msgstr "Share with a User"
+
+#: components/QueryBuilder/Share.tsx:92
+#. Used in: Components > Query Builder > Share
+msgid "selectQueryRecipient"
+msgstr "Select a User"
+
+#: components/Toolbar/QueryFolderDialogs.tsx:409
+#: components/Toolbar/__tests__/QueryClone.test.tsx:1680
+#: components/Toolbar/__tests__/QueryClone.test.tsx:1832
+#. Used in: Components > Toolbar > Query Folder Dialogs ⬤ Toolbar > __tests__ > Query Clone
+msgid "queryMoveReplacesRecipients"
+msgstr ""
+"Folder sharing will replace individual sharing. Moving the query back won’t "
+"restore the recipient list."
+
+#: components/QueryBuilder/Share.tsx:116
+#: components/QueryBuilder/__tests__/Share.test.tsx:60
+#. Used in: Components > Query Builder > Share ⬤ Query Builder > __tests__ > Share
+msgid "removeQueryRecipient"
+msgstr "Remove access for {name:string}"
+
+#: components/QueryBuilder/Share.tsx:152
+#: components/QueryBuilder/__tests__/Share.test.tsx:71
+#: components/Toolbar/__tests__/QueryClone.test.tsx:1814
+#. Used in: Components > Query Builder > Share ⬤ Query Builder > __tests__ > Share ⬤ Toolbar > __tests__ > Query Clone
+msgid "saveQuerySharing"
+msgstr "Save Sharing"
+
+#: components/Toolbar/QueryFolderDialogs.tsx:357
+#: components/Toolbar/QueryListRow.tsx:97
+#: components/Toolbar/__tests__/QueryClone.test.tsx:88
+#. Used in: Components > Toolbar > Query Folder Dialogs ⬤ Components > Toolbar > Query List Row ⬤ Toolbar > __tests__ > Query Clone
+msgid "manageQueryFolderAndSharing"
+msgstr "Folder and Sharing · {queryName:string}"
+
+#: components/QueryBuilder/Share.tsx:80
+#: components/Toolbar/__tests__/QueryClone.test.tsx:957
+#. Used in: Components > Query Builder > Share ⬤ Toolbar > __tests__ > Query Clone
+msgid "querySharingDescription"
+msgstr ""
+"Recipients can run this query with their permissions. Only you can edit the "
+"original."
+
 #: components/QueryBuilder/Results.tsx:675
 #. Used in: Components > Query Builder > Results
 msgid "selectionCount"
@@ -30,26 +812,34 @@ msgstr "Select at most {limit:number} result rows to display on the map."
 #: components/Preferences/UserDefinitions.tsx:1643
 #: components/Preferences/UserDefinitions.tsx:2019
 #: components/Preferences/UserDefinitions.tsx:2464
-#: components/QueryBuilder/Header.tsx:110
-#: components/QueryBuilder/Toolbar.tsx:131
-#: components/QueryBuilder/__tests__/Submit.test.tsx:127
+#: components/QueryBuilder/Header.tsx:122
+#: components/QueryBuilder/Toolbar.tsx:136
+#: components/QueryBuilder/__tests__/SharedBatchEdit.test.tsx:133
+#: components/QueryBuilder/__tests__/SharedQueries.test.tsx:505
+#: components/QueryBuilder/__tests__/Submit.test.tsx:146
+#: components/QueryBuilder/__tests__/Submit.test.tsx:209
 #: components/Reports/RecordSets.tsx:97
 #: components/Toolbar/RecordSetEdit.tsx:52
 #: components/TreeView/Actions.tsx:100
 #: components/TreeView/Actions.tsx:113
 #: components/TreeView/Actions.tsx:259
-#. Used in: Components > Dwca Definition > Dwca Definition ⬤ Components > Preferences > User Definitions ⬤ Components > Query Builder > Header ⬤ Components > Query Builder > Toolbar ⬤ Query Builder > __tests__ > Submit ⬤ Components > Reports > Record Sets ⬤ Components > Toolbar > Record Set Edit ⬤ Components > Tree View > Actions
+#. Used in: Components > Dwca Definition > Dwca Definition ⬤ Components > Preferences > User Definitions ⬤ Components > Query Builder > Header ⬤ Components > Query Builder > Toolbar ⬤ Query Builder > __tests__ > Shared Batch Edit ⬤ Query Builder > __tests__ > Shared Queries ⬤ Query Builder > __tests__ > Submit ⬤ Components > Reports > Record Sets ⬤ Components > Toolbar > Record Set Edit ⬤ Components > Tree View > Actions
 msgid "query"
 msgstr "Query"
 
 #: components/Header/menuItemDefinitions.ts:70
 #: components/Router/OverlayRoutes.tsx:131
-#: components/Toolbar/Query.tsx:79
-#: components/Toolbar/Query.tsx:242
-#: components/Toolbar/Query.tsx:246
-#: components/Toolbar/Query.tsx:268
-#: components/Toolbar/Query.tsx:270
-#. Used in: Components > Header > Menu Item Definitions ⬤ Components > Router > Overlay Routes ⬤ Components > Toolbar > Query
+#: components/Toolbar/Query.tsx:123
+#: components/Toolbar/Query.tsx:805
+#: components/Toolbar/Query.tsx:1001
+#: components/Toolbar/Query.tsx:1131
+#: components/Toolbar/Query.tsx:1133
+#: components/Toolbar/__tests__/QueryClone.test.tsx:668
+#: components/Toolbar/__tests__/QueryClone.test.tsx:1303
+#: components/Toolbar/__tests__/QueryClone.test.tsx:2149
+#: components/Toolbar/__tests__/QueryClone.test.tsx:2262
+#: components/Toolbar/__tests__/QueryClone.test.tsx:2334
+#. Used in: Components > Header > Menu Item Definitions ⬤ Components > Router > Overlay Routes ⬤ Components > Toolbar > Query ⬤ Toolbar > __tests__ > Query Clone
 msgid "queries"
 msgstr "Queries"
 
@@ -58,20 +848,21 @@ msgstr "Queries"
 #: components/Preferences/index.tsx:279
 #: components/SearchDialog/index.tsx:243
 #: components/SearchDialog/index.tsx:387
-#: components/Security/registry.ts:210
-#. Used in: Components > Preferences > Collection Definitions ⬤ Components > Preferences > User Definitions ⬤ Components > Preferences > Index ⬤ Components > Search Dialog > Index ⬤ Components > Security > Registry
+#: components/Security/registry.ts:232
+#: components/Security/utils.ts:208
+#. Used in: Components > Preferences > Collection Definitions ⬤ Components > Preferences > User Definitions ⬤ Components > Preferences > Index ⬤ Components > Search Dialog > Index ⬤ Components > Security > Registry ⬤ Components > Security > Utils
 msgid "queryBuilder"
 msgstr "Query Builder"
 
 #: components/QueryBuilder/Fields.tsx:89
-#: components/QueryBuilder/Wrapped.tsx:629
+#: components/QueryBuilder/Wrapped.tsx:688
 #: components/QueryBuilder/__tests__/Line.test.tsx:21
 #. Used in: Components > Query Builder > Fields ⬤ Components > Query Builder > Wrapped ⬤ Query Builder > __tests__ > Line
 msgid "queryField"
 msgstr "Field"
 
 #: components/QueryBuilder/Fields.tsx:91
-#: components/QueryBuilder/Wrapped.tsx:631
+#: components/QueryBuilder/Wrapped.tsx:690
 #: components/QueryBuilder/__tests__/Line.test.tsx:23
 #. Used in: Components > Query Builder > Fields ⬤ Components > Query Builder > Wrapped ⬤ Query Builder > __tests__ > Line
 msgid "queryOptions"
@@ -112,52 +903,60 @@ msgstr "Start Value"
 msgid "endValue"
 msgstr "End Value"
 
-#: components/QueryBuilder/Components.tsx:114
-#: components/QueryBuilder/Save.tsx:73
+#: components/QueryBuilder/Components.tsx:126
+#: components/QueryBuilder/Save.tsx:172
+#: components/QueryBuilder/__tests__/SharedBatchEdit.test.tsx:141
+#: components/QueryBuilder/__tests__/SharedBatchEdit.test.tsx:162
+#: components/QueryBuilder/__tests__/SharedQueries.test.tsx:305
+#: components/QueryBuilder/__tests__/SharedQueries.test.tsx:391
+#: components/QueryBuilder/__tests__/SharedQueries.test.tsx:604
 #: components/QueryBuilder/__tests__/fromTree.test.ts:138
-#. Used in: Components > Query Builder > Components ⬤ Components > Query Builder > Save ⬤ Query Builder > __tests__ > From Tree
+#. Used in: Components > Query Builder > Components ⬤ Components > Query Builder > Save ⬤ Query Builder > __tests__ > Shared Batch Edit ⬤ Query Builder > __tests__ > Shared Queries ⬤ Query Builder > __tests__ > From Tree
 msgid "saveQuery"
 msgstr "Save Query"
 
-#: components/QueryBuilder/Save.tsx:73
+#: components/QueryBuilder/Save.tsx:172
 #. Used in: Components > Query Builder > Save
 msgid "saveClonedQuery"
 msgstr "Save query as..."
 
-#: components/QueryBuilder/Save.tsx:76
+#: components/QueryBuilder/Save.tsx:179
 #. Used in: Components > Query Builder > Save
 msgid "saveClonedQueryDescription"
 msgstr "The query will be saved with a new name leaving the current query unchanged."
 
-#: components/QueryBuilder/Components.tsx:175
-#. Used in: Components > Query Builder > Components
+#: components/QueryBuilder/Components.tsx:187
+#: components/QueryBuilder/QueryBuilderResults.tsx:303
+#. Used in: Components > Query Builder > Components ⬤ Components > Query Builder > Query Builder Results
 msgid "queryDeleteIncomplete"
 msgstr "Query definition contains incomplete fields"
 
-#: components/QueryBuilder/Components.tsx:176
-#. Used in: Components > Query Builder > Components
+#: components/QueryBuilder/Components.tsx:188
+#: components/QueryBuilder/QueryBuilderResults.tsx:319
+#. Used in: Components > Query Builder > Components ⬤ Components > Query Builder > Query Builder Results
 msgid "queryDeleteIncompleteDescription"
 msgstr ""
 "There are uncompleted fields in the query definition. Do you want to remove "
 "them?"
 
-#: components/QueryBuilder/Wrapped.tsx:228
-#. Used in: Components > Query Builder > Wrapped
+#: components/QueryBuilder/Wrapped.tsx:429
+#: components/QueryBuilder/__tests__/SharedQueries.test.tsx:314
+#. Used in: Components > Query Builder > Wrapped ⬤ Query Builder > __tests__ > Shared Queries
 msgid "queryUnloadProtect"
 msgstr "The new or modified query definition has not been saved"
 
-#: components/QueryBuilder/Components.tsx:288
+#: components/QueryBuilder/Components.tsx:300
 #. 🟥Example: Creating a Record Set from Query. Used in: Components > Query Builder > Components
 msgid "recordSetToQuery"
 msgstr "Creating a {recordSetTable:string} from Query"
 
-#: components/QueryBuilder/Components.tsx:293
+#: components/QueryBuilder/Components.tsx:305
 #: components/QueryBuilder/CreateRecordSet.tsx:134
 #. Used in: Components > Query Builder > Components ⬤ Components > Query Builder > Create Record Set
 msgid "recordSetToQueryDescription"
 msgstr "Generating {recordSetTable:string}..."
 
-#: components/QueryBuilder/Components.tsx:310
+#: components/QueryBuilder/Components.tsx:322
 #. Used in: Components > Query Builder > Components
 msgid "recordSetCreated"
 msgstr "{recordSetTable:string} Created"
@@ -192,7 +991,12 @@ msgstr ""
 msgid "invalidPicklistValue"
 msgstr "{value:string} (current, invalid value)"
 
-#: components/QueryBuilder/Header.tsx:104
+#: components/Toolbar/RecordSets.tsx:362
+#. Used in: Components > Toolbar > Record Sets
+msgid "queryRecordSetAction"
+msgstr "Run a query on \"{recordSetName:string}\""
+
+#: components/QueryBuilder/Header.tsx:116
 #. 🟥Used in query builder header when querying on record set. Used in: Components > Query Builder > Header
 msgid "queryRecordSetTitle"
 msgstr ""
@@ -205,30 +1009,35 @@ msgstr ""
 msgid "treeQueryName"
 msgstr "{tableName:string} using \"{nodeFullName:string}\""
 
-#: components/QueryBuilder/Wrapped.tsx:619
+#: components/QueryBuilder/Wrapped.tsx:678
 #. Used in: Components > Query Builder > Wrapped
 msgid "newButtonDescription"
 msgstr "Add New Field"
 
 #: components/Preferences/UserDefinitions.tsx:2020
-#: components/QueryBuilder/Toolbar.tsx:114
+#: components/QueryBuilder/Toolbar.tsx:119
 #. 🟥Verb. Used in: Components > Preferences > User Definitions ⬤ Components > Query Builder > Toolbar
 msgid "countOnly"
 msgstr "Count"
 
 #: components/Preferences/UserDefinitions.tsx:2021
-#: components/QueryBuilder/Toolbar.tsx:98
-#. Used in: Components > Preferences > User Definitions ⬤ Components > Query Builder > Toolbar
+#: components/QueryBuilder/Toolbar.tsx:102
+#: components/QueryBuilder/__tests__/SharedQueries.test.tsx:222
+#: components/QueryBuilder/__tests__/SharedQueries.test.tsx:499
+#. Used in: Components > Preferences > User Definitions ⬤ Components > Query Builder > Toolbar ⬤ Query Builder > __tests__ > Shared Queries
 msgid "distinct"
 msgstr "Distinct"
 
-#: components/QueryBuilder/Toolbar.tsx:84
-#. Used in: Components > Query Builder > Toolbar
+#: components/QueryBuilder/Toolbar.tsx:88
+#: components/QueryBuilder/__tests__/SharedQueries.test.tsx:501
+#: components/QueryBuilder/__tests__/Submit.test.tsx:117
+#. Used in: Components > Query Builder > Toolbar ⬤ Query Builder > __tests__ > Shared Queries ⬤ Query Builder > __tests__ > Submit
 msgid "series"
 msgstr "Series"
 
-#: components/QueryBuilder/Toolbar.tsx:107
-#. Used in: Components > Query Builder > Toolbar
+#: components/QueryBuilder/Toolbar.tsx:112
+#: components/QueryBuilder/__tests__/SharedQueries.test.tsx:503
+#. Used in: Components > Query Builder > Toolbar ⬤ Query Builder > __tests__ > Shared Queries
 msgid "searchSynonyms"
 msgstr "Search Synonyms"
 
@@ -274,7 +1083,7 @@ msgstr ""
 "aggregator for preparations or collectors.)"
 
 #: components/BatchIdentify/index.tsx:769
-#: components/QueryBuilder/Components.tsx:252
+#: components/QueryBuilder/Components.tsx:264
 #: components/QueryBuilder/CreateRecordSet.tsx:68
 #: components/QueryBuilder/__tests__/MakeRecordSetButton.test.tsx:73
 #: components/QueryBuilder/__tests__/SearchResultsActions.test.tsx:73
@@ -285,8 +1094,11 @@ msgstr ""
 msgid "createRecordSet"
 msgstr "Create {recordSetTable:string}"
 
-#: components/QueryBuilder/Components.tsx:125
-#. Used in: Components > Query Builder > Components
+#: components/QueryBuilder/Components.tsx:137
+#: components/QueryBuilder/__tests__/SharedQueries.test.tsx:398
+#: components/QueryBuilder/__tests__/SharedQueries.test.tsx:545
+#: components/QueryBuilder/__tests__/SharedQueries.test.tsx:599
+#. Used in: Components > Query Builder > Components ⬤ Query Builder > __tests__ > Shared Queries
 msgid "saveAs"
 msgstr "Save As"
 
@@ -507,19 +1319,22 @@ msgstr "Browse in Forms"
 msgid "configureQueryTables"
 msgstr "Configure visible query tables"
 
-#: components/QueryBuilder/Edit.tsx:95
-#: components/QueryBuilder/Edit.tsx:148
-#. Used in: Components > Query Builder > Edit
+#: components/QueryBuilder/Edit.tsx:199
+#: components/QueryBuilder/Edit.tsx:291
+#: components/QueryBuilder/__tests__/SharedQueries.test.tsx:445
+#. Used in: Components > Query Builder > Edit ⬤ Query Builder > __tests__ > Shared Queries
 msgid "exportQueryForDwca"
 msgstr "Export query for DwCA definition"
 
-#: components/QueryBuilder/Edit.tsx:100
-#. Used in: Components > Query Builder > Edit
+#: components/QueryBuilder/Edit.tsx:204
+#: components/QueryBuilder/__tests__/SharedQueries.test.tsx:446
+#. Used in: Components > Query Builder > Edit ⬤ Query Builder > __tests__ > Shared Queries
 msgid "exportQueryAsReport"
 msgstr "Define report based on query"
 
-#: components/QueryBuilder/Edit.tsx:103
-#. Used in: Components > Query Builder > Edit
+#: components/QueryBuilder/Edit.tsx:207
+#: components/QueryBuilder/__tests__/SharedQueries.test.tsx:447
+#. Used in: Components > Query Builder > Edit ⬤ Query Builder > __tests__ > Shared Queries
 msgid "exportQueryAsLabel"
 msgstr "Define label based on query"
 
@@ -626,7 +1441,7 @@ msgstr "Switch to relative"
 msgid "switchToAbsolute"
 msgstr "Switch to absolute"
 
-#: components/QueryBuilder/Header.tsx:118
+#: components/QueryBuilder/Header.tsx:141
 #. Used in: Components > Query Builder > Header
 msgid "scrollToEditor"
 msgstr "Scroll to editor"
@@ -689,17 +1504,46 @@ msgstr "{componentTableName: string} & {collectionObjectTableName: string}"
 msgid "formatInputAs"
 msgstr "Format As: {commaSeparatedFormats:string}"
 
-#: components/BatchEdit/index.tsx:261
+#: components/BatchEdit/index.tsx:285
 #: components/BatchEdit/__tests__/BatchEditFromQuery.test.tsx:194
 #: components/BatchEdit/__tests__/BatchEditFromQuery.test.tsx:203
-#. Used in: Components > Batch Edit > Index ⬤ Batch Edit > __tests__ > Batch Edit From Query
+#: components/QueryBuilder/__tests__/SharedBatchEdit.test.tsx:170
+#. Used in: Components > Batch Edit > Index ⬤ Batch Edit > __tests__ > Batch Edit From Query ⬤ Query Builder > __tests__ > Shared Batch Edit
 msgid "unsavedChangesInQuery"
 msgstr "Query has unsaved changes"
 
-#: components/BatchEdit/index.tsx:264
+#: components/BatchEdit/index.tsx:292
 #. Used in: Components > Batch Edit > Index
 msgid "unsavedChangesInQueryDescription"
 msgstr "Please save the query before running Batch Edit"
+
+#: components/BatchEdit/index.tsx:280
+#: components/QueryBuilder/__tests__/SharedBatchEdit.test.tsx:183
+#. Used in: Components > Batch Edit > Index ⬤ Query Builder > __tests__ > Shared Batch Edit
+msgid "saveQueryCopy"
+msgstr "Save a Copy"
+
+#: components/BatchEdit/index.tsx:290
+#: components/QueryBuilder/__tests__/SharedBatchEdit.test.tsx:181
+#. Used in: Components > Batch Edit > Index ⬤ Query Builder > __tests__ > Shared Batch Edit
+msgid "saveQueryCopyForBatchEdit"
+msgstr ""
+"You can save a personal copy of this query to keep your changes and use it "
+"for Batch Edit."
+
+#: components/BatchEdit/index.tsx:269
+#: components/QueryBuilder/__tests__/SharedBatchEdit.test.tsx:177
+#: components/QueryBuilder/__tests__/SharedBatchEdit.test.tsx:195
+#. Used in: Components > Batch Edit > Index ⬤ Query Builder > __tests__ > Shared Batch Edit
+msgid "discardTemporarySort"
+msgstr "Use Original Sort"
+
+#: components/BatchEdit/index.tsx:293
+#. Used in: Components > Batch Edit > Index
+msgid "discardTemporarySortDescription"
+msgstr ""
+"Discard the temporary sorting and rerun the query before starting Batch "
+"Edit."
 
 #: components/QueryBuilder/LoanReturn.tsx:173
 #. Used in: Components > Query Builder > Loan Return

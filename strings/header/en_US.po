@@ -84,26 +84,28 @@ msgstr "Export started. You will receive a notification when the export is compl
 msgid "localityUpdateTool"
 msgstr "Locality Update Tool"
 
-#: components/QueryBuilder/Edit.tsx:209
-#: components/QueryBuilder/Edit.tsx:213
-#: components/QueryBuilder/Edit.tsx:216
-#. Used in: Components > Query Builder > Edit
+#: components/QueryBuilder/Edit.tsx:352
+#: components/QueryBuilder/Edit.tsx:356
+#: components/QueryBuilder/Edit.tsx:359
+#: components/QueryBuilder/__tests__/SharedQueries.test.tsx:464
+#. Used in: Components > Query Builder > Edit ⬤ Query Builder > __tests__ > Shared Queries
 msgid "labelName"
 msgstr "Label Name"
 
-#: components/QueryBuilder/Edit.tsx:209
-#: components/QueryBuilder/Edit.tsx:213
-#: components/QueryBuilder/Edit.tsx:216
-#. Used in: Components > Query Builder > Edit
+#: components/QueryBuilder/Edit.tsx:352
+#: components/QueryBuilder/Edit.tsx:356
+#: components/QueryBuilder/Edit.tsx:359
+#: components/QueryBuilder/__tests__/SharedQueries.test.tsx:465
+#. Used in: Components > Query Builder > Edit ⬤ Query Builder > __tests__ > Shared Queries
 msgid "reportName"
 msgstr "Report Name"
 
-#: components/QueryBuilder/Edit.tsx:178
+#: components/QueryBuilder/Edit.tsx:321
 #. Used in: Components > Query Builder > Edit
 msgid "createLabel"
 msgstr "Create new label"
 
-#: components/QueryBuilder/Edit.tsx:178
+#: components/QueryBuilder/Edit.tsx:321
 #. Used in: Components > Query Builder > Edit
 msgid "createReport"
 msgstr "Create new report"
@@ -246,7 +248,7 @@ msgstr "Operations API"
 #: components/SchemaConfig/Format.tsx:169
 #: components/SchemaConfig/Format.tsx:174
 #: components/SetupTool/index.tsx:285
-#: components/Toolbar/WbsDialog.tsx:227
+#: components/Toolbar/WbsDialog.tsx:210
 #: components/WbPlanView/MapperComponents.tsx:89
 #. Used in: Components > App Resources > Create ⬤ Components > App Resources > Filters ⬤ Components > App Resources > Index ⬤ App Resources > __tests__ > App Resources View ⬤ Components > Attachments Bulk Import > View Attachment Files ⬤ Components > Header > Express Search Task ⬤ Components > Header > User Tool Definitions ⬤ Components > Preferences > User Definitions ⬤ Components > Preferences > Index ⬤ Components > Schema Config > Format ⬤ Components > Setup Tool > Index ⬤ Components > Toolbar > Wbs Dialog ⬤ Components > Wb Plan View > Mapper Components
 msgid "documentation"

@@ -73,7 +73,7 @@ msgstr "Filter by type…"
 #: components/Header/userToolDefinitions.ts:82
 #: components/Preferences/UserDefinitions.tsx:2336
 #: components/Router/Routes.tsx:261
-#: components/Security/registry.ts:218
+#: components/Security/registry.ts:240
 #. Used in: Components > App Resources > Filters ⬤ Components > Header > User Tool Definitions ⬤ Components > Preferences > User Definitions ⬤ Components > Router > Routes ⬤ Components > Security > Registry
 msgid "appResources"
 msgstr "App Resources"

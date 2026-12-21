@@ -11,6 +11,54 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=n > 1;\n"
 "X-Generator: Weblate 2027.1.0.dev0\n"
 
+#: utils/colors.ts:4
+#. Used in: Lib > Utils > Colors
+msgid "untinted"
+msgstr "Sans teinte"
+
+#: components/Toolbar/__tests__/QueryClone.test.tsx:2875
+#: components/Toolbar/__tests__/QueryClone.test.tsx:2909
+#: components/Toolbar/__tests__/QueryClone.test.tsx:3067
+#: utils/colors.ts:5
+#. Used in: Toolbar > __tests__ > Query Clone ⬤ Lib > Utils > Colors
+msgid "blue"
+msgstr "Bleu"
+
+#: utils/colors.ts:6
+#. Used in: Lib > Utils > Colors
+msgid "purple"
+msgstr "Violet"
+
+#: utils/colors.ts:7
+#. Used in: Lib > Utils > Colors
+msgid "pink"
+msgstr "Rose"
+
+#: utils/colors.ts:8
+#. Used in: Lib > Utils > Colors
+msgid "red"
+msgstr "Rouge"
+
+#: utils/colors.ts:9
+#. Used in: Lib > Utils > Colors
+msgid "orange"
+msgstr "Orange"
+
+#: utils/colors.ts:10
+#. Used in: Lib > Utils > Colors
+msgid "yellow"
+msgstr "Jaune"
+
+#: utils/colors.ts:11
+#. Used in: Lib > Utils > Colors
+msgid "green"
+msgstr "Vert"
+
+#: utils/colors.ts:12
+#. Used in: Lib > Utils > Colors
+msgid "gray"
+msgstr "Gris"
+
 #: components/Core/SplashScreen.tsx:28
 #. 🟥This is an example of how to provide comments. Comments are visible to translators. Used in: Components > Core > Splash Screen
 msgid "specifySeven"
@@ -751,6 +799,27 @@ msgstr "Rechercher {resource:string}"
 #. Used in: Components > Reports > Index ⬤ Components > Search Dialog > Index ⬤ Components > Wb Plan View > Field Search Component ⬤ Wb Plan View > __tests__ > Field Search Component ⬤ Components > Work Bench > Wb Attachments Preview
 msgid "noResults"
 msgstr "Aucun résultat"
+
+#: components/AttachmentsBulkImport/Datasets.tsx:166
+#: components/Reports/index.tsx:195
+#: components/Toolbar/Query.tsx:789
+#: components/Toolbar/RecordSets.tsx:167
+#: components/Toolbar/WbsDialog.tsx:220
+#. Used in: Components > Attachments Bulk Import > Datasets ⬤ Components > Reports > Index ⬤ Components > Toolbar > Query ⬤ Components > Toolbar > Record Sets ⬤ Components > Toolbar > Wbs Dialog
+msgid "createdDate"
+msgstr "Création"
+
+#: components/AttachmentsBulkImport/Datasets.tsx:171
+#: components/Toolbar/Query.tsx:794
+#. Used in: Components > Attachments Bulk Import > Datasets ⬤ Components > Toolbar > Query
+msgid "modifiedDate"
+msgstr "Modification"
+
+#: components/Molecules/Paginator.tsx:68
+#: components/Molecules/Paginator.tsx:72
+#. Used in: Components > Molecules > Paginator
+msgid "resultsPerPage"
+msgstr "Résultats par page"
 
 #: components/WbPlanView/FieldSearchComponent.tsx:221
 #: components/WbPlanView/__tests__/FieldSearchComponent.test.tsx:38

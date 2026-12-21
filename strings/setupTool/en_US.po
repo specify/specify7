@@ -350,44 +350,44 @@ msgstr "Last Name"
 msgid "specifyUserLastNameDescription"
 msgstr "The last name of the agent associated with the account."
 
-#: components/SystemConfigurationTool/Hierarchy.tsx:597
+#: components/SystemConfigurationTool/Hierarchy.tsx:591
 #. Used in: Components > System Configuration Tool > Hierarchy
 msgid "addNewGeographyTree"
 msgstr "Add new Geography Tree"
 
-#: components/SystemConfigurationTool/Hierarchy.tsx:615
+#: components/SystemConfigurationTool/Hierarchy.tsx:609
 #. Used in: Components > System Configuration Tool > Hierarchy
 msgid "addNewTaxonTree"
 msgstr "Add new Taxon Tree"
 
-#: components/SystemConfigurationTool/Hierarchy.tsx:189
-#: components/SystemConfigurationTool/Hierarchy.tsx:714
-#: components/SystemConfigurationTool/Hierarchy.tsx:719
+#: components/SystemConfigurationTool/Hierarchy.tsx:177
+#: components/SystemConfigurationTool/Hierarchy.tsx:708
+#: components/SystemConfigurationTool/Hierarchy.tsx:713
 #. Used in: Components > System Configuration Tool > Hierarchy
 msgid "hierarchyStructureTitle"
 msgstr "View the Institutional Hierarchy"
 
-#: components/SystemConfigurationTool/Hierarchy.tsx:193
+#: components/SystemConfigurationTool/Hierarchy.tsx:181
 #. Used in: Components > System Configuration Tool > Hierarchy
 msgid "hierarchyStructureHint"
 msgstr "Click any block to open its edit form."
 
-#: components/SystemConfigurationTool/Hierarchy.tsx:197
+#: components/SystemConfigurationTool/Hierarchy.tsx:185
 #. Used in: Components > System Configuration Tool > Hierarchy
 msgid "hierarchySwitchToHorizontal"
 msgstr "Switch to horizontal"
 
-#: components/SystemConfigurationTool/Hierarchy.tsx:198
+#: components/SystemConfigurationTool/Hierarchy.tsx:186
 #. Used in: Components > System Configuration Tool > Hierarchy
 msgid "hierarchySwitchToVertical"
 msgstr "Switch to vertical"
 
-#: components/SystemConfigurationTool/Hierarchy.tsx:430
+#: components/SystemConfigurationTool/Hierarchy.tsx:424
 #. Used in: Components > System Configuration Tool > Hierarchy
 msgid "hierarchyAddNew"
 msgstr "Add"
 
-#: components/SystemConfigurationTool/Hierarchy.tsx:204
+#: components/SystemConfigurationTool/Hierarchy.tsx:192
 #. Used in: Components > System Configuration Tool > Hierarchy
 msgid "hierarchyDiagram"
 msgstr "Institutional Hierarchy"

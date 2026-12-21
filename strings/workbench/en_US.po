@@ -4,7 +4,7 @@ msgstr "Content-Type: text/plain; charset=utf-8\n"
 #: components/Header/menuItemDefinitions.ts:96
 #: components/Preferences/UserDefinitions.tsx:2161
 #: components/Router/OverlayRoutes.tsx:169
-#: components/WbUtils/datasetVariants.tsx:30
+#: components/WbUtils/datasetVariants.tsx:28
 #. Used in: Components > Header > Menu Item Definitions ⬤ Components > Preferences > User Definitions ⬤ Components > Router > Overlay Routes ⬤ Components > Wb Utils > Dataset Variants
 msgid "workBench"
 msgstr "WorkBench"
@@ -15,8 +15,8 @@ msgstr "WorkBench"
 #: components/AttachmentsBulkImport/utils.ts:615
 #: components/AttachmentsBulkImport/__tests__/AttachmentPermissions.test.tsx:68
 #: components/AttachmentsBulkImport/__tests__/AttachmentPermissions.test.tsx:106
-#: components/WbUtils/datasetVariants.tsx:48
-#: components/WbUtils/datasetVariants.tsx:122
+#: components/WbUtils/datasetVariants.tsx:45
+#: components/WbUtils/datasetVariants.tsx:117
 #: components/WorkBench/Status.tsx:80
 #. Used in: Components > Attachments Bulk Import > Rollback ⬤ Components > Attachments Bulk Import > Utils ⬤ Attachments Bulk Import > __tests__ > Attachment Permissions ⬤ Components > Wb Utils > Dataset Variants ⬤ Components > Work Bench > Status
 msgid "rollback"
@@ -40,7 +40,7 @@ msgstr "Validation"
 #: components/AttachmentsBulkImport/__tests__/AttachmentPermissions.test.tsx:47
 #: components/AttachmentsBulkImport/__tests__/AttachmentPermissions.test.tsx:89
 #: components/Molecules/SyncAttachmentPicker.tsx:111
-#: components/WbUtils/datasetVariants.tsx:41
+#: components/WbUtils/datasetVariants.tsx:38
 #. Used in: Components > Attachments Bulk Import > Upload ⬤ Components > Attachments Bulk Import > Utils ⬤ Attachments Bulk Import > __tests__ > Attachment Permissions ⬤ Components > Molecules > Sync Attachment Picker ⬤ Components > Wb Utils > Dataset Variants
 msgid "upload"
 msgstr "Upload"
@@ -51,7 +51,7 @@ msgid "rollingBack"
 msgstr "Rolling back"
 
 #: components/AttachmentsBulkImport/Upload.tsx:109
-#: components/WbUtils/datasetVariants.tsx:53
+#: components/WbUtils/datasetVariants.tsx:50
 #. Used in: Components > Attachments Bulk Import > Upload ⬤ Components > Wb Utils > Dataset Variants
 msgid "uploading"
 msgstr "Uploading"
@@ -194,13 +194,13 @@ msgid "applyAllUnavailable"
 msgstr "\"Apply All\" is not available while Data Check is in progress."
 
 #: components/AttachmentsBulkImport/Rollback.tsx:134
-#: components/WbUtils/datasetVariants.tsx:49
-#: components/WbUtils/datasetVariants.tsx:123
+#: components/WbUtils/datasetVariants.tsx:46
+#: components/WbUtils/datasetVariants.tsx:118
 #. Used in: Components > Attachments Bulk Import > Rollback ⬤ Components > Wb Utils > Dataset Variants
 msgid "beginRollback"
 msgstr "Begin Data Set Roll Back?"
 
-#: components/WbUtils/datasetVariants.tsx:50
+#: components/WbUtils/datasetVariants.tsx:47
 #. Used in: Components > Wb Utils > Dataset Variants
 msgid "beginRollbackDescription"
 msgstr ""
@@ -209,12 +209,12 @@ msgstr ""
 "uploaded data have been referenced (re-used) by other data records since "
 "they were uploaded."
 
-#: components/WbUtils/datasetVariants.tsx:42
+#: components/WbUtils/datasetVariants.tsx:39
 #. Used in: Components > Wb Utils > Dataset Variants
 msgid "startUpload"
 msgstr "Begin Data Set Upload?"
 
-#: components/WbUtils/datasetVariants.tsx:46
+#: components/WbUtils/datasetVariants.tsx:43
 #. Used in: Components > Wb Utils > Dataset Variants
 msgid "startUploadDescription"
 msgstr "Uploading this will add all new records in this data set to your database."
@@ -304,24 +304,24 @@ msgstr "Validation Completed with Errors"
 msgid "validationErrorsDescription"
 msgstr "Validation found errors in the Data Set."
 
-#: components/WbUtils/datasetVariants.tsx:55
+#: components/WbUtils/datasetVariants.tsx:52
 #. Used in: Components > Wb Utils > Dataset Variants
 msgid "uploadSuccessful"
 msgstr "Upload Completed Successfully"
 
-#: components/WbUtils/datasetVariants.tsx:51
+#: components/WbUtils/datasetVariants.tsx:48
 #. Used in: Components > Wb Utils > Dataset Variants
 msgid "uploadSuccessfulDescription"
 msgstr ""
 "Your data has successfully uploaded to the database. You can see the number "
 "of new records added to each table below."
 
-#: components/WbUtils/datasetVariants.tsx:43
+#: components/WbUtils/datasetVariants.tsx:40
 #. Used in: Components > Wb Utils > Dataset Variants
 msgid "uploadErrors"
 msgstr "Upload Failed Due to Error Cells"
 
-#: components/WbUtils/datasetVariants.tsx:47
+#: components/WbUtils/datasetVariants.tsx:44
 #. Used in: Components > Wb Utils > Dataset Variants
 msgid "uploadErrorsDescription"
 msgstr "The upload failed due to one or more cell value errors."
@@ -338,7 +338,7 @@ msgstr ""
 msgid "dataSetRollback"
 msgstr "Data set was rolled back successfully"
 
-#: components/WbUtils/datasetVariants.tsx:52
+#: components/WbUtils/datasetVariants.tsx:49
 #. Used in: Components > Wb Utils > Dataset Variants
 msgid "dataSetRollbackDescription"
 msgstr ""
@@ -368,13 +368,13 @@ msgid "rollbackCanceledDescription"
 msgstr "The rollback was cancelled. No changes were made to the database."
 
 #: components/AttachmentsBulkImport/Upload.tsx:110
-#: components/WbUtils/datasetVariants.tsx:44
+#: components/WbUtils/datasetVariants.tsx:41
 #. Used in: Components > Attachments Bulk Import > Upload ⬤ Components > Wb Utils > Dataset Variants
 msgid "uploadCanceled"
 msgstr "Upload Cancelled"
 
 #: components/AttachmentsBulkImport/Upload.tsx:111
-#: components/WbUtils/datasetVariants.tsx:45
+#: components/WbUtils/datasetVariants.tsx:42
 #. Used in: Components > Attachments Bulk Import > Upload ⬤ Components > Wb Utils > Dataset Variants
 msgid "uploadCanceledDescription"
 msgstr "The upload was cancelled. No changes were made to the database."
@@ -622,7 +622,7 @@ msgid "firstRowIsHeader"
 msgstr "First Row is Header:"
 
 #: components/Molecules/FilePicker.tsx:225
-#: components/Toolbar/WbsDialog.tsx:198
+#: components/Toolbar/WbsDialog.tsx:177
 #. Used in: Components > Molecules > File Picker ⬤ Components > Toolbar > Wbs Dialog
 msgid "importFile"
 msgstr "Import file"
@@ -632,30 +632,30 @@ msgstr "Import file"
 msgid "columnName"
 msgstr "Column {columnIndex:number}"
 
-#: components/Toolbar/WbsDialog.tsx:41
+#: components/Toolbar/WbsDialog.tsx:44
 #. Used in: Components > Toolbar > Wbs Dialog
 msgid "newDataSetName"
 msgstr "New Data Set {date}"
 
-#: components/WbUtils/datasetVariants.tsx:30
-#: components/WbUtils/datasetVariants.tsx:88
-#: components/WbUtils/datasetVariants.tsx:104
+#: components/WbUtils/datasetVariants.tsx:28
+#: components/WbUtils/datasetVariants.tsx:86
+#: components/WbUtils/datasetVariants.tsx:100
 #. Used in: Components > Wb Utils > Dataset Variants
 msgid "dataSets"
 msgstr "{variant:string} Data Sets"
 
-#: components/WbUtils/datasetVariants.tsx:34
-#: components/WbUtils/datasetVariants.tsx:108
+#: components/WbUtils/datasetVariants.tsx:31
+#: components/WbUtils/datasetVariants.tsx:103
 #. Used in: Components > Wb Utils > Dataset Variants
 msgid "wbsDialogEmpty"
 msgstr "Currently no data sets exist."
 
-#: components/WbUtils/datasetVariants.tsx:36
+#: components/WbUtils/datasetVariants.tsx:33
 #. Used in: Components > Wb Utils > Dataset Variants
 msgid "createDataSetInstructions"
 msgstr "Use \"Import a file\" or \"Create New\" to make a new one."
 
-#: components/Toolbar/WbsDialog.tsx:209
+#: components/Toolbar/WbsDialog.tsx:188
 #. Used in: Components > Toolbar > Wbs Dialog
 msgid "createNew"
 msgstr "Create New"
@@ -665,8 +665,8 @@ msgstr "Create New"
 msgid "dataSetMeta"
 msgstr "Data Set Properties"
 
-#: components/AttachmentsBulkImport/Datasets.tsx:152
-#: components/AttachmentsBulkImport/Datasets.tsx:289
+#: components/AttachmentsBulkImport/Datasets.tsx:163
+#: components/AttachmentsBulkImport/Datasets.tsx:299
 #: components/WbPlanView/Mapper.tsx:490
 #: components/WorkBench/DataSetMeta.tsx:219
 #. Used in: Components > Attachments Bulk Import > Datasets ⬤ Components > Wb Plan View > Mapper ⬤ Components > Work Bench > Data Set Meta
@@ -714,11 +714,6 @@ msgstr "Data Set owner changed"
 msgid "dataSet"
 msgstr "Data Set"
 
-#: components/Toolbar/WbsDialog.tsx:122
-#. Used in: Components > Toolbar > Wbs Dialog
-msgid "dataSetTimestampUploaded"
-msgstr "Timestamp Uploaded"
-
 #: components/WorkBench/DataSetMeta.tsx:384
 #. Used in: Components > Work Bench > Data Set Meta
 msgid "dataSetUploadedLabel"
@@ -729,7 +724,7 @@ msgstr "(Uploaded, Read-Only)"
 msgid "wbStatusUnupload"
 msgstr "Data Set Rollback Status"
 
-#: components/WbUtils/datasetVariants.tsx:54
+#: components/WbUtils/datasetVariants.tsx:51
 #. Used in: Components > Wb Utils > Dataset Variants
 msgid "wbStatusUpload"
 msgstr "Data Set Upload Status"

@@ -28,7 +28,7 @@ msgstr "Move"
 #: components/Preferences/CollectionDefinitions.tsx:91
 #: components/SearchDialog/SelectRecordSet.tsx:132
 #: components/SearchDialog/SelectRecordSet.tsx:136
-#: components/Toolbar/MergeRecordSets.tsx:79
+#: components/Toolbar/MergeRecordSets.tsx:80
 #: components/TreeView/Actions.tsx:318
 #: components/TreeView/__tests__/TreeViewActions.test.tsx:1079
 #. Used in: Components > Merging > Compare Field ⬤ Components > Merging > Index ⬤ Components > Preferences > Collection Definitions ⬤ Components > Search Dialog > Select Record Set ⬤ Components > Toolbar > Merge Record Sets ⬤ Components > Tree View > Actions ⬤ Tree View > __tests__ > Tree View Actions

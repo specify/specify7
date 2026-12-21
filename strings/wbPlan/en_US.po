@@ -88,7 +88,7 @@ msgid "hiddenFields"
 msgstr "Hidden Fields"
 
 #: components/FormMeta/CarryForward.tsx:426
-#: components/QueryBuilder/Toolbar.tsx:72
+#: components/QueryBuilder/Toolbar.tsx:76
 #: components/WbPlanView/MapperComponents.tsx:85
 #. Used in: Components > Form Meta > Carry Forward ⬤ Components > Query Builder > Toolbar ⬤ Components > Wb Plan View > Mapper Components
 msgid "revealHiddenFormFields"
@@ -304,13 +304,13 @@ msgstr "AutoMapper"
 msgid "mappingEditor"
 msgstr "Map Explorer"
 
-#: components/QueryBuilder/Components.tsx:148
+#: components/QueryBuilder/Components.tsx:160
 #: components/WbPlanView/MapperComponents.tsx:487
 #. Used in: Components > Query Builder > Components ⬤ Components > Wb Plan View > Mapper Components
 msgid "hideFieldMapper"
 msgstr "Hide Field Mapper"
 
-#: components/QueryBuilder/Components.tsx:149
+#: components/QueryBuilder/Components.tsx:161
 #: components/WbPlanView/MapperComponents.tsx:488
 #. Used in: Components > Query Builder > Components ⬤ Components > Wb Plan View > Mapper Components
 msgid "showFieldMapper"
@@ -400,12 +400,12 @@ msgstr "New Column {index:number}"
 msgid "noHeader"
 msgstr "(no header)"
 
-#: components/WbUtils/datasetVariants.tsx:72
+#: components/WbUtils/datasetVariants.tsx:69
 #. Used in: Components > Wb Utils > Dataset Variants
 msgid "copyPlan"
 msgstr "Copy plan from existing Data Set"
 
-#: components/WbUtils/datasetVariants.tsx:73
+#: components/WbUtils/datasetVariants.tsx:71
 #. Used in: Components > Wb Utils > Dataset Variants
 msgid "noPlansToCopyFrom"
 msgstr "There are no plans available, please continue to create an upload plan."

@@ -752,11 +752,6 @@ msgstr "Le propriétaire de l'ensemble de données a changé"
 msgid "dataSet"
 msgstr "Ensemble de données"
 
-#: components/Toolbar/WbsDialog.tsx:122
-#. Used in: Components > Toolbar > Wbs Dialog
-msgid "dataSetTimestampUploaded"
-msgstr "Horodatage de la mise en ligne"
-
 #: components/WorkBench/DataSetMeta.tsx:384
 #. Used in: Components > Work Bench > Data Set Meta
 msgid "dataSetUploadedLabel"

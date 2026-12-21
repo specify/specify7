@@ -256,9 +256,13 @@ msgstr "None of these records have preparations. Would you like to continue?"
 #: components/BatchEdit/__tests__/MissingRanks.test.tsx:117
 #: components/FormSliders/AttachmentWarningDeletion.tsx:53
 #: components/Interactions/InteractionDialog.tsx:480
+#: components/Toolbar/QueryListRow.tsx:245
+#: components/Toolbar/__tests__/QueryClone.test.tsx:3432
+#: components/Toolbar/__tests__/QueryClone.test.tsx:3443
+#: components/Toolbar/__tests__/QueryClone.test.tsx:3464
 #: components/TreeView/AddRank.tsx:62
 #: components/TreeView/__tests__/CreateTree.test.tsx:501
-#. Used in: Components > Batch Edit > Missing Ranks ⬤ Batch Edit > __tests__ > Batch Edit From Query ⬤ Batch Edit > __tests__ > Missing Ranks ⬤ Components > Form Sliders > Attachment Warning Deletion ⬤ Components > Interactions > Interaction Dialog ⬤ Components > Tree View > Add Rank ⬤ Tree View > __tests__ > Create Tree
+#. Used in: Components > Batch Edit > Missing Ranks ⬤ Batch Edit > __tests__ > Batch Edit From Query ⬤ Batch Edit > __tests__ > Missing Ranks ⬤ Components > Form Sliders > Attachment Warning Deletion ⬤ Components > Interactions > Interaction Dialog ⬤ Components > Toolbar > Query List Row ⬤ Toolbar > __tests__ > Query Clone ⬤ Components > Tree View > Add Rank ⬤ Tree View > __tests__ > Create Tree
 msgid "continue"
 msgstr "Continue"
 

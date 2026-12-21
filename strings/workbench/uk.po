@@ -731,11 +731,6 @@ msgstr "Власника набору даних змінили"
 msgid "dataSet"
 msgstr "Набір даних"
 
-#: components/Toolbar/WbsDialog.tsx:122
-#. Used in: Components > Toolbar > Wbs Dialog
-msgid "dataSetTimestampUploaded"
-msgstr "Позначка часу завантаження"
-
 #: components/WorkBench/DataSetMeta.tsx:384
 #. Used in: Components > Work Bench > Data Set Meta
 msgid "dataSetUploadedLabel"

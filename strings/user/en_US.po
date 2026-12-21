@@ -182,7 +182,7 @@ msgstr "Select one of the following collections:"
 msgid "loginToProceed"
 msgstr "You can login to the {collectionTable:string}, to proceed:"
 
-#: components/Permissions/FormatError.tsx:33
+#: components/Permissions/FormatError.tsx:37
 #: components/Permissions/PermissionDenied.tsx:232
 #. Used in: Components > Permissions > Format Error ⬤ Components > Permissions > Permission Denied
 msgid "sessionTimeOut"
@@ -213,7 +213,7 @@ msgstr "NO PERMISSION"
 msgid "permissionDeniedError"
 msgstr "Permission denied error"
 
-#: components/Permissions/FormatError.tsx:62
+#: components/Permissions/FormatError.tsx:66
 #. Used in: Components > Permissions > Format Error
 msgid "permissionDeniedDescription"
 msgstr ""
@@ -225,7 +225,7 @@ msgstr ""
 msgid "emptyRecordSetsReadOnly"
 msgstr "Cannot open empty {recordSetTable:string} when in Read-Only mode"
 
-#: components/Permissions/FormatError.tsx:120
+#: components/Permissions/FormatError.tsx:126
 #. Used in: Components > Permissions > Format Error
 msgid "permissionDeniedForUrl"
 msgstr "Permission denied when accessing <url />"
@@ -391,7 +391,7 @@ msgstr "All Users"
 msgid "thisUser"
 msgstr "This user"
 
-#: components/Permissions/FormatError.tsx:67
+#: components/Permissions/FormatError.tsx:71
 #: components/Security/PreviewComponents.tsx:91
 #: components/Security/PreviewComponents.tsx:147
 #. Used in: Components > Permissions > Format Error ⬤ Components > Security > Preview Components
@@ -400,7 +400,7 @@ msgstr "Action"
 
 #: components/AttachmentsBulkImport/Import.tsx:310
 #: components/AttachmentsBulkImport/Import.tsx:333
-#: components/Permissions/FormatError.tsx:68
+#: components/Permissions/FormatError.tsx:72
 #: components/Security/PreviewComponents.tsx:92
 #: components/Security/PreviewComponents.tsx:148
 #. Used in: Components > Attachments Bulk Import > Import ⬤ Components > Permissions > Format Error ⬤ Components > Security > Preview Components
@@ -417,7 +417,7 @@ msgstr "All Collections"
 msgid "thisCollection"
 msgstr "This collection"
 
-#: components/Security/utils.ts:144
+#: components/Security/utils.ts:197
 #. Used in: Components > Security > Utils
 msgid "allActions"
 msgstr "All Actions"
@@ -540,7 +540,7 @@ msgstr ""
 msgid "externalIdentityProviders"
 msgstr "External identity providers:"
 
-#: components/Security/registry.ts:116
+#: components/Security/registry.ts:131
 #. Used in: Components > Security > Registry
 msgid "allTables"
 msgstr "All tables"
@@ -586,29 +586,29 @@ msgid "cantRemoveLastAdminDescription"
 msgstr "There must be at least one Institution Admin in institution"
 
 #: components/FormEditor/Editor.tsx:74
-#: components/Security/Policies.tsx:42
+#: components/Security/Policies.tsx:48
 #. Used in: Components > Form Editor > Editor ⬤ Components > Security > Policies
 msgid "switchToHorizontalLayout"
 msgstr "Switch to horizontal layout"
 
 #: components/FormEditor/Editor.tsx:75
-#: components/Security/Policies.tsx:43
+#: components/Security/Policies.tsx:49
 #. Used in: Components > Form Editor > Editor ⬤ Components > Security > Policies
 msgid "switchToVerticalLayout"
 msgstr "Switch to vertical layout"
 
 #: components/Security/Preview.tsx:78
-#: components/Security/registry.ts:81
+#: components/Security/registry.ts:87
 #. Used in: Components > Security > Preview ⬤ Components > Security > Registry
 msgid "advancedTables"
 msgstr "Advanced tables"
 
-#: components/Security/utils.ts:132
+#: components/Security/utils.ts:133
 #. Used in: Components > Security > Utils
 msgid "excludedInstitutionalPolicies"
 msgstr "Excluded institutional policies:"
 
-#: components/Security/Policies.tsx:169
+#: components/Security/Policies.tsx:175
 #. Used in: Components > Security > Policies
 msgid "excludedInstitutionalPoliciesDescription"
 msgstr ""

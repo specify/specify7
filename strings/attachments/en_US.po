@@ -165,17 +165,17 @@ msgstr "Error reading file"
 msgid "unhandledFatalResourceError"
 msgstr "Unhandled fatal resource error:"
 
-#: components/AttachmentsBulkImport/Datasets.tsx:141
+#: components/AttachmentsBulkImport/Datasets.tsx:111
 #. Used in: Components > Attachments Bulk Import > Datasets
-msgid "attachmentImportDatasetsCount"
-msgstr "Attachment Import Data Sets ({count:number})"
+msgid "attachmentImportDatasets"
+msgstr "Attachment Import Data Sets"
 
-#: components/AttachmentsBulkImport/Datasets.tsx:245
+#: components/AttachmentsBulkImport/Datasets.tsx:255
 #. Used in: Components > Attachments Bulk Import > Datasets
 msgid "newAttachmentDataset"
 msgstr "New Attachment Data Set {date: string}"
 
-#: components/AttachmentsBulkImport/Datasets.tsx:274
+#: components/AttachmentsBulkImport/Datasets.tsx:284
 #. Used in: Components > Attachments Bulk Import > Datasets
 msgid "newAttachmentDatasetBase"
 msgstr "New Attachment Data Set"
@@ -322,7 +322,7 @@ msgstr "Stopped By User"
 
 #: components/Router/OverlayRoutes.tsx:255
 #: components/Router/Routes.tsx:223
-#: components/Toolbar/WbsDialog.tsx:195
+#: components/Toolbar/WbsDialog.tsx:174
 #: components/WbImportAttachments/index.tsx:162
 #. Used in: Components > Router > Overlay Routes ⬤ Components > Router > Routes ⬤ Components > Toolbar > Wbs Dialog ⬤ Components > Wb Import Attachments > Index
 msgid "importAttachments"
@@ -469,7 +469,7 @@ msgstr "Matching Mode"
 msgid "matchByFilename"
 msgstr "Match by filename"
 
-#: components/AttachmentsBulkImport/Datasets.tsx:213
+#: components/AttachmentsBulkImport/Datasets.tsx:218
 #: components/AttachmentsBulkImport/MatchingModeDialog.tsx:106
 #. Used in: Components > Attachments Bulk Import > Datasets ⬤ Components > Attachments Bulk Import > Matching Mode Dialog
 msgid "matchByMappingFile"

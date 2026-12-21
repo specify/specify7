@@ -1275,13 +1275,13 @@ msgstr ""
 "Allows the following filters to apply to text fields: Greater Than, Less "
 "Than, Greater Than or Equal to, and Less Than or Equal to"
 
-#: components/QueryBuilder/Header.tsx:153
+#: components/QueryBuilder/Header.tsx:176
 #: components/Reports/Parameters.tsx:101
 #. Used in: Components > Query Builder > Header ⬤ Components > Reports > Parameters
 msgid "basicView"
 msgstr "Basic view"
 
-#: components/QueryBuilder/Header.tsx:152
+#: components/QueryBuilder/Header.tsx:175
 #: components/Reports/Parameters.tsx:100
 #. Used in: Components > Query Builder > Header ⬤ Components > Reports > Parameters
 msgid "detailedView"

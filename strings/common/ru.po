@@ -12,6 +12,54 @@ msgstr ""
 "n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
 "X-Generator: Weblate 2026.12.2.dev0\n"
 
+#: utils/colors.ts:4
+#. Used in: Lib > Utils > Colors
+msgid "untinted"
+msgstr "Без оттенка"
+
+#: components/Toolbar/__tests__/QueryClone.test.tsx:2875
+#: components/Toolbar/__tests__/QueryClone.test.tsx:2909
+#: components/Toolbar/__tests__/QueryClone.test.tsx:3067
+#: utils/colors.ts:5
+#. Used in: Toolbar > __tests__ > Query Clone ⬤ Lib > Utils > Colors
+msgid "blue"
+msgstr "Синий"
+
+#: utils/colors.ts:6
+#. Used in: Lib > Utils > Colors
+msgid "purple"
+msgstr "Фиолетовый"
+
+#: utils/colors.ts:7
+#. Used in: Lib > Utils > Colors
+msgid "pink"
+msgstr "Розовый"
+
+#: utils/colors.ts:8
+#. Used in: Lib > Utils > Colors
+msgid "red"
+msgstr "Красный"
+
+#: utils/colors.ts:9
+#. Used in: Lib > Utils > Colors
+msgid "orange"
+msgstr "Оранжевый"
+
+#: utils/colors.ts:10
+#. Used in: Lib > Utils > Colors
+msgid "yellow"
+msgstr "Жёлтый"
+
+#: utils/colors.ts:11
+#. Used in: Lib > Utils > Colors
+msgid "green"
+msgstr "Зелёный"
+
+#: utils/colors.ts:12
+#. Used in: Lib > Utils > Colors
+msgid "gray"
+msgstr "Серый"
+
 #: components/Core/SplashScreen.tsx:28
 #. 🟥This is an example of how to provide comments. Comments are visible to translators. Used in: Components > Core > Splash Screen
 #, fuzzy
@@ -783,6 +831,27 @@ msgstr "Поиск {resource:string}"
 #, fuzzy
 msgid "noResults"
 msgstr "Результаты отсутствуют"
+
+#: components/AttachmentsBulkImport/Datasets.tsx:166
+#: components/Reports/index.tsx:195
+#: components/Toolbar/Query.tsx:789
+#: components/Toolbar/RecordSets.tsx:167
+#: components/Toolbar/WbsDialog.tsx:220
+#. Used in: Components > Attachments Bulk Import > Datasets ⬤ Components > Reports > Index ⬤ Components > Toolbar > Query ⬤ Components > Toolbar > Record Sets ⬤ Components > Toolbar > Wbs Dialog
+msgid "createdDate"
+msgstr "Создано"
+
+#: components/AttachmentsBulkImport/Datasets.tsx:171
+#: components/Toolbar/Query.tsx:794
+#. Used in: Components > Attachments Bulk Import > Datasets ⬤ Components > Toolbar > Query
+msgid "modifiedDate"
+msgstr "Изменено"
+
+#: components/Molecules/Paginator.tsx:68
+#: components/Molecules/Paginator.tsx:72
+#. Used in: Components > Molecules > Paginator
+msgid "resultsPerPage"
+msgstr "Результатов на странице"
 
 #: components/WbPlanView/FieldSearchComponent.tsx:221
 #: components/WbPlanView/__tests__/FieldSearchComponent.test.tsx:38

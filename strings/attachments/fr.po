@@ -177,10 +177,10 @@ msgstr "Erreur de lecture du fichier"
 msgid "unhandledFatalResourceError"
 msgstr "Erreur fatale de ressource non gérée :"
 
-#: components/AttachmentsBulkImport/Datasets.tsx:141
+#: components/AttachmentsBulkImport/Datasets.tsx:111
 #. Used in: Components > Attachments Bulk Import > Datasets
-msgid "attachmentImportDatasetsCount"
-msgstr "Importer un jeu de données de pièces jointes ({count:number})"
+msgid "attachmentImportDatasets"
+msgstr "Jeux de données pour l’importation de pièces jointes"
 
 #: components/AttachmentsBulkImport/Datasets.tsx:245
 #. Used in: Components > Attachments Bulk Import > Datasets

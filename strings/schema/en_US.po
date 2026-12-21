@@ -97,7 +97,7 @@ msgstr "Reload Page"
 #: components/SchemaConfig/Table.tsx:51
 #: components/SchemaViewer/schemaToTsv.tsx:14
 #: components/Security/PreviewTables.tsx:69
-#: components/Security/registry.ts:78
+#: components/Security/registry.ts:84
 #: components/WebLinks/Element.tsx:44
 #. Used in: Components > Schema Config > Table ⬤ Components > Schema Viewer > Schema To Tsv ⬤ Components > Security > Preview Tables ⬤ Components > Security > Registry ⬤ Components > Web Links > Element
 msgid "table"
@@ -139,7 +139,7 @@ msgstr "Without Table"
 #: components/SchemaConfig/Layout.tsx:197
 #: components/SchemaConfig/Layout.tsx:203
 #: components/SchemaConfig/Layout.tsx:217
-#: components/Security/registry.ts:206
+#: components/Security/registry.ts:228
 #. Used in: Components > Header > User Tool Definitions ⬤ Components > Preferences > User Definitions ⬤ Components > Router > Routes ⬤ Components > Schema Config > Components ⬤ Components > Schema Config > Languages ⬤ Components > Schema Config > Layout ⬤ Components > Security > Registry
 msgid "schemaConfig"
 msgstr "Schema Config"
