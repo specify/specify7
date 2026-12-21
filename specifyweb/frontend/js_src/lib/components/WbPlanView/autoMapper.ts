@@ -700,6 +700,12 @@ export class AutoMapper {
       ranks.forEach((rankName, rankIndex) => {
         const finalRankName = formatTreeRank(rankName);
         const rankSynonyms = uniqueRankComparisons[rankIndex];
+        const primaryRankName = normalizedRankNames[rankIndex];
+        const rankNames =
+          normalizedRankNames.filter((name) => name === primaryRankName)
+            .length === 1
+            ? [primaryRankName, ...rankSynonyms]
+            : rankSynonyms;
 
         if (mode === 'synonymsAndMatches') {
           const nameField = fields.find(
@@ -727,7 +733,7 @@ export class AutoMapper {
               }
             );
 
-          rankSynonyms.forEach((stripedRankName) =>
+          rankNames.forEach((stripedRankName) =>
             fields
               .map((field) => [normalizeRankName(field.label), field.name])
               .forEach(([label, fieldName]) =>
@@ -744,8 +750,13 @@ export class AutoMapper {
                       headerName,
                       lowercaseHeaderName
                     );
+                    const isUniquePrimaryRankMatch =
+                      stripedRankName === primaryRankName &&
+                      matchingRankIndexes.length === 1 &&
+                      matchingRankIndexes[0] === rankIndex;
                     const isFallbackMatch =
-                      matchingRankIndexes.length === 0 &&
+                      (matchingRankIndexes.length === 0 ||
+                        isUniquePrimaryRankMatch) &&
                       (matchSpacedRankAndFieldName(
                         strippedHeaderName,
                         stripedRankName,

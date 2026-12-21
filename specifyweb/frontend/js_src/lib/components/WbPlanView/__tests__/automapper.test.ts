@@ -375,11 +375,12 @@ test('maps exact rank names even when reciprocal synonyms overlap', () => {
   const spy = mockTreeRanks('Taxon', ['Division', 'Phylum']);
   try {
     const results = new AutoMapperConstructor({
-      headers: ['Division', 'Phylum'],
+      headers: ['Division', 'Division Author', 'Phylum'],
       baseTableName: 'Taxon',
       getMappedFields: () => [],
     }).map();
     expect(results.Division).toEqual([['$Division', 'name']]);
+    expect(results['Division Author']).toEqual([['$Division', 'author']]);
     expect(results.Phylum).toEqual([['$Phylum', 'name']]);
   } finally {
     spy.mockRestore();
@@ -453,11 +454,12 @@ test('rejects duplicate normalized primary names despite reciprocal synonyms', (
   const spy = mockTreeRanks('Taxon', ['Division', 'Division-', 'Phylum']);
   try {
     const results = new AutoMapperConstructor({
-      headers: ['Division', 'Phylum'],
+      headers: ['Division', 'Division Author', 'Phylum'],
       baseTableName: 'Taxon',
       getMappedFields: () => [],
     }).map();
     expect(results.Division).toBeUndefined();
+    expect(results['Division Author']).toBeUndefined();
     expect(results.Phylum).toEqual([['$Phylum', 'name']]);
   } finally {
     spy.mockRestore();
