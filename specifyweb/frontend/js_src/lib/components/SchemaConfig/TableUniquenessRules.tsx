@@ -53,11 +53,17 @@ export function TableUniquenessRules(): JSX.Element {
   );
 
   const [unloadProtected, setUnloadProtected] = React.useState(false);
+  const [isValidating, setIsValidating] = React.useState(false);
+  const [validationFailed, setValidationFailed] = React.useState(false);
+  const validationPending = React.useRef(false);
   useUnloadProtect(changesMade, mainText.leavePageConfirmationDescription());
 
   const saveBlocked = React.useMemo(
-    () => tableRules.some(({ duplicates }) => duplicates.totalDuplicates !== 0),
-    [tableRules]
+    () =>
+      isValidating ||
+      validationFailed ||
+      tableRules.some(({ duplicates }) => duplicates.totalDuplicates !== 0),
+    [isValidating, tableRules, validationFailed]
   );
 
   const fields = React.useMemo(
@@ -78,6 +84,9 @@ export function TableUniquenessRules(): JSX.Element {
 
   const handleRuleValidation = React.useCallback(
     (newRule: UniquenessRule, index: number) => {
+      if (validationPending.current) return;
+      validationPending.current = true;
+      setIsValidating(true);
       const filteredRule: UniquenessRule = {
         ...newRule,
         fields: newRule.fields.filter(
@@ -92,26 +101,30 @@ export function TableUniquenessRules(): JSX.Element {
           table.name,
           filteredRule.fields as unknown as RA<never>,
           filteredRule.scopes as unknown as RA<never>
-        ).then((duplicates) => {
-          const isNewRule = index > tableRules.length;
-          setTableRules((previous) =>
-            isNewRule
-              ? [...previous!, { rule: filteredRule, duplicates }]
-              : replaceItem(tableRules, index, {
+        )
+          .then(
+            (duplicates) => {
+              setTableRules((previous = []) =>
+                replaceItem(previous, index, {
                   rule: filteredRule,
                   duplicates,
                 })
-          );
-
-          return filteredRule;
-        })
+              );
+              setValidationFailed(false);
+            },
+            (error: unknown) => {
+              setValidationFailed(true);
+              throw error;
+            }
+          )
+          .finally(() => {
+            validationPending.current = false;
+            setIsValidating(false);
+          })
       );
     },
-    [loading, table.name, tableRules, setTableRules]
+    [loading, table.name, setTableRules]
   );
-
-  // eslint-disable-next-line @typescript-eslint/naming-convention
-  const SaveButton = saveBlocked ? Submit.Danger : Submit.Save;
 
   return (
     <Dialog
@@ -119,7 +132,7 @@ export function TableUniquenessRules(): JSX.Element {
         <>
           <Button.Small
             className="w-fit !ring-0"
-            disabled={isReadOnly}
+            disabled={isReadOnly || isValidating}
             onClick={(): void =>
               handleRuleValidation(
                 {
@@ -136,16 +149,19 @@ export function TableUniquenessRules(): JSX.Element {
             {schemaText.addUniquenessRule()}
           </Button.Small>
           <span className="-ml-2 flex-1" />
-          <Button.DialogClose>{commonText.close()}</Button.DialogClose>
-          <SaveButton disabled={!changesMade} form={formId}>
+          <Button.DialogClose disabled={isValidating}>
+            {commonText.close()}
+          </Button.DialogClose>
+          <Submit.Save disabled={!changesMade || saveBlocked} form={formId}>
             {commonText.save()}
-          </SaveButton>
+          </Submit.Save>
         </>
       }
       header={schemaText.tableUniquenessRules({ tableName: table.name })}
       icon={saveBlocked ? 'error' : 'info'}
       modal
       onClose={(): void => {
+        if (validationPending.current) return;
         if (changesMade) setUnloadProtected(true);
         else handleClose();
       }}
@@ -153,6 +169,13 @@ export function TableUniquenessRules(): JSX.Element {
       <Form
         id={formId}
         onSubmit={(): void => {
+          if (
+            isReadOnly ||
+            !changesMade ||
+            saveBlocked ||
+            validationPending.current
+          )
+            return;
           loading(
             ajax(
               `/businessrules/uniqueness_rules/${schema.domainLevelIds.discipline}/`,
@@ -172,6 +195,9 @@ export function TableUniquenessRules(): JSX.Element {
           );
         }}
       >
+        {validationFailed && (
+          <p role="alert">{schemaText.uniquenessValidationFailed()}</p>
+        )}
         <table className="grid-table grid-cols-[2fr_1fr] gap-2 gap-y-4 overflow-auto">
           <thead>
             <tr>
@@ -186,6 +212,7 @@ export function TableUniquenessRules(): JSX.Element {
                 fields={fields}
                 formId={formId}
                 isReadOnly={isReadOnly}
+                isValidating={isValidating}
                 key={index}
                 relationships={relationships}
                 rule={rule}

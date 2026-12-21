@@ -57,8 +57,18 @@ function renderRow(
               ? {
                   totalDuplicates: 5,
                   fields: [
-                    { duplicates: 3, fields: { text1: 'alpha,quoted' } },
-                    { duplicates: 2, fields: { text1: 'beta' } },
+                    {
+                      duplicates: 3,
+                      fields: {
+                        text1: '=alpha,quoted',
+                        yesNo1: true,
+                        integer1: -4,
+                      },
+                    },
+                    {
+                      duplicates: 2,
+                      fields: { text1: 'beta', yesNo1: false, integer1: 5 },
+                    },
                   ],
                 }
               : { totalDuplicates: 0, fields: [] }
@@ -66,6 +76,7 @@ function renderRow(
           fields={table.literalFields}
           formId="uniqueness-test"
           isReadOnly={readOnly}
+          isValidating={false}
           relationships={table.relationships}
           rule={{ ...currentRule, isDatabaseConstraint: databaseConstraint }}
           table={table}
@@ -138,8 +149,11 @@ test.each([
   }
 );
 
-test('exports the actual two-column CSV with headers and every duplicate group', async () => {
-  renderRow({ duplicates: true });
+test('exports duplicate groups and escapes spreadsheet formulas', async () => {
+  renderRow(
+    { duplicates: true },
+    { ...rule, fields: ['text1', 'yesNo1', 'integer1'] }
+  );
   fireEvent.click(screen.getByRole('button'));
   fireEvent.click(
     screen.getByRole('button', { name: schemaText.exportDuplicates() })
@@ -162,7 +176,17 @@ test('exports the actual two-column CSV with headers and every duplicate group',
     }
   );
   expect(records).toEqual([
-    { 'Number of Duplicates': '3', text1: 'alpha,quoted' },
-    { 'Number of Duplicates': '2', text1: 'beta' },
+    {
+      'Number of Duplicates': '3',
+      text1: "'=alpha,quoted",
+      yesNo1: 'true',
+      integer1: '-4',
+    },
+    {
+      'Number of Duplicates': '2',
+      text1: 'beta',
+      yesNo1: 'false',
+      integer1: '5',
+    },
   ]);
 });

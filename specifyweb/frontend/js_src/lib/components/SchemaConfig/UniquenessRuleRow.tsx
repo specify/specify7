@@ -34,6 +34,7 @@ export function UniquenessRuleRow({
   fields,
   relationships,
   isReadOnly,
+  isValidating,
   fetchedDuplicates,
   onChange: handleChanged,
   onRemoved: handleRemoved,
@@ -44,6 +45,7 @@ export function UniquenessRuleRow({
   readonly fields: RA<LiteralField>;
   readonly relationships: RA<Relationship>;
   readonly isReadOnly: boolean;
+  readonly isValidating: boolean;
   readonly fetchedDuplicates: UniquenessRuleValidation;
   readonly onChange: (newRule: typeof rule) => void;
   readonly onRemoved: () => void;
@@ -75,6 +77,7 @@ export function UniquenessRuleRow({
           <Button.Small
             aria-selected={isModifyingRule}
             className="w-fit"
+            disabled={isValidating}
             onClick={toggleModifyingRule}
           >
             {icons.pencil}
@@ -93,6 +96,9 @@ export function UniquenessRuleRow({
             }
           />
         ))}
+        {hasDuplicates && (
+          <p role="alert">{schemaText.uniquenessDuplicatesFound()}</p>
+        )}
       </td>
       <td>
         <Input.Text
@@ -110,6 +116,7 @@ export function UniquenessRuleRow({
             fetchedDuplicates={fetchedDuplicates}
             fields={fields}
             invalidUniqueReason={invalidUniqueReason}
+            isValidating={isValidating}
             readOnly={readOnly}
             relationships={relationships}
             rule={rule}
@@ -129,6 +136,7 @@ function ModifyUniquenessRule({
   table,
   readOnly,
   invalidUniqueReason,
+  isValidating,
   fields,
   relationships,
   fetchedDuplicates,
@@ -140,6 +148,7 @@ function ModifyUniquenessRule({
   readonly table: SpecifyTable;
   readonly readOnly: boolean;
   readonly invalidUniqueReason: string;
+  readonly isValidating: boolean;
   readonly fields: RA<LiteralField>;
   readonly relationships: RA<Relationship>;
   readonly fetchedDuplicates: UniquenessRuleValidation;
@@ -179,7 +188,7 @@ function ModifyUniquenessRule({
       buttons={
         <>
           <Button.Danger
-            disabled={readOnly}
+            disabled={readOnly || isValidating}
             onClick={(): void => {
               handleRemoved();
               handleClose();
@@ -219,12 +228,14 @@ function ModifyUniquenessRule({
                 const rows = fetchedDuplicates.fields.map(
                   ({ duplicates, fields }) => [
                     duplicates.toString(),
-                    ...Object.values(fields).map((fieldValue) =>
-                      typeof fieldValue === 'string' &&
-                      /^[=+\-@\t\r]/u.test(fieldValue)
-                        ? `'${fieldValue}`
-                        : fieldValue
-                    ),
+                    ...Object.values(fields).map((fieldValue) => {
+                      if (
+                        typeof fieldValue === 'string' &&
+                        /^[=+\-@\t\r]/u.test(fieldValue)
+                      )
+                        return `'${fieldValue}`;
+                      return fieldValue === null ? '' : String(fieldValue);
+                    }),
                   ]
                 );
 
@@ -245,7 +256,7 @@ function ModifyUniquenessRule({
       modal
       onClose={handleClose}
     >
-      <>
+      <fieldset className="flex flex-col gap-2" disabled={isValidating}>
         <H2>{invalidUniqueReason}</H2>
         <p>{schemaText.uniqueFields()}</p>
         {rule.fields.map((field, index) => (
@@ -317,7 +328,33 @@ function ModifyUniquenessRule({
                   .join(' -> ')
           }
         />
-      </>
+        {hasDuplicates && (
+          <table>
+            <thead>
+              <tr>
+                <th>{schemaText.numberOfDuplicates()}</th>
+                {Object.keys(fetchedDuplicates.fields[0].fields).map((path) => (
+                  <th key={path}>
+                    {getFieldsFromPath(table, path)
+                      .map((field) => field.label)
+                      .join(' -> ')}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {fetchedDuplicates.fields.map(({ duplicates, fields }, index) => (
+                <tr key={index}>
+                  <td>{duplicates}</td>
+                  {Object.entries(fields).map(([path, value]) => (
+                    <td key={path}>{value === null ? '' : String(value)}</td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </fieldset>
     </Dialog>
   );
 }
