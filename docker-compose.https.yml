@@ -12,10 +12,12 @@ services:
       TRUST_X_FORWARDED_PROTO: "true"
       ASSET_SERVER_USE_PROXY: "true"
       ASSET_SERVER_URL: http://asset-server:8080/web_asset_store.xml
+      ASSET_SERVER_PUBLIC_URL: "${ASSET_SERVER_PUBLIC_URL:-https://localhost:${SPECIFY_HTTPS_PORT:-8443}}"
 
   specify7-worker:
     environment:
       ASSET_SERVER_URL: http://asset-server:8080/web_asset_store.xml
+      ASSET_SERVER_PUBLIC_URL: "${ASSET_SERVER_PUBLIC_URL:-https://localhost:${SPECIFY_HTTPS_PORT:-8443}}"
 
   asset-server:
     environment:

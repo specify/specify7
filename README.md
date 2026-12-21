@@ -100,6 +100,10 @@ To enable HTTP/3 as well (NGINX 1.29.3+), add `-f docker-compose.http3.yml`
 before `up`. Reload the page and check for `h2` or `h3` in the browser's
 Network panel under **Protocol**.
 
+Web Portal exports use the local HTTPS address by default. For a separate
+portal, set `ASSET_SERVER_PUBLIC_URL` in `.env` to an HTTPS base URL that
+portal users can reach.
+
 ---
 
 # Tech Stack

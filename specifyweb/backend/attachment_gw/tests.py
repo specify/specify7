@@ -1,13 +1,49 @@
 import io
 import json
 import zipfile
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
-from django.test import Client, override_settings
+from django.test import Client, RequestFactory, SimpleTestCase, override_settings
 
+from specifyweb.backend.attachment_gw import views
 from specifyweb.backend.attachment_gw.models import Spattachmentdataset
 from specifyweb.specify import models
 from specifyweb.specify.tests.test_api import ApiTests
+
+
+@override_settings(ALLOWED_HOSTS=["specify.test"], WEB_ATTACHMENT_COLLECTION="test")
+class TestAttachmentSettings(SimpleTestCase):
+    urls = {
+        "read": "http://asset-server:8080/fileget?size=full",
+        "write": "http://asset-server:8080/fileupload",
+        "delete": "http://asset-server:8080/filedelete",
+        "getmetadata": "http://asset-server:8080/getmetadata",
+        "testkey": "http://asset-server:8080/testkey",
+    }
+
+    def get_settings(self, secure):
+        request = RequestFactory().get(
+            "/attachment_gw/get_settings/", secure=secure, HTTP_HOST="specify.test:8443"
+        )
+        request.user = Mock(is_authenticated=True)
+        with patch.object(views, "server_urls", self.urls.copy()):
+            data = json.loads(views.get_settings(request).content)
+            self.assertEqual(views.server_urls, self.urls)
+        return data
+
+    @override_settings(WEB_ATTACHMENT_USE_PROXY=True)
+    def test_proxy_uses_request_origin_for_each_url(self):
+        for scheme in ("https", "http"):
+            data = self.get_settings(secure=scheme == "https")
+            for key, url in self.urls.items():
+                expected = url.replace("http://asset-server:8080", f"{scheme}://specify.test:8443")
+                self.assertEqual(data[key], expected)
+
+    @override_settings(WEB_ATTACHMENT_USE_PROXY=False)
+    def test_no_proxy_preserves_asset_server_urls(self):
+        data = self.get_settings(secure=True)
+        for key, url in self.urls.items():
+            self.assertEqual(data[key], url)
 
 
 class TestAttachmentDataset(ApiTests):
