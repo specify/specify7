@@ -763,19 +763,14 @@ export class AutoMapper {
             if (hasSpacedSiblingMatch) return;
 
             const finalRankName = formatTreeRank(ranks[rankIndex]);
-            const mappingCountBefore =
-              this.results[headerName]?.length ?? 0;
+            const mappingCountBefore = this.results[headerName]?.length ?? 0;
             this.makeMapping(
               mappingPath,
-              pushRankToPath
-                ? [finalRankName, field.name]
-                : [field.name],
+              pushRankToPath ? [finalRankName, field.name] : [field.name],
               headerName,
               tableName
             );
-            if (
-              (this.results[headerName]?.length ?? 0) > mappingCountBefore
-            )
+            if ((this.results[headerName]?.length ?? 0) > mappingCountBefore)
               headersWithCompactRankFieldMapping.add(headerName);
           }
         );
