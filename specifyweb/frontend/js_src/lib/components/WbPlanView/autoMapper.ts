@@ -1020,9 +1020,8 @@ export class AutoMapper {
                               ' '
                             )
                           ).replaceAll(' ', '');
-                    const spacedMappingPaths = getSpacedMappingPaths(
-                      normalizedHeaderName
-                    );
+                    const spacedMappingPaths =
+                      getSpacedMappingPaths(normalizedHeaderName);
                     const isUniquePrimaryRankMatch =
                       stripedRankName === primaryRankName &&
                       matchingRankIndexes.length === 1 &&
