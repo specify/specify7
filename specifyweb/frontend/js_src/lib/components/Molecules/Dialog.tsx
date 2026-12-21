@@ -616,7 +616,9 @@ export function useDialogSizeFloor(enabled: boolean): void {
       if (container.style.height === '') {
         height = Math.max(height, container.offsetHeight);
         container.style.minHeight =
-          maxHeight === 'none' ? `${height}px` : `min(${height}px, ${maxHeight})`;
+          maxHeight === 'none'
+            ? `${height}px`
+            : `min(${height}px, ${maxHeight})`;
       } else container.style.minHeight = '';
     };
 
