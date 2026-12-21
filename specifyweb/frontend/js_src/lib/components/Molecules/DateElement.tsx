@@ -15,25 +15,31 @@ export function DateElement({
   fallback = undefined,
   // If true, display full date by default and relative date as a tooltip
   flipDates = false,
+  compact = false,
 }: {
   readonly date: string | undefined;
   readonly fallback?: React.ReactNode;
   readonly flipDates?: boolean;
+  readonly compact?: boolean;
 }): JSX.Element {
   if (typeof date !== 'string' || Number.isNaN(Date.parse(date)))
     return <>{fallback}</>;
-  return <DateElementSafe date={date} flipDates={flipDates} />;
+  return (
+    <DateElementSafe compact={compact} date={date} flipDates={flipDates} />
+  );
 }
 
 function DateElementSafe({
   date,
   flipDates = false,
+  compact = false,
 }: {
   readonly date: string;
   readonly flipDates?: boolean;
+  readonly compact?: boolean;
 }): JSX.Element {
   const [relativeDate, setRelativeDate] = React.useState<string>(
-    getRelativeDate(new Date(date))
+    getRelativeDate(new Date(date), compact)
   );
 
   const dateObject = new Date(date);
@@ -51,7 +57,7 @@ function DateElementSafe({
         else if (timeDifference < HOUR) timeoutValue = MINUTE;
         else timeoutValue = HOUR;
 
-        setRelativeDate(getRelativeDate(new Date(date)));
+        setRelativeDate(getRelativeDate(new Date(date), compact));
 
         timeout = setTimeout(updateRelativeDate, timeoutValue);
       }
@@ -62,7 +68,7 @@ function DateElementSafe({
     return () => {
       clearTimeout(timeout);
     };
-  }, [date]);
+  }, [date, compact]);
 
   const fullDate = longDate.format(dateObject);
   const [children, title] = flipDates
