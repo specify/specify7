@@ -723,46 +723,53 @@ export class AutoMapper {
 
             if (hasAnySpacedMatch) return;
 
-            fields.forEach((field) => {
-              const compactPrimaryMatches = ranks.flatMap(
-                (rankName, rankIndex) =>
-                  matchCompactRankAndFieldName(
-                    preOrdinalCompactHeaderName,
-                    normalizeRankName(rankName),
+            const compactCandidates = ranks.flatMap((rankName, rankIndex) =>
+              fields.flatMap((field) =>
+                matchCompactRankAndFieldName(
+                  preOrdinalCompactHeaderName,
+                  normalizeRankName(rankName),
+                  field.name
+                )
+                  ? [{ field, rankIndex }]
+                  : []
+              )
+            );
+            const uniqueCompactCandidates = compactCandidates.filter(
+              (candidate, index) =>
+                compactCandidates.findIndex(
+                  (other) =>
+                    other.rankIndex === candidate.rankIndex &&
+                    other.field.name === candidate.field.name
+                ) === index
+            );
+            if (uniqueCompactCandidates.length !== 1) return;
+
+            const [{ field, rankIndex }] = uniqueCompactCandidates;
+            const hasSpacedSiblingMatch = this.getUnmappedHeaders().some(
+              ([siblingHeaderName, siblingHeader]) =>
+                siblingHeaderName !== headerName &&
+                rankComparisons[rankIndex].some((synonym) =>
+                  matchSpacedRankAndFieldName(
+                    normalizeRankName(
+                      siblingHeader.preOrdinalLowercaseHeaderName
+                    ),
+                    synonym,
+                    normalizeRankName(field.label),
                     field.name
                   )
-                    ? [rankIndex]
-                    : []
-              );
-              if (compactPrimaryMatches.length !== 1) return;
+                )
+            );
+            if (hasSpacedSiblingMatch) return;
 
-              const rankIndex = compactPrimaryMatches[0];
-              const hasSpacedSiblingMatch = this.getUnmappedHeaders().some(
-                ([siblingHeaderName, siblingHeader]) =>
-                  siblingHeaderName !== headerName &&
-                  rankComparisons[rankIndex].some((synonym) =>
-                    matchSpacedRankAndFieldName(
-                      normalizeRankName(
-                        siblingHeader.preOrdinalLowercaseHeaderName
-                      ),
-                      synonym,
-                      normalizeRankName(field.label),
-                      field.name
-                    )
-                  )
-              );
-              if (hasSpacedSiblingMatch) return;
-
-              const finalRankName = formatTreeRank(ranks[rankIndex]);
-              this.makeMapping(
-                mappingPath,
-                pushRankToPath
-                  ? [finalRankName, field.name]
-                  : [field.name],
-                headerName,
-                tableName
-              );
-            });
+            const finalRankName = formatTreeRank(ranks[rankIndex]);
+            this.makeMapping(
+              mappingPath,
+              pushRankToPath
+                ? [finalRankName, field.name]
+                : [field.name],
+              headerName,
+              tableName
+            );
           }
         );
 

@@ -488,6 +488,20 @@ test('leaves ambiguous compact rank and field matches unmapped', () => {
   }
 });
 
+test('rejects compact matches that resolve to different fields', () => {
+  const spy = mockTreeRanks('Taxon', ['Genus', 'GenusCommon']);
+  try {
+    const results = new AutoMapperConstructor({
+      headers: ['GenusCommonName'],
+      baseTableName: 'Taxon',
+      getMappedFields: () => [],
+    }).map();
+    expect(results.GenusCommonName).toBeUndefined();
+  } finally {
+    spy.mockRestore();
+  }
+});
+
 test('rejects duplicate normalized primary names despite reciprocal synonyms', () => {
   const spy = mockTreeRanks('Taxon', ['Division', 'Division-', 'Phylum']);
   try {
