@@ -9,7 +9,7 @@ from specifyweb.backend.context import usage
 from specifyweb.specify.tests.test_api import ApiTests
 
 
-@override_settings(VERSION="7.12.2")
+@override_settings(VERSION="7.12.2", DATABASE_NAME="Demo_Fish-2$")
 class TestUsage(ApiTests):
     def setUp(self):
         super().setUp()
@@ -60,12 +60,20 @@ class TestUsage(ApiTests):
         self.assertIsNone(send(**flag))
         self.preferences("user", organization=True)
         self.assertIsNone(send())
-        self.assertEqual(send(**flag), {
+        names = {
             "institution": self.institution.name, "division": self.division.name,
             "discipline": self.discipline.name, "discipline_type": self.discipline.type,
             "collection": self.collection.collectionname,
-        })
-        self.assertEqual(self.post({"organization": {"institution": "fake"}}, **flag).status_code, 400)
+        }
+        self.assertEqual(send(**flag), dict(names, database="Demo_Fish-2$"))
+        with self.settings(DATABASE_NAME="x" * 64):
+            self.assertEqual(send(**flag), dict(names, database="x" * 64))
+        for invalid in (None, "", "x" * 65, "db/record", "db\n", "db@example.org"):
+            with self.subTest(database=invalid), self.settings(DATABASE_NAME=invalid):
+                self.assertEqual(send(**flag), names)
+        for forged in ({"institution": "fake"}, {"database": "fake"}):
+            self.assertEqual(self.post({"organization": forged}, **flag).status_code, 400)
+        self.assertEqual(self.post({"statistics": 1, "database": "fake"}, **flag).status_code, 400)
 
     def test_retry_drops_only_the_unsupported_field(self):
         self.preferences("global", organization=True)

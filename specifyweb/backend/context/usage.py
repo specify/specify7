@@ -49,12 +49,15 @@ def _preferences(name, **scope):
 
 
 def _organization(collection):
-    # Take names from the authorized collection, never from the browser.
+    # Use the authorized collection and server settings, never browser-supplied names.
     discipline = collection.discipline
     division = discipline.division
     fields = dict(institution=division.institution.name, division=division.name,
                   discipline=discipline.name, discipline_type=discipline.type,
                   collection=collection.collectionname)
+    database = settings.DATABASE_NAME
+    if isinstance(database, str) and re.fullmatch(r"[A-Za-z0-9_$-]{1,64}", database):
+        fields["database"] = database
     return {key: name for key, name in fields.items() if isinstance(name, str) and name.strip()
             and re.fullmatch(r"[^\x00-\x1f\x7f-\x9f\u2028\u2029\ud800-\udfff]{1,256}", name)}
 

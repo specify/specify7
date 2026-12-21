@@ -87,22 +87,22 @@ export const preferencesText = createDictionary({
   },
   organizationDetailsDescription: {
     'en-us':
-      'Adds institution, division, discipline and collection names, plus discipline type. These details can identify your organization.',
+      'Includes database, institution, division, discipline and collection names, plus discipline type. This can identify your organization.',
     'de-ch':
-      'Ergänzt die Namen von Institution, Abteilung, Disziplin und Sammlung sowie den Disziplinstyp. Damit kann Ihre Organisation identifiziert werden.',
+      'Ergänzt die Namen von Datenbank, Institution, Abteilung, Disziplin und Sammlung sowie den Disziplinstyp. Damit kann Ihre Organisation identifiziert werden.',
     'es-es':
-      'Añade los nombres de la institución, división, disciplina y colección, y el tipo de disciplina. Estos datos pueden identificar a su organización.',
+      'Añade los nombres de la base de datos, institución, división, disciplina y colección, y el tipo de disciplina. Estos datos pueden identificar a su organización.',
     'fr-fr':
-      'Ajoute les noms de l’institution, de la division, de la discipline et de la collection, ainsi que le type de discipline. Ces données peuvent identifier votre organisation.',
+      'Ajoute les noms de la base de données, de l’institution, de la division, de la discipline et de la collection, ainsi que le type de discipline. Ces données peuvent identifier votre organisation.',
     'hr-hr':
-      'Dodaje nazive ustanove, odjela, discipline i zbirke te vrstu discipline. Ovi podaci mogu otkriti identitet vaše organizacije.',
-    nb: 'Legger til navn på institusjon, avdeling, fagområde og samling samt type fagområde. Opplysningene kan identifisere organisasjonen din.',
+      'Dodaje nazive baze podataka, ustanove, odjela, discipline i zbirke te vrstu discipline. Ovi podaci mogu otkriti identitet vaše organizacije.',
+    nb: 'Legger til navn på database, institusjon, avdeling, fagområde og samling samt type fagområde. Opplysningene kan identifisere organisasjonen din.',
     'pt-br':
-      'Adiciona os nomes da instituição, divisão, disciplina e coleção, além do tipo de disciplina. Esses dados podem identificar sua organização.',
+      'Adiciona os nomes do banco de dados, instituição, divisão, disciplina e coleção, além do tipo de disciplina. Esses dados podem identificar sua organização.',
     'ru-ru':
-      'Добавляет названия учреждения, подразделения, дисциплины и коллекции, а также тип дисциплины. По этим данным можно определить вашу организацию.',
+      'Добавляет названия базы данных, учреждения, подразделения, дисциплины и коллекции, а также тип дисциплины. По этим данным можно определить вашу организацию.',
     'uk-ua':
-      'Додає назви установи, підрозділу, дисципліни й колекції, а також тип дисципліни. Ці відомості можуть ідентифікувати вашу організацію.',
+      'Додає назви бази даних, установи, підрозділу, дисципліни й колекції, а також тип дисципліни. Ці відомості можуть ідентифікувати вашу організацію.',
   },
   shortcutConflict: {
     'en-us':
