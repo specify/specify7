@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: support@specifysoftware.org\n"
-"PO-Revision-Date: 2026-12-17 12:52+0000\n"
+"PO-Revision-Date: 2026-12-21 07:51+0000\n"
 "Last-Translator: Google Translate <noreply-mt-google-translate@weblate.org>\n"
 "Language-Team: Croatian <https://hosted.weblate.org/projects/specify-7/"
 "backEnd/hr/>\n"
@@ -293,7 +293,7 @@ msgstr "Konfliktni ID-ovi zapisa: {ids:string}"
 #: components/WorkBench/resultMessageResolvers.ts:187
 #, fuzzy
 msgid "deletingTreeRoot"
-msgstr "Nije moguće izbrisati stavku definicije stabla na korijenskoj razini"
+msgstr "Ne može se izbrisati stavka definicije stabla na korijenskoj razini"
 
 #. Used in: Components > Errors > Json Error ⬤ Components > Work Bench > Result Message Resolvers
 #: components/Errors/JsonError.tsx:156
