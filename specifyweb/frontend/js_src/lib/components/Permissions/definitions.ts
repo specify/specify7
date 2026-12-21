@@ -14,6 +14,7 @@ export const operationPolicies = {
   '/export/feed': ['force_update'],
   '/export/backup': ['execute'],
   '/permissions/list_admins': ['read'],
+  '/preferences/global': ['read', 'update'],
   '/permissions/policies/user': ['read', 'update'],
   '/permissions/user/roles': ['read', 'update'],
   '/permissions/roles': [
@@ -134,7 +135,6 @@ export const frontEndPermissions = {
   '/preferences/user': ['edit_protected'],
   '/preferences/statistics': ['edit_shared'],
   '/preferences/collection': ['edit_collection'],
-  '/preferences/global': ['update'],
 } as const;
 
 /**
