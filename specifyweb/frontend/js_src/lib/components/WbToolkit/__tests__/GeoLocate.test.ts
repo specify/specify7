@@ -60,6 +60,8 @@ test.each([
     country: undefined,
     warningExpected: true,
   },
+  { values: ['France', 'France'], country: 'France', warningExpected: false },
+  { values: [' France ', 'France'], country: 'France', warningExpected: false },
   { values: ['France', ''], country: 'France', warningExpected: false },
   { values: ['', 'Canada'], country: 'Canada', warningExpected: false },
   { values: ['', ''], country: undefined, warningExpected: false },

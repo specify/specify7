@@ -295,15 +295,17 @@ export function buildGeoLocateData(
       return value === '' ? undefined : ([level, fieldName, value] as const);
     })
   );
-  const duplicateLevels = new Set(
-    geographyMappings.flatMap(([level], index) =>
-      geographyMappings.findIndex(([otherLevel]) => otherLevel === level) ===
-      index
-        ? []
-        : [level]
+  const conflictingLevels = new Set(
+    geographyMappings.flatMap(([level, , value]) =>
+      geographyMappings.some(
+        ([otherLevel, , otherValue]) =>
+          otherLevel === level && otherValue !== value
+      )
+        ? [level]
+        : []
     )
   );
-  duplicateLevels.forEach((level) => {
+  conflictingLevels.forEach((level) => {
     const paths = geographyMappings
       .filter(([mappingLevel]) => mappingLevel === level)
       .map(([, fieldName]) => fieldName);
@@ -313,7 +315,7 @@ export function buildGeoLocateData(
   });
   const geography = Object.fromEntries(
     geographyMappings
-      .filter(([level]) => !duplicateLevels.has(level))
+      .filter(([level]) => !conflictingLevels.has(level))
       .map(([level, , value]) => [level, value])
   );
   const rawData = {
