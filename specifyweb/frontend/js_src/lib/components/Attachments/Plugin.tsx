@@ -30,7 +30,6 @@ import { collectionPreferences } from '../Preferences/collectionPreferences';
 import { userPreferences } from '../Preferences/userPreferences';
 import { AttachmentPluginSkeleton } from '../SkeletonLoaders/AttachmentPlugin';
 import {
-  MAX_EXTERNAL_RESOURCE_URL_LENGTH,
   attachmentSettingsPromise,
   validateExternalResourceURL,
   uploadFile,
@@ -253,7 +252,6 @@ export function UploadAttachment({
             }
             aria-invalid={urlError !== undefined}
             autoComplete="url"
-            maxLength={MAX_EXTERNAL_RESOURCE_URL_LENGTH}
             type="url"
             value={externalUrl}
             onKeyDown={(event): void => {

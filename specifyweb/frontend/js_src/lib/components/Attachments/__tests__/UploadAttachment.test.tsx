@@ -188,6 +188,35 @@ describe('UploadAttachment', () => {
     );
   });
 
+  test('preserves and rejects an overlong pasted URL', async () => {
+    const handleUploaded = jest.fn();
+    const { getByRole, user } = mountAttachment(
+      <LoadingContext.Provider value={f.void}>
+        <UploadAttachment onUploaded={handleUploaded} />
+      </LoadingContext.Provider>
+    );
+    const urlInput = getByRole('textbox', { name: 'External resource URL' });
+    const prefix = 'https://example.org/';
+    const url = `${prefix}${'a'.repeat(1025 - prefix.length)}`;
+
+    await user.click(urlInput);
+    await user.paste(url);
+    expect(urlInput).toHaveValue(url);
+    await user.click(getByRole('button', { name: 'Add external URL' }));
+
+    expect(handleUploaded).not.toHaveBeenCalled();
+    expect(getByRole('alert')).toHaveTextContent(
+      'URL must be 1,024 characters or fewer.'
+    );
+
+    const validUrl = url.slice(0, -1);
+    await user.clear(urlInput);
+    await user.paste(validUrl);
+    await user.click(getByRole('button', { name: 'Add external URL' }));
+    expect(handleUploaded).toHaveBeenCalledTimes(1);
+    expect(handleUploaded.mock.calls[0][0].get('resourceURL')).toBe(validUrl);
+  });
+
   test.each(['choose', 'drop'])(
     'preserves a pending URL when a file is selected by %s',
     async (method) => {
