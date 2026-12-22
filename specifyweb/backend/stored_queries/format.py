@@ -429,9 +429,9 @@ class ObjectFormatter:
         if aggregatorNode is not None and not self.hasFormatterDef(specify_model, aggregator_formatter_name):
             formatter_name = aggregatorNode.attrib.get('format', None)
         separator = aggregatorNode.attrib.get('separator', '; ') if aggregatorNode is not None else '; '
-        order_by = aggregatorNode.attrib.get('orderfieldname', '') if aggregatorNode is not None else (
-            'ordinal' if aggregate_urls and specify_model.get_field('ordinal') else ''
-        )
+        order_by = aggregatorNode.attrib.get('orderfieldname', '') if aggregatorNode is not None else ''
+        if not order_by and aggregate_urls and specify_model.get_field('ordinal'):
+            order_by = 'ordinal'
         limit = aggregatorNode.attrib.get('count', '') if aggregatorNode is not None and not aggregate_urls else ''
         limit = None if limit == '' or int(limit) == 0 else limit
         orm_table = getattr(models, field.relatedModelName)

@@ -437,6 +437,52 @@ class TestAttachmentResourceURLResults(SQLAlchemySetup):
                         list(csv.reader(exported)),
                     )
 
+    @patch('specifyweb.backend.stored_queries.execution.set_group_concat_max_len')
+    def test_url_aggregation_uses_ordinal_when_aggregator_has_no_order(self, _max_len):
+        co = self.collectionobjects[0]
+        for ordinal, attachment in ((1, self.attachments[0]), (0, self.attachments[1])):
+            Collectionobjectattachment.objects.create(
+                collectionobject=co, attachment=attachment, ordinal=ordinal,
+                collectionmemberid=self.collection.id,
+            )
+        Attachment.objects.filter(id=self.attachments[0].id).update(
+            resourceurl='https://external.example/image.jpg'
+        )
+        formatters = '''<formatters><aggregators>
+          <aggregator name="Links" class="edu.ku.brc.specify.datamodel.CollectionObjectAttachment"
+            default="true" separator=" | "/>
+        </aggregators></formatters>'''
+        table, fields = make_query_fields_test('CollectionObject', [['collectionObjectAttachments']])
+        fields = [fields[0]._replace(format_name='Attachment URLs')]
+        with patch(
+            'specifyweb.backend.stored_queries.format.app_resource.get_app_resource',
+            return_value=(formatters, None, None),
+        ), TestAttachmentResourceURLResults.test_session_context() as session:
+            result = execute(
+                session, self.collection, self.specifyuser, table.tableId,
+                search_synonymy=False, distinct=False, series=False,
+                count_only=False, query_fields=fields, limit=0, offset=0,
+            )
+        self.assertIn(
+            (co.id, f'{self.expected[1][1]} | {self.expected[0][1]}'), result['results']
+        )
+
+        Attachment.objects.filter(id=self.attachments[0].id).update(title='A')
+        Attachment.objects.filter(id=self.attachments[1].id).update(title='Z')
+        formatters = formatters.replace('separator=" | "', 'separator=" | " orderfieldname="attachment.title"')
+        with patch(
+            'specifyweb.backend.stored_queries.format.app_resource.get_app_resource',
+            return_value=(formatters, None, None),
+        ), TestAttachmentResourceURLResults.test_session_context() as session:
+            result = execute(
+                session, self.collection, self.specifyuser, table.tableId,
+                search_synonymy=False, distinct=False, series=False,
+                count_only=False, query_fields=fields, limit=0, offset=0,
+            )
+        self.assertIn(
+            (co.id, f'{self.expected[0][1]} | {self.expected[1][1]}'), result['results']
+        )
+
     def test_attachment_aggregation_requires_attachment_read_permission(self):
         table, fields = make_query_fields_test(
             'CollectionObject', [['collectionObjectAttachments']]
