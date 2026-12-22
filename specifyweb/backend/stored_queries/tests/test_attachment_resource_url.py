@@ -857,3 +857,50 @@ class TestAttachmentResourceURLResults(SQLAlchemySetup):
             [row for row in rows if row[0] == str(co.id)],
             [[str(co.id), self.expected[0][1]], [str(co.id), self.expected[1][1]]],
         )
+
+    def test_dwca_multimedia_scalar_fields_resolve_both_attachment_sources(self):
+        co = self.collectionobjects[0]
+        external_url = 'https://external.example/image.jpg'
+        external = Attachment.objects.create(
+            origfilename='external.jpg', resourceurl=external_url,
+            attachmentlocation=None,
+        )
+        for ordinal, attachment in enumerate((external, self.attachments[3])):
+            Collectionobjectattachment.objects.create(
+                collectionobject=co, attachment=attachment, ordinal=ordinal,
+                collectionmemberid=self.collection.id,
+            )
+        definition = '''<definition>
+          <core rowType="http://rs.tdwg.org/dwc/terms/Occurrence">
+            <queries><query contextTableId="1" name="occurrence.csv">
+              <id stringId="1.collectionobject.collectionobjectid" isRelFld="false"
+                  oper="8" value="" isNot="false"/>
+            </query></queries>
+          </core>
+          <extension rowType="http://rs.tdwg.org/ac/terms/Multimedia">
+            <queries><query contextTableId="1" name="media.csv">
+              <id stringId="1.collectionobject.collectionobjectid" isRelFld="false"
+                  oper="8" value="" isNot="false"/>
+              <field stringId="1,111-collectionObjectAttachments,41.attachment.resourceURL"
+                  isRelFld="false" oper="8" value="" isNot="false"
+                  term="http://rs.tdwg.org/ac/terms/accessURI"/>
+              <field stringId="1,111-collectionObjectAttachments,41.attachment.attachmentLocation"
+                  isRelFld="false" oper="8" value="" isNot="false"
+                  term="http://purl.org/dc/terms/references"/>
+            </query></queries>
+          </extension>
+        </definition>'''
+        with TemporaryDirectory() as directory, \
+             patch('specifyweb.backend.export.dwca.session_context',
+                   TestAttachmentResourceURLResults.test_session_context), \
+             patch('specifyweb.backend.stored_queries.execution.set_group_concat_max_len'):
+            path = Path(directory) / 'export.zip'
+            make_dwca(self.collection, self.specifyuser, definition, str(path))
+            with ZipFile(path) as archive, archive.open('media.csv') as exported:
+                rows = list(csv.reader(io.TextIOWrapper(exported)))
+        managed_url = self.expected[3][1]
+        self.assertCountEqual(
+            [row for row in rows if row[0] == str(co.id)],
+            [[str(co.id), external_url, external_url],
+             [str(co.id), managed_url, managed_url]],
+        )
