@@ -189,6 +189,16 @@ class TestAttachmentResourceURLResults(SQLAlchemySetup):
             )
         self.assertCountEqual(result["results"], self.expected)
 
+    def test_count_only_reports_attachment_url_warning(self):
+        with patch.object(attachment_gw, 'server_urls', None), \
+             TestAttachmentResourceURLResults.test_session_context() as session:
+            result = execute(
+                session, self.collection, self.specifyuser, self.table.tableId,
+                search_synonymy=False, distinct=False, series=False,
+                count_only=True, query_fields=self.fields, limit=0, offset=0,
+            )
+        self.assertEqual(result['attachmentUrlWarning'], 'unavailable')
+
     def test_distinct_query_decodes_managed_urls(self):
         with TestAttachmentResourceURLResults.test_session_context() as session:
             result = execute(
