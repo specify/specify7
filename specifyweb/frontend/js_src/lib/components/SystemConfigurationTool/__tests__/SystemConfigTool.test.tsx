@@ -1,9 +1,11 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 
+import { commonText } from '../../../localization/common';
 import { overrideAjax } from '../../../tests/ajax';
 import { requireContext } from '../../../tests/helpers';
+import { mount } from '../../../tests/reactUtils';
 import { Contexts } from '../../Core/Contexts';
 import * as resourceViews from '../../Forms/ResourceView';
 import * as initialContext from '../../InitialContext';
@@ -27,19 +29,23 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
-// [SystemConfigurationTool] Click a node to open its form
-test.each([
-  { table: 'Institution', node: institution },
-  { table: 'Division', node: division },
-  { table: 'Discipline', node: discipline },
-  { table: 'Collection', node: collection },
-])('opens the $table form', async ({ table, node }) => {
+function renderTool(): {
+  readonly form: jest.SpiedFunction<typeof resourceViews.ResourceView>;
+  readonly load: jest.SpiedFunction<typeof initialContext.load>;
+  readonly user: ReturnType<typeof mount>['user'];
+} {
   // The hierarchy refreshes the data on mount.
-  jest.spyOn(initialContext, 'load').mockResolvedValueOnce(institution);
+  const load = jest
+    .spyOn(initialContext, 'load')
+    .mockResolvedValueOnce(institution);
   const form = jest
     .spyOn(resourceViews, 'ResourceView')
-    .mockReturnValue(<div />);
-  render(
+    .mockImplementation(({ onSaved }) => (
+      <button type="button" onClick={onSaved}>
+        {commonText.save()}
+      </button>
+    ));
+  const { user } = mount(
     <MemoryRouter>
       <Contexts>
         <SystemConfigurationTool />
@@ -47,6 +53,17 @@ test.each([
     </MemoryRouter>
   );
 
+  return { form, load, user };
+}
+
+// [SystemConfigurationTool] Click a node to open its form
+test.each([
+  { table: 'Institution', node: institution },
+  { table: 'Division', node: division },
+  { table: 'Discipline', node: discipline },
+  { table: 'Collection', node: collection },
+])('opens the $table form', async ({ table, node }) => {
+  const { form } = renderTool();
   const button = await screen.findByRole('button', {
     name: `${table} ${node.name}`,
   });
@@ -60,4 +77,29 @@ test.each([
     dialog: 'modal',
     resource: { id: node.id, specifyTable: { name: table } },
   });
+});
+
+// [SystemConfigurationTool] Show the updated name after editing a node
+test('refreshes the edited institution', async () => {
+  const { form, load, user } = renderTool();
+  const links = await screen.findAllByRole('link', { name: commonText.edit() });
+  const url = `/specify/view/institution/${institution.id}/`;
+  const edit = links.find((link) => link.getAttribute('href') === url);
+  expect(form).not.toHaveBeenCalled();
+  await user.click(edit!);
+
+  const save = await screen.findByRole('button', { name: commonText.save() });
+  expect(form.mock.calls[0]?.[0]).toMatchObject({
+    dialog: 'modal',
+    resource: { id: institution.id, specifyTable: { name: 'Institution' } },
+  });
+  load.mockResolvedValueOnce({ ...institution, name: 'City Museum' });
+  await user.click(save);
+
+  await expect(
+    screen.findByRole('button', { name: 'Institution City Museum' })
+  ).resolves.toBeInTheDocument();
+  expect(
+    screen.queryByRole('button', { name: 'Institution Museum' })
+  ).not.toBeInTheDocument();
 });
