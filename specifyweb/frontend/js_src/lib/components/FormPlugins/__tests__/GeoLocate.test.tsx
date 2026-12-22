@@ -85,36 +85,45 @@ test('uses geography rank IDs when rank names are localized', async () => {
   );
 });
 
-test('prefers English geography names when standard rank IDs are occupied', async () => {
-  const country = makeGeography('USA', 'Country', null, 300);
-  const state = makeGeography('Kansas', 'State', country, 200);
-  const locality = new tables.Locality.Resource(
-    { localityName: 'Lawrence' },
-    { noBusinessRules: true }
-  );
-  locality.set('geography', state);
-  const user = userEvent.setup();
+test.each([
+  { countryId: 300, stateId: 200, customRank: false },
+  { countryId: 250, stateId: 300, customRank: true },
+])(
+  'keeps Country at ID $countryId when another rank occupies ID 200',
+  async ({ countryId, stateId, customRank }) => {
+    const region = customRank
+      ? makeGeography('North America', 'Region', null, 200)
+      : null;
+    const country = makeGeography('USA', 'Country', region, countryId);
+    const state = makeGeography('Kansas', 'State', country, stateId);
+    const locality = new tables.Locality.Resource(
+      { localityName: 'Lawrence' },
+      { noBusinessRules: true }
+    );
+    locality.set('geography', state);
+    const user = userEvent.setup();
 
-  render(
-    <UnloadProtectsContext.Provider value={[]}>
-      <LoadingContext.Provider value={(promise) => void promise}>
-        <GeoLocatePlugin resource={locality} />
-      </LoadingContext.Provider>
-    </UnloadProtectsContext.Provider>
-  );
-  await act(async () => {
-    await user.click(screen.getByRole('button', { name: 'GEOLocate' }));
-  });
-  const iframe = await screen.findByTitle('GEOLocate');
-  expect(
-    Object.fromEntries(new URL(iframe.getAttribute('src')!).searchParams)
-  ).toEqual(
-    expect.objectContaining({
-      country: 'USA',
-      state: 'Kansas',
-    })
-  );
-});
+    render(
+      <UnloadProtectsContext.Provider value={[]}>
+        <LoadingContext.Provider value={(promise) => void promise}>
+          <GeoLocatePlugin resource={locality} />
+        </LoadingContext.Provider>
+      </UnloadProtectsContext.Provider>
+    );
+    await act(async () => {
+      await user.click(screen.getByRole('button', { name: 'GEOLocate' }));
+    });
+    const iframe = await screen.findByTitle('GEOLocate');
+    expect(
+      Object.fromEntries(new URL(iframe.getAttribute('src')!).searchParams)
+    ).toEqual(
+      expect.objectContaining({
+        country: 'USA',
+        state: 'Kansas',
+      })
+    );
+  }
+);
 
 test('omits ancestry levels with conflicting values and reports them', async () => {
   const country = makeGeography('USA', 'Country', null);

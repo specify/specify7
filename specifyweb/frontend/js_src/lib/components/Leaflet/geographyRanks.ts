@@ -15,13 +15,15 @@ import {
 
 type GeoLocateLevel = 'country' | 'state' | 'county';
 
-/**
- * Standard Specify Geography ranks; intermediate custom ranks may be inserted.
- * geoLocateLevels maps Specify’s standard geography rank IDs to GEOLocate’s
- * three structured geography fields: country, state, and county. English
- * names take precedence when IDs are occupied; IDs also recognize localized
- * standard ranks, such as Pays.
- */
+// These are supported aliases, not an exhaustive list of localized ranks.
+// Country names come from localization/common.ts; the French administrative
+// ranks are included for existing Geography definitions.
+const localizedRankNames: Record<GeoLocateLevel, ReadonlySet<string>> = {
+  country: new Set(['страна', 'país', 'pays', 'країна', 'land', 'zemlja']),
+  state: new Set(['région']),
+  county: new Set(['département']),
+};
+
 const geoLocateLevels: Partial<Record<number, GeoLocateLevel>> = {
   200: 'country',
   300: 'state',
@@ -46,8 +48,16 @@ const geoLocateLevelForRankName = (
 export const geoLocateLevel = (
   rankId: number,
   rankName?: string
-): GeoLocateLevel | undefined =>
-  geoLocateLevelForRankName(rankName) ?? geoLocateLevels[rankId];
+): GeoLocateLevel | undefined => {
+  const englishLevel = geoLocateLevelForRankName(rankName);
+  if (englishLevel !== undefined) return englishLevel;
+  const level = geoLocateLevels[rankId];
+  return level !== undefined &&
+    rankName !== undefined &&
+    localizedRankNames[level].has(rankName.toLowerCase())
+    ? level
+    : undefined;
+};
 
 export function geographyRankPaths(): RA<MappingPath> {
   return getGeographyDefinitions().flatMap(({ definition, ranks }) =>

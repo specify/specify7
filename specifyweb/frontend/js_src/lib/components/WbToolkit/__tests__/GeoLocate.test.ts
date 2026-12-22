@@ -1,11 +1,32 @@
 import { requireContext } from '../../../tests/helpers';
 import * as treeRanks from '../../InitialContext/treeRanks';
-import { geoLocateLevelForPath } from '../../Leaflet/geographyRanks';
+import {
+  geoLocateLevel,
+  geoLocateLevelForPath,
+} from '../../Leaflet/geographyRanks';
 import { findLocalityColumnsInDataSet } from '../../Leaflet/wbLocalityDataExtractor';
 import { defaultColumnOptions } from '../../WbPlanView/linesGetter';
 import { buildGeoLocateData } from '../GeoLocate';
 
 requireContext();
+
+test.each([
+  [200, 'Страна', 'country'],
+  [200, 'País', 'country'],
+  [200, 'Pays', 'country'],
+  [200, 'Країна', 'country'],
+  [200, 'Land', 'country'],
+  [200, 'Zemlja', 'country'],
+  [300, 'Région', 'state'],
+  [400, 'Département', 'county'],
+  [200, 'Region', undefined],
+  [200, 'Région', undefined],
+  [300, 'País', undefined],
+  [400, 'Pays', undefined],
+  [250, 'País', undefined],
+] as const)('maps rank %s, %s to %s', (rankId, rankName, expected) => {
+  expect(geoLocateLevel(rankId, rankName)).toBe(expected);
+});
 
 test('keeps geography and locality when coordinates are blank', () => {
   const headers = ['Country', 'State', 'County', 'Locality', 'Lat', 'Lon'];
@@ -249,7 +270,7 @@ test('resolves same-level candidates across unqualified geography ranks', () => 
   }
 });
 
-test('does not guess between different resolved levels in geography definitions', () => {
+test('does not guess when a geography rank is unresolved in one definition', () => {
   const [english] = treeRanks.getTreeDefinitions('Geography', 'all');
   const countryDefinition = {
     ...english,
