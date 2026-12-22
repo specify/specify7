@@ -15,12 +15,32 @@ import {
 
 type GeoLocateLevel = 'country' | 'state' | 'county';
 
-// These are supported aliases, not an exhaustive list of localized ranks.
-// Country names come from localization/common.ts;
+// Country names come from localization/common.ts. Keep accents significant
+// so custom names like Region remain distinct from Région.
 const localizedRankNames: Record<GeoLocateLevel, ReadonlySet<string>> = {
   country: new Set(['страна', 'país', 'pays', 'країна', 'land', 'zemlja']),
-  state: new Set(['région']),
-  county: new Set(['département']),
+  state: new Set([
+    'штат',
+    'область',
+    'région',
+    'état',
+    'estado',
+    'bundesland',
+    'kanton',
+    'savezna država',
+    'delstat',
+  ]),
+  county: new Set([
+    'округ',
+    'район',
+    'département',
+    'comté',
+    'condado',
+    'bezirk',
+    'landkreis',
+    'županija',
+    'fylke',
+  ]),
 };
 
 const geoLocateLevels: Partial<Record<number, GeoLocateLevel>> = {

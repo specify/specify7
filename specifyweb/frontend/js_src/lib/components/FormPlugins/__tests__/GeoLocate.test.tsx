@@ -53,37 +53,43 @@ function makeGeography(
   return geography;
 }
 
-test('uses geography rank IDs when rank names are localized', async () => {
-  const country = makeGeography('France', 'Pays', null, 200);
-  const state = makeGeography('Île-de-France', 'Région', country, 300);
-  const county = makeGeography('Paris', 'Département', state, 400);
-  const locality = new tables.Locality.Resource(
-    { localityName: 'Paris' },
-    { noBusinessRules: true }
-  );
-  locality.set('geography', county);
-  const user = userEvent.setup();
-  render(
-    <UnloadProtectsContext.Provider value={[]}>
-      <LoadingContext.Provider value={(promise) => void promise}>
-        <GeoLocatePlugin resource={locality} />
-      </LoadingContext.Provider>
-    </UnloadProtectsContext.Provider>
-  );
-  await act(async () => {
-    await user.click(screen.getByRole('button', { name: 'GEOLocate' }));
-  });
-  const iframe = await screen.findByTitle('GEOLocate');
-  expect(
-    Object.fromEntries(new URL(iframe.getAttribute('src')!).searchParams)
-  ).toEqual(
-    expect.objectContaining({
-      country: 'France',
-      state: 'Île-de-France',
-      county: 'Paris',
-    })
-  );
-});
+test.each([
+  ['Pays', 'Région', 'Département'],
+  ['País', 'Estado', 'Condado'],
+])(
+  'uses localized geography ranks %s, %s, %s',
+  async (countryRank, stateRank, countyRank) => {
+    const country = makeGeography('France', countryRank, null, 200);
+    const state = makeGeography('Île-de-France', stateRank, country, 300);
+    const county = makeGeography('Paris', countyRank, state, 400);
+    const locality = new tables.Locality.Resource(
+      { localityName: 'Paris' },
+      { noBusinessRules: true }
+    );
+    locality.set('geography', county);
+    const user = userEvent.setup();
+    render(
+      <UnloadProtectsContext.Provider value={[]}>
+        <LoadingContext.Provider value={(promise) => void promise}>
+          <GeoLocatePlugin resource={locality} />
+        </LoadingContext.Provider>
+      </UnloadProtectsContext.Provider>
+    );
+    await act(async () => {
+      await user.click(screen.getByRole('button', { name: 'GEOLocate' }));
+    });
+    const iframe = await screen.findByTitle('GEOLocate');
+    expect(
+      Object.fromEntries(new URL(iframe.getAttribute('src')!).searchParams)
+    ).toEqual(
+      expect.objectContaining({
+        country: 'France',
+        state: 'Île-de-France',
+        county: 'Paris',
+      })
+    );
+  }
+);
 
 test.each([
   { countryId: 300, stateId: 200, customRank: false },

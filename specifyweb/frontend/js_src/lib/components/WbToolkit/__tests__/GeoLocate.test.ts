@@ -1,6 +1,7 @@
 import { requireContext } from '../../../tests/helpers';
 import * as treeRanks from '../../InitialContext/treeRanks';
 import {
+  geographyRankPaths,
   geoLocateLevel,
   geoLocateLevelForPath,
 } from '../../Leaflet/geographyRanks';
@@ -11,21 +12,66 @@ import { buildGeoLocateData } from '../GeoLocate';
 requireContext();
 
 test.each([
-  [200, 'Страна', 'country'],
-  [200, 'País', 'country'],
-  [200, 'Pays', 'country'],
-  [200, 'Країна', 'country'],
-  [200, 'Land', 'country'],
-  [200, 'Zemlja', 'country'],
-  [300, 'Région', 'state'],
-  [400, 'Département', 'county'],
+  ['en-us', 'Country', 'State', 'County'],
+  ['ru-ru', 'Страна', 'Штат', 'Округ'],
+  ['uk-ua', 'Країна', 'Область', 'Район'],
+  ['fr-fr', 'Pays', 'Région', 'Département'],
+  ['es-es', 'País', 'Estado', 'Condado'],
+  ['de-ch', 'Land', 'Kanton', 'Bezirk'],
+  ['pt-br', 'País', 'Estado', 'Condado'],
+  ['hr-hr', 'Zemlja', 'Savezna država', 'Županija'],
+  ['nb', 'Land', 'Delstat', 'Fylke'],
+])(
+  'resolves standard geography ranks for %s',
+  (_locale, country, state, county) => {
+    expect(geoLocateLevel(200, country)).toBe('country');
+    expect(geoLocateLevel(300, state)).toBe('state');
+    expect(geoLocateLevel(400, county)).toBe('county');
+  }
+);
+
+test.each([
+  [300, 'État', 'state'],
+  [400, 'Comté', 'county'],
+  [300, 'Bundesland', 'state'],
+  [400, 'Landkreis', 'county'],
   [200, 'Region', undefined],
+  [200, 'Estado', undefined],
+  [300, 'Condado', undefined],
   [200, 'Région', undefined],
   [300, 'País', undefined],
   [400, 'Pays', undefined],
-  [250, 'País', undefined],
+  [250, 'País', 'country'],
 ] as const)('maps rank %s, %s to %s', (rankId, rankName, expected) => {
   expect(geoLocateLevel(rankId, rankName)).toBe(expected);
+});
+
+test('includes Spanish geography ranks in qualified and unqualified paths', () => {
+  const [tree] = treeRanks.getTreeDefinitions('Geography', 'all');
+  const names: Record<number, string> = {
+    200: 'País',
+    300: 'Estado',
+    400: 'Condado',
+  };
+  const spy = jest.spyOn(treeRanks, 'getTreeDefinitions').mockReturnValue([
+    {
+      definition: { ...tree.definition, name: 'España' },
+      ranks: tree.ranks.map((rank) => ({
+        ...rank,
+        name: names[rank.rankId] ?? rank.name,
+      })),
+    },
+  ]);
+  try {
+    expect(geographyRankPaths()).toEqual(
+      ['$País', '$Estado', '$Condado'].flatMap((rank) => [
+        ['Locality', 'geography', rank, 'name'],
+        ['Locality', 'geography', '%España', rank, 'name'],
+      ])
+    );
+  } finally {
+    spy.mockRestore();
+  }
 });
 
 test('keeps geography and locality when coordinates are blank', () => {
