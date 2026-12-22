@@ -15,7 +15,7 @@ from stat import S_IFREG
 
 import requests
 from django.conf import settings
-from django.http import HttpResponse, HttpResponseBadRequest, \
+from django.http import HttpResponse, HttpResponseBadRequest, JsonResponse, \
     StreamingHttpResponse
 from django.db import transaction
 from django.utils.translation import gettext as _
@@ -24,12 +24,14 @@ from django.views.decorators.http import require_POST
 from django.utils.text import get_valid_filename
 
 from specifyweb.middleware.general import require_http_methods
+from specifyweb.backend.permissions.permissions import check_table_permissions
 from specifyweb.specify.views import login_maybe_required, openapi
 from specifyweb.specify import models
 from specifyweb.specify.models import Recordsetitem
 from specifyweb.specify.models_utils.models_by_table_id import get_model_by_table_id
 
 from .dataset_views import dataset_view, datasets_view
+from .external_thumbnails import ThumbnailResolutionError, cached_thumbnail
 logger = logging.getLogger(__name__)
 
 server_urls = None
@@ -44,6 +46,26 @@ from .models import Spattachmentdataset
 
 class AttachmentError(Exception):
     pass
+
+
+@login_maybe_required
+@require_POST
+@never_cache
+def external_thumbnail(request):
+    check_table_permissions(request.specify_collection, request.specify_user, models.Attachment, 'read')
+    try:
+        data = json.loads(request.body)
+    except (ValueError, UnicodeDecodeError):
+        return HttpResponseBadRequest('Invalid JSON')
+    if not isinstance(data, dict) or not isinstance(data.get('url'), str):
+        return HttpResponseBadRequest('An external URL is required')
+    try:
+        thumbnail = cached_thumbnail(data['url'])
+    except ThumbnailResolutionError as error:
+        logger.warning('External thumbnail resolution failed: %s', error)
+        return JsonResponse({'error': 'Unable to resolve external thumbnail'}, status=502)
+    return JsonResponse({'thumbnail': thumbnail})
+
 
 def get_collection(request=None):
     """Return the collection name to pass to the asset server.

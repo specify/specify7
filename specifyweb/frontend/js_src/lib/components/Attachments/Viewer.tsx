@@ -123,7 +123,7 @@ export function AttachmentViewer({
   const [thumbnail] = useAsyncState(
     React.useCallback(
       async () =>
-        externalResourceURL === undefined &&
+        externalResourceURL !== undefined ||
         attachmentServerStatus !== 'unavailable'
           ? fetchThumbnail(serialized)
           : undefined,
@@ -161,9 +161,12 @@ export function AttachmentViewer({
     <>
       <div className="flex min-h-[theme(spacing.60)] w-full min-w-[theme(spacing.60)] flex-1 items-center justify-center">
         {externalResourceURL !== undefined ? (
-          <Link.NewTab href={externalResourceURL}>
-            {attachmentsText.openExternalResource()}
-          </Link.NewTab>
+          <div className="flex flex-col items-center gap-2">
+            <Thumbnail attachment={serialized} thumbnail={thumbnail} />
+            <Link.NewTab href={externalResourceURL}>
+              {attachmentsText.openExternalResource()}
+            </Link.NewTab>
+          </div>
         ) : attachmentServerStatus === 'unavailable' ? (
           <AttachmentServerUnavailable />
         ) : displayOriginal === 'full' && !isTiffImage ? (

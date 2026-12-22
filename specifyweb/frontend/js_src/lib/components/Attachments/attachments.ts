@@ -294,7 +294,63 @@ export type AttachmentThumbnail = {
   readonly width: number;
   readonly height: number;
   readonly isServerBacked?: boolean;
+  readonly externalFallback?: string;
 };
+
+const externalThumbnailCache = new Map<
+  string,
+  { readonly expires: number; readonly result: Promise<string | undefined> }
+>();
+
+export async function resolveExternalThumbnail(
+  url: string
+): Promise<string | undefined> {
+  const cached = externalThumbnailCache.get(url);
+  if (cached !== undefined && cached.expires > Date.now()) return cached.result;
+
+  const result = ajax<{ readonly thumbnail: string | null }>(
+    '/attachment_gw/external_thumbnail/',
+    {
+      method: 'POST',
+      headers: { Accept: 'application/json' },
+      body: { url },
+      errorMode: 'silent',
+      expectedErrors: [Http.BAD_GATEWAY],
+    }
+  ).then(({ data, status }) => {
+    if (status !== Http.OK)
+      throw new Error('External thumbnail resolution failed');
+    return data.thumbnail ?? undefined;
+  });
+  externalThumbnailCache.set(url, {
+    expires: Date.now() + 24 * 60 * 60 * 1000,
+    result,
+  });
+  try {
+    return await result;
+  } catch (error) {
+    if (externalThumbnailCache.get(url)?.result === result)
+      externalThumbnailCache.delete(url);
+    throw error;
+  }
+}
+
+function externalMediaType(url: string, mimeType: string | null): string {
+  if (typeof mimeType === 'string' && mimeType.length > 0) return mimeType;
+  const extension = new URL(url).pathname.split('.').at(-1)?.toLowerCase();
+  if (
+    ['jpg', 'jpeg', 'png', 'gif', 'webp', 'tif', 'tiff'].includes(
+      extension ?? ''
+    )
+  )
+    return 'image/unknown';
+  if (['mp4', 'mov', 'webm', 'avi'].includes(extension ?? ''))
+    return 'video/unknown';
+  if (['mp3', 'wav', 'ogg', 'flac'].includes(extension ?? ''))
+    return 'audio/unknown';
+  if (extension === 'pdf') return 'application/pdf';
+  return 'text/html';
+}
 
 export async function fetchThumbnail(
   attachment: SerializedResource<Attachment>,
@@ -304,11 +360,18 @@ export async function fetchThumbnail(
     'attachmentThumbnailSize'
   )
 ): Promise<AttachmentThumbnail | undefined> {
-  if (normalizeExternalResourceURL(attachment.resourceURL ?? '') !== undefined)
+  const externalUrl = normalizeExternalResourceURL(
+    attachment.resourceURL ?? ''
+  );
+  if (externalUrl !== undefined)
     return {
-      ...iconForMimeType('text/html'),
+      src: externalUrl,
+      alt: undefined,
       width: scale,
       height: scale,
+      externalFallback: iconForMimeType(
+        externalMediaType(externalUrl, attachment.mimeType)
+      ).src,
     };
 
   const mimeType = attachment.mimeType ?? undefined;

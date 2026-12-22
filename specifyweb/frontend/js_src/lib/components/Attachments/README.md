@@ -4,6 +4,12 @@ Uploaded file attachments require the asset server to be configured. External
 HTTP(S) resource URLs can be attached to records and opened without an asset
 server.
 
+External images appear in the gallery and preview. For repository landing pages,
+Specify resolves Open Graph or Twitter image metadata and caches the result for
+24 hours. Metadata and its image must be publicly reachable by the Specify
+server. If no thumbnail is available, a file-type icon is shown instead and the
+external link remains available.
+
 On the attachment form, clear any unsubmitted external URL before selecting or
 dropping a file.
 
