@@ -82,6 +82,9 @@ export const attachmentsText = createDictionary({
     'en-us':
       'An attachment cannot have both an external URL and a managed file.',
   },
+  clearExternalUrlBeforeUpload: {
+    'en-us': 'Clear the external URL before uploading a file.',
+  },
   openExternalResource: {
     'en-us': 'Open external resource',
     'ru-ru': 'Открыть внешний ресурс',

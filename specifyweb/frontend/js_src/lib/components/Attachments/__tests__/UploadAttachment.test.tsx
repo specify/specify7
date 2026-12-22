@@ -14,10 +14,20 @@ import type { Attachment } from '../../DataModel/types';
 import { overrideAttachmentSettings } from '../attachments';
 import * as Attachments from '../attachments';
 import { collectionPreferences } from '../../Preferences/collectionPreferences';
+import { UnloadProtectsContext } from '../../Router/UnloadProtect';
 import { UploadAttachment } from '../Plugin';
 import { testAttachment } from './utils';
 
 requireContext();
+
+const mountAttachment = (ui: React.ReactElement) =>
+  mount(ui, {
+    wrapper: ({ children }) => (
+      <UnloadProtectsContext.Provider value={[]}>
+        {children}
+      </UnloadProtectsContext.Provider>
+    ),
+  });
 
 async function uploadFileMock(): Promise<SpecifyResource<Attachment>> {
   return deserializeResource(testAttachment);
@@ -54,7 +64,7 @@ describe('UploadAttachment', () => {
     const handleUploaded = jest.fn();
 
     overrideAttachmentSettings(attachmentSettings);
-    const { container, getByRole, user } = mount(
+    const { container, getByRole, user } = mountAttachment(
       <LoadingContext.Provider value={f.void}>
         <UploadAttachment
           attachmentServerAvailable
@@ -82,7 +92,7 @@ describe('UploadAttachment', () => {
 
   test('creates external URL attachments without the asset server', async () => {
     const handleUploaded = jest.fn();
-    const { getByRole, user } = mount(
+    const { getByRole, user } = mountAttachment(
       <LoadingContext.Provider value={f.void}>
         <UploadAttachment
           attachmentServerAvailable={false}
@@ -109,7 +119,7 @@ describe('UploadAttachment', () => {
 
   test('rejects non-HTTP external URLs', async () => {
     const handleUploaded = jest.fn();
-    const { getByRole, user } = mount(
+    const { getByRole, user } = mountAttachment(
       <LoadingContext.Provider value={f.void}>
         <UploadAttachment
           attachmentServerAvailable={false}
@@ -132,7 +142,7 @@ describe('UploadAttachment', () => {
 
   test('rejects normalized URLs that exceed the field limit', async () => {
     const handleUploaded = jest.fn();
-    const { getByRole, user } = mount(
+    const { getByRole, user } = mountAttachment(
       <LoadingContext.Provider value={f.void}>
         <UploadAttachment
           attachmentServerAvailable={false}
@@ -152,6 +162,101 @@ describe('UploadAttachment', () => {
     );
   });
 
+  test.each(['choose', 'drop'])(
+    'preserves a pending URL when a file is selected by %s',
+    async (method) => {
+      const uploadFile = jest
+        .spyOn(Attachments, 'uploadFile')
+        .mockImplementation(uploadFileMock);
+      const handleUploaded = jest.fn();
+      const { container, getByRole, queryByText, user } = mountAttachment(
+        <LoadingContext.Provider value={f.void}>
+          <UploadAttachment onUploaded={handleUploaded} />
+        </LoadingContext.Provider>
+      );
+      const url = 'https://example.org/specimen/123';
+      const urlInput = getByRole('textbox', { name: 'External resource URL' });
+      const fileInput =
+        container.querySelector<HTMLInputElement>('input[type="file"]')!;
+      const testFile = new File(['image'], 'image.jpg', {
+        type: 'image/jpeg',
+      });
+
+      await user.type(urlInput, url);
+      if (method === 'choose') {
+        await user.upload(fileInput, testFile);
+      } else {
+        fireEvent.drop(fileInput.closest('label')!, {
+          dataTransfer: { files: [testFile] },
+        });
+      }
+
+      expect(urlInput).toHaveValue(url);
+      expect(getByRole('alert')).toHaveTextContent(
+        'Clear the external URL before uploading a file.'
+      );
+      expect(uploadFile).not.toHaveBeenCalled();
+      expect(handleUploaded).not.toHaveBeenCalled();
+      expect(queryByText(/image\.jpg/u)).not.toBeInTheDocument();
+
+      await user.clear(urlInput);
+      expect(urlInput).not.toHaveAttribute('aria-invalid', 'true');
+      await user.upload(fileInput, testFile);
+      await waitFor(() => expect(handleUploaded).toHaveBeenCalledTimes(1));
+      expect(uploadFile).toHaveBeenCalledTimes(1);
+    }
+  );
+
+  test('does not allow entering a URL while a file upload is pending', async () => {
+    let finishUpload!: (attachment: SpecifyResource<Attachment>) => void;
+    jest.spyOn(Attachments, 'uploadFile').mockReturnValue(
+      new Promise((resolve) => {
+        finishUpload = resolve;
+      })
+    );
+    const handleUploaded = jest.fn();
+    const { container, getByRole, queryByRole, user } = mountAttachment(
+      <LoadingContext.Provider value={f.void}>
+        <UploadAttachment onUploaded={handleUploaded} />
+      </LoadingContext.Provider>
+    );
+    const fileInput =
+      container.querySelector<HTMLInputElement>('input[type="file"]')!;
+    await user.upload(fileInput, new File(['image'], 'image.jpg'));
+
+    expect(getByRole('dialog')).toBeInTheDocument();
+    expect(
+      queryByRole('textbox', { name: 'External resource URL' })
+    ).not.toBeInTheDocument();
+
+    finishUpload(await uploadFileMock());
+    await waitFor(() => expect(handleUploaded).toHaveBeenCalledTimes(1));
+  });
+
+  test('can add the pending URL after rejecting a file', async () => {
+    const uploadFile = jest.spyOn(Attachments, 'uploadFile');
+    const handleUploaded = jest.fn();
+    const { container, getByRole, user } = mountAttachment(
+      <LoadingContext.Provider value={f.void}>
+        <UploadAttachment onUploaded={handleUploaded} />
+      </LoadingContext.Provider>
+    );
+    const url = 'https://example.org/specimen/123';
+    await user.type(
+      getByRole('textbox', { name: 'External resource URL' }),
+      url
+    );
+    await user.upload(
+      container.querySelector<HTMLInputElement>('input[type="file"]')!,
+      new File(['image'], 'image.jpg')
+    );
+    await user.click(getByRole('button', { name: 'Add external URL' }));
+
+    expect(uploadFile).not.toHaveBeenCalled();
+    expect(handleUploaded).toHaveBeenCalledTimes(1);
+    expect(handleUploaded.mock.calls[0][0].get('resourceURL')).toBe(url);
+  });
+
   test.each([false, true])(
     'uses the collection public attachment preference (%s)',
     async (isPublic) => {
@@ -166,7 +271,7 @@ describe('UploadAttachment', () => {
       const handleUploaded = jest.fn();
 
       overrideAttachmentSettings(attachmentSettings);
-      const { container, user } = mount(
+      const { container, user } = mountAttachment(
         <LoadingContext.Provider value={f.void}>
           <UploadAttachment onUploaded={handleUploaded} />
         </LoadingContext.Provider>

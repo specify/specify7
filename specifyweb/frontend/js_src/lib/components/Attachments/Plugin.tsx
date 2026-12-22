@@ -37,11 +37,9 @@ import {
 } from './attachments';
 import { AttachmentViewer } from './Viewer';
 
-export function AttachmentsPlugin(
-  props: {
-    readonly resource: SpecifyResource<AnySchema> | undefined;
-  }
-): JSX.Element | null {
+export function AttachmentsPlugin(props: {
+  readonly resource: SpecifyResource<AnySchema> | undefined;
+}): JSX.Element | null {
   const [available] = usePromise(attachmentSettingsPromise, true);
   return available === undefined ? null : (
     <ProtectedTable action="read" tableName="Attachment">
@@ -165,7 +163,7 @@ export function UploadAttachment({
 }): JSX.Element {
   const [externalUrl, setExternalUrl] = React.useState('');
   const [urlError, setUrlError] = React.useState<
-    'invalid' | 'tooLong' | undefined
+    'invalid' | 'tooLong' | 'fileConflict' | undefined
   >(undefined);
   const [uploadProgress, setUploadProgress] = React.useState<
     number | true | undefined
@@ -197,7 +195,7 @@ export function UploadAttachment({
     handleUploaded(attachment);
   };
 
-  return typeof uploadProgress === 'object' ? (
+  return uploadProgress !== undefined ? (
     <Dialog
       buttons={undefined}
       header={attachmentsText.uploadingInline()}
@@ -217,7 +215,13 @@ export function UploadAttachment({
       {canUploadFile && (
         <FilePicker
           acceptedFormats={undefined}
-          onFileSelected={(file): void =>
+          onFileSelected={(file): void | false => {
+            if (externalUrl.trim().length > 0) {
+              setUrlError('fileConflict');
+              return false;
+            }
+            setUrlError(undefined);
+            setUploadProgress(true);
             loading(
               uploadFile({
                 file,
@@ -234,8 +238,8 @@ export function UploadAttachment({
                   raise(error);
                 })
                 .finally(() => setUploadProgress(undefined))
-            )
-          }
+            );
+          }}
         />
       )}
       <div className="flex max-w-prose flex-col gap-4">
@@ -266,7 +270,9 @@ export function UploadAttachment({
           <p id="external-resource-url-error" role="alert">
             {urlError === 'tooLong'
               ? attachmentsText.externalResourceUrlTooLong()
-              : attachmentsText.invalidExternalResourceUrl()}
+              : urlError === 'fileConflict'
+                ? attachmentsText.clearExternalUrlBeforeUpload()
+                : attachmentsText.invalidExternalResourceUrl()}
           </p>
         )}
         <Button.Info onClick={addExternalAttachment}>

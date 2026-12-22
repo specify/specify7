@@ -32,7 +32,7 @@ export function FilePicker({
   readonly showFileNames?: boolean;
   readonly containerClassName?: string;
 } & (
-    | { readonly onFileSelected: (file: File) => void }
+    | { readonly onFileSelected: (file: File) => void | false | Promise<void> }
     | { readonly onFilesSelected: (files: FileList) => void }
   )): JSX.Element {
   const allowMultiple = 'onFilesSelected' in rest;
@@ -50,8 +50,8 @@ export function FilePicker({
         rest.onFilesSelected(files);
         setFileName(attachmentsText.multipleFilesSelected());
       } else {
-        rest.onFileSelected(files[0]);
-        setFileName(files[0].name);
+        const accepted = rest.onFileSelected(files[0]);
+        setFileName(accepted === false ? undefined : files[0].name);
       }
 
       return true;
