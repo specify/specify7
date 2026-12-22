@@ -357,6 +357,54 @@ test('maps duplicate rank names when they produce the same path', () => {
   }
 });
 
+test.each([false, true])(
+  'does not duplicate spaced rank-field suggestions with an occupied index: %s',
+  (occupied) => {
+    const spy = mockTreeRanks('Taxon', ['Species', 'Species']);
+    try {
+      const results = new AutoMapperConstructor({
+        headers: ['Species Author', 'Species Author (2)'],
+        baseTableName: 'CollectionObject',
+        startingTable: 'Taxon',
+        path: ['determinations', '#1', 'taxon'],
+        pathOffset: 2,
+        scope: 'suggestion',
+        getMappedFields: (path) =>
+          occupied && path[1] === '#1' ? ['author'] : [],
+      }).map();
+      const expectedPath = [
+        'determinations',
+        occupied ? '#2' : '#1',
+        'taxon',
+        '$Species',
+        'author',
+      ];
+      expect(results['Species Author']).toEqual([expectedPath]);
+      expect(results['Species Author (2)']).toEqual([expectedPath]);
+    } finally {
+      spy.mockRestore();
+    }
+  }
+);
+
+test('keeps distinct rank paths ambiguous in suggestion scope', () => {
+  const spy = mockTreeRanks('Taxon', ['Species', 'Species-', 'Species']);
+  try {
+    const results = new AutoMapperConstructor({
+      headers: ['Species Author'],
+      baseTableName: 'CollectionObject',
+      startingTable: 'Taxon',
+      path: ['determinations', '#1', 'taxon'],
+      pathOffset: 2,
+      scope: 'suggestion',
+      getMappedFields: () => [],
+    }).map();
+    expect(results['Species Author']).toBeUndefined();
+  } finally {
+    spy.mockRestore();
+  }
+});
+
 test('prefers a literal ordinal header over its interpreted rank', () => {
   const spy = mockTreeRanks('Geography', ['Level 1', '1st Level']);
   try {

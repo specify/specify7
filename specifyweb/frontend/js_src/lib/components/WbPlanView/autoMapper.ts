@@ -879,7 +879,7 @@ export class AutoMapper {
           }
         );
 
-      const exactRankAndFieldMappings = new Map<string, Set<string>>();
+      const mappedRankAndFieldPaths = new Map<string, Set<string>>();
       ranks.forEach((rankName, rankIndex) => {
         const finalRankName = formatTreeRank(rankName);
         const primaryRankName = normalizedRankNames[rankIndex];
@@ -917,12 +917,12 @@ export class AutoMapper {
                   (this.results[headerName]?.length ?? 0) > mappingCountBefore
                 ) {
                   const mappingPaths =
-                    exactRankAndFieldMappings.get(headerName) ??
+                    mappedRankAndFieldPaths.get(headerName) ??
                     new Set<string>();
                   mappingPaths.add(
                     getRankAndFieldMappingPathString(rankIndex, nameField.name)
                   );
-                  exactRankAndFieldMappings.set(headerName, mappingPaths);
+                  mappedRankAndFieldPaths.set(headerName, mappingPaths);
                 }
                 return canContinue;
               }
@@ -943,7 +943,7 @@ export class AutoMapper {
                     )
                       return false;
                     if (
-                      exactRankAndFieldMappings
+                      mappedRankAndFieldPaths
                         .get(headerName)
                         ?.has(
                           getRankAndFieldMappingPathString(rankIndex, fieldName)
@@ -1094,21 +1094,30 @@ export class AutoMapper {
                             )
                           ).size === 1));
 
-                    return (
-                      isFallbackMatch &&
-                      /*
-                       * Don't search for further mappings for this field if we can
-                       * only map a single header to this field
-                       */
-                      this.makeMapping(
-                        mappingPath,
-                        pushRankToPath
-                          ? [finalRankName, fieldName]
-                          : [fieldName],
-                        headerName,
-                        tableName
-                      )
+                    if (!isFallbackMatch) return false;
+
+                    const mappingCountBefore =
+                      this.results[headerName]?.length ?? 0;
+                    const canContinue = this.makeMapping(
+                      mappingPath,
+                      pushRankToPath ? [finalRankName, fieldName] : [fieldName],
+                      headerName,
+                      tableName
                     );
+                    if (
+                      this.allowMultipleMappings &&
+                      (this.results[headerName]?.length ?? 0) >
+                        mappingCountBefore
+                    ) {
+                      const mappingPaths =
+                        mappedRankAndFieldPaths.get(headerName) ??
+                        new Set<string>();
+                      mappingPaths.add(
+                        getRankAndFieldMappingPathString(rankIndex, fieldName)
+                      );
+                      mappedRankAndFieldPaths.set(headerName, mappingPaths);
+                    }
+                    return canContinue;
                   }
                 )
               )
