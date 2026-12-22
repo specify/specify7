@@ -66,6 +66,90 @@ def make_defer(match, null) -> AuditorProps:
 
 class UpdateTests(UploadTestsBase):
 
+    def test_attachment_update_rejects_stored_source_conflicts(self):
+        cases = (
+            (
+                {"attachmentlocation": "image.jpg"},
+                "resourceurl",
+                "https://example.org/image.jpg",
+            ),
+            (
+                {"resourceurl": "https://example.org/image.jpg"},
+                "attachmentlocation",
+                "image.jpg",
+            ),
+        )
+        for stored, field, value in cases:
+            for no_commit in (True, False):
+                with self.subTest(field=field, no_commit=no_commit):
+                    attachment = Attachment.objects.create(origfilename="image.jpg", **stored)
+                    plan = UploadTable(
+                        name="Attachment",
+                        wbcols={field: parse_column_options("source")},
+                        static={},
+                        toOne={},
+                        toMany={},
+                    )
+                    results = do_upload(
+                        self.collection,
+                        [{"source": value}],
+                        plan,
+                        self.agent.id,
+                        batch_edit_packs=[{"self": {"id": attachment.id}}],
+                        no_commit=no_commit,
+                    )
+                    self.assertIsInstance(results[0].record_result, FailedBusinessRule)
+                    self.assertEqual(
+                        results[0].record_result.payload["localizationKey"],
+                        "attachmentSourceConflict",
+                    )
+                    attachment.refresh_from_db()
+                    self.assertEqual(attachment.resourceurl, stored.get("resourceurl"))
+                    self.assertEqual(
+                        attachment.attachmentlocation, stored.get("attachmentlocation")
+                    )
+
+    def test_attachment_update_allows_explicit_source_replacement(self):
+        cases = (
+            (
+                {"attachmentlocation": "image.jpg"},
+                {"resourceurl": "https://example.org/image.jpg", "attachmentlocation": ""},
+            ),
+            (
+                {"resourceurl": "https://example.org/image.jpg"},
+                {"resourceurl": "", "attachmentlocation": "image.jpg"},
+            ),
+        )
+        for stored, mapped in cases:
+            for no_commit in (True, False):
+                with self.subTest(stored=stored, no_commit=no_commit):
+                    attachment = Attachment.objects.create(origfilename="image.jpg", **stored)
+                    plan = UploadTable(
+                        name="Attachment",
+                        wbcols={field: parse_column_options(field) for field in mapped},
+                        static={},
+                        toOne={},
+                        toMany={},
+                    )
+                    results = do_upload(
+                        self.collection,
+                        [mapped],
+                        plan,
+                        self.agent.id,
+                        batch_edit_packs=[{"self": {"id": attachment.id}}],
+                        no_commit=no_commit,
+                    )
+                    self.assertIsInstance(results[0].record_result, Updated)
+                    attachment.refresh_from_db()
+                    expected = (
+                        stored if no_commit
+                        else {key: value or None for key, value in mapped.items()}
+                    )
+                    self.assertEqual(attachment.resourceurl, expected.get("resourceurl"))
+                    self.assertEqual(
+                        attachment.attachmentlocation, expected.get("attachmentlocation")
+                    )
+
     def test_basic_save(self):
         plan_json = {
             "baseTableName": "collectionobject",
@@ -975,6 +1059,41 @@ class SQLUploadTests(SQLAlchemySetup, UploadTestsBase):
                 )
                 self.co_1_attachment.refresh_from_db()
                 self.assertIsNone(self.co_1_attachment.resourceurl)
+
+    def test_batch_edit_rejects_url_on_nested_managed_attachment(self):
+        query_paths = [
+            ["catalognumber"],
+            ["collectionobjectattachments", "attachment", "resourceurl"],
+        ]
+        headers, rows, pack, plan = self.query_to_results(
+            *self.make_query_fields("collectionobject", query_paths)
+        )
+        row_index = next(
+            index for index, entry in enumerate(pack)
+            if entry["self"]["id"] == self.co_1.id
+        )
+        data = [dict(zip(headers, row)) for row in rows]
+        data[row_index][headers[1]] = "https://example.org/image.jpg"
+
+        for no_commit in (True, False):
+            with self.subTest(no_commit=no_commit):
+                results = do_upload(
+                    self.collection, data, plan, self.agent.id,
+                    batch_edit_packs=pack, no_commit=no_commit,
+                )
+                link_result = results[row_index].toMany["collectionobjectattachments"][0]
+                result = link_result.toOne["attachment"].record_result
+                self.assertIsInstance(result, FailedBusinessRule)
+                self.assertEqual(
+                    result.payload["localizationKey"], "attachmentSourceConflict"
+                )
+                self.co_1_attachment.refresh_from_db()
+                self.co_1_attachment_link.refresh_from_db()
+                self.assertIsNone(self.co_1_attachment.resourceurl)
+                self.assertEqual(self.co_1_attachment.attachmentlocation, "co_1.jpg")
+                self.assertEqual(
+                    self.co_1_attachment_link.attachment_id, self.co_1_attachment.id
+                )
 
     def test_batch_edit_attachment_dataset_commit_updates_original_record(self):
         query_paths = [
