@@ -154,6 +154,8 @@ export const businessRuleMessageResolvers: RR<
 > = {
   attachmentSourceConflict: (): LocalizedString =>
     attachmentsText.attachmentSourceConflict(),
+  invalidExternalResourceUrl: (): LocalizedString =>
+    attachmentsText.invalidExternalResourceUrl(),
   fieldNotUnique: (payload): LocalizedString | undefined => {
     const tableName = getStringPayload(payload, 'table');
     const fieldName = getStringPayload(payload, 'fieldName');

@@ -29,6 +29,19 @@ describe('resolveValidationMessage business-rule handling', () => {
     );
   });
 
+  test('resolves invalid attachment URL business rules', () => {
+    const payload = {
+      localizationKey: 'invalidExternalResourceUrl',
+      table: 'Attachment',
+    };
+    expect(resolveValidationMessage('backend message', payload)).toBe(
+      attachmentsText.invalidExternalResourceUrl()
+    );
+    expect(resolveBackendLocalization(payload)).toBe(
+      attachmentsText.invalidExternalResourceUrl()
+    );
+  });
+
   test('formats childFieldNotUnique and appends conflicting record ids', () => {
     const message = resolveValidationMessage('notAParsingKey', {
       localizationKey: 'childFieldNotUnique',

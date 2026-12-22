@@ -3,17 +3,79 @@ from unittest.mock import patch
 from specifyweb.backend.businessrules.exceptions import BusinessRuleException
 from specifyweb.backend.workbench.models import Spdataset, Spdatasetattachment
 from specifyweb.specify import models
+from specifyweb.specify.api.crud import post_resource, put_resource
 from specifyweb.specify.tests.test_api import ApiTests
 from specifyweb.specify.utils.scoping import ScopeType
 
 
 class TestAttachmentRules(ApiTests):
+    def test_api_rejects_invalid_external_urls_on_create_and_update(self):
+        attachment = post_resource(
+            self.collection, self.agent, 'attachment',
+            {'origfilename': 'image.jpg', 'resourceurl': 'https://example.org/image.jpg'},
+        )
+        for value in (
+            'not a URL',
+            '/relative/path',
+            'javascript:alert(1)',
+            'ftp://example.org/image.jpg',
+            'https://',
+            'https://example.org:invalid/image.jpg',
+            123,
+            False,
+            [],
+        ):
+            with self.subTest(value=value):
+                with self.assertRaises(BusinessRuleException) as error:
+                    post_resource(
+                        self.collection, self.agent, 'attachment',
+                        {'origfilename': 'invalid.jpg', 'resourceurl': value},
+                    )
+                self.assertEqual(
+                    error.exception.args[1]['localizationKey'], 'invalidExternalResourceUrl'
+                )
+                self.assertFalse(
+                    models.Attachment.objects.filter(origfilename='invalid.jpg').exists()
+                )
+                with self.assertRaises(BusinessRuleException):
+                    put_resource(
+                        self.collection, self.agent, 'attachment',
+                        attachment.id, attachment.version, {'resourceurl': value},
+                    )
+                attachment.refresh_from_db()
+                self.assertEqual(attachment.resourceurl, 'https://example.org/image.jpg')
+
+    def test_api_accepts_http_https_and_blank_urls(self):
+        for value in (None, '', '   ', 'http://example.org/image.jpg',
+                      'https://example.org/image.jpg?size=large#view'):
+            with self.subTest(value=value):
+                attachment = post_resource(
+                    self.collection, self.agent, 'attachment',
+                    {'origfilename': 'image.jpg', 'resourceurl': value},
+                )
+                attachment.refresh_from_db()
+                self.assertEqual(attachment.resourceurl, value)
+
+    def test_partial_save_validates_only_persisted_url(self):
+        attachment = models.Attachment.objects.create(
+            origfilename='image.jpg', resourceurl='https://example.org/image.jpg'
+        )
+        attachment.resourceurl = 'javascript:alert(1)'
+        attachment.title = 'Updated'
+        attachment.save(update_fields=['title'])
+        attachment.refresh_from_db()
+        self.assertEqual(attachment.resourceurl, 'https://example.org/image.jpg')
+        attachment.resourceurl = 'javascript:alert(1)'
+        with self.assertRaises(BusinessRuleException):
+            attachment.save(update_fields=['resourceurl'])
+
     def test_attachment_sources_are_mutually_exclusive(self):
         url = 'https://example.org/image.jpg'
-        with self.assertRaises(BusinessRuleException):
+        with self.assertRaises(BusinessRuleException) as error:
             models.Attachment.objects.create(
                 origfilename='image.jpg', resourceurl=url, attachmentlocation='image.jpg'
             )
+        self.assertEqual(error.exception.args[1]['localizationKey'], 'attachmentSourceConflict')
 
         for field, initial, added in (
             ('resourceurl', {'attachmentlocation': 'image.jpg'}, url),

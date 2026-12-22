@@ -7,8 +7,8 @@ from datetime import datetime
 from decimal import Decimal
 
 from django.core.exceptions import ValidationError
-from django.core.validators import URLValidator
 
+from specifyweb.specify.utils.attachment import validate_resource_url
 from specifyweb.specify.utils.agent_types import agent_types
 from specifyweb.backend.stored_queries.format import get_date_format, MYSQL_TO_YEAR, MYSQL_TO_MONTH
 from specifyweb.specify.datamodel import datamodel, Table, Field, Relationship
@@ -46,8 +46,6 @@ class ParseSucess(NamedTuple):
 
 
 ParseResult = ParseSucess | ParseFailure
-
-validate_resource_url = URLValidator(schemes=['http', 'https'])
 
 
 def parse_field(

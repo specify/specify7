@@ -10,8 +10,10 @@ from django.db import transaction
 from django.db.models.signals import pre_save
 from django.dispatch import receiver
 from django.apps import apps
+from django.core.exceptions import ValidationError
 
 from specifyweb.backend.businessrules.exceptions import AbortSave, BusinessRuleException
+from specifyweb.specify.utils.attachment import validate_resource_url
 
 JOINTABLE_NAME_RE = re.compile('(.*)attachment')
 
@@ -84,7 +86,20 @@ def validate_attachment_on_save(sender, instance, using, update_fields, raw, **k
         if 'attachmentlocation' not in update_fields:
             location = persisted['attachmentlocation']
 
+    if resource_url is not None and not isinstance(resource_url, str):
+        raise BusinessRuleException(
+            'Enter a valid HTTP or HTTPS URL.',
+            {'table': 'Attachment', 'localizationKey': 'invalidExternalResourceUrl'},
+        )
     validate_attachment_sources(resource_url, location)
+    if resource_url and resource_url.strip():
+        try:
+            validate_resource_url(resource_url)
+        except ValidationError as error:
+            raise BusinessRuleException(
+                'Enter a valid HTTP or HTTPS URL.',
+                {'table': 'Attachment', 'localizationKey': 'invalidExternalResourceUrl'},
+            ) from error
 
 
 def validate_attachment_sources(resource_url, location):

@@ -149,6 +149,8 @@ export function resolveBackendLocalization(jsonResponseData: any): string {
   const localizationKey: string = jsonResponseData.localizationKey;
   if (localizationKey === 'attachmentSourceConflict')
     return attachmentsText.attachmentSourceConflict();
+  else if (localizationKey === 'invalidExternalResourceUrl')
+    return attachmentsText.invalidExternalResourceUrl();
   else if (localizationKey === 'dwcaMissingRowType')
     return backEndText.dwcaMissingRowType();
   else if (localizationKey === 'dwcaMissingQueries')

@@ -13,6 +13,24 @@ from specifyweb.specify.tests.test_api import ApiTests, skip_perms_check
 
 
 class CollectionObjectAttachmentTests(ApiTests):
+    def test_api_rejects_nested_attachment_with_invalid_external_url(self):
+        with self.assertRaises(BusinessRuleException):
+            post_resource(
+                self.collection, self.agent, 'collectionobjectattachment', {
+                    'collectionobject': uri_for_model(
+                        'collectionobject', self.collectionobjects[0].id
+                    ),
+                    'ordinal': 0,
+                    'attachment': {
+                        'origfilename': 'image.jpg',
+                        'resourceurl': 'javascript:alert(1)',
+                    },
+                },
+            )
+        self.assertFalse(
+            models.Attachment.objects.filter(resourceurl='javascript:alert(1)').exists()
+        )
+
     def test_api_rejects_attachment_with_both_sources(self):
         with self.assertRaises(BusinessRuleException):
             post_resource(
