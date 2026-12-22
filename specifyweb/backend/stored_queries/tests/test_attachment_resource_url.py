@@ -12,6 +12,7 @@ from sqlalchemy import String, create_engine, sql
 from specifyweb.backend.attachment_gw import views as attachment_gw
 from specifyweb.backend.export.dwca import make_dwca
 from specifyweb.backend.stored_queries.execution import execute, query_to_csv
+from specifyweb.backend.stored_queries.attachment_urls import AttachmentURLType, asset_url_config
 from specifyweb.backend.stored_queries.queryfieldspec import QueryFieldSpec
 from specifyweb.backend.stored_queries.tests.tests import SQLAlchemySetup
 from specifyweb.backend.stored_queries.tests.utils import make_query_fields_test
@@ -33,7 +34,9 @@ class TestAttachmentResourceURLProjection(SimpleTestCase):
         query.build_join.return_value = (
             query, orm_model, spec.table, spec.get_field()
         )
-        returned_query, projection, field, table = spec.add_spec_to_query(query)
+        returned_query, projection, field, table = spec.add_spec_to_query(
+            query, attachment_url_tagged=spec.table.name == 'Attachment'
+        )
         self.assertIs(returned_query, query)
         self.assertIs(field, spec.get_field())
         self.assertIs(table, spec.table)
@@ -41,7 +44,12 @@ class TestAttachmentResourceURLProjection(SimpleTestCase):
         engine = create_engine("sqlite://")
         try:
             with engine.connect() as connection:
-                return connection.execute(sql.select([projection])).scalar()
+                value = connection.execute(sql.select([projection])).scalar()
+                if spec.get_field().name == 'resourceURL':
+                    return AttachmentURLType(asset_url_config(query.collection)[0]).process_result_value(
+                        value, None
+                    )
+                return value
         finally:
             engine.dispose()
 
@@ -198,6 +206,40 @@ class TestAttachmentResourceURLResults(SQLAlchemySetup):
                 count_only=True, query_fields=self.fields, limit=0, offset=0,
             )
         self.assertEqual(result['attachmentUrlWarning'], 'unavailable')
+
+    def test_empty_filter_uses_stored_url_but_displays_managed_url(self):
+        fields = [self.fields[0]._replace(op_num=12)]
+        with TestAttachmentResourceURLResults.test_session_context() as session:
+            result = execute(
+                session, self.collection, self.specifyuser, self.table.tableId,
+                search_synonymy=False, distinct=False, series=False,
+                count_only=False, query_fields=fields, limit=0, offset=0,
+            )
+        self.assertIn(self.expected[1], result['results'])
+        self.assertNotIn(self.expected[0], result['results'])
+
+    def test_sort_uses_stored_resource_url(self):
+        fields = [self.fields[0]._replace(sort_type=1)]
+        with TestAttachmentResourceURLResults.test_session_context() as session:
+            result = execute(
+                session, self.collection, self.specifyuser, self.table.tableId,
+                search_synonymy=False, distinct=False, series=False,
+                count_only=False, query_fields=fields, limit=0, offset=0,
+            )
+        self.assertLess(
+            result['results'].index(self.expected[1]),
+            result['results'].index(self.expected[0]),
+        )
+
+    def test_batch_edit_projection_keeps_stored_url(self):
+        with TestAttachmentResourceURLResults.test_session_context() as session:
+            result = execute(
+                session, self.collection, self.specifyuser, self.table.tableId,
+                search_synonymy=False, distinct=False, series=False,
+                count_only=False, query_fields=self.fields, limit=0, offset=0,
+                resolve_attachment_urls=False,
+            )
+        self.assertIn((self.attachments[1].id, None), result['results'])
 
     def test_distinct_query_decodes_managed_urls(self):
         with TestAttachmentResourceURLResults.test_session_context() as session:

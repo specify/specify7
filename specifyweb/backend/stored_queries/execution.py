@@ -91,6 +91,7 @@ class BuildQueryProps(NamedTuple):
     count_only: bool = False
     selection: QuerySelection | None = None
     resolve_attachment_locations: bool = False
+    resolve_attachment_urls: bool = True
     attachment_url_warnings: set[str] | None = None
 
 
@@ -959,6 +960,7 @@ def execute(
     formatauditobjs: bool = False,
     formatter_props: ObjectFormatterProps | None = None,
     selection: QuerySelection | None = None,
+    resolve_attachment_urls: bool = True,
 ):
     "Build and execute a query, returning the results as a data structure for json serialization"
 
@@ -978,6 +980,7 @@ def execute(
             distinct or series or search_synonymy or formatauditobjs),
         count_only=count_only,
         selection=selection,
+        resolve_attachment_urls=resolve_attachment_urls,
         attachment_url_warnings=attachment_url_warnings,
     )
     query, order_by_exprs = build_query(
@@ -1190,6 +1193,7 @@ def add_fields_to_query(
     use_implicit_ors: bool = True,
     defer_tree_display: bool = False,
     count_only: bool = False,
+    resolve_attachment_urls: bool = True,
 ):
     query_fields = list(query_fields)
     ordinary_predicates = defaultdict(list)
@@ -1247,7 +1251,7 @@ def add_fields_to_query(
             attachment_spec = attachment_url_field(
                 query_field.fieldspec,
                 include_location=query.objectformatter.resolve_attachment_locations,
-            )
+            ) if resolve_attachment_urls else None
             if attachment_spec is not None:
                 query, attachment_field, _, _ = attachment_spec.add_spec_to_query(
                     query, attachment_url_tagged=True
@@ -1392,6 +1396,7 @@ def build_query(
         defer_tree_display=props.defer_tree_display and not (
             props.distinct or props.series or props.search_synonymy or props.formatauditobjs),
         count_only=props.count_only,
+        resolve_attachment_urls=props.resolve_attachment_urls,
     )
 
     if props.series:

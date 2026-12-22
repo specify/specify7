@@ -578,7 +578,7 @@ class QueryFieldSpec(
                     else:
                         raise
 
-                if table.name == "Attachment" and field_name == "resourceURL":
+                if attachment_url_tagged and table.name == "Attachment" and field_name == "resourceURL":
                     asset_config, warning = asset_url_config(query.collection)
                     if warning:
                         logger.warning(
