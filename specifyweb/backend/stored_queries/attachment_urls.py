@@ -2,6 +2,7 @@ from types import SimpleNamespace
 from urllib.parse import urlencode, urlsplit, urlunsplit
 
 from django.conf import settings
+from django.core.exceptions import BadRequest
 from sqlalchemy import String, sql
 from sqlalchemy.types import TypeDecorator
 
@@ -9,6 +10,15 @@ from specifyweb.backend.attachment_gw import views as attachment_gw
 from specifyweb.specify.datamodel import datamodel
 
 ATTACHMENT_URL_AGGREGATOR = 'Attachment URLs'
+
+
+def validate_attachment_aggregate_filter(op_num, negate):
+    if op_num is None or op_num == 12 or (op_num == 8 and not negate):
+        return
+    raise BadRequest(
+        'Filtering attachment URL aggregates is not supported; '
+        'filter an individual attachment field instead.'
+    )
 
 
 def attachment_link_relationship(table):

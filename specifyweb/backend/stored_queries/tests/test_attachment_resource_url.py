@@ -6,6 +6,7 @@ from types import SimpleNamespace
 from unittest.mock import Mock, patch
 from zipfile import ZipFile
 
+from django.core.exceptions import BadRequest
 from django.test import SimpleTestCase, override_settings
 from sqlalchemy import String, create_engine, sql
 
@@ -14,6 +15,7 @@ from specifyweb.backend.export.dwca import make_dwca, validate_definition
 from specifyweb.backend.stored_queries.execution import execute, query_to_csv
 from specifyweb.backend.stored_queries.attachment_urls import AttachmentURLType, asset_url_config
 from specifyweb.backend.stored_queries.queryfieldspec import QueryFieldSpec
+from specifyweb.backend.stored_queries.queryfield import EphemeralField, QueryField
 from specifyweb.backend.stored_queries.tests.tests import SQLAlchemySetup
 from specifyweb.backend.stored_queries.tests.utils import make_query_fields_test
 from specifyweb.specify.models import Attachment, Collectionobjectattachment
@@ -414,6 +416,95 @@ class TestAttachmentResourceURLResults(SQLAlchemySetup):
                 )
             with path.open(newline='') as exported:
                 self.assertIn([str(co.id), expected], list(csv.reader(exported)))
+
+    @patch('specifyweb.backend.stored_queries.execution.set_group_concat_max_len')
+    def test_attachment_url_aggregate_rejects_plaintext_filters(self, _max_len):
+        co = self.collectionobjects[0]
+        Collectionobjectattachment.objects.create(
+            collectionobject=co, attachment=self.attachments[0], ordinal=0,
+            collectionmemberid=self.collection.id,
+        )
+        table, fields = make_query_fields_test(
+            'CollectionObject', [['collectionObjectAttachments']]
+        )
+        field = fields[0]._replace(format_name='Attachment URLs')
+        for operator, negate in (
+            (1, False), (1, True), (11, False), (11, True), (8, True),
+        ):
+            with self.subTest(operator=operator, negate=negate):
+                filtered = field._replace(
+                    op_num=operator, value='https://external.example/image.jpg',
+                    negate=negate,
+                )
+                with self.assertRaisesMessage(BadRequest, 'Filtering attachment URL aggregates'):
+                    with TestAttachmentResourceURLResults.test_session_context() as session:
+                        execute(
+                            session, self.collection, self.specifyuser, table.tableId,
+                            search_synonymy=False, distinct=False, series=False,
+                            count_only=False, query_fields=[filtered], limit=0, offset=0,
+                        )
+
+        serialized = EphemeralField(
+            stringId=field.fieldspec.to_stringid(), isRelFld=True, operStart=11,
+            startValue='https://external.example/image.jpg', isNot=False,
+            isDisplay=True, formatName='Attachment URLs', sortType=0, isStrict=False,
+        )
+        with self.assertRaisesMessage(BadRequest, 'Filtering attachment URL aggregates'):
+            QueryField.from_spqueryfield(serialized)
+        with self.assertRaisesMessage(BadRequest, 'Filtering attachment URL aggregates'):
+            QueryField.from_spqueryfield(
+                serialized._replace(startValue=''), value='https://external.example/image.jpg'
+            )
+        self.assertEqual(
+            QueryField.from_spqueryfield(serialized, value='').value, ''
+        )
+
+        with TemporaryDirectory() as directory:
+            with self.assertRaisesMessage(BadRequest, 'Filtering attachment URL aggregates'):
+                with TestAttachmentResourceURLResults.test_session_context() as session:
+                    query_to_csv(
+                        session, self.collection, self.specifyuser, table.tableId,
+                        [field._replace(
+                            format_name=None, op_num=11,
+                            value='https://external.example/image.jpg',
+                        )],
+                        Path(directory) / 'attachments.csv',
+                    )
+
+    @patch('specifyweb.backend.stored_queries.execution.set_group_concat_max_len')
+    def test_attachment_url_aggregate_supports_empty_checks(self, _max_len):
+        co = self.collectionobjects[0]
+        other = self.collectionobjects[1]
+        Collectionobjectattachment.objects.create(
+            collectionobject=co, attachment=self.attachments[0], ordinal=0,
+            collectionmemberid=self.collection.id,
+        )
+        table, fields = make_query_fields_test(
+            'CollectionObject', [['collectionObjectAttachments']]
+        )
+        for negate, expected_id, excluded_id in (
+            (False, other.id, co.id),
+            (True, co.id, other.id),
+        ):
+            field = fields[0]._replace(
+                format_name='Attachment URLs', op_num=12, value='', negate=negate
+            )
+            serialized = EphemeralField(
+                stringId=field.fieldspec.to_stringid(), isRelFld=True, operStart=12,
+                startValue='', isNot=negate, isDisplay=True, formatName='Attachment URLs',
+                sortType=0, isStrict=False,
+            )
+            for candidate in (field, QueryField.from_spqueryfield(serialized)):
+                with self.subTest(negate=negate, field=candidate):
+                    with TestAttachmentResourceURLResults.test_session_context() as session:
+                        result = execute(
+                            session, self.collection, self.specifyuser, table.tableId,
+                            search_synonymy=False, distinct=False, series=False,
+                            count_only=False, query_fields=[candidate], limit=0, offset=0,
+                        )
+                    ids = {row[0] for row in result['results']}
+                    self.assertIn(expected_id, ids)
+                    self.assertNotIn(excluded_id, ids)
 
     @patch('specifyweb.backend.stored_queries.execution.set_group_concat_max_len')
     def test_attachment_aggregation_preserves_query_formatter_and_resolves_export(
