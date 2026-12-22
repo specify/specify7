@@ -19,7 +19,7 @@ import {
 } from '../WbPlanView/mappingHelpers';
 import type { LocalityPinFields } from './config';
 import { localityPinFields, requiredLocalityColumns } from './config';
-import { geographyRankPaths, hasGeographyMetadata } from './geographyRanks';
+import { geographyRankPaths } from './geographyRanks';
 import type { Field, LocalityData } from './helpers';
 import {
   findRanksInMappings,
