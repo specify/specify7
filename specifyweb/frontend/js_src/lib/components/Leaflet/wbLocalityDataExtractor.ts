@@ -54,7 +54,8 @@ const matchLocalityPinFields = (
 ): RA<
   LocalityPinFields & { readonly matchedPathsToRelationship: RA<MappingPath> }
 > => {
-  const geographyMetadataAvailable = hasGeographyMetadata();
+  const geographyRanks = geographyRankPaths();
+  const geographyMetadataAvailable = geographyRanks.length > 0;
   return localityPinFields
     .map(({ pathToRelationship, pathsToFields }) => ({
       pathsToFields: [
