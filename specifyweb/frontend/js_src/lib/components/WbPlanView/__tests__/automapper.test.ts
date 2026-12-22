@@ -554,6 +554,31 @@ test('suppresses compact headers when a spaced primary-rank header is present', 
 });
 
 test.each([
+  ['DivisionAuthor', 'Division Author'],
+  ['Division Author', 'DivisionAuthor'],
+])('maps the spaced header first on to-many paths: %s, %s', (...headers) => {
+  const spy = mockTreeRanks('Taxon', ['Division', 'Phylum']);
+  try {
+    const results = new AutoMapperConstructor({
+      headers,
+      baseTableName: 'CollectionObject',
+      startingTable: 'Taxon',
+      path: ['determinations', '#1', 'taxon'],
+      pathOffset: 2,
+      getMappedFields: () => [],
+    }).map();
+    expect(results['Division Author']).toEqual([
+      ['determinations', '#1', 'taxon', '$Division', 'author'],
+    ]);
+    expect(results.DivisionAuthor).toEqual([
+      ['determinations', '#2', 'taxon', '$Division', 'author'],
+    ]);
+  } finally {
+    spy.mockRestore();
+  }
+});
+
+test.each([
   ['FamilyAuthor', 'Family Author'],
   ['Family Author', 'FamilyAuthor'],
 ])(

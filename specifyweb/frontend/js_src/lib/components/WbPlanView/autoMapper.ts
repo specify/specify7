@@ -769,6 +769,7 @@ export class AutoMapper {
         isTreeRank: true,
       });
 
+      const deferredCompactMappings = new Map<string, MappingPath>();
       const headersWithCompactRankFieldMapping = new Set<string>();
       if (mode === 'synonymsAndMatches')
         this.getUnmappedHeaders().forEach(
@@ -851,16 +852,16 @@ export class AutoMapper {
                 );
               }
             );
-            if (hasSpacedSiblingMatch) return;
+            const newPathParts = pushRankToPath
+              ? [formatTreeRank(ranks[rankIndex]), field.name]
+              : [field.name];
+            if (hasSpacedSiblingMatch) {
+              deferredCompactMappings.set(headerName, newPathParts);
+              return;
+            }
 
-            const finalRankName = formatTreeRank(ranks[rankIndex]);
             const mappingCountBefore = this.results[headerName]?.length ?? 0;
-            this.makeMapping(
-              mappingPath,
-              pushRankToPath ? [finalRankName, field.name] : [field.name],
-              headerName,
-              tableName
-            );
+            this.makeMapping(mappingPath, newPathParts, headerName, tableName);
             if ((this.results[headerName]?.length ?? 0) > mappingCountBefore)
               headersWithCompactRankFieldMapping.add(headerName);
           }
@@ -924,7 +925,10 @@ export class AutoMapper {
                     headerName,
                     { lowercaseHeaderName, preOrdinalLowercaseHeaderName },
                   ]) => {
-                    if (headersWithCompactRankFieldMapping.has(headerName))
+                    if (
+                      headersWithCompactRankFieldMapping.has(headerName) ||
+                      deferredCompactMappings.has(headerName)
+                    )
                       return false;
                     if (
                       exactRankAndFieldMappings
@@ -1099,6 +1103,13 @@ export class AutoMapper {
           );
         }
       });
+
+      // Give spaced headers first choice of index before mapping compact siblings.
+      if (mappingPath.slice(this.pathOffset).some(valueIsToManyIndex))
+        deferredCompactMappings.forEach((newPathParts, headerName) => {
+          if (!this.headersToMap[headerName].isMapped)
+            this.makeMapping(mappingPath, newPathParts, headerName, tableName);
+        });
 
       return;
     } else if (isTreeTable(tableName)) {
