@@ -6,4 +6,5 @@ server.
 
 WorkBench validates mapped `Attachment.resourceURL` values during validation and
 upload. Non-empty values must be valid HTTP(S) URLs; optional URL cells may be
-left blank.
+left blank. An attachment cannot have both a resource URL and a managed file
+location; saves and WorkBench imports reject that combination.

@@ -78,6 +78,10 @@ export const attachmentsText = createDictionary({
   externalResourceUrlTooLong: {
     'en-us': 'URL must be 1,024 characters or fewer.',
   },
+  attachmentSourceConflict: {
+    'en-us':
+      'An attachment cannot have both an external URL and a managed file.',
+  },
   openExternalResource: {
     'en-us': 'Open external resource',
     'ru-ru': 'Открыть внешний ресурс',

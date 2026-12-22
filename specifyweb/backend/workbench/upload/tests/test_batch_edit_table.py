@@ -18,6 +18,7 @@ from specifyweb.backend.workbench.upload.upload import do_upload, do_upload_data
 from specifyweb.backend.workbench.upload import auditcodes
 from specifyweb.backend.workbench.upload.upload_result import (
     Deleted,
+    FailedBusinessRule,
     MatchedAndChanged,
     MatchedMultiple,
     NoChange,
@@ -948,6 +949,32 @@ class SQLUploadTests(SQLAlchemySetup, UploadTestsBase):
         self.assertEqual(self.co_1_attachment.title, "Updated via Attachment Query")
         self.assertEqual(Attachment.objects.count(), initial_attachment_count)
         self.enforce_in_log(self.co_1_attachment.id, "attachment", "UPDATE")
+
+    def test_batch_edit_rejects_url_on_managed_attachment(self):
+        query_paths = [["title"], ["resourceurl"]]
+        headers, rows, pack, plan = self.query_to_results(
+            *self.make_query_fields("attachment", query_paths)
+        )
+        row_index = [entry["self"]["id"] for entry in pack].index(
+            self.co_1_attachment.id
+        )
+        data = [dict(zip(headers, row)) for row in rows]
+        url_column = headers[query_paths.index(["resourceurl"])]
+        data[row_index][url_column] = "https://example.org/image.jpg"
+
+        for no_commit in (True, False):
+            with self.subTest(no_commit=no_commit):
+                results = do_upload(
+                    self.collection, data, plan, self.agent.id,
+                    batch_edit_packs=pack, no_commit=no_commit,
+                )
+                result = results[row_index].record_result
+                self.assertIsInstance(result, FailedBusinessRule)
+                self.assertEqual(
+                    result.payload["localizationKey"], "attachmentSourceConflict"
+                )
+                self.co_1_attachment.refresh_from_db()
+                self.assertIsNone(self.co_1_attachment.resourceurl)
 
     def test_batch_edit_attachment_dataset_commit_updates_original_record(self):
         query_paths = [

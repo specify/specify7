@@ -2,17 +2,33 @@ import { attachmentsText } from '../../../localization/attachments';
 import { backEndText } from '../../../localization/backEnd';
 import { requireContext } from '../../../tests/helpers';
 
+import { resolveBackendLocalization } from '../../Errors/JsonError';
 import { resolveValidationMessage } from '../resultsParser';
 
 requireContext();
 
 test('resolves invalid attachment URLs to the form validation message', () => {
   expect(
-    resolveValidationMessage('failedParsingURL', { value: 'javascript:alert(1)' })
+    resolveValidationMessage('failedParsingURL', {
+      value: 'javascript:alert(1)',
+    })
   ).toBe(attachmentsText.invalidExternalResourceUrl());
 });
 
 describe('resolveValidationMessage business-rule handling', () => {
+  test('resolves conflicting attachment sources', () => {
+    const payload = {
+      localizationKey: 'attachmentSourceConflict',
+      table: 'Attachment',
+    };
+    expect(resolveValidationMessage('backend message', payload)).toBe(
+      attachmentsText.attachmentSourceConflict()
+    );
+    expect(resolveBackendLocalization(payload)).toBe(
+      attachmentsText.attachmentSourceConflict()
+    );
+  });
+
   test('formats childFieldNotUnique and appends conflicting record ids', () => {
     const message = resolveValidationMessage('notAParsingKey', {
       localizationKey: 'childFieldNotUnique',

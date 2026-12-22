@@ -7,9 +7,11 @@ from specifyweb.specify import models
 from specifyweb.specify.models_utils.models_by_table_id import get_model_by_table_id, models_iterator
 from specifyweb.backend.workbench.models import Spdataset, Spdatasetattachment
 from django.db import transaction
+from django.db.models.signals import pre_save
+from django.dispatch import receiver
 from django.apps import apps
 
-from specifyweb.backend.businessrules.exceptions import AbortSave
+from specifyweb.backend.businessrules.exceptions import AbortSave, BusinessRuleException
 
 JOINTABLE_NAME_RE = re.compile('(.*)attachment')
 
@@ -61,6 +63,36 @@ def attachment_save(attachment):
         # since tableid cannot be null, use Attachment table id as placeholder.
         # the actual table id will be set when the join row is saved. (see above)
         attachment.tableid = models.Attachment.specify_model.tableId
+
+
+@receiver(pre_save, sender=models.Attachment)
+def validate_attachment_on_save(sender, instance, using, update_fields, raw, **kwargs):
+    if raw:
+        return
+    resource_url = instance.resourceurl
+    location = instance.attachmentlocation
+    if update_fields is not None and not {
+        'resourceurl', 'attachmentlocation'
+    } <= update_fields:
+        persisted = (
+            sender.objects.using(using)
+            .values('resourceurl', 'attachmentlocation')
+            .get(pk=instance.pk)
+        )
+        if 'resourceurl' not in update_fields:
+            resource_url = persisted['resourceurl']
+        if 'attachmentlocation' not in update_fields:
+            location = persisted['attachmentlocation']
+
+    validate_attachment_sources(resource_url, location)
+
+
+def validate_attachment_sources(resource_url, location):
+    if (resource_url or '').strip() and (location or '').strip():
+        raise BusinessRuleException(
+            'An attachment cannot have both an external URL and a managed file.',
+            {'table': 'Attachment', 'localizationKey': 'attachmentSourceConflict'},
+        )
 
 
 @orm_signal_handler('post_delete', 'Attachment')

@@ -123,7 +123,10 @@ class TestAttachmentResourceURLResults(SQLAlchemySetup):
         server_urls.start()
         self.addCleanup(server_urls.stop)
         self.attachments = [
-            Attachment.objects.create(resourceurl=url, attachmentlocation=location)
+            Attachment.objects.create(
+                resourceurl=None if url and location else url,
+                attachmentlocation=location,
+            )
             for url, location in [
                 ("https://external.example/image.jpg", "external.jpg"),
                 (None, "image.jpg"),
@@ -131,6 +134,10 @@ class TestAttachmentResourceURLResults(SQLAlchemySetup):
                 (None, None),
             ]
         ]
+        # Preserve a legacy conflicting record to test projection precedence.
+        Attachment.objects.filter(id=self.attachments[0].id).update(
+            resourceurl="https://external.example/image.jpg"
+        )
         self.expected = [
             (self.attachments[0].id, "https://external.example/image.jpg"),
             (self.attachments[1].id,
