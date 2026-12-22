@@ -103,3 +103,31 @@ test('refreshes the edited institution', async () => {
     screen.queryByRole('button', { name: 'Institution Museum' })
   ).not.toBeInTheDocument();
 });
+
+// [SystemConfigurationTool] Show the new division after saving
+test('adds a division', async () => {
+  const { form, load, user } = renderTool();
+  const add = await screen.findByRole('button', { name: 'Add Division' });
+  expect(form).not.toHaveBeenCalled();
+
+  // Opening the form refreshes the hierarchy before saving.
+  load.mockResolvedValueOnce(institution);
+  await user.click(add);
+
+  const save = await screen.findByRole('button', { name: commonText.save() });
+  const resource = form.mock.calls[0]?.[0].resource;
+  expect(resource?.specifyTable.name).toBe('Division');
+  expect(resource?.isNew()).toBe(true);
+  load.mockResolvedValueOnce({
+    ...institution,
+    children: [division, { id: 55, name: 'Education', children: [] }],
+  });
+  await user.click(save);
+
+  await expect(
+    screen.findByRole('button', { name: 'Division Education' })
+  ).resolves.toBeInTheDocument();
+  expect(
+    screen.queryByRole('button', { name: commonText.save() })
+  ).not.toBeInTheDocument();
+});
