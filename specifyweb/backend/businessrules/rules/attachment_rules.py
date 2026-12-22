@@ -77,7 +77,7 @@ def validate_attachment_on_save(sender, instance, using, update_fields, raw, **k
         'resourceurl', 'attachmentlocation'
     } <= update_fields:
         persisted = (
-            sender.objects.using(using)
+            sender.objects.using(using).select_for_update()
             .values('resourceurl', 'attachmentlocation')
             .get(pk=instance.pk)
         )

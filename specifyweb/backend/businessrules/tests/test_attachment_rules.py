@@ -1,4 +1,11 @@
+import threading
+from concurrent.futures import ThreadPoolExecutor
 from unittest.mock import patch
+
+from django.db import close_old_connections, connections, transaction
+from django.db.utils import OperationalError
+from django.db.models.signals import pre_save
+from django.test import TransactionTestCase, skipUnlessDBFeature
 
 from specifyweb.backend.businessrules.exceptions import BusinessRuleException
 from specifyweb.backend.workbench.models import Spdataset, Spdatasetattachment
@@ -132,6 +139,13 @@ class TestAttachmentRules(ApiTests):
         self.assertIsNone(attachment.attachmentlocation)
         self.assertEqual(attachment.resourceurl, 'https://example.org/image.jpg')
 
+        attachment.attachmentlocation = 'replacement.jpg'
+        attachment.resourceurl = None
+        attachment.save(update_fields=['attachmentlocation', 'resourceurl'])
+        attachment.refresh_from_db()
+        self.assertEqual(attachment.attachmentlocation, 'replacement.jpg')
+        self.assertIsNone(attachment.resourceurl)
+
     def test_join_save_sets_attachment_table_and_scope(self):
         attachment = models.Attachment.objects.create(
             origfilename="test.jpg",
@@ -216,3 +230,97 @@ class TestAttachmentRules(ApiTests):
         self.assertFalse(
             models.Attachment.objects.filter(id=attachment.id).exists()
         )
+
+
+class AttachmentConcurrencyTests(TransactionTestCase):
+    @skipUnlessDBFeature('has_select_for_update')
+    def test_partial_save_reads_current_values_in_repeatable_read_transaction(self):
+        if connections['default'].vendor != 'mysql':
+            self.skipTest('This test uses the MySQL transaction isolation syntax')
+        attachment = models.Attachment.objects.create(origfilename='image.jpg')
+        snapshot_ready = threading.Event()
+        write_finished = threading.Event()
+
+        def save_from_snapshot():
+            close_old_connections()
+            try:
+                with connections['default'].cursor() as cursor:
+                    cursor.execute('SET SESSION TRANSACTION ISOLATION LEVEL REPEATABLE READ')
+                try:
+                    with transaction.atomic():
+                        obj = models.Attachment.objects.get(pk=attachment.pk)
+                        snapshot_ready.set()
+                        if not write_finished.wait(timeout=5):
+                            raise TimeoutError('Competing update did not finish')
+                        obj.resourceurl = 'https://example.org/image.jpg'
+                        obj.save(update_fields=['resourceurl'])
+                except (BusinessRuleException, OperationalError) as error:
+                    return error
+                return None
+            finally:
+                connections['default'].close()
+
+        with ThreadPoolExecutor(max_workers=1) as executor:
+            result = executor.submit(save_from_snapshot)
+            try:
+                self.assertTrue(snapshot_ready.wait(timeout=5))
+                models.Attachment.objects.filter(pk=attachment.pk).update(
+                    attachmentlocation='image.jpg'
+                )
+            finally:
+                write_finished.set()
+            error = result.result(timeout=10)
+
+        self.assertIsInstance(error, (BusinessRuleException, OperationalError))
+        if isinstance(error, BusinessRuleException):
+            self.assertEqual(error.args[1]['localizationKey'], 'attachmentSourceConflict')
+        else:
+            self.assertEqual(error.args[0], 1020)
+        attachment.refresh_from_db()
+        self.assertEqual(attachment.attachmentlocation, 'image.jpg')
+        self.assertIsNone(attachment.resourceurl)
+
+    @skipUnlessDBFeature('has_select_for_update')
+    def test_competing_partial_updates_cannot_create_a_conflict(self):
+        attachment = models.Attachment.objects.create(origfilename='image.jpg')
+        first_validated = threading.Event()
+        second_validated = threading.Event()
+
+        def pause_after_validation(sender, instance, **kwargs):
+            if getattr(instance, '_test_source', None) == 'attachmentlocation':
+                first_validated.set()
+                second_validated.wait(timeout=2)
+            elif getattr(instance, '_test_source', None) == 'resourceurl':
+                second_validated.set()
+
+        def update_source(field, value):
+            close_old_connections()
+            try:
+                obj = models.Attachment.objects.get(pk=attachment.pk)
+                obj._test_source = field
+                setattr(obj, field, value)
+                try:
+                    obj.save(update_fields=[field])
+                except BusinessRuleException as error:
+                    return error
+                return None
+            finally:
+                connections['default'].close()
+
+        pre_save.connect(pause_after_validation, sender=models.Attachment, weak=False)
+        try:
+            with ThreadPoolExecutor(max_workers=2) as executor:
+                first = executor.submit(update_source, 'attachmentlocation', 'image.jpg')
+                self.assertTrue(first_validated.wait(timeout=5))
+                second = executor.submit(update_source, 'resourceurl', 'https://example.org/image.jpg')
+                first_result = first.result(timeout=10)
+                second_result = second.result(timeout=10)
+        finally:
+            pre_save.disconnect(pause_after_validation, sender=models.Attachment)
+
+        self.assertIsNone(first_result)
+        self.assertIsInstance(second_result, BusinessRuleException)
+        self.assertEqual(second_result.args[1]['localizationKey'], 'attachmentSourceConflict')
+        attachment.refresh_from_db()
+        self.assertEqual(attachment.attachmentlocation, 'image.jpg')
+        self.assertIsNone(attachment.resourceurl)
