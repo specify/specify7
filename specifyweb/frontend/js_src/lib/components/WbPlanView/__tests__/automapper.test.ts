@@ -713,6 +713,45 @@ test('prefers a literal bare rank over a competing spaced rank-and-field match',
   }
 });
 
+test.each(['autoMapper', 'suggestion'] as const)(
+  'prefers a literal rank over compact rank-and-field inference in %s',
+  (scope) => {
+    const spy = mockTreeRanks('Taxon', ['Family', 'FamilyAuthor (1)', 'Genus']);
+    try {
+      const results = new AutoMapperConstructor({
+        headers: ['FamilyAuthor (1)', 'GenusAuthor'],
+        baseTableName: 'Taxon',
+        scope,
+        getMappedFields: () => [],
+      }).map();
+      expect(results['FamilyAuthor (1)']).toEqual([
+        ['$FamilyAuthor (1)', 'name'],
+      ]);
+      expect(results.GenusAuthor).toEqual([['$Genus', 'author']]);
+    } finally {
+      spy.mockRestore();
+    }
+  }
+);
+
+test('does not compact-map a header with ambiguous literal ranks', () => {
+  const spy = mockTreeRanks('Taxon', [
+    'Family',
+    'FamilyAuthor (1)',
+    'FamilyAuthor-1',
+  ]);
+  try {
+    const results = new AutoMapperConstructor({
+      headers: ['FamilyAuthor (1)'],
+      baseTableName: 'Taxon',
+      getMappedFields: () => [],
+    }).map();
+    expect(results['FamilyAuthor (1)']).toBeUndefined();
+  } finally {
+    spy.mockRestore();
+  }
+});
+
 test('leaves ambiguous compact rank and field matches unmapped', () => {
   const spy = mockTreeRanks('Taxon', ['SuperFamily', 'Super Family', 'Genus']);
   try {

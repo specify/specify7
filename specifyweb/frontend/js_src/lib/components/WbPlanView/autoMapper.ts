@@ -773,7 +773,19 @@ export class AutoMapper {
       const headersWithCompactRankFieldMapping = new Set<string>();
       if (mode === 'synonymsAndMatches')
         this.getUnmappedHeaders().forEach(
-          ([headerName, { preOrdinalLowercaseHeaderName }]) => {
+          ([
+            headerName,
+            { preOrdinalLowercaseHeaderName, lowercaseHeaderName },
+          ]) => {
+            if (
+              getMatchingRankIndexes(
+                headerName,
+                preOrdinalLowercaseHeaderName,
+                lowercaseHeaderName
+              ).length > 0
+            )
+              return;
+
             const preOrdinalCompactHeaderName = normalizeRankName(
               preOrdinalLowercaseHeaderName.replaceAll(
                 regexRemoveParentheses,

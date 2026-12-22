@@ -16,8 +16,7 @@ import {
 type GeoLocateLevel = 'country' | 'state' | 'county';
 
 // These are supported aliases, not an exhaustive list of localized ranks.
-// Country names come from localization/common.ts; the French administrative
-// ranks are included for existing Geography definitions.
+// Country names come from localization/common.ts;
 const localizedRankNames: Record<GeoLocateLevel, ReadonlySet<string>> = {
   country: new Set(['страна', 'país', 'pays', 'країна', 'land', 'zemlja']),
   state: new Set(['région']),
