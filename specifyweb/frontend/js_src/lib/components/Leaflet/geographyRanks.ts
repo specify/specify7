@@ -50,12 +50,14 @@ export const geoLocateLevel = (
 ): GeoLocateLevel | undefined => {
   const englishLevel = geoLocateLevelForRankName(rankName);
   if (englishLevel !== undefined) return englishLevel;
+  if (rankName === undefined) return undefined;
+  const normalizedName = rankName.toLowerCase();
   const level = geoLocateLevels[rankId];
-  return level !== undefined &&
-    rankName !== undefined &&
-    localizedRankNames[level].has(rankName.toLowerCase())
-    ? level
-    : undefined;
+  if (level !== undefined)
+    return localizedRankNames[level].has(normalizedName) ? level : undefined;
+  return (['country', 'state', 'county'] as const).find((candidate) =>
+    localizedRankNames[candidate].has(normalizedName)
+  );
 };
 
 export function geographyRankPaths(): RA<MappingPath> {
