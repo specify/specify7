@@ -226,6 +226,8 @@ const headerComparisons: {
 export class AutoMapper {
   private readonly results: AutoMapperResults = {};
 
+  private readonly requestedSuggestions = new Set<string>();
+
   private readonly scope: AutoMapperScope = 'autoMapper';
 
   private readonly allowMultipleMappings: boolean = false;
@@ -1377,6 +1379,14 @@ export class AutoMapper {
             : localPathPart
         )
         .reverse();
+
+    // Shortcuts and field matches can request the same path. Compare requests
+    // before an occupied index changes the path stored in results.
+    if (this.scope === 'suggestion') {
+      const request = JSON.stringify([headerName, ...localPath]);
+      if (this.requestedSuggestions.has(request)) return false;
+      this.requestedSuggestions.add(request);
+    }
 
     /*
      * Check if this path is already mapped and if it is, increment

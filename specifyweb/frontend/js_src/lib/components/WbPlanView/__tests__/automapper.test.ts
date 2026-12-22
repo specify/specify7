@@ -31,6 +31,29 @@ test('finds shortcuts within the selected starting path', () => {
   ]);
 });
 
+test.each([false, true])(
+  'deduplicates shortcut and field suggestions when the first index is occupied: %s',
+  (occupied) => {
+    const headers = ['Determiner Last Name', 'Determiner Last'];
+    const results = new AutoMapperConstructor({
+      headers,
+      baseTableName: 'CollectionObject',
+      startingTable: 'Determination',
+      path: ['determinations', '#1'],
+      pathOffset: 1,
+      scope: 'suggestion',
+      getMappedFields: (path) =>
+        occupied && path[1] === '#1' ? ['lastName'] : [],
+    }).map();
+
+    headers.forEach((header) => {
+      expect(results[header]).toEqual([
+        ['determinations', occupied ? '#2' : '#1', 'determiner', 'lastName'],
+      ]);
+    });
+  }
+);
+
 theories(
   function AutoMapper(
     parameters: AutoMapperConstructorParameters
