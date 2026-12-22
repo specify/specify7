@@ -4,7 +4,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('specify', '0048_taxontreedefitem_parent_context_delete'),
+        ('specify', '0050_restore_missing_initial_constraints'),
     ]
 
     operations = [
