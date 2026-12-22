@@ -301,12 +301,24 @@ const externalThumbnailCache = new Map<
   string,
   { readonly expires: number; readonly result: Promise<string | undefined> }
 >();
+const maxExternalThumbnailCacheEntries = 100;
 
 export async function resolveExternalThumbnail(
   url: string
 ): Promise<string | undefined> {
+  const now = Date.now();
+  for (const [key, entry] of externalThumbnailCache)
+    if (entry.expires <= now) externalThumbnailCache.delete(key);
   const cached = externalThumbnailCache.get(url);
-  if (cached !== undefined && cached.expires > Date.now()) return cached.result;
+  if (cached !== undefined) {
+    externalThumbnailCache.delete(url);
+    externalThumbnailCache.set(url, cached);
+    return cached.result;
+  }
+  if (externalThumbnailCache.size >= maxExternalThumbnailCacheEntries) {
+    const oldest = externalThumbnailCache.keys().next().value;
+    if (oldest !== undefined) externalThumbnailCache.delete(oldest);
+  }
 
   const result = ajax<{ readonly thumbnail: string | null }>(
     '/attachment_gw/external_thumbnail/',
@@ -323,7 +335,7 @@ export async function resolveExternalThumbnail(
     return data.thumbnail ?? undefined;
   });
   externalThumbnailCache.set(url, {
-    expires: Date.now() + 24 * 60 * 60 * 1000,
+    expires: now + 24 * 60 * 60 * 1000,
     result,
   });
   try {

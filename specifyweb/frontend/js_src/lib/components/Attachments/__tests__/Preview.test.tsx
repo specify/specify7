@@ -98,6 +98,26 @@ describe('Thumbnail', () => {
     ).toHaveAttribute('href', url);
   });
 
+  test('allows reopening the metadata form for an external attachment', () => {
+    const toggle = jest.fn();
+    const attachment = new tables.Attachment.Resource({
+      ...testAttachment,
+      attachmentlocation: null,
+      resourceurl: 'https://external.example/sidebar.jpg',
+    });
+    const { getByRole } = mount(
+      <AttachmentViewer
+        attachment={attachment}
+        related={[undefined, jest.fn()]}
+        showMeta={false}
+        onToggleSidebar={toggle}
+        onViewRecord={undefined}
+      />
+    );
+    fireEvent.click(getByRole('button', { name: /Show form/i }));
+    expect(toggle).toHaveBeenCalledTimes(1);
+  });
+
   test('resolves and caches landing-page thumbnails, then falls back if the image fails', async () => {
     const url = 'https://external.example/landing-page-unique';
     const attachment = {
@@ -170,6 +190,23 @@ describe('Thumbnail', () => {
     } finally {
       now.mockRestore();
     }
+  });
+
+  test('evicts old thumbnail cache entries and reuses recent requests', async () => {
+    const urls = Array.from(
+      { length: 101 },
+      (_, index) => `https://external.example/bounded-cache-${index}`
+    );
+    await Promise.all([
+      resolveExternalThumbnail(urls[0]),
+      resolveExternalThumbnail(urls[0]),
+    ]);
+    expect(thumbnailResponse).toHaveBeenCalledTimes(1);
+    for (const url of urls.slice(1)) await resolveExternalThumbnail(url);
+    await resolveExternalThumbnail(urls[100]);
+    expect(thumbnailResponse).toHaveBeenCalledTimes(101);
+    await resolveExternalThumbnail(urls[0]);
+    expect(thumbnailResponse).toHaveBeenCalledTimes(102);
   });
 
   test('uses the icon when resolution fails and retries on a later request', async () => {

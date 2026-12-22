@@ -166,6 +166,19 @@ export function AttachmentViewer({
             <Link.NewTab href={externalResourceURL}>
               {attachmentsText.openExternalResource()}
             </Link.NewTab>
+            {canToggleSidebar && (
+              <Button.Icon
+                icon={
+                  isSidebarExpanded ? 'chevronDoubleRight' : 'chevronDoubleLeft'
+                }
+                title={
+                  isSidebarExpanded
+                    ? attachmentsText.hideForm()
+                    : attachmentsText.showForm()
+                }
+                onClick={onToggleSidebar}
+              />
+            )}
           </div>
         ) : attachmentServerStatus === 'unavailable' ? (
           <AttachmentServerUnavailable />
