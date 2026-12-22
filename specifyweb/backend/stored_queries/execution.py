@@ -997,9 +997,14 @@ def execute(
                     cat_num_sort_type = query_field.sort_type
                     break
             series_query = series_post_query(query, limit=SERIES_MAX_ROWS, offset=0, sort_type=cat_num_sort_type, is_count=True)
-            return {'count': len(series_query)}
+            count = len(series_query)
         else:
-            return {'count': query.count()}
+            count = query.count()
+        return {
+            'count': count,
+            **({'attachmentUrlWarning': next(iter(attachment_url_warnings))}
+               if attachment_url_warnings else {}),
+        }
     else:
         cat_num_col_id = None
         cat_num_sort_type = None

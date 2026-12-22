@@ -227,8 +227,14 @@ const runQueryCount = async (
     readonly limit: number;
     readonly recordSetId: number;
   }> = {}
-): Promise<number> =>
-  ajax<{ readonly count: number }>('/stored_query/ephemeral/', {
+): Promise<{
+  readonly count: number;
+  readonly attachmentUrlWarning?: AttachmentUrlWarning;
+}> =>
+  ajax<{
+    readonly count: number;
+    readonly attachmentUrlWarning?: AttachmentUrlWarning;
+  }>('/stored_query/ephemeral/', {
     method: 'POST',
     errorMode: 'dismissible',
     headers: { Accept: 'application/json' },
@@ -237,7 +243,7 @@ const runQueryCount = async (
       ...extras,
       countOnly: true,
     }),
-  }).then(({ data }) => data.count);
+  }).then(({ data }) => data);
 
 /**
  * Extracting the logic into a hook so that can be reused even outside the
@@ -276,13 +282,12 @@ export function useQueryResultsWrapper({
   const [props, setProps] = React.useState<
     | (Omit<PartialProps, 'resultsRef' | 'selectedRows' | 'totalCount'> & {
         readonly sourceFields: RA<QueryField>;
+        readonly attachmentUrlWarning: AttachmentUrlWarning | undefined;
       })
     | undefined
   >(undefined);
 
   const [isLoading, setIsLoading] = React.useState(false);
-  const [attachmentUrlWarning, setAttachmentUrlWarning] =
-    React.useState<AttachmentUrlWarning>();
   const [totalCount, setTotalCount] = React.useState<number | undefined>(
     undefined
   );
@@ -303,7 +308,6 @@ export function useQueryResultsWrapper({
     const generation = ++requestGeneration.current;
     selection?.[1](emptySelection());
     setIsLoading(true);
-    setAttachmentUrlWarning(undefined);
     setTotalCount(undefined);
 
     const isDistinct = queryResource.get('selectDistinct') === true;
@@ -333,19 +337,31 @@ export function useQueryResultsWrapper({
     };
 
     const fetchCount = async (): Promise<number> =>
-      runQueryCount(query, fetchPayload);
-    fetchCount()
-      .then((count) => {
-        if (generation === requestGeneration.current) setTotalCount(count);
-      })
-      .catch(raise);
+      (await runQueryCount(query, fetchPayload)).count;
+    const countRequest = runQueryCount(query, fetchPayload);
+    if (!isCountOnly)
+      countRequest
+        .then(({ count }) => {
+          if (generation === requestGeneration.current) setTotalCount(count);
+        })
+        .catch(raise);
 
     const initialData = isCountOnly
-      ? Promise.resolve(undefined)
-      : runQuery(query, { offset: 0, ...fetchPayload }, (warning) => {
-          if (generation === requestGeneration.current)
-            setAttachmentUrlWarning(warning);
-        });
+      ? countRequest.then(({ count, attachmentUrlWarning }) => ({
+          initialData: undefined,
+          count,
+          attachmentUrlWarning,
+        }))
+      : (() => {
+          let attachmentUrlWarning: AttachmentUrlWarning | undefined;
+          return runQuery(query, { offset: 0, ...fetchPayload }, (warning) => {
+            attachmentUrlWarning = warning;
+          }).then((initialData) => ({
+            initialData,
+            count: undefined,
+            attachmentUrlWarning,
+          }));
+        })();
     const fieldSpecsAndFields = queryFieldsToFieldSpecs(
       table.name,
       displayedFields
@@ -356,10 +372,12 @@ export function useQueryResultsWrapper({
     const queryFields = fieldSpecsAndFields.map(([field]) => field);
 
     initialData
-      .then((initialData) => {
+      .then(({ initialData, count, attachmentUrlWarning }) => {
         if (generation !== requestGeneration.current) return;
+        if (count !== undefined) setTotalCount(count);
         setProps({
           sourceFields,
+          attachmentUrlWarning,
           executedQuery: {
             ...query,
             collectionId: forceCollection,
@@ -435,6 +453,5 @@ export function useQueryResultsWrapper({
         selection,
         resultsRef,
         isLoading,
-        attachmentUrlWarning,
       };
 }
