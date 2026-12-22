@@ -274,9 +274,9 @@ export function AttachmentViewer({
               onSaved={undefined}
             />
             <span className="flex-1" />
-            {typeof originalUrl === 'string' && (
-              <div className="flex flex-wrap gap-2">
-                {attachmentServerStatus !== 'unavailable' && (
+            <div className="flex flex-wrap gap-2">
+              {typeof originalUrl === 'string' &&
+                attachmentServerStatus !== 'unavailable' && (
                   <>
                     <Component
                       className="flex-1 whitespace-nowrap"
@@ -299,19 +299,18 @@ export function AttachmentViewer({
                     </Component>
                   </>
                 )}
-                {typeof table === 'object' &&
-                typeof handleViewRecord === 'function' ? (
-                  <AttachmentRecordLink
-                    attachment={serialized}
-                    className="flex-1"
-                    related={[related, setRelated]}
-                    table={table}
-                    variant="button"
-                    onViewRecord={handleViewRecord}
-                  />
-                ) : undefined}
-              </div>
-            )}
+              {typeof table === 'object' &&
+              typeof handleViewRecord === 'function' ? (
+                <AttachmentRecordLink
+                  attachment={serialized}
+                  className="flex-1"
+                  related={[related, setRelated]}
+                  table={table}
+                  variant="button"
+                  onViewRecord={handleViewRecord}
+                />
+              ) : undefined}
+            </div>
           </div>
         ) : undefined
       }

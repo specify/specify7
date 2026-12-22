@@ -5,7 +5,9 @@ import { overrideAjax } from '../../../tests/ajax';
 import attachmentSettings from '../../../tests/ajax/static/context/attachment_settings.json';
 import { requireContext } from '../../../tests/helpers';
 import { mount } from '../../../tests/reactUtils';
+import { f } from '../../../utils/functools';
 import { Http } from '../../../utils/ajax/definitions';
+import { LoadingContext } from '../../Core/Contexts';
 import { serializeResource } from '../../DataModel/serializers';
 import { tables } from '../../DataModel/tables';
 import {
@@ -15,9 +17,15 @@ import {
   overrideAttachmentSettings,
   resolveExternalThumbnail,
 } from '../attachments';
+import * as Attachments from '../attachments';
 import { AttachmentPreview, Thumbnail } from '../Preview';
 import { AttachmentViewer } from '../Viewer';
-import { testAttachment } from './utils';
+import { testAttachment, testCollectionObjectAttachment } from './utils';
+
+jest.mock('../../Forms/ResourceView', () => ({
+  ...jest.requireActual('../../Forms/ResourceView'),
+  ResourceView: () => null,
+}));
 
 requireContext();
 
@@ -56,6 +64,7 @@ beforeEach(async () => {
 afterEach(() => {
   overrideAttachmentSettings(undefined);
   consoleError.mockRestore();
+  jest.restoreAllMocks();
 });
 
 describe('Thumbnail', () => {
@@ -116,6 +125,94 @@ describe('Thumbnail', () => {
     );
     fireEvent.click(getByRole('button', { name: /Show form/i }));
     expect(toggle).toHaveBeenCalledTimes(1);
+  });
+
+  test('opens the related record for an external attachment', async () => {
+    overrideAttachmentServerStatus('unavailable');
+    const handleViewRecord = jest.fn();
+    const attachment = new tables.Attachment.Resource({
+      ...testAttachment,
+      attachmentlocation: null,
+      resourceurl: 'https://external.example/record.jpg',
+    });
+    const related = new tables.CollectionObjectAttachment.Resource(
+      testCollectionObjectAttachment
+    );
+    const { getByRole, queryByRole, user } = mount(
+      <LoadingContext.Provider value={f.void}>
+        <AttachmentViewer
+          attachment={attachment}
+          related={[related, jest.fn()]}
+          showMeta
+          onViewRecord={handleViewRecord}
+        />
+      </LoadingContext.Provider>
+    );
+
+    await user.click(getByRole('button', { name: /Collection Object/i }));
+    await waitFor(() =>
+      expect(handleViewRecord).toHaveBeenCalledWith(
+        tables.CollectionObject,
+        51_731
+      )
+    );
+    expect(queryByRole('link', { name: /Download/i })).not.toBeInTheDocument();
+  });
+
+  test.each([
+    [null, true],
+    [1, false],
+  ])(
+    'hides the record action without a table or callback (%s, %s)',
+    (tableId, hasCallback) => {
+      const attachment = new tables.Attachment.Resource({
+        ...testAttachment,
+        tableID: tableId,
+        attachmentLocation: null,
+        resourceURL: 'https://external.example/no-action.jpg',
+      });
+      const { queryByRole } = mount(
+        <AttachmentViewer
+          attachment={attachment}
+          related={[undefined, jest.fn()]}
+          showMeta
+          onViewRecord={hasCallback ? jest.fn() : undefined}
+        />
+      );
+
+      expect(
+        queryByRole('button', { name: /Collection Object/i })
+      ).not.toBeInTheDocument();
+    }
+  );
+
+  test('keeps managed-file controls alongside the record action', async () => {
+    jest
+      .spyOn(Attachments, 'useAttachmentServerStatus')
+      .mockReturnValue('available');
+    overrideAttachmentSettings({
+      ...attachmentSettings,
+      read: 'https://assets.example/fileget',
+      token_required_for_get: false,
+    });
+    const attachment = new tables.Attachment.Resource(testAttachment);
+    const { findByRole, getByRole } = mount(
+      <AttachmentViewer
+        attachment={attachment}
+        related={[undefined, jest.fn()]}
+        showMeta
+        onViewRecord={jest.fn()}
+      />
+    );
+
+    expect(await findByRole('link', { name: /Download/i })).toHaveAttribute(
+      'href',
+      expect.stringContaining('/attachment_gw/proxy/')
+    );
+    expect(getByRole('link', { name: /Open in new tab/i })).toBeInTheDocument();
+    expect(
+      getByRole('button', { name: /Collection Object/i })
+    ).toBeInTheDocument();
   });
 
   test('resolves and caches landing-page thumbnails, then falls back if the image fails', async () => {
