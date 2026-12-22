@@ -10,7 +10,7 @@ from django.test import SimpleTestCase, override_settings
 from sqlalchemy import String, create_engine, sql
 
 from specifyweb.backend.attachment_gw import views as attachment_gw
-from specifyweb.backend.export.dwca import make_dwca
+from specifyweb.backend.export.dwca import make_dwca, validate_definition
 from specifyweb.backend.stored_queries.execution import execute, query_to_csv
 from specifyweb.backend.stored_queries.attachment_urls import AttachmentURLType, asset_url_config
 from specifyweb.backend.stored_queries.queryfieldspec import QueryFieldSpec
@@ -22,6 +22,34 @@ from specifyweb.specify.models import Attachment, Collectionobjectattachment
 @override_settings(WEB_ATTACHMENT_COLLECTION="Test Collection & Images",
                    WEB_ATTACHMENT_REQUIRES_KEY_FOR_GET=False)
 class TestAttachmentResourceURLProjection(SimpleTestCase):
+    def test_dwca_core_aggregation_preserves_other_field_semantics(self):
+        definition = '''<definition>
+          <core rowType="http://rs.tdwg.org/dwc/terms/Occurrence">
+            <queries><query contextTableId="1" name="occurrence.csv">
+              <id stringId="1.collectionobject.collectionobjectid" isRelFld="false"
+                  oper="8" value="" isNot="false"/>
+              <field stringId="1,111-collectionObjectAttachments,41.attachment.{field}"
+                  isRelFld="{relation}" oper="{operator}" value="" isNot="{negate}"
+                  formatName="existing" term="http://purl.org/dc/terms/references"/>
+            </query></queries>
+          </core>
+        </definition>'''
+        for field, relation, operator, negate in (
+            ('resourceURL', 'false', 1, 'false'),
+            ('resourceURL', 'false', 8, 'true'),
+            ('attachmentLocation', 'false', 8, 'false'),
+            ('attachment', 'true', 8, 'false'),
+        ):
+            with self.subTest(field=field, operator=operator, negate=negate):
+                core, _ = validate_definition(definition.format(
+                    field=field, relation=relation, operator=operator, negate=negate,
+                ))
+                query = core.queries[0]
+                self.assertEqual(
+                    query.get_field_specs(aggregate_media=True)[1],
+                    query.get_field_specs()[1],
+                )
+
     def project(self, resource_url, location, path=None):
         spec = QueryFieldSpec.from_path(path or ["Attachment", "resourceURL"])
         attachment = sql.select([
@@ -615,6 +643,51 @@ class TestAttachmentResourceURLResults(SQLAlchemySetup):
                     rows,
                 )
                 self.assertIn([str(other.id), self.expected[0][1]], rows)
+
+    def test_dwca_core_aggregates_multiple_external_resource_urls(self):
+        co = self.collectionobjects[0]
+        urls = [
+            'https://external.example/first.jpg',
+            'https://external.example/second.jpg?items=a,b',
+        ]
+        for ordinal, url in enumerate(urls):
+            attachment = Attachment.objects.create(
+                origfilename=f'image-{ordinal}.jpg', resourceurl=url
+            )
+            Collectionobjectattachment.objects.create(
+                collectionobject=co, attachment=attachment, ordinal=ordinal,
+                collectionmemberid=self.collection.id,
+            )
+        definition = '''<definition>
+          <core rowType="http://rs.tdwg.org/dwc/terms/Occurrence">
+            <queries><query contextTableId="1" name="occurrence.csv">
+              <id stringId="1.collectionobject.collectionobjectid" isRelFld="false"
+                  oper="8" value="" isNot="false"/>
+              <field stringId="1,111-collectionObjectAttachments,41.attachment.resourceURL"
+                  isRelFld="false" oper="8" value="" isNot="false"
+                  term="{term}"/>
+            </query></queries>
+          </core>
+        </definition>'''
+        for term in (
+            'http://rs.tdwg.org/dwc/terms/associatedMedia',
+            'http://purl.org/dc/terms/references',
+        ):
+            with self.subTest(term=term), TemporaryDirectory() as directory:
+                path = Path(directory) / 'export.zip'
+                with patch('specifyweb.backend.export.dwca.session_context',
+                           TestAttachmentResourceURLResults.test_session_context), \
+                     patch('specifyweb.backend.stored_queries.execution.set_group_concat_max_len'):
+                    make_dwca(
+                        self.collection, self.specifyuser,
+                        definition.format(term=term), str(path),
+                    )
+                with ZipFile(path) as archive, archive.open('occurrence.csv') as exported:
+                    rows = list(csv.reader(io.TextIOWrapper(exported)))
+                self.assertEqual(
+                    [row for row in rows if row[0] == str(co.id)],
+                    [[str(co.id), '; '.join(urls)]],
+                )
 
     def test_dwca_preserves_filter_on_media_field(self):
         co = self.collectionobjects[0]

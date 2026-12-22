@@ -12,7 +12,7 @@ from xml.dom import minidom
 
 from specifyweb.backend.stored_queries.execution import query_to_csv
 from specifyweb.backend.stored_queries.attachment_urls import (
-    ATTACHMENT_URL_AGGREGATOR, attachment_aggregate_spec,
+    ATTACHMENT_URL_AGGREGATOR, attachment_aggregate_spec, attachment_url_field,
 )
 from specifyweb.backend.stored_queries.queryfield import QueryField, EphemeralField
 from specifyweb.backend.stored_queries.models import session_context
@@ -186,7 +186,13 @@ class Query(namedtuple(
             field = QueryField.from_spqueryfield(definition.field_spec)
             aggregate_spec = (
                 attachment_aggregate_spec(field.fieldspec)
-                if aggregate_media and definition.term == 'http://rs.tdwg.org/dwc/terms/associatedMedia'
+                if aggregate_media and (
+                    definition.term == 'http://rs.tdwg.org/dwc/terms/associatedMedia'
+                    or (
+                        field.display and not definition.is_core_id
+                        and attachment_url_field(field.fieldspec) is not None
+                    )
+                )
                 else None
             )
             if aggregate_spec is not None and field.op_num == 8 and not field.negate:
