@@ -65,11 +65,12 @@ export function WbNoUploadPlan({
         <TemplateSelection
           headers={[]}
           onClose={(): void => setChoosingPlan(false)}
-          onSelect={(uploadPlan): void => {
+          onSelect={(uploadPlan, columnOrder): void => {
             loading(
               ping(`/api/workbench/dataset/${datasetId}/`, {
                 method: 'PUT',
-                body: { uploadplan: uploadPlan },
+                // Carry source order into the save before opening the mapper.
+                body: { uploadplan: uploadPlan, columnOrder },
               }).then(() => {
                 window.location.href = `/specify/workbench/plan/${datasetId}/`;
               })

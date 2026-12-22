@@ -5,10 +5,15 @@ from django.test import Client
 from specifyweb.backend.notifications.models import Message
 from specifyweb.backend.permissions.models import UserPolicy
 from specifyweb.backend.workbench.models import Spdataset
-from specifyweb.specify.models import Agent, Collectionobject, Recordset, Specifyuser
+from specifyweb.specify.models import Agent, Collectionobject, Recordset, Specifyuser, Spauditlogfield
 from specifyweb.specify.tests.test_api import ApiTests
 from .upload import upload as uploader
+from .upload.upload_attachments import ATTACHMENTS_COLUMN
+from .upload.upload_table import UploadTable
+from .upload.upload_plan_schema import parse_column_options
 from .upload.upload_result import UploadResult
+from specifyweb.specify.api.crud import create_obj
+from .upload.uploadable import BatchEditJson
 
 
 class DataSetTests(ApiTests):
@@ -243,6 +248,64 @@ class DataSetTests(ApiTests):
         )
         self.assertEqual(dataset["uploadplan"], uploadplan)
 
+    def test_mapping_import_preserves_column_order(self) -> None:
+        self.client.force_login(self.specifyuser)
+        plan = {
+            "baseTableName": "collectionobject",
+            "uploadable": {
+                "uploadTable": {
+                    "wbcols": {"catalognumber": "Cat #", "remarks": "Remarks"},
+                    "static": {},
+                    "toOne": {},
+                    "toMany": {},
+                }
+            },
+        }
+        order = ["Remarks", "Unmapped", "Cat #"]
+        for columns, visualorder, rows, expected in (
+            ([], None, [], order),
+            (
+                [ATTACHMENTS_COLUMN], None, [["image.jpg", ""]],
+                [ATTACHMENTS_COLUMN, *order],
+            ),
+            (
+                ["Keep", "Cat #"], [1, 0], [["note", "123", ""]],
+                ["Cat #", "Keep", "Remarks", "Unmapped"],
+            ),
+        ):
+            with self.subTest(columns=columns):
+                dataset = Spdataset.objects.create(
+                    name="Mapping destination",
+                    collection=self.collection,
+                    specifyuser=self.specifyuser,
+                    columns=columns,
+                    visualorder=visualorder,
+                    data=rows,
+                )
+                url = f"/api/workbench/dataset/{dataset.id}/"
+                response = self.client.put(
+                    url, {"uploadplan": plan, "columnOrder": order},
+                    content_type="application/json",
+                )
+                self.assertEqual(response.status_code, 204)
+                saved = self.client.get(url).json()
+                displayed = saved["columns"]
+                if saved["visualorder"] is not None:
+                    displayed = [displayed[index] for index in saved["visualorder"]]
+                self.assertEqual(displayed, expected)
+                self.assertEqual(saved["uploadplan"], plan)
+                padding = [""] * (len(expected) - len(columns))
+                self.assertEqual(
+                    saved["rows"], [row[:-1] + padding + row[-1:] for row in rows]
+                )
+
+                response = self.client.put(
+                    url, {"uploadplan": plan, "columnOrder": ["Cat #", "Cat #"]},
+                    content_type="application/json",
+                )
+                self.assertEqual(response.status_code, 400)
+                self.assertEqual(self.client.get(url).json(), saved)
+
 class ChangeOwnershipTests(ApiTests):
     def setUp(self) -> None:
         super().setUp()
@@ -341,3 +404,63 @@ class ChangeOwnershipTests(ApiTests):
         self.dataset.refresh_from_db()
         self.assertEqual(self.dataset.specifyuser, self.specifyuser)
         self.assertFalse(Message.objects.exists())
+
+class AuditLogTests(ApiTests):
+    def setUp(self) -> None:
+        super().setUp()
+
+    def test_CO_to_one_relationship_logging(self) -> None:
+        event_0 = create_obj(self.collection, self.agent, "Collectingevent", {
+            "stationfieldnumber":"betest0",
+            "discipline":self.discipline
+        })
+        event_1= create_obj(self.collection, self.agent, 'Collectingevent', {
+            "stationfieldnumber":"betest1",
+            "discipline":self.discipline
+        })
+
+        obj_data = {
+            "catalognumber":"111111111",
+            "collectingevent":event_0,
+            "collectionmemberid":self.collection.id,
+            "collection":self.collection,
+            "version":0
+        }
+        collection_object=create_obj(self.collection, self.agent, "Collectionobject", obj_data)
+
+
+        plan = UploadTable(
+            name="Collectionobject",
+            wbcols={"catalognumber":parse_column_options("catno")},
+            overrideScope=None,
+            static={},
+            toMany={},
+            toOne={
+                "collectingevent":UploadTable(
+                    name="Collectingevent",
+                    wbcols={"stationfieldnumber":parse_column_options("eventid")},
+                    overrideScope=None,
+                    static={},
+                    toOne={},
+                    toMany={}
+                )
+            }
+        )
+        data = [
+                {"catno":collection_object.catalognumber, "eventid":event_1.stationfieldnumber}
+        ]
+
+        batch_edit_packs: list[BatchEditJson | None]=[
+                BatchEditJson(
+                    self={"id": int(collection_object.id), "version":int(collection_object.version), "ordernumber":None},
+                    to_one={},
+                    to_many={}
+                ), 
+        ]
+
+        upload_results=uploader.do_upload(self.collection, data, plan, self.agent.id, batch_edit_packs=batch_edit_packs)
+        self.assertFalse(any(map(lambda obj : obj.contains_failure(), upload_results)))
+        latest_update: Spauditlogfield = Spauditlogfield.objects.order_by("timestampcreated")[0]
+        recordid = latest_update.spauditlog.recordid if latest_update.spauditlog else None
+        self.assertEqual(recordid, collection_object.id)
+        self.assertEqual(latest_update.fieldname, "collectingevent")

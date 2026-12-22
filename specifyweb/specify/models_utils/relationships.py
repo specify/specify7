@@ -171,7 +171,7 @@ def _handle_fk_field(collection, agent, obj, field, value, read_checker):
     elif hasattr(value, 'items'):  # i.e. it's a dict of some sort
         # The related object is represented by a nested dict of data.
         rel_model = field.related_model
-        datamodel_field = obj.specify_model.get_relationship(field_name)
+        datamodel_field = obj.specify_model.get_relationship_strict(field_name)
         rel_obj = update_or_create_resource(collection, agent, rel_model, value, obj if dependent else None, datamodel_field)
 
         setattr(obj, field_name, rel_obj)
@@ -209,7 +209,6 @@ def _handle_remote_fk_field(obj, field, value, read_checker):
 
     elif isinstance(value, field.related_model):
         # The related value was patched into the data by a parent object.
-        setattr(obj, field_name, value)
         rel_data = _obj_to_data(value, read_checker)
         new_related_id = value.id
 
@@ -218,7 +217,6 @@ def _handle_remote_fk_field(obj, field, value, read_checker):
         assert not dependent, f"didn't get inline data for dependent field {field_name} in {obj}: {value!r}"
         fk_model, fk_id = strict_uri_to_model(value, field.related_model.__name__)
         rel_obj = get_object_or_404(fk_model, id=fk_id)
-        setattr(obj, field_name, rel_obj)
         rel_data = _obj_to_data(rel_obj, read_checker)
         new_related_id = rel_obj.pk
 
@@ -234,7 +232,7 @@ def _handle_remote_fk_field(obj, field, value, read_checker):
     if str(old_related_id) != str(new_related_id):
         dirty.append(FieldChangeInfo(field_name=field_name, old_value=old_related_id, new_value=new_related_id))
 
-    if not rel_data is None: 
+    if rel_data is not None:
         remote_to_ones.append((field.remote_field, rel_data, dependent))
     return dependents_to_delete, dirty, remote_to_ones
 

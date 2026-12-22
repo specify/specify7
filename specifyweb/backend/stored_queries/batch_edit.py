@@ -99,6 +99,10 @@ def parse(value: Any | None, query_field: QueryField) -> Any:
 def get_tree_rank_record(key) -> TreeRankRecord:
     from specifyweb.backend.workbench.upload.treerecord import RANK_KEY_DELIMITER
 
+    # BUG: If a field like "taxon -> (any rank) -> definition -> name" or
+    # similar is mapped, this results in a ValueError as the key will not
+    # include the RANK_KEY_DELIMITER.
+    # In the aforementioned case for example, the key will just be "definition"
     tree_name, rank_name, tree_def_id = tuple(key.split(RANK_KEY_DELIMITER))
     return TreeRankRecord(RANK_KEY_DELIMITER.join([tree_name, rank_name]), int(tree_def_id))
 
@@ -706,7 +710,7 @@ class RowPlanCanonical(NamedTuple):
         # Yuk, finally.
 
         # Whether we are something like [det-> (T -- what we are) -> tree].
-        # Set break points in handle_tree_field in query_construct.py to figure out what this means.
+        # Set break points in handle_tree_field in query_construct_model.py to figure out what this means.
         intermediary_to_tree = any(
             canonical.batch_edit_pack is not None
             and canonical.batch_edit_pack.is_part_of_tree(query_fields)
@@ -777,7 +781,7 @@ class RowPlanCanonical(NamedTuple):
                 base_table
                 if intermediary_to_tree
                 else datamodel.get_table_strict(
-                    base_table.get_relationship(rel_name).relatedModelName
+                    base_table.get_relationship_strict(rel_name).relatedModelName
                 )
             )
             return _self.to_upload_plan(

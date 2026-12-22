@@ -25,6 +25,8 @@ import {
 import type { QueryResultRow, QueryResultsSplitPaneProps } from './Results';
 import { QueryResults } from './Results';
 import { SplitView } from './SplitView';
+import type { ExecutedQuery, QuerySelection } from './selection';
+import { emptySelection } from './selection';
 
 // TODO: [FEATURE] allow customizing this and other constants as make sense
 const fetchSize = 40;
@@ -44,6 +46,7 @@ export function QueryResultsWrapper({
   splitHorizontal,
   splitPrimaryPaneMaxWidth,
   isSplit,
+  renderActions,
   ...props
 }: ResultsProps & {
   readonly createRecordSet: JSX.Element | undefined;
@@ -59,6 +62,15 @@ export function QueryResultsWrapper({
   readonly splitPrimaryPaneMaxWidth?: string;
   readonly isSplit?: boolean;
   readonly onReRun: () => void;
+  readonly renderActions?: (
+    query: ExecutedQuery,
+    sourceFields: RA<QueryField>
+  ) =>
+    | {
+        readonly createRecordSet: JSX.Element | undefined;
+        readonly extraButtons: JSX.Element | undefined;
+      }
+    | undefined;
   readonly renderSplitPane?: (props: QueryResultsSplitPaneProps) => JSX.Element;
 }): JSX.Element | null {
   const wrappedProps = useQueryResultsWrapper(props);
@@ -67,7 +79,11 @@ export function QueryResultsWrapper({
     return props.queryRunCount === 0 ? null : (
       <div className="flex-1 snap-start">{loadingGif}</div>
     );
-  const { isLoading, ...newProps } = wrappedProps;
+  const { isLoading, sourceFields, ...newProps } = wrappedProps;
+  const actions =
+    newProps.executedQuery === undefined
+      ? undefined
+      : renderActions?.(newProps.executedQuery, sourceFields);
 
   const queryResults = (
     <div
@@ -79,8 +95,12 @@ export function QueryResultsWrapper({
           {...newProps}
           onResults={handleResults}
           onDeleted={handleDeleted}
-          createRecordSet={createRecordSet}
-          extraButtons={extraButtons}
+          createRecordSet={
+            actions === undefined ? createRecordSet : actions.createRecordSet
+          }
+          extraButtons={
+            actions === undefined ? extraButtons : actions.extraButtons
+          }
           onReRun={handleReRun}
           renderSplitPane={renderSplitPane}
           isSplit={isSplit}
@@ -132,6 +152,8 @@ type ResultsProps = {
     newFields: RA<QueryField>
   ) => void;
   readonly selectedRows: GetSet<ReadonlySet<number>>;
+  readonly selection?: GetSet<QuerySelection>;
+  readonly showSelectionControls?: boolean;
   readonly containerClassName?: string;
   readonly tableClassName?: string;
   readonly onResults?: (results: RA<QueryResultRow | undefined>) => void;
@@ -213,16 +235,26 @@ export function useQueryResultsWrapper({
   onResults: handleResults,
   onMerged: handleMerged,
   selectedRows: [selectedRows, setSelectedRows],
+  selection,
+  showSelectionControls,
   scrollRef,
   restoreScrollTopRef,
   resultsRef,
-}: ResultsProps): (PartialProps & { readonly isLoading: boolean }) | undefined {
+}: ResultsProps):
+  | (PartialProps & {
+      readonly isLoading: boolean;
+      readonly sourceFields: RA<QueryField>;
+    })
+  | undefined {
   /*
    * Need to store all props in a state so that query field edits do not affect
    * the query results until query is reRun
    */
   const [props, setProps] = React.useState<
-    Omit<PartialProps, 'resultsRef' | 'selectedRows' | 'totalCount'> | undefined
+    | (Omit<PartialProps, 'resultsRef' | 'selectedRows' | 'totalCount'> & {
+        readonly sourceFields: RA<QueryField>;
+      })
+    | undefined
   >(undefined);
 
   const [isLoading, setIsLoading] = React.useState(false);
@@ -244,15 +276,15 @@ export function useQueryResultsWrapper({
     if (queryRunCount === previousQueryRunCount.current) return;
     previousQueryRunCount.current = queryRunCount;
     const generation = ++requestGeneration.current;
+    selection?.[1](emptySelection());
     setIsLoading(true);
     setTotalCount(undefined);
 
     const isDistinct = queryResource.get('selectDistinct') === true;
-    const allFields = augmentQueryFields(
-      table.name,
-      fields.filter(({ mappingPath }) => mappingPathIsComplete(mappingPath)),
-      isDistinct
+    const sourceFields = fields.filter(({ mappingPath }) =>
+      mappingPathIsComplete(mappingPath)
     );
+    const allFields = augmentQueryFields(table.name, sourceFields, isDistinct);
 
     const fetchPayload = {
       collectionId: forceCollection,
@@ -298,6 +330,13 @@ export function useQueryResultsWrapper({
       .then((initialData) => {
         if (generation !== requestGeneration.current) return;
         setProps({
+          sourceFields,
+          executedQuery: {
+            ...query,
+            collectionId: forceCollection,
+            recordSetId,
+          },
+          showSelectionControls,
           queryResource,
           containerClassName,
           tableClassName,
@@ -364,6 +403,7 @@ export function useQueryResultsWrapper({
         ...props,
         totalCount,
         selectedRows: [selectedRows, setSelectedRows],
+        selection,
         resultsRef,
         isLoading,
       };

@@ -9,6 +9,61 @@ import { createDictionary } from './utils';
 // Refer to "Guidelines for Programmers" in ./README.md before editing this file
 
 export const resourcesText = createDictionary({
+  browseResources: {
+    'en-us': 'Browse Resources',
+    'de-ch': 'Ressourcen durchsuchen',
+    'es-es': 'Explorar recursos',
+    'fr-fr': 'Parcourir les ressources',
+    'hr-hr': 'Pregledajte resurse',
+    nb: 'Bla gjennom ressurser',
+    'pt-br': 'Explorar recursos',
+    'ru-ru': 'Просмотрите ресурсы',
+    'uk-ua': 'Переглянути ресурси',
+  },
+  searchResources: {
+    'en-us': 'Search Resources',
+    'de-ch': 'Ressourcen durchsuchen',
+    'es-es': 'Recursos de búsqueda',
+    'fr-fr': 'Rechercher dans les ressources',
+    'hr-hr': 'Pretraživanje resursa',
+    nb: 'Søk i ressurser',
+    'pt-br': 'Recursos de pesquisa',
+    'ru-ru': 'Поиск ресурсов',
+    'uk-ua': 'Пошук ресурсів',
+  },
+  showResources: {
+    'en-us': 'Filter Resources',
+    'de-ch': 'Filterressourcen',
+    'es-es': 'Recursos de filtrado',
+    'fr-fr': 'Filtrer dans les ressources',
+    'hr-hr': 'Filtriraj resurse',
+    nb: 'Filtrer ressurser',
+    'pt-br': 'Filtrar recursos',
+    'ru-ru': 'Фильтрация ресурсов',
+    'uk-ua': 'Фільтрувати ресурси',
+  },
+  allResources: {
+    'en-us': 'All Resources',
+    'de-ch': 'Alle Ressourcen',
+    'es-es': 'Todos los recursos',
+    'fr-fr': 'Toutes les ressources',
+    'hr-hr': 'Svi resursi',
+    nb: 'Alle ressurser',
+    'pt-br': 'Todos os recursos',
+    'ru-ru': 'Все ресурсы',
+    'uk-ua': 'Усі ресурси',
+  },
+  filterByType: {
+    'en-us': 'Filter by type…',
+    'de-ch': 'Nach Typ filtern…',
+    'es-es': 'Filtrar por tipo…',
+    'fr-fr': 'Filtrer par type…',
+    'hr-hr': 'Filtriraj po vrsti…',
+    nb: 'Filtrer etter type…',
+    'pt-br': 'Filtrar por tipo…',
+    'ru-ru': 'Фильтр по типу…',
+    'uk-ua': 'Фільтрувати за типом…',
+  },
   appResources: {
     'en-us': 'App Resources',
     'ru-ru': 'Ресурсы приложения',
@@ -107,17 +162,6 @@ export const resourcesText = createDictionary({
     'pt-br': 'Tipos de usuários',
     'hr-hr': 'Vrste korisnika',
     nb: 'Bruker Format',
-  },
-  resources: {
-    'en-us': 'Resources',
-    'ru-ru': 'Ресурсы',
-    'es-es': 'Recursos',
-    'fr-fr': 'Ressources',
-    'uk-ua': 'Ресурси',
-    'de-ch': 'Ressourcen',
-    'pt-br': 'Recursos',
-    'hr-hr': 'Resursi',
-    nb: 'Ressurser',
   },
   subCategories: {
     'en-us': 'Sub-categories',
@@ -224,7 +268,7 @@ export const resourcesText = createDictionary({
     'de-ch':
       'Das „Feldformat“ steuert, wie Daten für ein bestimmtes Tabellenfeld in Abfrageergebnissen, Exporten und Formularen angezeigt werden. Es verwaltet die automatische Nummerierung und die Zusammensetzung der verschiedenen Bestandteile, die das Feld definieren.',
     'es-es':
-      'El "Formato de campo" controla cómo se muestran los datos de un campo de tabla específico en los resultados de las consultas, las exportaciones y los formularios. Gestiona la numeración automática y la composición de las distintas partes que definen el campo.',
+      'El “Formato de campo” controla cómo se muestran los datos de un campo de tabla específico en los resultados de las consultas, las exportaciones y los formularios. Gestiona la numeración automática y la composición de las distintas partes que definen el campo.',
     'fr-fr':
       'Le paramètre « Format de champ » détermine l’affichage des données d’un champ de table spécifique dans les résultats de requêtes, les exportations et les formulaires. Il gère la numérotation automatique et la composition des différents éléments qui définissent le champ.',
     'pt-br':
@@ -263,7 +307,7 @@ export const resourcesText = createDictionary({
     'en-us':
       'The “Table Format” controls how data from a specific table is shown in query results, exports, and query combo boxes. It determines the fields to display and their order. Conditional formatting can be configured based on a value in the record.',
     'de-ch':
-      'Die „Tabellenformatierung“ steuert, wie Daten aus einer bestimmten Tabelle in Abfrageergebnissen, Exporten und Abfrage-Kombinationsfeldern dargestellt werden. Sie bestimmt die anzuzeigenden Felder und deren Reihenfolge. Die bedingte Formatierung kann basierend auf einem Wert im Datensatz konfiguriert werden.',
+      'Das „Tabellenformat“ steuert, wie Daten aus einer bestimmten Tabelle in Abfrageergebnissen, Exporten und Abfrage-Kombinationsfeldern dargestellt werden. Es bestimmt die anzuzeigenden Felder und deren Reihenfolge. Die bedingte Formatierung kann basierend auf einem Wert im Datensatz konfiguriert werden.',
     'es-es':
       'El formato de tabla controla cómo se muestran los datos de una tabla específica en los resultados de las consultas, las exportaciones y los cuadros combinados de consulta. Determina los campos que se mostrarán y su orden. Se puede configurar un formato condicional en función de un valor del registro.',
     'fr-fr':
@@ -273,7 +317,7 @@ export const resourcesText = createDictionary({
     'uk-ua':
       '«Формат таблиці» керує тим, як дані з певної таблиці відображаються в результатах запитів, експорті та комбінованих полях запитів. Він визначає поля для відображення та їх порядок. Умовне форматування можна налаштувати на основі значення в записі.',
     'pt-br':
-      'O “Formato da Tabela” controla como os dados de uma tabela específica são exibidos nos resultados da consulta, nas exportações e nas caixas de combinação de consultas. Ele determina os campos a serem exibidos e a ordem em que serão exibidos. A formatação condicional pode ser configurada com base em um valor no registro.',
+      'O “Formato da Tabela” controla como os dados de uma tabela específica são exibidos nos resultados da consulta, nas exportações e nas caixas de combinação de consulta. Ele determina os campos a serem exibidos e a ordem em que serão exibidos. A formatação condicional pode ser configurada com base em um valor no registro.',
     'hr-hr':
       '„Format tablice“ kontrolira kako se podaci iz određene tablice prikazuju u rezultatima upita, izvozima i kombiniranim okvirima upita. Određuje polja za prikaz i njihov redoslijed. Uvjetno oblikovanje može se konfigurirati na temelju vrijednosti u zapisu.',
     nb: '«Tabellformat» styrer hvordan data fra en bestemt tabell vises i spørreresultater, eksportfiler og kombinasjonsbokser for spørringer. Det bestemmer hvilke felt som skal vises og rekkefølgen deres. Betinget formatering kan konfigureres basert på en verdi i posten.',
@@ -679,7 +723,7 @@ export const resourcesText = createDictionary({
     'es-es':
       'Busque en los registros de su colección para obtener una vista previa del formateador de registros.',
     'fr-fr':
-      'Recherchez les enregistrements de votre collection pour prévisualiser le formatage des enregistrements.',
+      'Recherchez les enregistrements de votre collection pour prévisualiser le formatage des enregistrements',
     'ru-ru':
       'Найдите записи в своей коллекции, чтобы просмотреть их форматирование.',
     'uk-ua':
@@ -694,7 +738,7 @@ export const resourcesText = createDictionary({
     'en-us': 'Visual editor is not available for this resource',
     'de-ch': 'Für diese Ressource ist kein visueller Editor verfügbar.',
     'es-es': 'El editor visual no está disponible para este recurso.',
-    'fr-fr': "L'éditeur visuel n'est pas disponible pour cette ressource.",
+    'fr-fr': "L'éditeur visuel n'est pas disponible pour cette ressource",
     'ru-ru': 'Визуальный редактор для этого ресурса недоступен.',
     'uk-ua': 'Візуальний редактор недоступний для цього ресурсу',
     'pt-br': 'O editor visual não está disponível para este recurso.',
@@ -808,24 +852,29 @@ export const resourcesText = createDictionary({
       'Ovaj format će se koristiti samo ako je vrijednost polja uvjeta jednaka ovom uvjetu i nije null.',
     nb: 'Dette formatet vil bare bli brukt hvis betingelsene er oppfylt og ikke er null.',
   },
-  wrongScopeWarning: {
-    'en-us':
-      "This resource belongs to a different collection/discipline than the one you are currently in. It's recommended to switch collection before editing this resource",
+  wrongScopeWarningSummary: {
+    'en-us': 'Different collection or discipline',
+    'de-ch': 'Andere Sammlung oder Disziplin',
+    'es-es': 'Colección o disciplina diferente',
+    'fr-fr': 'Collection ou discipline différente',
+    'ru-ru': 'Другая коллекция или дисциплина',
+    'uk-ua': 'Інша колекція або дисципліна',
+    'pt-br': 'Coleção ou disciplina diferente',
+    'hr-hr': 'Druga zbirka ili disciplina',
+    nb: 'Annen samling eller disiplin',
+  },
+  wrongScopeWarningDetails: {
+    'en-us': 'Switch to that collection before editing this resource.',
     'de-ch':
-      'Diese Ressource gehört zu einer anderen Sammlung/Disziplin als der, in der Sie sich aktuell befinden. Es wird empfohlen, die Sammlung zu wechseln, bevor Sie diese Ressource bearbeiten.',
-    'es-es':
-      'Este recurso pertenece a una colección/disciplina diferente a la que estás utilizando actualmente. Se recomienda cambiar de colección antes de editar este recurso.',
-    'fr-fr':
-      'Cette ressource appartient à une collection/discipline différente de celle dans laquelle vous vous trouvez actuellement. Il est recommandé de changer de collection avant de modifier cette ressource.',
+      'Wechseln Sie zu dieser Sammlung, bevor Sie diese Ressource bearbeiten.',
+    'es-es': 'Cambia a esa colección antes de editar este recurso.',
+    'fr-fr': 'Passez à cette collection avant de modifier cette ressource.',
     'ru-ru':
-      'Этот ресурс относится к другой коллекции/дисциплине, нежели та, в которой вы сейчас находитесь. Рекомендуется переключиться на другую коллекцию перед редактированием этого ресурса.',
-    'uk-ua':
-      'Цей ресурс належить до іншої колекції/дисципліни, ніж та, у якій ви зараз перебуваєте. Рекомендовано змінити колекцію перед редагуванням цього ресурсу',
-    'pt-br':
-      'Este recurso pertence a uma coleção/disciplina diferente daquela em que você está atualmente. Recomenda-se trocar de coleção antes de editar este recurso.',
-    'hr-hr':
-      'Ovaj resurs pripada drugoj zbirci/disciplini od one u kojoj se trenutno nalazite. Preporučuje se promjena zbirke prije uređivanja ovog resursa.',
-    nb: 'Denne ressursen tilhører en annen samling/disiplinen enn den du er i for øyeblikket. Det anbefales å bytte samling før du redigerer dette.',
+      'Переключитесь на эту коллекцию перед редактированием этого ресурса.',
+    'uk-ua': 'Перейдіть до цієї колекції, перш ніж редагувати цей ресурс.',
+    'pt-br': 'Mude para essa coleção antes de editar este recurso.',
+    'hr-hr': 'Prije uređivanja ovog resursa prijeđite na tu zbirku.',
+    nb: 'Bytt til denne samlingen før du redigerer denne ressursen.',
   },
   thisFieldName: {
     'en-us': 'This field name (for preview purposes only)',
@@ -876,7 +925,7 @@ export const resourcesText = createDictionary({
     'de-ch': 'Als Benutzer ausführen',
     'es-es': 'Ejecutar como usuario',
     'fr-fr': "Exécuter en tant qu'utilisateur",
-    'ru-ru': 'Запуск от имени пользователя',
+    'ru-ru': 'Запустить от имени пользователя',
     'uk-ua': 'Запуск від імені користувача',
     'pt-br': 'Executar como usuário',
     'hr-hr': 'Pokreni kao korisnik',
@@ -898,7 +947,7 @@ export const resourcesText = createDictionary({
     'de-ch': 'In der Sammlung ausführen',
     'es-es': 'Correr en la colección',
     'fr-fr': 'Sélectionnez la collection',
-    'ru-ru': 'Выполняется в коллекции',
+    'ru-ru': 'Запуск в коллекции',
     'uk-ua': 'Запустити в колекції',
     'pt-br': 'Executar em coleção',
     'hr-hr': 'Pokreni u kolekciji',
@@ -965,7 +1014,7 @@ export const resourcesText = createDictionary({
       'Sie müssen dieses Formular speichern, bevor Sie ein anderes bearbeiten können.',
     'es-es': 'Debes guardar este formulario antes de editar otro.',
     'fr-fr':
-      "Vous devez enregistrer ce formulaire avant d'en modifier un autre.",
+      "Vous devez enregistrer ce formulaire avant d'en modifier un autre",
     'ru-ru': 'Перед редактированием следующей формы необходимо сохранить её.',
     'uk-ua': 'Вам потрібно зберегти цю форму, перш ніж редагувати іншу',
     'pt-br': 'Você precisa salvar este formulário antes de editar outro.',
@@ -1079,7 +1128,7 @@ export const resourcesText = createDictionary({
     'es-es':
       'Un grupo de objetos de colección consolidados debe tener un objeto de colección primario secundario.',
     'fr-fr':
-      'Un COG de type "Consolidated" (i. e. correspondant à un groupe d\'objets liés physiquement) doit avoir un objet enfant principal.',
+      'Un groupe d\'objet de type "Consolidated" (i. e. correspondant à un groupe d\'objets liés physiquement) doit avoir un objet enfant principal',
     'pt-br':
       'Um Grupo de Objetos de Coleção Consolidado deve ter um Objeto de Coleção filho primário.',
     'ru-ru':
@@ -1128,7 +1177,7 @@ export const resourcesText = createDictionary({
     'en-us': 'A disposed preparation cannot be deleted',
     'de-ch': 'Eine verworfene Zubereitung kann nicht gelöscht werden.',
     'es-es': 'Una preparación desechada no se puede eliminar.',
-    'fr-fr': 'Une préparation détruite ne peut pas être supprimée.',
+    'fr-fr': 'Une préparation détruite ne peut pas être supprimée',
     'pt-br': 'Uma preparação descartada não pode ser apagada.',
     'ru-ru': 'Утилизированный препарат удалить невозможно.',
     'uk-ua': 'Викинутий препарат не можна видалити',
@@ -1151,7 +1200,7 @@ export const resourcesText = createDictionary({
     'de-ch':
       'Ein im Vorfeld ausgetauschter Eintrag kann nicht gelöscht werden.',
     'es-es': 'Un intercambio en preparación no se puede eliminar',
-    'fr-fr': 'Un échange sortant de préparation ne peut pas être supprimé.',
+    'fr-fr': 'Un échange sortant de préparation ne peut pas être supprimé',
     'pt-br': 'Uma troca realizada em preparação não pode ser excluída.',
     'ru-ru': 'Подготовленный обмен не может быть удален.',
     'uk-ua': 'Обмін, що готується, не можна видалити',
@@ -1179,7 +1228,7 @@ export const resourcesText = createDictionary({
     'es-es':
       'La determinación no pertenece al árbol taxonómico asociado con el tipo de objeto de colección.',
     'fr-fr':
-      "La détermination n'appartient pas à l'arbre taxonomique associé au COT (type d'objet)",
+      "La détermination n'appartient pas à l'arbre taxonomique associé au Type d'objet (Cot)",
     'pt-br':
       'A determinação não pertence à árvore taxonômica associada ao tipo de objeto Coleção.',
     'ru-ru':
@@ -1198,7 +1247,7 @@ export const resourcesText = createDictionary({
     'es-es':
       '{taxonName: string} no pertenece al árbol {taxonTableLabel: string} asociado con {typeName: string}',
     'fr-fr':
-      "{taxonName: string} n'appartient pas à l'arbre {taxonTableLabel: string} associé à {typeName: string}",
+      "{taxonName:string} n'appartient pas à l'arbre {taxonTableLabel:string} associé à {typeName:string}",
     'pt-br':
       '{taxonName: string} não pertence à árvore {taxonTableLabel: string} associada a {typeName: string}',
     'ru-ru':
@@ -1217,7 +1266,7 @@ export const resourcesText = createDictionary({
     'es-es':
       '{catalogNumberFieldName: string} {catalogNumber: string} ya está en uso para otro Componente u Objeto de Colección en esta colección.',
     'fr-fr':
-      '{catalogNumberFieldName: string} {catalogNumber: string} est déjà utilisé pour un autre composant ou objet de collection dans cette collection.',
+      '{catalogNumberFieldName:string} {catalogNumber:string} est déjà utilisé pour un autre composant ou objet de collection dans cette collection.',
     'pt-br':
       '{catalogNumberFieldName: string} {catalogNumber: string} já está em uso para outro componente ou objeto de coleção nesta coleção.',
     'ru-ru':
@@ -1243,7 +1292,7 @@ export const resourcesText = createDictionary({
     'en-us': 'Preparation count cannot be negative',
     'de-ch': 'Die Anzahl der Vorbereitungen darf nicht negativ sein.',
     'es-es': 'El recuento de preparaciones no puede ser negativo.',
-    'fr-fr': 'Le nombre de préparations ne peut pas être négatif.',
+    'fr-fr': 'Le nombre de préparations ne peut pas être négatif',
     'pt-br': 'A contagem de preparações não pode ser negativa.',
     'ru-ru': 'Количество подготовленных образцов не может быть отрицательным.',
     'uk-ua': "Кількість підготовок не може бути від'ємним значенням",
@@ -1288,7 +1337,7 @@ export const resourcesText = createDictionary({
     'de-ch': 'Eine Vorschau für diesen Formatierertyp ist nicht verfügbar.',
     'es-es':
       'La vista previa para este tipo de formateador no está disponible.',
-    'fr-fr': "L'aperçu pour ce type de formateur n'est pas disponible.",
+    'fr-fr': "L'aperçu pour ce type de formateur n'est pas disponible",
     'pt-br':
       'A pré-visualização para formatadores deste tipo não está disponível.',
     'ru-ru':

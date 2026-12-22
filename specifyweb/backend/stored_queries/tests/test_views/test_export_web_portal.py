@@ -8,6 +8,15 @@ from .raw_query import get_simple_query
 
 
 class TestExportWebPortal(SQLAlchemySetup):
+    def test_clean_cell_preserves_literal_java_escape_sequences(self):
+        from specifyweb.backend.stored_queries.web_portal_export import _clean_cell
+
+        self.assertEqual(
+            _clean_cell(r"literal \r, \b, \f and \\"),
+            r"literal \\r, \\b, \\f and \\\\",
+        )
+        self.assertEqual(_clean_cell("line\nbreak\r"), "line break ")
+
     @patch("specifyweb.backend.stored_queries.views.Thread")
     def test_export(self, thread: Mock):
         c = Client()
@@ -24,6 +33,22 @@ class TestExportWebPortal(SQLAlchemySetup):
         self.assertTrue(thread.return_value.daemon)
         thread.return_value.start.assert_called_once()
         self._assertContentEqual(response, "OK")
+
+    @patch("specifyweb.backend.stored_queries.views.Thread")
+    def test_invalid_selection_is_rejected_before_export(self, thread: Mock):
+        c = Client()
+        c.force_login(self.specifyuser)
+        query = get_simple_query(self.specifyuser)
+        query["selection"] = {"mode": "invalid", "ids": [1]}
+
+        response = c.post(
+            "/stored_query/exportwebportal/",
+            query,
+            content_type="application/json",
+        )
+
+        self._assertStatusCodeEqual(response, 400)
+        thread.assert_not_called()
 
     def test_portal_attachment_map(self):
         from specifyweb.backend.stored_queries import web_portal_export

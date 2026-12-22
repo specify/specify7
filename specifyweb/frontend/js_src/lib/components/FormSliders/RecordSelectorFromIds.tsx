@@ -52,7 +52,10 @@ export function RecordSelectorFromIds<SCHEMA extends AnySchema>({
   onFetch: handleFetch,
   hasSeveralResourceType,
   ...rest
-}: Omit<RecordSelectorProps<SCHEMA>, 'index' | 'records'> & {
+}: Omit<
+  RecordSelectorProps<SCHEMA>,
+  'enableKeyboardShortcuts' | 'index' | 'records'
+> & {
   /*
    * Undefined IDs are placeholders for items with unknown IDs (e.g in record
    * sets or query results with thousands of items)
@@ -105,6 +108,20 @@ export function RecordSelectorFromIds<SCHEMA extends AnySchema>({
     typeof newResource === 'object'
       ? totalCount - 1
       : Math.min(rawIndex, totalCount - 1);
+  const recordId = ids[index];
+  React.useEffect(() => {
+    if (
+      newResource === undefined &&
+      index >= 0 &&
+      rawIndex > index &&
+      recordId === undefined &&
+      handleSlide !== undefined
+    ) {
+      // A smaller count can move the slider without firing its change handler.
+      setIndex(index);
+      handleSlide(index, true);
+    }
+  }, [newResource, index, rawIndex, recordId, handleSlide, setIndex]);
 
   const currentResource = newResource ?? records[index];
 
@@ -123,6 +140,7 @@ export function RecordSelectorFromIds<SCHEMA extends AnySchema>({
     isLoading,
   } = useRecordSelector({
     ...rest,
+    enableKeyboardShortcuts: true,
     index,
     table,
     records:
@@ -190,7 +208,10 @@ export function RecordSelectorFromIds<SCHEMA extends AnySchema>({
     <>
       <ResourceView
         dialog={dialog}
-        headerButtons={(specifyNetworkBadge): JSX.Element => (
+        headerButtons={(
+          specifyNetworkBadge,
+          showParentResource
+        ): JSX.Element => (
           <div className="flex flex-col items-center gap-2 md:contents md:flex-row md:gap-8">
             <div className="flex items-center gap-2 md:contents">
               {headerButtons}
@@ -206,6 +227,7 @@ export function RecordSelectorFromIds<SCHEMA extends AnySchema>({
                 <DataEntry.Add
                   aria-label={addLabel}
                   disabled={isReadOnly}
+                  enableShortcut
                   title={addLabel}
                   onClick={() => {
                     const resource = new table.Resource();
@@ -221,6 +243,7 @@ export function RecordSelectorFromIds<SCHEMA extends AnySchema>({
                   onClick={(): void => handleRemove('minusButton')}
                 />
               ) : undefined}
+              {newResource === undefined ? showParentResource : undefined}
               {typeof newResource === 'object' && handleAdd !== undefined ? (
                 <p className="flex-1">{formsText.creatingNewRecord()}</p>
               ) : (
