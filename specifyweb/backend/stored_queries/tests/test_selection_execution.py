@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
@@ -150,6 +151,28 @@ class TestSelectionExecution(TestCase):
                     self.assertEqual(exporter.call_args.kwargs["selection"], selection)
                     self.assertEqual(exporter.call_args.kwargs["recordsetid"], 42)
                     self.assertTrue(exporter.call_args.kwargs["search_synonymy"])
+
+    @patch.object(execution.models, "session_context")
+    @patch.object(execution, "fields_from_json", return_value=[])
+    @patch.object(execution, "Message")
+    @patch.object(execution, "query_to_csv")
+    def test_export_notification_includes_attachment_url_warning(
+        self, csv_export, message, _fields, _session
+    ):
+        csv_export.side_effect = lambda *args, **kwargs: (
+            kwargs["attachment_url_warnings"].add("protected")
+        )
+        execution.do_export({
+            "contexttableid": 1,
+            "selectdistinct": False,
+            "fields": [],
+            "captions": [],
+            "delimiter": ",",
+            "bom": False,
+        }, Mock(), Mock(), "attachments.csv", "csv", None)
+        payload = json.loads(message.objects.create.call_args.kwargs["content"])
+        self.assertEqual(payload["type"], "query-export-to-csv-complete")
+        self.assertEqual(payload["attachmentUrlWarning"], "protected")
 
     @patch.object(execution, "DefaultQueryProcessors", return_value=[])
     @patch.object(execution, "apply_special_post_query_processing", return_value=[])

@@ -11,6 +11,9 @@ from xml.etree import ElementTree as ET
 from xml.dom import minidom
 
 from specifyweb.backend.stored_queries.execution import query_to_csv
+from specifyweb.backend.stored_queries.attachment_urls import (
+    ATTACHMENT_URL_AGGREGATOR, attachment_aggregate_spec,
+)
 from specifyweb.backend.stored_queries.queryfield import QueryField, EphemeralField
 from specifyweb.backend.stored_queries.models import session_context
 from specifyweb.specify.datamodel import datamodel
@@ -177,8 +180,21 @@ class Query(namedtuple(
             for i, f in enumerate(f for f in self.query_fields if f.field_spec.isDisplay)
         )
 
-    def get_field_specs(self):
-        return [QueryField.from_spqueryfield(f.field_spec) for f in self.query_fields]
+    def get_field_specs(self, aggregate_media=False):
+        fields = []
+        for definition in self.query_fields:
+            field = QueryField.from_spqueryfield(definition.field_spec)
+            aggregate_spec = (
+                attachment_aggregate_spec(field.fieldspec)
+                if aggregate_media and definition.term == 'http://rs.tdwg.org/dwc/terms/associatedMedia'
+                else None
+            )
+            if aggregate_spec is not None and field.op_num == 8 and not field.negate:
+                field = field._replace(
+                    fieldspec=aggregate_spec, format_name=ATTACHMENT_URL_AGGREGATOR
+                )
+            fields.append(field)
+        return fields
 
 
 class ExportField(namedtuple('ExportField', 'index term is_core_id')):
@@ -241,7 +257,8 @@ def _collect_core_id(core_id, core_ids, row_type):
     return True
 
 
-def make_dwca(collection, user, definition, output_file, eml=None):
+def make_dwca(collection, user, definition, output_file, eml=None,
+              attachment_url_warnings=None):
     output_dir = mkdtemp()
     try:
         core_stanza, extension_stanzas = validate_definition(definition)
@@ -271,9 +288,10 @@ def make_dwca(collection, user, definition, output_file, eml=None):
         with session_context() as session:
             for query in core_stanza.queries:
                 path = os.path.join(output_dir, query.file_name)
-                query_to_csv(session, collection, user, query.tableid, query.get_field_specs(), path,
+                query_to_csv(session, collection, user, query.tableid, query.get_field_specs(aggregate_media=True), path,
                              strip_id=True, row_filter=collect_ids,
-                             search_synonymy=query.search_synonymy, distinct=query.distinct)
+                             search_synonymy=query.search_synonymy, distinct=query.distinct,
+                             attachment_url_warnings=attachment_url_warnings)
 
             for stanza in extension_stanzas:
                 def filter_ids(row):
@@ -283,7 +301,8 @@ def make_dwca(collection, user, definition, output_file, eml=None):
                     path = os.path.join(output_dir, query.file_name)
                     query_to_csv(session, collection, user, query.tableid, query.get_field_specs(), path,
                                  strip_id=True, row_filter=filter_ids,
-                                 search_synonymy=query.search_synonymy, distinct=query.distinct)
+                                 search_synonymy=query.search_synonymy, distinct=query.distinct,
+                                 attachment_url_warnings=attachment_url_warnings)
 
         basename = re.sub(r'\.zip$', '', output_file)
         shutil.make_archive(basename, 'zip', output_dir, logger=logger)

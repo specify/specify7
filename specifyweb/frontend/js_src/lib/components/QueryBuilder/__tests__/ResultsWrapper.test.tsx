@@ -2,6 +2,7 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import React from 'react';
 
 import { requireContext } from '../../../tests/helpers';
+import { mount } from '../../../tests/reactUtils';
 import * as ajaxModule from '../../../utils/ajax';
 import { Http } from '../../../utils/ajax/definitions';
 import { tables } from '../../DataModel/tables';
@@ -10,10 +11,11 @@ import {
   makeDataViewQuery,
 } from '../../DataViews/queries';
 import { parseQueryFields, type QueryField } from '../helpers';
-import { useQueryResultsWrapper } from '../ResultsWrapper';
+import { QueryResultsWrapper, useQueryResultsWrapper } from '../ResultsWrapper';
 import { emptySelection } from '../selection';
 
 requireContext();
+jest.mock('../Results', () => ({ QueryResults: () => null }));
 
 function makeProps() {
   const definition = defaultDataViewQuery('Agent');
@@ -58,6 +60,26 @@ test('loads Data View results during Strict Mode effect replay', async () => {
   await waitFor(() => expect(result.current?.initialData).toEqual([[3]]));
   expect(result.current?.totalCount).toBe(3);
   expect(result.current?.isLoading).toBe(false);
+});
+
+test('shows an attachment URL warning returned by the query', async () => {
+  jest.spyOn(ajaxModule, 'ajax').mockResolvedValue({
+    ...response(3),
+    data: { ...response(3).data, attachmentUrlWarning: 'unavailable' },
+  });
+  const view = mount(
+    <QueryResultsWrapper
+      {...makeProps()}
+      createRecordSet={undefined}
+      extraButtons={undefined}
+      onReRun={jest.fn()}
+    />
+  );
+  await waitFor(() =>
+    expect(view.getByRole('status')).toHaveTextContent(
+      /Asset Server is unavailable or unconfigured/
+    )
+  );
 });
 
 test('does not cancel an in-flight query when fields change without a new run', async () => {

@@ -10,6 +10,22 @@ Specify resolves Open Graph or Twitter image metadata and caches the result for
 server. If no thumbnail is available, a file-type icon is shown instead and the
 external link remains available.
 
+Queries and exports prefer a nonblank external resource URL over a managed-file
+URL. Exports also resolve mapped attachment locations and attachment
+relationships, including Darwin Core `associatedMedia`. When the Asset Server is
+unavailable or requires temporary read tokens, managed-file URLs are left blank
+and a warning is shown. Querying the attachment location directly still returns
+the stored filename. The Asset Server must advertise a read URL reachable by
+the people or services using the export.
+
+For a list of URLs in a query, select **Attachment URLs** as the formatter for
+an attachments relationship. Existing query aggregators keep their configured
+format. Exports of directly selected attachment relationship aggregations use
+URLs and their configured separator. In a Darwin Core core mapping, an
+unfiltered attachment URL field mapped to `associatedMedia` is aggregated
+automatically. Filtered fields retain row-based behavior and may produce
+duplicate core identifiers if multiple attachments match.
+
 On the attachment form, clear any unsubmitted external URL before selecting or
 dropping a file.
 

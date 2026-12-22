@@ -9,6 +9,9 @@ import { createDictionary } from './utils';
 // Refer to "Guidelines for Programmers" in ./README.md before editing this file
 
 export const queryText = createDictionary({
+  attachmentUrlAggregation: {
+    'en-us': 'Attachment URLs',
+  },
   queryRefreshConflict: {
     'en-us':
       'The query changed on the server while you were editing it. Choose which value to keep for each conflicting field. Other changes will be combined.',

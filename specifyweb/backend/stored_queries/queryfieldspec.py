@@ -3,9 +3,7 @@ import logging
 from datetime import datetime, timedelta
 import re
 from collections import namedtuple, deque
-from types import SimpleNamespace
 from typing import TypedDict, Iterable
-from urllib.parse import urlencode
 
 from django.db.models import Q
 
@@ -23,6 +21,7 @@ from specifyweb.backend.stored_queries.models import Component as sq_Component
 from . import models
 from .query_ops import QueryOps
 from .tree_rank import TreeRankQuery
+from .attachment_urls import asset_url_config, attachment_url_expression
 
 logger = logging.getLogger(__name__)
 
@@ -526,7 +525,8 @@ class QueryFieldSpec(
         )
 
     def add_spec_to_query(
-        self, query, formatter=None, aggregator=None, cycle_detector=[]
+        self, query, formatter=None, aggregator=None, cycle_detector=[],
+        attachment_url_tagged=False,
     ):
         """Build the shared field projection used by query results and exports."""
 
@@ -579,19 +579,15 @@ class QueryFieldSpec(
                         raise
 
                 if table.name == "Attachment" and field_name == "resourceURL":
-                    from specifyweb.backend.attachment_gw import views as attachment_gw
-
-                    if attachment_gw.server_urls is not None:
-                        read_url = attachment_gw.server_urls["read"]
-                        collection_name = attachment_gw.get_collection(
-                            SimpleNamespace(specify_collection=query.collection)
+                    asset_config, warning = asset_url_config(query.collection)
+                    if warning:
+                        logger.warning(
+                            'Asset Server is %s; managed attachment URLs will be blank',
+                            warning,
                         )
-                        params = urlencode({"coll": collection_name, "type": "O"})
-                        separator = "&" if "?" in read_url else "?"
-                        prefix = f"{read_url}{separator}{params}&filename="
-                        orm_field = sql.func.coalesce(
-                            orm_field, prefix + orm_model.attachmentLocation
-                        )
+                    orm_field = attachment_url_expression(
+                        orm_model, asset_config, tagged=attachment_url_tagged
+                    )
 
                 if field.is_temporal() and self.date_part != "Full Date":
                     precision_field_name = field.name + "Precision"

@@ -27,6 +27,10 @@ from specifyweb.backend.stored_queries.group_concat import group_by_displayed_fi
 from specifyweb.backend.trees.utils import get_treedef_scope_filters
 
 from . import models
+from .attachment_urls import (
+    ATTACHMENT_URL_AGGREGATOR, AttachmentURLAggregateType, AttachmentURLType,
+    asset_url_config, attachment_link_relationship, attachment_url_field,
+)
 from .format import ObjectFormatter, ObjectFormatterProps
 from .selection import QuerySelection, apply_selection, parse_selection
 from .field_spec_maps import transform_field_specs
@@ -86,6 +90,8 @@ class BuildQueryProps(NamedTuple):
     defer_tree_display: bool = False
     count_only: bool = False
     selection: QuerySelection | None = None
+    resolve_attachment_locations: bool = False
+    attachment_url_warnings: set[str] | None = None
 
 
 def set_group_concat_max_len(connection):
@@ -272,6 +278,7 @@ def do_export(spquery, collection, user, filename, exporttype, host):
 
     path = os.path.join(settings.DEPOSITORY_DIR, filename)
     message_type = "query-export-to-csv-complete"
+    attachment_url_warnings = set()
 
     with models.session_context() as session:
         try:
@@ -281,12 +288,14 @@ def do_export(spquery, collection, user, filename, exporttype, host):
                              recordsetid=recordsetid, 
                              captions=spquery['captions'], strip_id=True,
                              distinct=spquery['selectdistinct'], delimiter=spquery['delimiter'], bom=spquery['bom'],
-                             selection=selection, search_synonymy=spquery.get("searchsynonymy", False))
+                             selection=selection, search_synonymy=spquery.get("searchsynonymy", False),
+                             attachment_url_warnings=attachment_url_warnings)
                 message_type = 'query-export-to-csv-complete'
             elif exporttype == 'kml':
                 query_to_kml(session, collection, user, tableid, field_specs, path, spquery['captions'], host,
                              recordsetid=recordsetid, strip_id=False, selected_rows=spquery.get('selectedrows', None),
-                             selection=selection, search_synonymy=spquery.get("searchsynonymy", False))
+                             selection=selection, search_synonymy=spquery.get("searchsynonymy", False),
+                             attachment_url_warnings=attachment_url_warnings)
                 message_type = 'query-export-to-kml-complete'
             elif exporttype == 'webportal':
                 query_to_web_portal_zip(
@@ -301,6 +310,7 @@ def do_export(spquery, collection, user, filename, exporttype, host):
                     distinct=spquery['selectdistinct'],
                     selection=selection,
                     search_synonymy=spquery.get("searchsynonymy", False),
+                    attachment_url_warnings=attachment_url_warnings,
                 )
                 message_type = 'query-export-to-webportal-complete'
             else:
@@ -326,6 +336,8 @@ def do_export(spquery, collection, user, filename, exporttype, host):
     Message.objects.create(user=user, content=json.dumps({
         'type': message_type,
         'file': filename,
+        **({'attachmentUrlWarning': next(iter(attachment_url_warnings))}
+           if attachment_url_warnings else {}),
     }))
 
 
@@ -341,6 +353,7 @@ def query_to_web_portal_zip(
     distinct=False,
     selection=None,
     search_synonymy=False,
+    attachment_url_warnings=None,
 ):
     query, _ = build_query(
         session=session,
@@ -354,6 +367,8 @@ def query_to_web_portal_zip(
             distinct=distinct,
             selection=selection,
             search_synonymy=search_synonymy,
+            resolve_attachment_locations=True,
+            attachment_url_warnings=attachment_url_warnings,
         )
     )
 
@@ -421,6 +436,7 @@ def query_to_csv(
     bom=False,
     search_synonymy=False,
     selection=None,
+    attachment_url_warnings=None,
 ):
     """Build a sqlalchemy query using the QueryField objects given by
     field_specs and send the results to a CSV file at the given
@@ -436,7 +452,9 @@ def query_to_csv(
         tableid,
         field_specs,
         BuildQueryProps(recordsetid=recordsetid, replace_nulls=True, distinct=distinct,
-                        selection=selection, search_synonymy=search_synonymy),
+                        selection=selection, search_synonymy=search_synonymy,
+                        resolve_attachment_locations=True,
+                        attachment_url_warnings=attachment_url_warnings),
     )
     query = query.order_by(*order_by_exprs)
     query_rows = apply_special_post_query_processing(
@@ -499,6 +517,7 @@ def query_to_kml(
     selected_rows=None,
     selection=None,
     search_synonymy=False,
+    attachment_url_warnings=None,
 ):
     """Build a sqlalchemy query using the QueryField objects given by
     field_specs and send the results to a kml file at the given
@@ -514,7 +533,9 @@ def query_to_kml(
         tableid,
         field_specs,
         BuildQueryProps(recordsetid=recordsetid, replace_nulls=True,
-                        selection=selection, search_synonymy=search_synonymy),
+                        selection=selection, search_synonymy=search_synonymy,
+                        resolve_attachment_locations=True,
+                        attachment_url_warnings=attachment_url_warnings),
     )
     if selected_rows:
         model = models.models_by_tableid[tableid]
@@ -701,22 +722,39 @@ def createPlacemark(kmlDoc, row, coord_cols, table, captions, host):
     return placemarkElement
 
 
-def get_query_tables(query_fields: Iterable[QueryField]) -> set[Table]:
+def get_query_tables(
+    query_fields: Iterable[QueryField], resolve_attachment_locations=False
+) -> set[Table]:
     """Return the tables referenced by query field paths."""
-    return {
+    query_fields = list(query_fields)
+    tables = {
         table
         for field in query_fields
         for table in tables_in_path(field.fieldspec.root_table, field.fieldspec.join_path)
     }
+    if any(
+        field.fieldspec.is_relationship()
+        and field.fieldspec.get_field().type in ('one-to-many', 'many-to-many')
+        and attachment_link_relationship(field.fieldspec.table) is not None
+        and (
+            resolve_attachment_locations
+            or field.format_name == ATTACHMENT_URL_AGGREGATOR
+        )
+        for field in query_fields
+    ):
+        tables.add(datamodel.get_table_strict('Attachment'))
+    return tables
 
 
-def check_query_permissions(collection, user, query_fields: Iterable[QueryField]) -> None:
+def check_query_permissions(
+    collection, user, query_fields: Iterable[QueryField], resolve_attachment_locations=False
+) -> None:
     """Check read permissions for query field paths without building the data query.
 
     Permission failures propagate from check_table_permissions. This checks current
     authorization, not query validity.
     """
-    for table_to_read in get_query_tables(query_fields):
+    for table_to_read in get_query_tables(query_fields, resolve_attachment_locations):
         check_table_permissions(collection, user, table_to_read, "read")
 
 
@@ -928,6 +966,7 @@ def execute(
         formatter_props = DefaultQueryFormatterProps()
 
     set_group_concat_max_len(session.info["connection"])
+    attachment_url_warnings = set()
     query_props = BuildQueryProps(
         recordsetid=recordsetid,
         formatauditobjs=formatauditobjs,
@@ -939,6 +978,7 @@ def execute(
             distinct or series or search_synonymy or formatauditobjs),
         count_only=count_only,
         selection=selection,
+        attachment_url_warnings=attachment_url_warnings,
     )
     query, order_by_exprs = build_query(
         session=session,
@@ -984,7 +1024,11 @@ def execute(
 
             # query = query.limit(SERIES_MAX_ROWS)
             log_sqlalchemy_query(query, logger=logger)
-            return {'results': series_post_query(query, limit=limit, offset=offset, sort_type=cat_num_sort_type)}
+            return {
+                'results': series_post_query(query, limit=limit, offset=offset, sort_type=cat_num_sort_type),
+                **({'attachmentUrlWarning': next(iter(attachment_url_warnings))}
+                   if attachment_url_warnings else {}),
+            }
         
         logger.debug("order by: %s", order_by_exprs)
         ranks = query.get_execution_options().get("specify_tree_ranks")
@@ -1007,7 +1051,11 @@ def execute(
                 )
             )
         )
-        return {"results": results}
+        return {
+            "results": results,
+            **({'attachmentUrlWarning': next(iter(attachment_url_warnings))}
+               if attachment_url_warnings else {}),
+        }
 
 
 # REFACTOR: Clean up this and the other QueryConstruct functions
@@ -1048,6 +1096,8 @@ def build_query_construct_base(
             user,
             props.replace_nulls,
             props=props.formatter_props,
+            resolve_attachment_locations=props.resolve_attachment_locations,
+            attachment_url_warnings=props.attachment_url_warnings,
         ),
         query=query_construct_query,
         query_user_id=user.id,
@@ -1189,7 +1239,27 @@ def add_fields_to_query(
 
         formatted_field = None
         if query_field.display:
-            formatted_field = query.objectformatter.fieldformat(query_field, field)
+            attachment_spec = attachment_url_field(
+                query_field.fieldspec,
+                include_location=query.objectformatter.resolve_attachment_locations,
+            )
+            if attachment_spec is not None:
+                query, attachment_field, _, _ = attachment_spec.add_spec_to_query(
+                    query, attachment_url_tagged=True
+                )
+                formatted_field = query.objectformatter.fieldformat(
+                    query_field, attachment_field
+                )
+                asset_config, warning = asset_url_config(collection)
+                if warning and query.objectformatter.attachment_url_warnings is not None:
+                    query.objectformatter.attachment_url_warnings.add(warning)
+                formatted_field = sql.type_coerce(
+                    formatted_field, AttachmentURLType(asset_config)
+                )
+            else:
+                formatted_field = query.objectformatter.fieldformat(query_field, field)
+                if isinstance(field.type, AttachmentURLAggregateType):
+                    formatted_field = sql.type_coerce(formatted_field, field.type)
             query = query.add_columns(formatted_field)
             selected_fields.append(formatted_field)
             if (ranks is not None and ranks.current_rank is not None
@@ -1288,7 +1358,10 @@ def build_query(
 
     query_fields = list(transform_field_specs(query_fields, user))
 
-    check_query_permissions(collection, user, query_fields)
+    check_query_permissions(
+        collection, user, query_fields,
+        resolve_attachment_locations=props.resolve_attachment_locations,
+    )
 
     query = filter_by_collection(model, query, collection)
 

@@ -108,6 +108,28 @@ class DwcaValidationTest(TestCase):
                 self.assertEqual(payload['identifierTerm'], 'occurrenceID')
                 self.assertEqual(payload['exception'], 'Duplicate identifier.')
 
+    @patch('specifyweb.backend.export.views.Thread')
+    @patch('specifyweb.backend.export.views.check_permission_targets')
+    @patch('specifyweb.backend.export.views.get_app_resource')
+    @patch('specifyweb.backend.export.views.make_dwca')
+    @patch('specifyweb.backend.export.views.Message.objects.create')
+    def test_completed_export_notifies_about_unavailable_attachment_urls(
+        self, notify, make_archive, resource, _permission, thread
+    ):
+        resource.return_value = (DWCA_DEFINITION, None, None)
+        make_archive.side_effect = lambda *args, **kwargs: (
+            kwargs['attachment_url_warnings'].add('unavailable')
+        )
+        request = RequestFactory().post('/export/', {'definition': 'valid'})
+        request.user = Mock(is_authenticated=True)
+        request.specify_user = Mock(id=1)
+        request.specify_collection = Mock(id=1)
+        self.assertEqual(export_views.export(request).status_code, 200)
+        thread.call_args.kwargs['target']()
+        payload = json.loads(notify.call_args.kwargs['content'])
+        self.assertEqual(payload['type'], 'dwca-export-complete')
+        self.assertEqual(payload['attachmentUrlWarning'], 'unavailable')
+
     def test_preserves_search_synonymy_in_export_queries(self):
         node = ET.fromstring(DWCA_DEFINITION).find('core/queries/query')
         self.assertFalse(Query.from_xml(node).search_synonymy)

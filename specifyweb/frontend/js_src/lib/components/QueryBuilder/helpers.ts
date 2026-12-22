@@ -159,6 +159,17 @@ export function queryFieldFormatType(
     : 'formatter';
 }
 
+export const attachmentUrlAggregator = (
+  tableName: keyof Tables
+): string | undefined => {
+  const field = getTable(tableName)?.getField('attachment');
+  return field?.isRelationship === true &&
+    !relationshipIsToMany(field) &&
+    field.relatedTable.name === 'Attachment'
+    ? 'Attachment URLs'
+    : undefined;
+};
+
 /** The blank legacy selection denotes the table's default format. */
 export function getUsedQueryFormats(
   fields: RA<QueryField>,

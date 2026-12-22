@@ -100,6 +100,24 @@ test('recognizes the backstop aggregation in a DwC-A mapping', async () => {
   ).not.toBeInTheDocument();
 });
 
+test('offers attachment URLs as an aggregation without changing the default', async () => {
+  render(
+    <QueryFieldRecordFormatter
+      formatter={undefined}
+      tableName="CollectionObjectAttachment"
+      type="aggregator"
+      onChange={jest.fn()}
+    />
+  );
+  fireEvent.click(
+    await screen.findByRole('button', { name: queryText.chooseFormatter() })
+  );
+  expect(
+    screen.getByRole('option', { name: queryText.attachmentUrlAggregation() })
+  ).toHaveValue('Attachment URLs');
+  expect(screen.getByRole('combobox')).toHaveValue('');
+});
+
 test.each(['formatter', 'aggregator'] as const)(
   'opens the %s selection when a newly added field has multiple choices',
   async (type) => {

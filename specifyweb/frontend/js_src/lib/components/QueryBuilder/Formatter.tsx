@@ -17,7 +17,7 @@ import type { CollectionObjectType, Tables } from '../DataModel/types';
 import { fetchFormatters } from '../Formatters/formatters';
 import { customSelectElementBackground } from '../WbPlanView/CustomSelectElement';
 import { getTable } from '../DataModel/tables';
-import { getDefaultQueryFormat } from './helpers';
+import { attachmentUrlAggregator, getDefaultQueryFormat } from './helpers';
 
 type SimpleFormatter = {
   readonly name: string;
@@ -73,6 +73,17 @@ export function QueryFieldRecordFormatter({
           isDefault,
         }));
     if (available === undefined) return undefined;
+    const urlAggregator =
+      type === 'aggregator' ? attachmentUrlAggregator(tableName) : undefined;
+    if (
+      urlAggregator !== undefined &&
+      !available.some(({ name }) => name === urlAggregator)
+    )
+      available.push({
+        name: urlAggregator,
+        title: queryText.attachmentUrlAggregation(),
+        isDefault: false,
+      });
     const defaultName = getDefaultQueryFormat(
       available,
       type === 'formatter' ? getTable(tableName)?.getFormat() : undefined,
@@ -90,6 +101,10 @@ export function QueryFieldRecordFormatter({
       currentFormat={formatter}
       formatSelectionRequest={formatSelectionRequest}
       usedFormats={usedFormats}
+      showSingular={
+        type === 'aggregator' &&
+        attachmentUrlAggregator(tableName) !== undefined
+      }
       onChange={handleChange}
     />
   );

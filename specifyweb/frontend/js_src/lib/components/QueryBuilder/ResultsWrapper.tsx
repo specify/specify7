@@ -1,5 +1,6 @@
 import React from 'react';
 
+import { notificationsText } from '../../localization/notifications';
 import { ajax } from '../../utils/ajax';
 import type { GetSet, RA } from '../../utils/types';
 import { keysToLowerCase, replaceItem } from '../../utils/utils';
@@ -30,6 +31,7 @@ import { emptySelection } from './selection';
 
 // TODO: [FEATURE] allow customizing this and other constants as make sense
 const fetchSize = 40;
+type AttachmentUrlWarning = 'unavailable' | 'protected';
 
 export function QueryResultsWrapper({
   createRecordSet,
@@ -79,13 +81,14 @@ export function QueryResultsWrapper({
     return props.queryRunCount === 0 ? null : (
       <div className="flex-1 snap-start">{loadingGif}</div>
     );
-  const { isLoading, sourceFields, ...newProps } = wrappedProps;
+  const { isLoading, sourceFields, attachmentUrlWarning, ...newProps } =
+    wrappedProps;
   const actions =
     newProps.executedQuery === undefined
       ? undefined
       : renderActions?.(newProps.executedQuery, sourceFields);
 
-  const queryResults = (
+  const resultsPane = (
     <div
       className="flex flex-1 snap-start overflow-hidden"
       ref={renderSplitPane === undefined ? undefined : splitContainerRef}
@@ -114,6 +117,20 @@ export function QueryResultsWrapper({
       </ErrorBoundary>
     </div>
   );
+
+  const queryResults =
+    attachmentUrlWarning === undefined ? (
+      resultsPane
+    ) : (
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <p role="status">
+          {attachmentUrlWarning === 'protected'
+            ? notificationsText.attachmentUrlAssetServerProtected()
+            : notificationsText.attachmentUrlAssetServerUnavailable()}
+        </p>
+        {resultsPane}
+      </div>
+    );
 
   return splitPane === undefined ? (
     queryResults
@@ -183,10 +200,12 @@ export const runQuery = async <ROW_TYPE extends QueryResultRow>(
     readonly limit: number;
     readonly offset: number;
     readonly recordSetId: number;
-  }> = {}
+  }> = {},
+  onAttachmentUrlWarning?: (warning: AttachmentUrlWarning | undefined) => void
 ): Promise<RA<ROW_TYPE>> =>
   ajax<{
     readonly results: RA<ROW_TYPE>;
+    readonly attachmentUrlWarning?: AttachmentUrlWarning;
   }>('/stored_query/ephemeral/', {
     method: 'POST',
     errorMode: 'dismissible',
@@ -196,7 +215,10 @@ export const runQuery = async <ROW_TYPE extends QueryResultRow>(
       ...query,
       ...extras,
     }),
-  }).then(({ data }) => data.results);
+  }).then(({ data }) => {
+    onAttachmentUrlWarning?.(data.attachmentUrlWarning);
+    return data.results;
+  });
 
 const runQueryCount = async (
   query: SerializedRecord<SpQuery> | SerializedResource<SpQuery>,
@@ -244,6 +266,7 @@ export function useQueryResultsWrapper({
   | (PartialProps & {
       readonly isLoading: boolean;
       readonly sourceFields: RA<QueryField>;
+      readonly attachmentUrlWarning: AttachmentUrlWarning | undefined;
     })
   | undefined {
   /*
@@ -258,6 +281,8 @@ export function useQueryResultsWrapper({
   >(undefined);
 
   const [isLoading, setIsLoading] = React.useState(false);
+  const [attachmentUrlWarning, setAttachmentUrlWarning] =
+    React.useState<AttachmentUrlWarning>();
   const [totalCount, setTotalCount] = React.useState<number | undefined>(
     undefined
   );
@@ -278,6 +303,7 @@ export function useQueryResultsWrapper({
     const generation = ++requestGeneration.current;
     selection?.[1](emptySelection());
     setIsLoading(true);
+    setAttachmentUrlWarning(undefined);
     setTotalCount(undefined);
 
     const isDistinct = queryResource.get('selectDistinct') === true;
@@ -316,7 +342,10 @@ export function useQueryResultsWrapper({
 
     const initialData = isCountOnly
       ? Promise.resolve(undefined)
-      : runQuery(query, { offset: 0, ...fetchPayload });
+      : runQuery(query, { offset: 0, ...fetchPayload }, (warning) => {
+          if (generation === requestGeneration.current)
+            setAttachmentUrlWarning(warning);
+        });
     const fieldSpecsAndFields = queryFieldsToFieldSpecs(
       table.name,
       displayedFields
@@ -406,5 +435,6 @@ export function useQueryResultsWrapper({
         selection,
         resultsRef,
         isLoading,
+        attachmentUrlWarning,
       };
 }
