@@ -520,7 +520,7 @@ class TestAttachmentResourceURLResults(SQLAlchemySetup):
                 collectionobject=co, attachment=attachment, ordinal=ordinal,
                 collectionmemberid=self.collection.id,
             )
-            Attachment.objects.filter(id=attachment.id).update(title=f'Title {ordinal}')
+            Attachment.objects.filter(id=attachment.id).update(title=f'Title {1 - ordinal}')
         Attachment.objects.filter(id=self.attachments[0].id).update(
             resourceurl='https://external.example/image.jpg'
         )
@@ -530,12 +530,15 @@ class TestAttachmentResourceURLResults(SQLAlchemySetup):
           </format>
           <aggregators>
             <aggregator name="Links" class="edu.ku.brc.specify.datamodel.CollectionObjectAttachment"
-              default="true" format="Link" separator=" | " orderfieldname="ordinal"/>
+              default="true" format="Link" separator="; " orderfieldname="ordinal"/>
+            <aggregator name="Selected" class="edu.ku.brc.specify.datamodel.CollectionObjectAttachment"
+              format="Link" separator=" | " orderfieldname="attachment.title"/>
           </aggregators>
         </formatters>'''
         table, fields = make_query_fields_test(
             'CollectionObject', [['collectionObjectAttachments']]
         )
+        fields = [fields[0]._replace(format_name='Selected')]
         with patch(
             'specifyweb.backend.stored_queries.format.app_resource.get_app_resource',
             return_value=(formatters, None, None),
@@ -556,7 +559,7 @@ class TestAttachmentResourceURLResults(SQLAlchemySetup):
                     )
                 with path.open(newline='') as exported:
                     self.assertIn(
-                        [str(co.id), f'{self.expected[0][1]} | {self.expected[1][1]}'],
+                        [str(co.id), f'{self.expected[1][1]} | {self.expected[0][1]}'],
                         list(csv.reader(exported)),
                     )
 
@@ -574,6 +577,8 @@ class TestAttachmentResourceURLResults(SQLAlchemySetup):
         formatters = '''<formatters><aggregators>
           <aggregator name="Links" class="edu.ku.brc.specify.datamodel.CollectionObjectAttachment"
             default="true" separator=" | "/>
+          <aggregator name="Attachment URLs" class="edu.ku.brc.specify.datamodel.CollectionObjectAttachment"
+            separator=" / " orderfieldname="attachment.title"/>
         </aggregators></formatters>'''
         table, fields = make_query_fields_test('CollectionObject', [['collectionObjectAttachments']])
         fields = [fields[0]._replace(format_name='Attachment URLs')]

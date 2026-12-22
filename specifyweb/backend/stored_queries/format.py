@@ -423,7 +423,9 @@ class ObjectFormatter:
         )
         aggregate_model = attachment_table if aggregate_urls else specify_model
         aggregatorNode = self.getAggregatorDef(
-            aggregate_model, None if aggregate_urls else aggregator_formatter_name
+            aggregate_model,
+            None if aggregate_urls and aggregator_formatter_name == ATTACHMENT_URL_AGGREGATOR
+            else aggregator_formatter_name,
         )
         cycle_with_self = [*cycle_detector, (field.relatedModelName, 'aggregating')] if (
                 cycle_detector is not None) else None
