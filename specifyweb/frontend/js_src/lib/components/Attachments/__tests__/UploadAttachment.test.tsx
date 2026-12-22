@@ -2,6 +2,7 @@ import { fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
 
 import { clearIdStore } from '../../../hooks/useId';
+import { attachmentsText } from '../../../localization/attachments';
 import { overrideAjax } from '../../../tests/ajax';
 import attachmentSettings from '../../../tests/ajax/static/context/attachment_settings.json';
 import { requireContext } from '../../../tests/helpers';
@@ -64,7 +65,7 @@ describe('UploadAttachment', () => {
     const handleUploaded = jest.fn();
 
     overrideAttachmentSettings(attachmentSettings);
-    const { container, getByRole, user } = mountAttachment(
+    const { container, getByRole, queryByText, user } = mountAttachment(
       <LoadingContext.Provider value={f.void}>
         <UploadAttachment
           attachmentServerAvailable
@@ -73,6 +74,9 @@ describe('UploadAttachment', () => {
       </LoadingContext.Provider>
     );
     expect(container.querySelector('input[type="file"]')).not.toBeNull();
+    expect(
+      queryByText(attachmentsText.attachmentServerUnavailable())
+    ).not.toBeInTheDocument();
     expect(
       getByRole('textbox', { name: 'External resource URL' })
     ).toBeInTheDocument();
@@ -92,7 +96,7 @@ describe('UploadAttachment', () => {
 
   test('creates external URL attachments without the asset server', async () => {
     const handleUploaded = jest.fn();
-    const { getByRole, user } = mountAttachment(
+    const { container, getByRole, getByText, user } = mountAttachment(
       <LoadingContext.Provider value={f.void}>
         <UploadAttachment
           attachmentServerAvailable={false}
@@ -101,6 +105,10 @@ describe('UploadAttachment', () => {
       </LoadingContext.Provider>
     );
 
+    expect(
+      getByText(attachmentsText.attachmentServerUnavailable())
+    ).toBeInTheDocument();
+    expect(container.querySelector('input[type="file"]')).toBeNull();
     await user.type(
       getByRole('textbox', { name: 'External resource URL' }),
       'https://example.org/specimen/123'
@@ -115,6 +123,24 @@ describe('UploadAttachment', () => {
     expect(attachment.get('origFilename')).toBe(
       'https://example.org/specimen/123'
     );
+  });
+
+  test('shows the server-unavailable message after a failed upload', async () => {
+    jest.spyOn(Attachments, 'uploadFile').mockResolvedValue(undefined);
+    const { container, findByText, user } = mountAttachment(
+      <LoadingContext.Provider value={f.void}>
+        <UploadAttachment attachmentServerAvailable onUploaded={jest.fn()} />
+      </LoadingContext.Provider>
+    );
+    const fileInput =
+      container.querySelector<HTMLInputElement>('input[type="file"]')!;
+
+    await user.upload(fileInput, new File(['image'], 'image.jpg'));
+
+    expect(
+      await findByText(attachmentsText.attachmentServerUnavailable())
+    ).toBeInTheDocument();
+    expect(container.querySelector('input[type="file"]')).not.toBeNull();
   });
 
   test('rejects non-HTTP external URLs', async () => {

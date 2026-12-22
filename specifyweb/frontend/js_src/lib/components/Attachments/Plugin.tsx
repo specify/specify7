@@ -211,7 +211,9 @@ export function UploadAttachment({
     </Dialog>
   ) : (
     <div className="flex flex-col gap-4">
-      {isFailed && <p>{attachmentsText.attachmentServerUnavailable()}</p>}
+      {(isFailed || !canUploadFile) && (
+        <p>{attachmentsText.attachmentServerUnavailable()}</p>
+      )}
       {canUploadFile && (
         <FilePicker
           acceptedFormats={undefined}
