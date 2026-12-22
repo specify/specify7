@@ -168,7 +168,7 @@ async function getGeoLocateData(
     return [
       ...(level === undefined
         ? []
-        : [[level, geography.get('name')] as const]),
+        : [[level, geography.get('name').trim()] as const]),
       ...(parent === null ? [] : await constructGeography(parent)),
     ];
   };
