@@ -8,20 +8,19 @@ External images appear in the gallery and preview. For repository landing pages,
 Specify resolves Open Graph or Twitter image metadata and caches the result for
 24 hours. Metadata and its image must be publicly reachable by the Specify
 server. If no thumbnail is available, a file-type icon is shown instead and the
-external link remains available.
-Thumbnail resolution has a 12-second deadline and is rate-limited per user;
-when Redis is unavailable, the external link remains accessible without a
-resolved thumbnail.
+external link remains available. Thumbnail resolution has a 12-second deadline
+and is rate-limited per user; when Redis is unavailable, the external link
+remains accessible without a resolved thumbnail.
 
 Queries and exports prefer a nonblank external resource URL over a managed-file
 URL. Exports also resolve mapped attachment locations and attachment
 relationships, including Darwin Core `associatedMedia`. When the Asset Server is
 unavailable or requires temporary read tokens, managed-file URLs are left blank
 and a warning is shown. Querying the attachment location directly still returns
-the stored filename. The Asset Server must advertise a read URL reachable by
-the people or services using the export.
-Filters and sorting on Resource URL use the stored external URL, and Batch Edit
-uses the stored value rather than the derived URL.
+the stored filename. The Asset Server must advertise a read URL reachable by the
+people or services using the export. Filters and sorting on Resource URL use the
+stored external URL, and Batch Edit uses the stored value rather than the
+derived URL.
 
 For a list of URLs in a query, select **Attachment URLs** as the formatter for
 an attachments relationship. Existing query aggregators keep their configured
