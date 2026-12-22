@@ -22,7 +22,8 @@ class RedisConnection:
                  host=getattr(settings, "REDIS_HOST", None),
                  port=getattr(settings, "REDIS_PORT", None),
                  db_index=getattr(settings, "REDIS_DB_INDEX", 0),
-                 decode_responses=True):
+                 decode_responses=True,
+                 socket_timeout=None):
         if None in (host, port, db_index):
             raise ValueError(
                 "Redis is not correctly configured", host, port, db_index)
@@ -34,7 +35,9 @@ class RedisConnection:
             host=self.host,
             port=self.port,
             db=self.db_index,
-            decode_responses=self.decode_responses
+            decode_responses=self.decode_responses,
+            socket_timeout=socket_timeout,
+            socket_connect_timeout=socket_timeout,
         )
 
     def delete(self, key: str, format_key=True):

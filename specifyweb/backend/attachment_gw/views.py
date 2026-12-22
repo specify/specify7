@@ -14,6 +14,7 @@ from stream_zip import ZIP_32, stream_zip
 from stat import S_IFREG
 
 import requests
+from redis.exceptions import RedisError
 from django.conf import settings
 from django.http import HttpResponse, HttpResponseBadRequest, JsonResponse, \
     StreamingHttpResponse
@@ -25,6 +26,7 @@ from django.utils.text import get_valid_filename
 
 from specifyweb.middleware.general import require_http_methods
 from specifyweb.backend.permissions.permissions import check_table_permissions
+from specifyweb.backend.cache.redis.connect import RedisConnection, _format_key
 from specifyweb.specify.views import login_maybe_required, openapi
 from specifyweb.specify import models
 from specifyweb.specify.models import Recordsetitem
@@ -40,12 +42,26 @@ initialization_lock = Lock()
 next_initialization_attempt = 0
 initialization_failures = 0
 MAX_INITIALIZATION_RETRY_DELAY = 60
+THUMBNAIL_REQUESTS_PER_MINUTE = 120
 
 from .models import Spattachmentdataset
 
 
 class AttachmentError(Exception):
     pass
+
+
+def allow_thumbnail_request(user_id):
+    redis = RedisConnection(socket_timeout=1).connection
+    try:
+        count = redis.eval(
+            "local n = redis.call('INCR', KEYS[1]); "
+            "if n == 1 then redis.call('EXPIRE', KEYS[1], 60) end; return n",
+            1, _format_key(f'external-thumbnail-rate:{user_id}'),
+        )
+        return count <= THUMBNAIL_REQUESTS_PER_MINUTE
+    finally:
+        redis.close()
 
 
 @login_maybe_required
@@ -59,6 +75,12 @@ def external_thumbnail(request):
         return HttpResponseBadRequest('Invalid JSON')
     if not isinstance(data, dict) or not isinstance(data.get('url'), str):
         return HttpResponseBadRequest('An external URL is required')
+    try:
+        if not allow_thumbnail_request(request.specify_user.id):
+            return JsonResponse({'error': 'Too many thumbnail requests'}, status=429)
+    except (ValueError, RedisError):
+        logger.warning('External thumbnail rate limit unavailable', exc_info=True)
+        return JsonResponse({'error': 'Thumbnail service unavailable'}, status=503)
     try:
         thumbnail = cached_thumbnail(data['url'])
     except ThumbnailResolutionError as error:

@@ -1,10 +1,21 @@
 import json
+import os
 import socket
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
 from django.core.exceptions import PermissionDenied
 from django.test import RequestFactory, SimpleTestCase
+from redis.exceptions import RedisError
+
+from specifyweb.specify import models
 
 from . import external_thumbnails, views
 
@@ -101,6 +112,31 @@ class ExternalThumbnailTests(SimpleTestCase):
             )
         response.read.assert_called_once_with(101)
 
+    @patch('specifyweb.backend.attachment_gw.external_thumbnails.http.client.HTTPConnection')
+    @patch('specifyweb.backend.attachment_gw.external_thumbnails.socket.create_connection')
+    @patch('specifyweb.backend.attachment_gw.external_thumbnails.socket.getaddrinfo')
+    def test_limits_redirects_and_image_size(self, getaddrinfo, create_connection, connection_class):
+        getaddrinfo.return_value = addresses('8.8.8.8')
+        response = Mock(status=302)
+        response.getheader.return_value = '/next'
+        connection_class.return_value.getresponse.return_value = response
+        with self.assertRaisesMessage(external_thumbnails.ThumbnailResolutionError, 'Too many'):
+            external_thumbnails.fetch_public_resource(
+                'http://example.org/', {'text/html'}, 100
+            )
+        self.assertEqual(create_connection.call_count, external_thumbnails.MAX_REDIRECTS + 1)
+
+        response.status = 200
+        response.getheader.side_effect = lambda name, default=None: {
+            'Content-Type': 'image/png',
+        }.get(name, default)
+        response.read.return_value = b'x' * (external_thumbnails.MAX_IMAGE_BYTES + 1)
+        with self.assertRaisesMessage(external_thumbnails.ThumbnailResolutionError, 'too large'):
+            external_thumbnails.fetch_public_resource(
+                'http://example.org/image', external_thumbnails.IMAGE_TYPES,
+                external_thumbnails.MAX_IMAGE_BYTES,
+            )
+
     @patch('specifyweb.backend.attachment_gw.external_thumbnails.fetch_public_resource')
     def test_resolves_metadata_thumbnail_relative_to_final_page(self, fetch):
         fetch.side_effect = [
@@ -135,9 +171,9 @@ class ExternalThumbnailTests(SimpleTestCase):
                 with self.assertRaises(external_thumbnails.ThumbnailResolutionError):
                     external_thumbnails.cached_thumbnail(url)
 
-    @patch('specifyweb.backend.attachment_gw.external_thumbnails.resolve_thumbnail')
-    @patch('specifyweb.backend.attachment_gw.external_thumbnails.RedisString')
-    @patch('specifyweb.backend.attachment_gw.external_thumbnails.RedisConnection')
+    @patch('specifyweb.backend.attachment_gw.external_thumbnails.resolve_thumbnail_bounded')
+    @patch('specifyweb.backend.cache.redis.connect.RedisString')
+    @patch('specifyweb.backend.cache.redis.connect.RedisConnection')
     def test_caches_resolved_and_missing_thumbnails(self, connection, redis_string, resolve):
         cache = redis_string.return_value
         for result in ('data:image/png;base64,aW1hZ2U=', None):
@@ -151,16 +187,106 @@ class ExternalThumbnailTests(SimpleTestCase):
                 resolve.assert_called_once()
                 self.assertEqual(cache.set.call_args.kwargs['time_to_live'], 86400)
 
+    def test_deadline_kills_and_reaps_worker(self):
+        run = subprocess.run
+        with tempfile.TemporaryDirectory() as directory:
+            pid_path = Path(directory) / 'pid'
+
+            def slow_worker(_command, **kwargs):
+                kwargs['timeout'] = 0.5
+                return run(
+                    [sys.executable, '-c',
+                     'import os, pathlib, sys, time; '
+                     'pathlib.Path(sys.argv[1]).write_text(str(os.getpid())); '
+                     'time.sleep(30)', str(pid_path)],
+                    **kwargs,
+                )
+
+            started = time.monotonic()
+            with patch.object(external_thumbnails.subprocess, 'run', side_effect=slow_worker):
+                with self.assertRaisesMessage(
+                    external_thumbnails.ThumbnailResolutionError, 'timed out'
+                ):
+                    external_thumbnails.resolve_thumbnail_bounded('https://example.org/')
+            self.assertLess(time.monotonic() - started, 5)
+            pid = int(pid_path.read_text())
+            with self.assertRaises(ProcessLookupError):
+                os.kill(pid, 0)
+
+    def test_real_worker_rejects_private_address(self):
+        with self.assertRaises(external_thumbnails.ThumbnailResolutionError):
+            external_thumbnails.resolve_thumbnail_bounded('http://127.0.0.1/')
+
+    def test_deadline_stops_a_slow_stream(self):
+        stopped = threading.Event()
+        started_stream = threading.Event()
+
+        class SlowResponse(BaseHTTPRequestHandler):
+            def do_GET(self):
+                self.send_response(200)
+                self.send_header('Content-Type', 'text/html')
+                self.end_headers()
+                started_stream.set()
+                try:
+                    while not stopped.wait(0.05):
+                        self.wfile.write(b'x')
+                        self.wfile.flush()
+                except (BrokenPipeError, ConnectionResetError):
+                    pass
+
+            def log_message(self, *_args):
+                pass
+
+        server = ThreadingHTTPServer(('127.0.0.1', 0), SlowResponse)
+        thread = threading.Thread(target=server.serve_forever)
+        thread.start()
+        run = subprocess.run
+        try:
+            def slow_fetch(_command, **kwargs):
+                kwargs['timeout'] = 1
+                script = (
+                    'import sys; from urllib.parse import urlsplit; '
+                    'from specifyweb.backend.attachment_gw import external_thumbnails as m; '
+                    'm.public_target = lambda u: (urlsplit(u), "localhost", '
+                    f'{server.server_port}, "127.0.0.1"); '
+                    'm.resolve_thumbnail(sys.stdin.read())'
+                )
+                return run([sys.executable, '-c', script], **kwargs)
+
+            started = time.monotonic()
+            with patch.object(external_thumbnails.subprocess, 'run', side_effect=slow_fetch):
+                with self.assertRaisesMessage(
+                    external_thumbnails.ThumbnailResolutionError, 'timed out'
+                ):
+                    external_thumbnails.resolve_thumbnail_bounded('http://example.org/')
+            self.assertTrue(started_stream.is_set())
+            self.assertLess(time.monotonic() - started, 5)
+        finally:
+            stopped.set()
+            server.shutdown()
+            server.server_close()
+            thread.join()
+
+    @patch('specifyweb.backend.attachment_gw.views.RedisConnection')
+    def test_rate_limit_is_shared_and_expires(self, redis_class):
+        redis = redis_class.return_value.connection
+        redis.eval.side_effect = [1, views.THUMBNAIL_REQUESTS_PER_MINUTE + 1]
+        self.assertTrue(views.allow_thumbnail_request(123))
+        self.assertFalse(views.allow_thumbnail_request(123))
+        self.assertIn("EXPIRE", redis.eval.call_args.args[0])
+        self.assertIn('external-thumbnail-rate:123', redis.eval.call_args.args[2])
+
+    @patch('specifyweb.backend.attachment_gw.views.allow_thumbnail_request', return_value=True)
     @patch('specifyweb.backend.attachment_gw.views.cached_thumbnail')
     @patch('specifyweb.backend.attachment_gw.views.check_table_permissions')
-    def test_endpoint_checks_permission_and_returns_result(self, check_permission, resolve):
+    def test_endpoint_checks_permission_and_returns_result(self, check_permission, resolve, allow):
         request = RequestFactory().post(
             '/attachment_gw/external_thumbnail/',
             data=json.dumps({'url': 'https://example.org/'}),
             content_type='application/json',
         )
         request.user = SimpleNamespace(is_authenticated=True)
-        request.specify_user = object()
+        request.specify_user = SimpleNamespace(id=1)
         request.specify_collection = object()
         resolve.return_value = 'data:image/png;base64,aW1hZ2U='
         response = views.external_thumbnail(request)
@@ -168,7 +294,9 @@ class ExternalThumbnailTests(SimpleTestCase):
         self.assertEqual(
             json.loads(response.content)['thumbnail'], resolve.return_value
         )
-        check_permission.assert_called_once()
+        check_permission.assert_called_once_with(
+            request.specify_collection, request.specify_user, models.Attachment, 'read'
+        )
 
     @patch('specifyweb.backend.attachment_gw.views.cached_thumbnail')
     @patch('specifyweb.backend.attachment_gw.views.check_table_permissions')
@@ -186,14 +314,15 @@ class ExternalThumbnailTests(SimpleTestCase):
             views.external_thumbnail(request)
         resolve.assert_not_called()
 
+    @patch('specifyweb.backend.attachment_gw.views.allow_thumbnail_request', return_value=True)
     @patch('specifyweb.backend.attachment_gw.views.cached_thumbnail')
     @patch('specifyweb.backend.attachment_gw.views.check_table_permissions')
-    def test_endpoint_rejects_bad_json_and_reports_resolution_failure(self, check_permission, resolve):
+    def test_endpoint_rejects_bad_json_and_reports_resolution_failure(self, check_permission, resolve, allow):
         request = RequestFactory().post(
             '/attachment_gw/external_thumbnail/', data='[', content_type='application/json'
         )
         request.user = SimpleNamespace(is_authenticated=True)
-        request.specify_user = object()
+        request.specify_user = SimpleNamespace(id=1)
         request.specify_collection = object()
         self.assertEqual(views.external_thumbnail(request).status_code, 400)
         resolve.assert_not_called()
@@ -204,8 +333,28 @@ class ExternalThumbnailTests(SimpleTestCase):
             content_type='application/json',
         )
         request.user = SimpleNamespace(is_authenticated=True)
-        request.specify_user = object()
+        request.specify_user = SimpleNamespace(id=1)
         request.specify_collection = object()
         resolve.side_effect = external_thumbnails.ThumbnailResolutionError('failed')
         with self.assertLogs('specifyweb.backend.attachment_gw.views', level='WARNING'):
             self.assertEqual(views.external_thumbnail(request).status_code, 502)
+
+    @patch('specifyweb.backend.attachment_gw.views.allow_thumbnail_request', return_value=False)
+    @patch('specifyweb.backend.attachment_gw.views.cached_thumbnail')
+    @patch('specifyweb.backend.attachment_gw.views.check_table_permissions')
+    def test_endpoint_rate_limit_prevents_resolution(self, check_permission, resolve, allow):
+        request = RequestFactory().post(
+            '/attachment_gw/external_thumbnail/',
+            data=json.dumps({'url': 'https://example.org/'}),
+            content_type='application/json',
+        )
+        request.user = SimpleNamespace(is_authenticated=True)
+        request.specify_user = SimpleNamespace(id=1)
+        request.specify_collection = object()
+        self.assertEqual(views.external_thumbnail(request).status_code, 429)
+        resolve.assert_not_called()
+
+        allow.side_effect = RedisError('unavailable')
+        with self.assertLogs('specifyweb.backend.attachment_gw.views', level='WARNING'):
+            self.assertEqual(views.external_thumbnail(request).status_code, 503)
+        resolve.assert_not_called()

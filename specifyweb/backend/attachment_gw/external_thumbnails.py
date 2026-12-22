@@ -6,12 +6,12 @@ import json
 import logging
 import socket
 import ssl
+import subprocess
+import sys
 from html.parser import HTMLParser
 from urllib.parse import urljoin, urlsplit, urlunsplit
 
 from redis.exceptions import RedisError
-
-from specifyweb.backend.cache.redis.connect import RedisConnection, RedisString
 
 logger = logging.getLogger(__name__)
 
@@ -20,6 +20,7 @@ MAX_PAGE_BYTES = 512 * 1024
 MAX_IMAGE_BYTES = 2 * 1024 * 1024
 MAX_REDIRECTS = 3
 REQUEST_TIMEOUT = 5
+RESOLUTION_TIMEOUT = 12
 IMAGE_TYPES = {'image/jpeg', 'image/png', 'image/gif', 'image/webp'}
 
 
@@ -144,7 +145,27 @@ def resolve_thumbnail(url):
     return f'data:{content_type};base64,{encoded}'
 
 
+def resolve_thumbnail_bounded(url):
+    try:
+        result = subprocess.run(
+            [sys.executable, '-m', 'specifyweb.backend.attachment_gw.external_thumbnails'],
+            input=url, text=True, capture_output=True, timeout=RESOLUTION_TIMEOUT,
+            check=True,
+        )
+        response = json.loads(result.stdout)
+    except subprocess.TimeoutExpired as error:
+        raise ThumbnailResolutionError('External thumbnail resolution timed out') from error
+    except (OSError, subprocess.CalledProcessError, ValueError) as error:
+        logger.warning('External thumbnail worker failed: %s', error)
+        raise ThumbnailResolutionError('External thumbnail worker failed') from error
+    if 'error' in response:
+        raise ThumbnailResolutionError(response['error'])
+    return response['thumbnail']
+
+
 def cached_thumbnail(url):
+    from specifyweb.backend.cache.redis.connect import RedisConnection, RedisString
+
     try:
         if len(url) > 2048:
             raise ThumbnailResolutionError('Invalid external URL')
@@ -152,7 +173,7 @@ def cached_thumbnail(url):
     except UnicodeEncodeError as error:
         raise ThumbnailResolutionError('Invalid external URL') from error
     try:
-        cache = RedisString(RedisConnection())
+        cache = RedisString(RedisConnection(socket_timeout=1))
         cached = cache.get(key)
     except (ValueError, RedisError):
         logger.warning('External thumbnail cache read failed', exc_info=True)
@@ -161,10 +182,17 @@ def cached_thumbnail(url):
     if cached is not None:
         return json.loads(cached)['thumbnail']
 
-    thumbnail = resolve_thumbnail(url)
+    thumbnail = resolve_thumbnail_bounded(url)
     if cache is not None:
         try:
             cache.set(key, json.dumps({'thumbnail': thumbnail}), time_to_live=CACHE_SECONDS)
         except RedisError:
             logger.warning('External thumbnail cache write failed', exc_info=True)
     return thumbnail
+
+
+if __name__ == '__main__':
+    try:
+        print(json.dumps({'thumbnail': resolve_thumbnail(sys.stdin.read())}))
+    except ThumbnailResolutionError as error:
+        print(json.dumps({'error': str(error)}))

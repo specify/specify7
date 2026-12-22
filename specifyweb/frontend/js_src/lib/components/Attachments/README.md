@@ -9,6 +9,9 @@ Specify resolves Open Graph or Twitter image metadata and caches the result for
 24 hours. Metadata and its image must be publicly reachable by the Specify
 server. If no thumbnail is available, a file-type icon is shown instead and the
 external link remains available.
+Thumbnail resolution has a 12-second deadline and is rate-limited per user;
+when Redis is unavailable, the external link remains accessible without a
+resolved thumbnail.
 
 Queries and exports prefer a nonblank external resource URL over a managed-file
 URL. Exports also resolve mapped attachment locations and attachment
