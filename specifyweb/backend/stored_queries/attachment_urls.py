@@ -36,13 +36,26 @@ def attachment_link_relationship(table):
 def attachment_aggregate_spec(spec):
     if attachment_url_field(spec, include_location=True) is None:
         return None
+    first_many = None
     for index, field in enumerate(spec.join_path):
-        if field.is_relationship and field.type == 'one-to-many':
+        if field.is_relationship and field.type in ('one-to-many', 'many-to-many'):
+            if first_many is None:
+                first_many = index
+            if field.type != 'one-to-many':
+                continue
             table = datamodel.get_table_strict(field.relatedModelName)
             attachment = attachment_link_relationship(table)
             suffix = spec.join_path[index + 1:]
             if attachment is not None and suffix and suffix[0] == attachment and len(suffix) <= 2:
-                return spec._replace(join_path=spec.join_path[:index + 1], table=table)
+                root = spec.join_path[first_many]
+                return spec._replace(
+                    join_path=spec.join_path[:first_many + 1],
+                    table=datamodel.get_table_strict(root.relatedModelName),
+                    aggregate_path=(
+                        spec.join_path[first_many + 1:index + 2]
+                        if first_many != index else None
+                    ),
+                )
     return None
 
 

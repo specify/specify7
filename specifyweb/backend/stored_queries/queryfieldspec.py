@@ -163,7 +163,8 @@ FieldSpecJoinPath = tuple[QueryNode]
 class QueryFieldSpec(
     namedtuple(
         "QueryFieldSpec",
-        "root_table root_sql_table join_path table date_part tree_rank tree_field",
+        "root_table root_sql_table join_path table date_part tree_rank tree_field aggregate_path",
+        defaults=[None],
     )
 ):
     root_table: Table
@@ -173,6 +174,7 @@ class QueryFieldSpec(
     date_part: str | None
     tree_rank: str | None
     tree_field: str | None
+    aggregate_path: tuple[Relationship, ...] | None
 
     @classmethod
     def from_path(cls, path_in: Iterable[str], add_id: bool=False):
@@ -563,6 +565,7 @@ class QueryFieldSpec(
                     orm_model,
                     aggregator or formatter,
                     cycle_detector,
+                    **({'attachment_path': self.aggregate_path} if self.aggregate_path else {}),
                 )
         else:
             query, orm_model, table, field = self.build_join(query, self.join_path)

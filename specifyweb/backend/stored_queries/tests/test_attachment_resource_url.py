@@ -12,13 +12,17 @@ from sqlalchemy import String, create_engine, sql
 
 from specifyweb.backend.attachment_gw import views as attachment_gw
 from specifyweb.backend.export.dwca import make_dwca, validate_definition
-from specifyweb.backend.stored_queries.execution import execute, query_to_csv
+from specifyweb.backend.stored_queries.execution import (
+    check_query_permissions, execute, query_to_csv,
+)
 from specifyweb.backend.stored_queries.attachment_urls import AttachmentURLType, asset_url_config
 from specifyweb.backend.stored_queries.queryfieldspec import QueryFieldSpec
 from specifyweb.backend.stored_queries.queryfield import EphemeralField, QueryField
 from specifyweb.backend.stored_queries.tests.tests import SQLAlchemySetup
 from specifyweb.backend.stored_queries.tests.utils import make_query_fields_test
-from specifyweb.specify.models import Attachment, Collectionobjectattachment
+from specifyweb.specify.models import (
+    Attachment, Collectionobjectattachment, Preparation, Preparationattachment, Preptype,
+)
 
 
 @override_settings(WEB_ATTACHMENT_COLLECTION="Test Collection & Images",
@@ -779,6 +783,79 @@ class TestAttachmentResourceURLResults(SQLAlchemySetup):
                     [row for row in rows if row[0] == str(co.id)],
                     [[str(co.id), '; '.join(urls)]],
                 )
+
+    def test_dwca_core_aggregates_urls_across_preparations(self):
+        co, other = self.collectionobjects[:2]
+        preptype = Preptype.objects.create(name='Nested media', collection=self.collection)
+        urls = [
+            'https://external.example/first.jpg',
+            'https://external.example/second.jpg?items=a,b',
+            'https://external.example/other.jpg',
+        ]
+        for index, (collectionobject, url) in enumerate(
+            ((co, urls[0]), (co, urls[1]), (other, urls[2]))
+        ):
+            preparation = Preparation.objects.create(
+                collectionmemberid=self.collection.id, collectionobject=collectionobject,
+                preptype=preptype,
+            )
+            attachment = Attachment.objects.create(
+                origfilename=f'nested-{index}.jpg', resourceurl=url,
+            )
+            Preparationattachment.objects.create(
+                collectionmemberid=self.collection.id, preparation=preparation,
+                attachment=attachment, ordinal=0,
+            )
+
+        spec = QueryFieldSpec.from_path([
+            'CollectionObject', 'preparations', 'preparationAttachments',
+            'attachment', 'resourceURL',
+        ])
+        definition = f'''<definition>
+          <core rowType="http://rs.tdwg.org/dwc/terms/Occurrence">
+            <queries><query contextTableId="1" name="occurrence.csv" selectDistinct="false">
+              <id stringId="1.collectionobject.collectionobjectid" isRelFld="false"
+                  oper="8" value="" isNot="false"/>
+              <field stringId="{spec.to_stringid()}" isRelFld="false" oper="8"
+                  value="" isNot="false" term="{{term}}"/>
+            </query></queries>
+          </core>
+        </definition>'''
+        for term in (
+            'http://rs.tdwg.org/dwc/terms/associatedMedia',
+            'http://purl.org/dc/terms/references',
+        ):
+            with self.subTest(term=term), TemporaryDirectory() as directory:
+                path = Path(directory) / 'export.zip'
+                with patch('specifyweb.backend.export.dwca.session_context',
+                           TestAttachmentResourceURLResults.test_session_context), \
+                     patch('specifyweb.backend.stored_queries.execution.set_group_concat_max_len'):
+                    make_dwca(
+                        self.collection, self.specifyuser, definition.format(term=term), str(path)
+                    )
+                with ZipFile(path) as archive, archive.open('occurrence.csv') as exported:
+                    rows = list(csv.reader(io.TextIOWrapper(exported)))
+                self.assertEqual(len({row[0] for row in rows}), len(rows))
+                co_rows = [row for row in rows if row[0] == str(co.id)]
+                self.assertEqual(len(co_rows), 1)
+                self.assertCountEqual(co_rows[0][1].split('; '), urls[:2])
+                self.assertIn([str(other.id), urls[2]], rows)
+                self.assertIn([str(self.collectionobjects[2].id), ''], rows)
+
+        core, _ = validate_definition(definition.format(
+            term='http://rs.tdwg.org/dwc/terms/associatedMedia'
+        ))
+        fields = core.queries[0].get_field_specs(aggregate_media=True)
+        for denied_table in ('Preparation', 'PreparationAttachment', 'Attachment'):
+            def check_permission(_collection, _user, table, _action):
+                if table.name == denied_table:
+                    raise PermissionError(f'{denied_table} read denied')
+
+            with self.subTest(denied_table=denied_table), patch(
+                'specifyweb.backend.stored_queries.execution.check_table_permissions',
+                side_effect=check_permission,
+            ), self.assertRaises(PermissionError):
+                check_query_permissions(self.collection, self.specifyuser, fields)
 
     def test_dwca_preserves_filter_on_media_field(self):
         co = self.collectionobjects[0]

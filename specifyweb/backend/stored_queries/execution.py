@@ -733,6 +733,11 @@ def get_query_tables(
         for field in query_fields
         for table in tables_in_path(field.fieldspec.root_table, field.fieldspec.join_path)
     }
+    tables.update(
+        table
+        for field in query_fields if field.fieldspec.aggregate_path
+        for table in tables_in_path(field.fieldspec.table, field.fieldspec.aggregate_path)
+    )
     if any(
         field.fieldspec.is_relationship()
         and field.fieldspec.get_field().type in ('one-to-many', 'many-to-many')
