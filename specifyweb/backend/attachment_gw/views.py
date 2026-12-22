@@ -33,7 +33,9 @@ from specifyweb.specify.models import Recordsetitem
 from specifyweb.specify.models_utils.models_by_table_id import get_model_by_table_id
 
 from .dataset_views import dataset_view, datasets_view
-from .external_thumbnails import ThumbnailResolutionError, cached_thumbnail
+from .external_thumbnails import (
+    ThumbnailConcurrencyUnavailable, ThumbnailResolutionError, cached_thumbnail,
+)
 logger = logging.getLogger(__name__)
 
 server_urls = None
@@ -98,6 +100,8 @@ def external_thumbnail(request):
         return JsonResponse({'error': 'Too many thumbnail requests'}, status=429)
     except ThumbnailRateLimitUnavailable:
         logger.warning('External thumbnail rate limit unavailable', exc_info=True)
+        return JsonResponse({'error': 'Thumbnail service unavailable'}, status=503)
+    except ThumbnailConcurrencyUnavailable:
         return JsonResponse({'error': 'Thumbnail service unavailable'}, status=503)
     except ThumbnailResolutionError as error:
         logger.warning('External thumbnail resolution failed: %s', error)

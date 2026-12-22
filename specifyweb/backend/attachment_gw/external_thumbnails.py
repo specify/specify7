@@ -9,23 +9,32 @@ import ssl
 import subprocess
 import sys
 from collections.abc import Callable
+from contextlib import contextmanager
 from html.parser import HTMLParser
 from urllib.parse import urljoin, urlsplit, urlunsplit
+from uuid import uuid4
 
 from redis.exceptions import RedisError
 
 logger = logging.getLogger(__name__)
 
 CACHE_SECONDS = 24 * 60 * 60
+FAILURE_CACHE_SECONDS = 5 * 60
 MAX_PAGE_BYTES = 512 * 1024
 MAX_IMAGE_BYTES = 2 * 1024 * 1024
 MAX_REDIRECTS = 3
 REQUEST_TIMEOUT = 5
 RESOLUTION_TIMEOUT = 12
+MAX_CONCURRENT_RESOLUTIONS = 2
+RESOLUTION_SLOT_SECONDS = 2 * RESOLUTION_TIMEOUT + 5
 IMAGE_TYPES = {'image/jpeg', 'image/png', 'image/gif', 'image/webp'}
 
 
 class ThumbnailResolutionError(Exception):
+    pass
+
+
+class ThumbnailConcurrencyUnavailable(Exception):
     pass
 
 
@@ -164,6 +173,43 @@ def resolve_thumbnail_bounded(url):
     return response['thumbnail']
 
 
+@contextmanager
+def thumbnail_resolution_slot():
+    """Count expiring worker leases; tokens prevent stale releases removing new slots."""
+    from specifyweb.backend.cache.redis.connect import RedisConnection, _format_key
+
+    redis = None
+    acquired = False
+    token = uuid4().hex
+    key = _format_key('external-thumbnail-resolutions')
+    try:
+        try:
+            redis = RedisConnection(socket_timeout=1).connection
+            acquired = bool(redis.eval(
+                "local time = redis.call('TIME'); "
+                "local now = time[1] * 1000 + math.floor(time[2] / 1000); "
+                "redis.call('ZREMRANGEBYSCORE', KEYS[1], '-inf', now); "
+                "if redis.call('ZCARD', KEYS[1]) >= tonumber(ARGV[1]) then return 0 end; "
+                "redis.call('ZADD', KEYS[1], now + tonumber(ARGV[2]), ARGV[3]); "
+                "redis.call('PEXPIRE', KEYS[1], ARGV[2]); return 1",
+                1, key, MAX_CONCURRENT_RESOLUTIONS, RESOLUTION_SLOT_SECONDS * 1000, token,
+            ))
+        except (ValueError, RedisError) as error:
+            logger.warning('External thumbnail concurrency limit unavailable', exc_info=True)
+            raise ThumbnailConcurrencyUnavailable() from error
+        if not acquired:
+            raise ThumbnailConcurrencyUnavailable()
+        yield
+    finally:
+        if redis is not None:
+            if acquired:
+                try:
+                    redis.zrem(key, token)
+                except RedisError:
+                    logger.warning('External thumbnail slot release failed', exc_info=True)
+            redis.close()
+
+
 def cached_thumbnail(url, before_resolve: Callable[[], None]):
     from specifyweb.backend.cache.redis.connect import RedisConnection, RedisString
 
@@ -181,15 +227,26 @@ def cached_thumbnail(url, before_resolve: Callable[[], None]):
         cache = None
         cached = None
     if cached is not None:
-        return json.loads(cached)['thumbnail']
+        result = json.loads(cached)
+        if 'error' in result:
+            raise ThumbnailResolutionError(result['error'])
+        return result['thumbnail']
 
-    before_resolve()
-    thumbnail = resolve_thumbnail_bounded(url)
-    if cache is not None:
+    def cache_result(result, ttl):
+        if cache is not None:
+            try:
+                cache.set(key, json.dumps(result), time_to_live=ttl)
+            except RedisError:
+                logger.warning('External thumbnail cache write failed', exc_info=True)
+
+    with thumbnail_resolution_slot():
+        before_resolve()
         try:
-            cache.set(key, json.dumps({'thumbnail': thumbnail}), time_to_live=CACHE_SECONDS)
-        except RedisError:
-            logger.warning('External thumbnail cache write failed', exc_info=True)
+            thumbnail = resolve_thumbnail_bounded(url)
+        except ThumbnailResolutionError as error:
+            cache_result({'error': str(error)}, FAILURE_CACHE_SECONDS)
+            raise
+        cache_result({'thumbnail': thumbnail}, CACHE_SECONDS)
     return thumbnail
 
 

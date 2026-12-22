@@ -1,3 +1,4 @@
+import hashlib
 import json
 import os
 import socket
@@ -10,11 +11,13 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import ANY, Mock, call, patch
+from uuid import uuid4
 
 from django.core.exceptions import PermissionDenied
-from django.test import RequestFactory, SimpleTestCase
+from django.test import RequestFactory, SimpleTestCase, override_settings
 from redis.exceptions import RedisError
 
+from specifyweb.backend.cache.redis.connect import RedisConnection, _format_key
 from specifyweb.specify import models
 
 from . import external_thumbnails, views
@@ -189,6 +192,76 @@ class ExternalThumbnailTests(SimpleTestCase):
                 resolve.assert_called_once()
                 self.assertEqual(cache.set.call_args.kwargs['time_to_live'], 86400)
 
+    @patch('specifyweb.backend.attachment_gw.external_thumbnails.resolve_thumbnail_bounded')
+    def test_caches_resolution_failures_briefly(self, resolve):
+        url = 'https://example.org/'
+        resolve.side_effect = external_thumbnails.ThumbnailResolutionError('fetch failed')
+        before_resolve = Mock()
+        with override_settings(DATABASE_NAME=f'thumbnail-test-{uuid4().hex}'):
+            redis = RedisConnection(socket_timeout=1).connection
+            key = _format_key('external-thumbnail:' + hashlib.sha256(url.encode()).hexdigest())
+            try:
+                for _ in range(2):
+                    with self.assertRaisesMessage(
+                        external_thumbnails.ThumbnailResolutionError, 'fetch failed'
+                    ):
+                        external_thumbnails.cached_thumbnail(url, before_resolve)
+                before_resolve.assert_called_once_with()
+                resolve.assert_called_once_with(url)
+                self.assertEqual(json.loads(redis.get(key)), {'error': 'fetch failed'})
+                self.assertGreater(redis.ttl(key), 0)
+                self.assertLessEqual(redis.ttl(key), external_thumbnails.FAILURE_CACHE_SECONDS)
+                self.assertEqual(external_thumbnails.FAILURE_CACHE_SECONDS, 300)
+                self.assertEqual(redis.zcard(_format_key('external-thumbnail-resolutions')), 0)
+            finally:
+                redis.delete(key)
+                redis.close()
+
+    def test_concurrency_slots_enforce_limit_and_release_safely(self):
+        with override_settings(DATABASE_NAME=f'thumbnail-test-{uuid4().hex}'):
+            redis = RedisConnection(socket_timeout=1).connection
+            key = _format_key('external-thumbnail-resolutions')
+            try:
+                first = external_thumbnails.thumbnail_resolution_slot()
+                first.__enter__()
+                try:
+                    first_token = redis.zrange(key, 0, -1)[0]
+                    with external_thumbnails.thumbnail_resolution_slot():
+                        self.assertEqual(redis.zcard(key), 2)
+                        self.assertGreaterEqual(
+                            redis.ttl(key), external_thumbnails.RESOLUTION_TIMEOUT
+                        )
+                        with self.assertRaises(external_thumbnails.ThumbnailConcurrencyUnavailable):
+                            with external_thumbnails.thumbnail_resolution_slot():
+                                self.fail('Exceeded concurrency limit')
+
+                        redis.zadd(key, {first_token: 0})
+                        with external_thumbnails.thumbnail_resolution_slot():
+                            first.__exit__(None, None, None)
+                            first = None
+                            self.assertEqual(redis.zcard(key), 2)
+                    self.assertEqual(redis.zcard(key), 0)
+                finally:
+                    if first is not None:
+                        first.__exit__(None, None, None)
+
+                with self.assertRaisesMessage(RuntimeError, 'failed'):
+                    with external_thumbnails.thumbnail_resolution_slot():
+                        raise RuntimeError('failed')
+                self.assertEqual(redis.zcard(key), 0)
+            finally:
+                redis.delete(key)
+                redis.close()
+
+    @patch('specifyweb.backend.cache.redis.connect.RedisConnection')
+    def test_concurrency_failure_does_not_run_resolution(self, connection):
+        connection.return_value.connection.eval.side_effect = RedisError('unavailable')
+        with self.assertLogs('specifyweb.backend.attachment_gw.external_thumbnails', level='WARNING'):
+            with self.assertRaises(external_thumbnails.ThumbnailConcurrencyUnavailable):
+                with external_thumbnails.thumbnail_resolution_slot():
+                    self.fail('Acquired a slot without Redis')
+        connection.return_value.connection.close.assert_called_once()
+
     def test_deadline_kills_and_reaps_worker(self):
         run = subprocess.run
         with tempfile.TemporaryDirectory() as directory:
@@ -302,6 +375,33 @@ class ExternalThumbnailTests(SimpleTestCase):
                 self.assertEqual(json.loads(response.content)['thumbnail'], thumbnail)
         allow.assert_not_called()
         resolve.assert_not_called()
+
+    @patch('specifyweb.backend.attachment_gw.external_thumbnails.resolve_thumbnail_bounded')
+    @patch('specifyweb.backend.cache.redis.connect.RedisString')
+    @patch('specifyweb.backend.cache.redis.connect.RedisConnection')
+    @patch('specifyweb.backend.attachment_gw.views.allow_thumbnail_request')
+    @patch('specifyweb.backend.attachment_gw.views.check_table_permissions')
+    def test_endpoint_cached_failure_and_full_capacity(
+        self, check_permission, allow, connection, redis_string, resolve
+    ):
+        request = RequestFactory().post(
+            '/attachment_gw/external_thumbnail/',
+            data=json.dumps({'url': 'https://example.org/'}),
+            content_type='application/json',
+        )
+        request.user = SimpleNamespace(is_authenticated=True)
+        request.specify_user = SimpleNamespace(id=1)
+        request.specify_collection = object()
+        cache = redis_string.return_value
+        cache.get.return_value = json.dumps({'error': 'fetch failed'})
+        with self.assertLogs('specifyweb.backend.attachment_gw.views', level='WARNING'):
+            self.assertEqual(views.external_thumbnail(request).status_code, 502)
+        cache.get.return_value = None
+        connection.return_value.connection.eval.return_value = 0
+        self.assertEqual(views.external_thumbnail(request).status_code, 503)
+        allow.assert_not_called()
+        resolve.assert_not_called()
+        cache.set.assert_not_called()
 
     @patch('specifyweb.backend.attachment_gw.external_thumbnails.resolve_thumbnail_bounded')
     @patch('specifyweb.backend.cache.redis.connect.RedisString')
@@ -422,6 +522,7 @@ class ExternalThumbnailTests(SimpleTestCase):
         allow.assert_called_once_with(1)
         resolve.assert_not_called()
         redis_string.return_value.set.assert_not_called()
+        connection.return_value.connection.zrem.assert_called_once()
 
         allow.side_effect = RedisError('unavailable')
         with self.assertLogs('specifyweb.backend.attachment_gw.views', level='WARNING'):
