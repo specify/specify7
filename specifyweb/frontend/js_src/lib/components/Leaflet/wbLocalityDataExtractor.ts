@@ -69,7 +69,7 @@ const matchLocalityPinFields = (
         ),
         ...(pathToRelationship.length === 1 &&
         pathToRelationship[0] === 'Locality'
-          ? geographyRankPaths()
+          ? geographyRanks
           : []),
       ].map((path) => path.map(toLowerCase)),
       pathToRelationship: pathToRelationship.map(toLowerCase),
