@@ -9,7 +9,7 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import Mock, patch
+from unittest.mock import ANY, Mock, call, patch
 
 from django.core.exceptions import PermissionDenied
 from django.test import RequestFactory, SimpleTestCase
@@ -169,7 +169,7 @@ class ExternalThumbnailTests(SimpleTestCase):
         for url in ('https://example.org/\ud800', 'https://example.org/' + 'a' * 2048):
             with self.subTest(url=url):
                 with self.assertRaises(external_thumbnails.ThumbnailResolutionError):
-                    external_thumbnails.cached_thumbnail(url)
+                    external_thumbnails.cached_thumbnail(url, Mock())
 
     @patch('specifyweb.backend.attachment_gw.external_thumbnails.resolve_thumbnail_bounded')
     @patch('specifyweb.backend.cache.redis.connect.RedisString')
@@ -180,10 +180,12 @@ class ExternalThumbnailTests(SimpleTestCase):
             with self.subTest(result=result):
                 cache.reset_mock()
                 resolve.reset_mock()
+                before_resolve = Mock()
                 cache.get.side_effect = [None, json.dumps({'thumbnail': result})]
                 resolve.return_value = result
-                self.assertEqual(external_thumbnails.cached_thumbnail('https://example.org/'), result)
-                self.assertEqual(external_thumbnails.cached_thumbnail('https://example.org/'), result)
+                self.assertEqual(external_thumbnails.cached_thumbnail('https://example.org/', before_resolve), result)
+                self.assertEqual(external_thumbnails.cached_thumbnail('https://example.org/', before_resolve), result)
+                before_resolve.assert_called_once_with()
                 resolve.assert_called_once()
                 self.assertEqual(cache.set.call_args.kwargs['time_to_live'], 86400)
 
@@ -276,6 +278,66 @@ class ExternalThumbnailTests(SimpleTestCase):
         self.assertIn("EXPIRE", redis.eval.call_args.args[0])
         self.assertIn('external-thumbnail-rate:123', redis.eval.call_args.args[2])
 
+    @patch('specifyweb.backend.attachment_gw.external_thumbnails.resolve_thumbnail_bounded')
+    @patch('specifyweb.backend.cache.redis.connect.RedisString')
+    @patch('specifyweb.backend.cache.redis.connect.RedisConnection')
+    @patch('specifyweb.backend.attachment_gw.views.allow_thumbnail_request', return_value=False)
+    @patch('specifyweb.backend.attachment_gw.views.check_table_permissions')
+    def test_endpoint_cache_hits_do_not_consume_rate_limit(
+        self, check_permission, allow, connection, redis_string, resolve
+    ):
+        request = RequestFactory().post(
+            '/attachment_gw/external_thumbnail/',
+            data=json.dumps({'url': 'https://example.org/'}),
+            content_type='application/json',
+        )
+        request.user = SimpleNamespace(is_authenticated=True)
+        request.specify_user = SimpleNamespace(id=1)
+        request.specify_collection = object()
+        for thumbnail in ('data:image/png;base64,aW1hZ2U=', None):
+            with self.subTest(thumbnail=thumbnail):
+                redis_string.return_value.get.return_value = json.dumps({'thumbnail': thumbnail})
+                response = views.external_thumbnail(request)
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(json.loads(response.content)['thumbnail'], thumbnail)
+        allow.assert_not_called()
+        resolve.assert_not_called()
+
+    @patch('specifyweb.backend.attachment_gw.external_thumbnails.resolve_thumbnail_bounded')
+    @patch('specifyweb.backend.cache.redis.connect.RedisString')
+    @patch('specifyweb.backend.cache.redis.connect.RedisConnection')
+    @patch('specifyweb.backend.attachment_gw.views.allow_thumbnail_request', return_value=True)
+    @patch('specifyweb.backend.attachment_gw.views.check_table_permissions')
+    def test_endpoint_rate_limits_cache_misses_before_resolution(
+        self, check_permission, allow, connection, redis_string, resolve
+    ):
+        request = RequestFactory().post(
+            '/attachment_gw/external_thumbnail/',
+            data=json.dumps({'url': 'https://example.org/'}),
+            content_type='application/json',
+        )
+        request.user = SimpleNamespace(is_authenticated=True)
+        request.specify_user = SimpleNamespace(id=1)
+        request.specify_collection = object()
+        cache = redis_string.return_value
+        cache.get.return_value = None
+        resolve.return_value = 'data:image/png;base64,aW1hZ2U='
+        calls = Mock()
+        calls.attach_mock(cache.get, 'cache_get')
+        calls.attach_mock(allow, 'allow')
+        calls.attach_mock(resolve, 'resolve')
+        calls.attach_mock(cache.set, 'cache_set')
+
+        response = views.external_thumbnail(request)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(json.loads(response.content)['thumbnail'], resolve.return_value)
+        self.assertEqual(calls.mock_calls, [
+            call.cache_get(ANY),
+            call.allow(1),
+            call.resolve('https://example.org/'),
+            call.cache_set(ANY, json.dumps({'thumbnail': resolve.return_value}), time_to_live=86400),
+        ])
+
     @patch('specifyweb.backend.attachment_gw.views.allow_thumbnail_request', return_value=True)
     @patch('specifyweb.backend.attachment_gw.views.cached_thumbnail')
     @patch('specifyweb.backend.attachment_gw.views.check_table_permissions')
@@ -339,10 +401,14 @@ class ExternalThumbnailTests(SimpleTestCase):
         with self.assertLogs('specifyweb.backend.attachment_gw.views', level='WARNING'):
             self.assertEqual(views.external_thumbnail(request).status_code, 502)
 
+    @patch('specifyweb.backend.attachment_gw.external_thumbnails.resolve_thumbnail_bounded')
+    @patch('specifyweb.backend.cache.redis.connect.RedisString')
+    @patch('specifyweb.backend.cache.redis.connect.RedisConnection')
     @patch('specifyweb.backend.attachment_gw.views.allow_thumbnail_request', return_value=False)
-    @patch('specifyweb.backend.attachment_gw.views.cached_thumbnail')
     @patch('specifyweb.backend.attachment_gw.views.check_table_permissions')
-    def test_endpoint_rate_limit_prevents_resolution(self, check_permission, resolve, allow):
+    def test_endpoint_rate_limit_prevents_resolution(
+        self, check_permission, allow, connection, redis_string, resolve
+    ):
         request = RequestFactory().post(
             '/attachment_gw/external_thumbnail/',
             data=json.dumps({'url': 'https://example.org/'}),
@@ -351,10 +417,20 @@ class ExternalThumbnailTests(SimpleTestCase):
         request.user = SimpleNamespace(is_authenticated=True)
         request.specify_user = SimpleNamespace(id=1)
         request.specify_collection = object()
+        redis_string.return_value.get.return_value = None
         self.assertEqual(views.external_thumbnail(request).status_code, 429)
+        allow.assert_called_once_with(1)
         resolve.assert_not_called()
+        redis_string.return_value.set.assert_not_called()
 
         allow.side_effect = RedisError('unavailable')
         with self.assertLogs('specifyweb.backend.attachment_gw.views', level='WARNING'):
+            self.assertEqual(views.external_thumbnail(request).status_code, 503)
+        resolve.assert_not_called()
+        redis_string.return_value.set.assert_not_called()
+
+        redis_string.return_value.get.side_effect = RedisError('cache unavailable')
+        allow.side_effect = ValueError('rate limit unavailable')
+        with self.assertLogs('specifyweb.backend.attachment_gw', level='WARNING'):
             self.assertEqual(views.external_thumbnail(request).status_code, 503)
         resolve.assert_not_called()

@@ -8,6 +8,7 @@ import socket
 import ssl
 import subprocess
 import sys
+from collections.abc import Callable
 from html.parser import HTMLParser
 from urllib.parse import urljoin, urlsplit, urlunsplit
 
@@ -163,7 +164,7 @@ def resolve_thumbnail_bounded(url):
     return response['thumbnail']
 
 
-def cached_thumbnail(url):
+def cached_thumbnail(url, before_resolve: Callable[[], None]):
     from specifyweb.backend.cache.redis.connect import RedisConnection, RedisString
 
     try:
@@ -182,6 +183,7 @@ def cached_thumbnail(url):
     if cached is not None:
         return json.loads(cached)['thumbnail']
 
+    before_resolve()
     thumbnail = resolve_thumbnail_bounded(url)
     if cache is not None:
         try:

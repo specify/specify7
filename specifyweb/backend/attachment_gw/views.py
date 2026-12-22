@@ -51,6 +51,14 @@ class AttachmentError(Exception):
     pass
 
 
+class ThumbnailRateLimitExceeded(Exception):
+    pass
+
+
+class ThumbnailRateLimitUnavailable(Exception):
+    pass
+
+
 def allow_thumbnail_request(user_id):
     redis = RedisConnection(socket_timeout=1).connection
     try:
@@ -75,14 +83,22 @@ def external_thumbnail(request):
         return HttpResponseBadRequest('Invalid JSON')
     if not isinstance(data, dict) or not isinstance(data.get('url'), str):
         return HttpResponseBadRequest('An external URL is required')
+
+    def check_rate_limit():
+        try:
+            allowed = allow_thumbnail_request(request.specify_user.id)
+        except (ValueError, RedisError) as error:
+            raise ThumbnailRateLimitUnavailable() from error
+        if not allowed:
+            raise ThumbnailRateLimitExceeded()
+
     try:
-        if not allow_thumbnail_request(request.specify_user.id):
-            return JsonResponse({'error': 'Too many thumbnail requests'}, status=429)
-    except (ValueError, RedisError):
+        thumbnail = cached_thumbnail(data['url'], check_rate_limit)
+    except ThumbnailRateLimitExceeded:
+        return JsonResponse({'error': 'Too many thumbnail requests'}, status=429)
+    except ThumbnailRateLimitUnavailable:
         logger.warning('External thumbnail rate limit unavailable', exc_info=True)
         return JsonResponse({'error': 'Thumbnail service unavailable'}, status=503)
-    try:
-        thumbnail = cached_thumbnail(data['url'])
     except ThumbnailResolutionError as error:
         logger.warning('External thumbnail resolution failed: %s', error)
         return JsonResponse({'error': 'Unable to resolve external thumbnail'}, status=502)
