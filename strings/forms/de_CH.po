@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: support@specifysoftware.org\n"
-"PO-Revision-Date: 2026-12-21 10:19+0000\n"
+"PO-Revision-Date: 2026-12-23 22:43+0000\n"
 "Last-Translator: Google Translate <noreply-mt-google-translate@weblate.org>\n"
 "Language-Team: German (Switzerland) <https://hosted.weblate.org/projects/"
 "specify-7/forms/de_CH/>\n"
@@ -936,4 +936,4 @@ msgstr "Übergeordnete Ressource anzeigen"
 #: components/Forms/useShowParentButton.tsx:93
 #, fuzzy
 msgid "noParentFound"
-msgstr "Übergeordnete Ressource konnte nicht gefunden werden"
+msgstr "Die übergeordnete Ressource konnte nicht gefunden werden."
