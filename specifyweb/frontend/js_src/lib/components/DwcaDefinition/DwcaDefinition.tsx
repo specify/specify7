@@ -40,10 +40,12 @@ import { createQuery } from '../QueryBuilder';
 import { QueryBuilder } from '../QueryBuilder/Wrapped';
 import { QueryFieldSpec } from '../QueryBuilder/fieldSpec';
 import {
+  attachmentUrlAggregator,
   parseQueryFields,
   queryFieldFormatType,
 } from '../QueryBuilder/helpers';
 import type { QueryField } from '../QueryBuilder/helpers';
+import { relationshipIsToMany } from '../WbPlanView/mappingHelpers';
 import { Dialog, dialogClassNames, LoadingScreen } from '../Molecules/Dialog';
 import { CollapsibleAlert } from '../Molecules/CollapsibleAlert';
 import gbifCores from './data/gbifCores.json';
@@ -783,6 +785,18 @@ function autoMapCoreFields(
     }
     const source = spec?.getField();
     if (field.formatName === 'Collector Identifiers') return undefined;
+    const associatedMedia = 'http://rs.tdwg.org/dwc/terms/associatedMedia';
+    if (
+      source?.isRelationship === true &&
+      relationshipIsToMany(source) &&
+      spec !== undefined &&
+      attachmentUrlAggregator(spec.table.name) !== undefined &&
+      availableTerms.has(associatedMedia) &&
+      !usedTerms.has(associatedMedia)
+    ) {
+      usedTerms.add(associatedMedia);
+      return associatedMedia;
+    }
     if (
       source?.name.toLowerCase() === 'guid' &&
       source.table.name === 'Taxon'

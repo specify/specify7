@@ -32,6 +32,10 @@ from .group_concat import group_concat
 from .blank_nulls import blank_nulls
 from .query_construct_model import QueryConstruct
 from .queryfieldspec import QueryFieldSpec
+from .attachment_urls import (
+    ATTACHMENT_URL_AGGREGATOR, AttachmentURLAggregateType,
+    asset_url_config, attachment_link_relationship, attachment_url_expression,
+)
 from typing import NamedTuple, TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -53,7 +57,8 @@ class ObjectFormatterProps(NamedTuple):
     format_expr: bool = False
 
 class ObjectFormatter:
-    def __init__(self, collection, user, replace_nulls, props: ObjectFormatterProps = ObjectFormatterProps()):
+    def __init__(self, collection, user, replace_nulls, props: ObjectFormatterProps = ObjectFormatterProps(),
+                 resolve_attachment_locations=False, attachment_url_warnings=None):
 
         formattersXML, _, __ = app_resource.get_app_resource(collection, user, 'DataObjFormatters')
         self.formattersDom = ElementTree.fromstring(formattersXML)
@@ -68,6 +73,8 @@ class ObjectFormatter:
         self.format_types = props.format_types
         self.numeric_catalog_number = props.numeric_catalog_number
         self.format_expr = props.format_expr
+        self.resolve_attachment_locations = resolve_attachment_locations
+        self.attachment_url_warnings = attachment_url_warnings
 
     def getFormatterDef(self, specify_model: Table, formatter_name) -> Element | None:
 
@@ -397,25 +404,45 @@ class ObjectFormatter:
     def aggregate(self, query: QueryConstruct,
                   field: Field | Relationship, rel_table: SQLTable,
                   aggregator_formatter_name,
-                  cycle_detector=[]) -> Label:
+                  cycle_detector=[], attachment_path=None) -> Label:
 
         logger.info('aggregating field %s on %s using %s', field, rel_table,
                     aggregator_formatter_name)
         specify_model = datamodel.get_table_strict(field.relatedModelName)
-        aggregatorNode = self.getAggregatorDef(specify_model, aggregator_formatter_name)
+        attachment_table = (
+            datamodel.get_table_strict(attachment_path[-2].relatedModelName)
+            if attachment_path and len(attachment_path) > 1 else specify_model
+        )
+        attachment_link = (
+            attachment_path[-1] if attachment_path
+            else attachment_link_relationship(specify_model)
+        )
+        aggregate_urls = not cycle_detector and attachment_link is not None and (
+            self.resolve_attachment_locations
+            or aggregator_formatter_name == ATTACHMENT_URL_AGGREGATOR
+        )
+        aggregate_model = attachment_table if aggregate_urls else specify_model
+        aggregatorNode = self.getAggregatorDef(
+            aggregate_model,
+            None if aggregate_urls and aggregator_formatter_name == ATTACHMENT_URL_AGGREGATOR
+            else aggregator_formatter_name,
+        )
         cycle_with_self = [*cycle_detector, (field.relatedModelName, 'aggregating')] if (
                 cycle_detector is not None) else None
-        if aggregatorNode is None:
+        if aggregatorNode is None and not aggregate_urls:
             logger.warning("aggregator is not defined")
             return literal(_text("<Aggregator not defined.>"))
-        logger.debug("using aggregator: %s",
-                     ElementTree.tostring(aggregatorNode))
+        if aggregatorNode is not None:
+            logger.debug("using aggregator: %s",
+                         ElementTree.tostring(aggregatorNode))
         formatter_name = aggregator_formatter_name
-        if not self.hasFormatterDef(specify_model, aggregator_formatter_name):
+        if aggregatorNode is not None and not self.hasFormatterDef(aggregate_model, aggregator_formatter_name):
             formatter_name = aggregatorNode.attrib.get('format', None)
-        separator = aggregatorNode.attrib.get('separator', '; ')
-        order_by = aggregatorNode.attrib.get('orderfieldname', '')
-        limit = aggregatorNode.attrib.get('count', '')
+        separator = aggregatorNode.attrib.get('separator', '; ') if aggregatorNode is not None else '; '
+        order_by = aggregatorNode.attrib.get('orderfieldname', '') if aggregatorNode is not None else ''
+        if not order_by and aggregate_urls and aggregate_model.get_field('ordinal'):
+            order_by = 'ordinal'
+        limit = aggregatorNode.attrib.get('count', '') if aggregatorNode is not None and not aggregate_urls else ''
         limit = None if limit == '' or int(limit) == 0 else limit
         orm_table = getattr(models, field.relatedModelName)
 
@@ -484,12 +511,30 @@ class ObjectFormatter:
         if visibility_filter is not None:
             subquery = subquery.filter(visibility_filter)
 
-        subquery, formatted = self.objformat(subquery, orm_table, formatter_name, cycle_with_self) \
-            if not is_self_join_aggregation \
-            else self.objformat(subquery, aliased_orm_table, formatter_name, cycle_with_self) 
+        if aggregate_urls:
+            aggregate_orm = subquery_model
+            if attachment_path:
+                subquery, aggregate_orm, _, _ = subquery.build_join(
+                    specify_model, subquery_model, attachment_path[:-1]
+                )
+            subquery, attachment_model, _, _ = subquery.build_join(
+                aggregate_model, aggregate_orm, (attachment_link,)
+            )
+            asset_config, warning = asset_url_config(query.collection)
+            if warning and self.attachment_url_warnings is not None:
+                self.attachment_url_warnings.add(warning)
+            # Hex keeps URL contents separate from the SQL aggregation delimiter.
+            formatted = func.hex(attachment_url_expression(
+                attachment_model, asset_config, tagged=True
+            ))
+        else:
+            subquery, formatted = self.objformat(subquery, subquery_model, formatter_name, cycle_with_self)
 
         if order_by != '':
-            subquery, order_by_expr, _ = self.make_expr(subquery, order_by, {}, orm_table, specify_model, do_blank_null=False)
+            subquery, order_by_expr, _ = self.make_expr(
+                subquery, order_by, {}, aggregate_orm if aggregate_urls else orm_table,
+                aggregate_model, do_blank_null=False,
+            )
             order_by_expr = [order_by_expr]
         else:
             order_by_expr = []
@@ -497,11 +542,17 @@ class ObjectFormatter:
         # GROUP_CONCAT skips NULL rows, but not empty strings. A nested
         # formatter can return '' for a related record with no values; leaving
         # it in the group produces separators with nothing between them.
-        aggregated = blank_nulls(group_concat(func.nullif(formatted, ''), separator, *order_by_expr))
+        aggregated = blank_nulls(group_concat(
+            func.nullif(formatted, ''), ',' if aggregate_urls else separator, *order_by_expr
+        ))
 
         aggregator_label = f"aggregator_{self.aggregator_count}"
         self.aggregator_count += 1
-        return subquery.query.add_column(aggregated).limit(limit).label(aggregator_label)
+        result = subquery.query.add_column(aggregated).limit(limit).label(aggregator_label)
+        return (
+            type_coerce(result, AttachmentURLAggregateType(asset_config, separator))
+            if aggregate_urls else result
+        )
 
     def fieldformat(self, query_field: "QueryField",
                     field: blank_nulls) -> blank_nulls:

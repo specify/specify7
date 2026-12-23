@@ -1,7 +1,6 @@
 import React from 'react';
 import type { LocalizedString } from 'typesafe-i18n';
 
-import { useBooleanState } from '../../hooks/useBooleanState';
 import { attachmentsText } from '../../localization/attachments';
 import { commonText } from '../../localization/common';
 import { wbText } from '../../localization/workbench';
@@ -9,8 +8,8 @@ import type { GetOrSet, RA } from '../../utils/types';
 import { SET } from '../../utils/utils';
 import { H3 } from '../Atoms';
 import { Button } from '../Atoms/Button';
-import { className } from '../Atoms/className';
 import { Input } from '../Atoms/Form';
+import { icons } from '../Atoms/Icons';
 import type { TagProps } from '../Atoms/wrapper';
 import { extractHeader } from '../WbImport/helpers';
 import { loadingGif } from '.';
@@ -32,11 +31,11 @@ export function FilePicker({
   readonly showFileNames?: boolean;
   readonly containerClassName?: string;
 } & (
-    | { readonly onFileSelected: (file: File) => void }
+    | { readonly onFileSelected: (file: File) => void | false | Promise<void> }
     | { readonly onFilesSelected: (files: FileList) => void }
   )): JSX.Element {
   const allowMultiple = 'onFilesSelected' in rest;
-  const filePickerButton = React.useRef<HTMLButtonElement>(null);
+  const dropArea = React.useRef<HTMLSpanElement>(null);
   function handleFileSelected(
     event: React.ChangeEvent<HTMLInputElement>
   ): void {
@@ -50,8 +49,8 @@ export function FilePicker({
         rest.onFilesSelected(files);
         setFileName(attachmentsText.multipleFilesSelected());
       } else {
-        rest.onFileSelected(files[0]);
-        setFileName(files[0].name);
+        const accepted = rest.onFileSelected(files[0]);
+        setFileName(accepted === false ? undefined : files[0].name);
       }
 
       return true;
@@ -62,22 +61,15 @@ export function FilePicker({
   }
 
   const [fileName, setFileName] = React.useState<string | undefined>(undefined);
-  const [isFocused, handleFocus, handleBlur] = useBooleanState();
-
   const { isDragging, callbacks } = useDragDropFiles(
-    handleFileChange,
-    filePickerButton
+    disabled === true ? undefined : handleFileChange,
+    dropArea
   );
   return (
-    <label
-      className="contents"
-      onBlur={handleBlur}
-      onFocus={handleFocus}
-      {...callbacks}
-    >
+    <label className="contents" {...callbacks}>
       <input
         accept={acceptedFormats?.join(',')}
-        className="sr-only"
+        className="peer sr-only"
         disabled={disabled}
         id={id}
         multiple={allowMultiple}
@@ -88,34 +80,36 @@ export function FilePicker({
       />
       <span
         className={`
-          align-center flex justify-center text-center normal-case
-          ${className.secondaryButton}
-          ${className.niceButton}
+          inline-flex items-center justify-center gap-2 rounded border-2
+          border-dashed px-2 py-1 text-center text-sm font-medium normal-case
+          text-gray-800 peer-focus-visible:ring-2 peer-focus-visible:ring-blue-500
+          dark:text-gray-100
           ${containerClassName}
           ${
             isDragging
-              ? 'ring-brand-200 dark:ring-brand-400 bg-white ring dark:bg-neutral-700'
-              : ''
+              ? 'border-current bg-gray-100 ring-2 ring-current dark:bg-neutral-700'
+              : 'border-gray-400 bg-gray-50 dark:border-neutral-500 dark:bg-neutral-800'
           }
-          ${isFocused ? '!ring ring-blue-500' : ''}
+          ${
+            disabled === true
+              ? 'cursor-not-allowed opacity-50'
+              : 'cursor-pointer hover:border-current'
+          }
         `}
-        ref={filePickerButton}
+        ref={dropArea}
       >
-        <span>
+        <span className="pointer-events-none">{icons.upload}</span>
+        <span className="pointer-events-none min-w-0 break-words">
           {allowMultiple
             ? commonText.multipleFilePickerMessage()
             : commonText.filePickerMessage()}
           {showFileNames && typeof fileName === 'string' && (
-            <>
-              <br />
-              <br />
-              <b>
-                {commonText.colonLine({
-                  label: commonText.selectedFileName(),
-                  value: fileName,
-                })}
-              </b>
-            </>
+            <b className="mt-1 block">
+              {commonText.colonLine({
+                label: commonText.selectedFileName(),
+                value: fileName,
+              })}
+            </b>
           )}
         </span>
       </span>

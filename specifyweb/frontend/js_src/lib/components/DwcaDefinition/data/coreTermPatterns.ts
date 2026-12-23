@@ -149,6 +149,11 @@ const darwinCoreTermPatterns: Readonly<Record<string, readonly string[]>> = {
     'collectingevent.verbatimlocality',
   ],
   'http://rs.tdwg.org/dwc/terms/associatedTaxa': ['hosttaxon.taxon.hosttaxon'],
+  'http://rs.tdwg.org/dwc/terms/associatedMedia': [
+    'attachment.attachment',
+    'attachment.resourceurl',
+    'attachment.attachmentlocation',
+  ],
   'http://rs.tdwg.org/dwc/terms/preparations': [
     'preparations.preparation.preparations',
   ],
@@ -289,6 +294,8 @@ const gbifExtensionTermPatterns: Readonly<Record<string, readonly string[]>> = {
   'http://rs.tdwg.org/ac/terms/accessURI': [
     // This is a formatted Attachment relationship field exposed by QueryBuilder.
     'attachment.attachment',
+    'attachment.resourceurl',
+    'attachment.attachmentlocation',
   ],
 
   // GBIF Types and Specimen / Identification extensions.

@@ -9,7 +9,7 @@ from django.db.models import Q
 
 from specifyweb.backend.inheritance.utils import get_cat_num_inheritance_setting, get_parent_cat_num_inheritance_setting
 from specifyweb.specify.utils.uiformatters import get_uiformatter
-from sqlalchemy import sql, Table as SQLTable
+from sqlalchemy import sql, String, Table as SQLTable
 from sqlalchemy.orm.query import Query
 
 from specifyweb.specify.datamodel import datamodel, is_tree_table
@@ -21,6 +21,10 @@ from specifyweb.backend.stored_queries.models import Component as sq_Component
 from . import models
 from .query_ops import QueryOps
 from .tree_rank import TreeRankQuery
+from .attachment_urls import (
+    AttachmentURLAggregateType, asset_url_config, attachment_url_expression,
+    validate_attachment_aggregate_filter,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -159,7 +163,8 @@ FieldSpecJoinPath = tuple[QueryNode]
 class QueryFieldSpec(
     namedtuple(
         "QueryFieldSpec",
-        "root_table root_sql_table join_path table date_part tree_rank tree_field",
+        "root_table root_sql_table join_path table date_part tree_rank tree_field aggregate_path",
+        defaults=[None],
     )
 ):
     root_table: Table
@@ -169,6 +174,7 @@ class QueryFieldSpec(
     date_part: str | None
     tree_rank: str | None
     tree_field: str | None
+    aggregate_path: tuple[Relationship, ...] | None
 
     @classmethod
     def from_path(cls, path_in: Iterable[str], add_id: bool=False):
@@ -433,6 +439,8 @@ class QueryFieldSpec(
         collection=None,
         user=None
     ):
+        if isinstance(orm_field.type, AttachmentURLAggregateType):
+            validate_attachment_aggregate_filter(op_num, negate)
         no_filter = op_num is None or (
             self.tree_rank is None and self.get_field() is None
         )
@@ -449,7 +457,11 @@ class QueryFieldSpec(
 
             query_op = QueryOps(uiformatter)
             op = query_op.by_op_num(op_num)
-            mod_orm_field = orm_field
+            mod_orm_field = (
+                sql.type_coerce(orm_field, String())
+                if op_num == 12 and isinstance(orm_field.type, AttachmentURLAggregateType)
+                else orm_field
+            )
             if query_op.is_precalculated(op_num):
                 f = op(
                     orm_field, value, query, is_strict=strict
@@ -469,7 +481,7 @@ class QueryFieldSpec(
                     query = query.reset_joinpoint()
                     return query, orm_field, None
             else:
-                op, mod_orm_field, value = apply_special_filter_cases(orm_field, field, table, value, op, op_num, uiformatter, collection, user)
+                op, mod_orm_field, value = apply_special_filter_cases(mod_orm_field, field, table, value, op, op_num, uiformatter, collection, user)
                 f = op(mod_orm_field, value)
 
             NULL_SAFE_NEGATE_OPS = {1, 10, 11}
@@ -524,8 +536,10 @@ class QueryFieldSpec(
         )
 
     def add_spec_to_query(
-        self, query, formatter=None, aggregator=None, cycle_detector=[]
+        self, query, formatter=None, aggregator=None, cycle_detector=[],
+        attachment_url_tagged=False,
     ):
+        """Build the shared field projection used by query results and exports."""
 
         if self.get_field() is None:
             return (
@@ -551,6 +565,7 @@ class QueryFieldSpec(
                     orm_model,
                     aggregator or formatter,
                     cycle_detector,
+                    **({'attachment_path': self.aggregate_path} if self.aggregate_path else {}),
                 )
         else:
             query, orm_model, table, field = self.build_join(query, self.join_path)
@@ -574,6 +589,17 @@ class QueryFieldSpec(
                         orm_field = orm_model._id
                     else:
                         raise
+
+                if attachment_url_tagged and table.name == "Attachment" and field_name == "resourceURL":
+                    asset_config, warning = asset_url_config(query.collection)
+                    if warning:
+                        logger.warning(
+                            'Asset Server is %s; managed attachment URLs will be blank',
+                            warning,
+                        )
+                    orm_field = attachment_url_expression(
+                        orm_model, asset_config, tagged=attachment_url_tagged
+                    )
 
                 if field.is_temporal() and self.date_part != "Full Date":
                     precision_field_name = field.name + "Precision"

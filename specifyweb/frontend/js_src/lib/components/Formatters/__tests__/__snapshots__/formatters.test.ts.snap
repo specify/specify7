@@ -2202,6 +2202,7 @@ exports[`getMainTableFields 1`] = `
     "captureDevice",
     "guid",
     "licenseLogoUrl",
+    "resourceURL",
     "metadataText",
     "subjectOrientation",
     "subtype",

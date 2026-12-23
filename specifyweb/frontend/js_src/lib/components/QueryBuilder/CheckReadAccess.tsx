@@ -10,6 +10,7 @@ import { Dialog } from '../Molecules/Dialog';
 import { TableIcon } from '../Molecules/TableIcon';
 import { hasTablePermission } from '../Permissions/helpers';
 import { QueryFieldSpec } from './fieldSpec';
+import { attachmentUrlAggregator } from './helpers';
 
 export function CheckReadAccess({
   query,
@@ -25,9 +26,13 @@ export function CheckReadAccess({
         field.stringId,
         field.isRelFld ?? false
       );
-      return fieldSpec.joinPath.map((field) =>
+      const pathTables = fieldSpec.joinPath.map((field) =>
         field.isRelationship ? field.relatedTable.name : field.table.name
       );
+      const urlAggregator = attachmentUrlAggregator(fieldSpec.table.name);
+      return urlAggregator !== undefined && field.formatName === urlAggregator
+        ? [...pathTables, 'Attachment' as const]
+        : pathTables;
     });
 
     const withoutDuplicates = new Set(tableNames);

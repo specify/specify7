@@ -9,6 +9,7 @@ import type { RA } from '../../utils/types';
 import { Button } from '../Atoms/Button';
 import { className } from '../Atoms/className';
 import { DataEntry } from '../Atoms/DataEntry';
+import { useAttachmentSpace } from '../Attachments/useAttachmentSpace';
 import { ReadOnlyContext } from '../Core/Contexts';
 import type { CollectionFetchFilters } from '../DataModel/collection';
 import { DependentCollection } from '../DataModel/collectionApi';
@@ -24,6 +25,7 @@ import { COJODialog } from '../FormCells/COJODialog';
 import { FormTableCollection } from '../FormCells/FormTableCollection';
 import type { FormType } from '../FormParse';
 import type { SubViewSortField } from '../FormParse/cells';
+import { attachmentView } from '../FormParse/webOnlyViews';
 import { DeleteButtonWrapped } from '../Forms/DeleteButton';
 import { augmentMode, ResourceView } from '../Forms/ResourceView';
 import { useFirstFocus } from '../Forms/SpecifyForm';
@@ -138,6 +140,18 @@ export function IntegratedRecordSelector({
 
   const isAttachmentTable =
     collection.table.specifyTable.name.includes('Attachment');
+  const isInlineAttachment =
+    dialog === false &&
+    (viewName ?? relationship.relatedTable.view) === attachmentView;
+  const {
+    body: attachmentBody,
+    reserveSpace,
+    releaseSpace,
+  } = useAttachmentSpace();
+  React.useLayoutEffect(
+    () => releaseSpace,
+    [collection, formType, isCollapsed, isInlineAttachment, releaseSpace]
+  );
 
   const isTreeTable = collection.table.specifyTable.name.includes('Tree');
 
@@ -202,7 +216,15 @@ export function IntegratedRecordSelector({
           handleDelete?.(...args);
         }}
         onFetch={handleFetch}
-        onSlide={(index): void => {
+        onSlide={(index, replace): void => {
+          // The empty uploader should not inherit the previous preview's height.
+          const target = collection.models[index];
+          const isEmptySlot =
+            isInlineAttachment &&
+            target?.isNew() === true &&
+            !target.getDependentResource('attachment');
+          if (replace || isEmptySlot) releaseSpace();
+          else reserveSpace();
           handleExpand();
           if (typeof urlParameter === 'string') setIndex(index.toString());
         }}
@@ -389,9 +411,13 @@ export function IntegratedRecordSelector({
                   isDependent={isDependent}
                   isLoading={isLoading}
                   isSubForm={dialog === false}
-                  key={resource?.cid}
+                  // Keep the paginator mounted while replacing the attachment.
+                  key={
+                    isInlineAttachment ? collection.related?.cid : resource?.cid
+                  }
                   preHeaderButtons={collapsibleButton}
                   resource={resource}
+                  subFormRef={isInlineAttachment ? attachmentBody : undefined}
                   title={relationship.label}
                   onAdd={undefined}
                   onDeleted={

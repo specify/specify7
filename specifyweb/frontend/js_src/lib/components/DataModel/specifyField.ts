@@ -4,6 +4,7 @@
 
 import type { LocalizedString } from 'typesafe-i18n';
 
+import { attachmentsText } from '../../localization/attachments';
 import type { IR } from '../../utils/types';
 import { localized } from '../../utils/types';
 import { camelToHuman } from '../../utils/utils';
@@ -146,11 +147,17 @@ export abstract class FieldBase {
     this.localization =
       this.table.localization.items[this.name.toLowerCase()] ?? {};
 
-    this.label =
+    const label =
       typeof this.localization.name === 'string' &&
       this.localization.name.length > 0
         ? localized(unescape(this.localization.name))
         : camelToHuman(this.name);
+    this.label =
+      table.name === 'Attachment' &&
+      this.name === 'resourceURL' &&
+      (label === this.name || label === camelToHuman(this.name))
+        ? attachmentsText.externalResourceUrl()
+        : label;
 
     this.isHidden =
       globalFieldOverride?.visibility === 'hidden' ||

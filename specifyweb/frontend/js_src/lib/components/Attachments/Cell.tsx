@@ -69,6 +69,7 @@ export function AttachmentCell({
       ) : undefined}
       <AttachmentPreview
         attachment={attachment}
+        originalUrl={originalUrl}
         onOpen={(): void => {
           if (related === undefined && typeof table === 'object')
             fetchAttachmentParent(table, attachment)

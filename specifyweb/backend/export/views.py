@@ -141,8 +141,12 @@ def export(request):
     path = os.path.join(settings.DEPOSITORY_DIR, filename)
 
     def do_export():
+        attachment_url_warnings = set()
         try:
-            make_dwca(collection, user, definition, path, eml=eml)
+            make_dwca(
+                collection, user, definition, path, eml=eml,
+                attachment_url_warnings=attachment_url_warnings,
+            )
         except Exception as e:
             tb = traceback.format_exc()
             logger.error('make_dwca failed: %s', tb)
@@ -155,7 +159,9 @@ def export(request):
         else:
             Message.objects.create(user=user, content=json.dumps({
                 'type': 'dwca-export-complete',
-                'file': filename
+                'file': filename,
+                **({'attachmentUrlWarning': next(iter(attachment_url_warnings))}
+                   if attachment_url_warnings else {}),
             }))
 
     thread = Thread(target=do_export)

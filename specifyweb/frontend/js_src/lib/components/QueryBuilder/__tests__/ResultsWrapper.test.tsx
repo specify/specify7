@@ -2,18 +2,21 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import React from 'react';
 
 import { requireContext } from '../../../tests/helpers';
+import { mount } from '../../../tests/reactUtils';
 import * as ajaxModule from '../../../utils/ajax';
 import { Http } from '../../../utils/ajax/definitions';
 import { tables } from '../../DataModel/tables';
+import * as errors from '../../Errors/Crash';
 import {
   defaultDataViewQuery,
   makeDataViewQuery,
 } from '../../DataViews/queries';
 import { parseQueryFields, type QueryField } from '../helpers';
-import { useQueryResultsWrapper } from '../ResultsWrapper';
+import { QueryResultsWrapper, useQueryResultsWrapper } from '../ResultsWrapper';
 import { emptySelection } from '../selection';
 
 requireContext();
+jest.mock('../Results', () => ({ QueryResults: () => null }));
 
 function makeProps() {
   const definition = defaultDataViewQuery('Agent');
@@ -58,6 +61,83 @@ test('loads Data View results during Strict Mode effect replay', async () => {
   await waitFor(() => expect(result.current?.initialData).toEqual([[3]]));
   expect(result.current?.totalCount).toBe(3);
   expect(result.current?.isLoading).toBe(false);
+});
+
+test('shows an attachment URL warning returned by the query', async () => {
+  jest.spyOn(ajaxModule, 'ajax').mockResolvedValue({
+    ...response(3),
+    data: { ...response(3).data, attachmentUrlWarning: 'unavailable' },
+  });
+  const view = mount(
+    <QueryResultsWrapper
+      {...makeProps()}
+      createRecordSet={undefined}
+      extraButtons={undefined}
+      onReRun={jest.fn()}
+    />
+  );
+  await waitFor(() =>
+    expect(view.getByRole('status')).toHaveTextContent(
+      /Asset Server is unavailable or unconfigured/
+    )
+  );
+});
+
+test('preserves the accepted warning on failure and replaces it on success', async () => {
+  const reportError = jest
+    .spyOn(errors, 'raise')
+    .mockImplementation(() => undefined);
+  const ajax = jest.spyOn(ajaxModule, 'ajax');
+  ajax.mockResolvedValue({
+    ...response(3),
+    data: { ...response(3).data, attachmentUrlWarning: 'unavailable' },
+  });
+  const props = makeProps();
+  const { result, rerender } = renderHook(useQueryResultsWrapper, {
+    initialProps: props,
+  });
+  await waitFor(() =>
+    expect(result.current?.attachmentUrlWarning).toBe('unavailable')
+  );
+
+  ajax
+    .mockResolvedValueOnce(response(4))
+    .mockRejectedValueOnce(new Error('failed'));
+  rerender({ ...props, queryRunCount: 2 });
+  await waitFor(() => expect(reportError).toHaveBeenCalled());
+  expect(result.current?.initialData).toEqual([[3]]);
+  expect(result.current?.attachmentUrlWarning).toBe('unavailable');
+
+  ajax.mockResolvedValue(response(5));
+  rerender({ ...props, queryRunCount: 3 });
+  await waitFor(() => expect(result.current?.initialData).toEqual([[5]]));
+  expect(result.current?.attachmentUrlWarning).toBeUndefined();
+});
+
+test('accepts warnings from successful count-only runs', async () => {
+  const reportError = jest
+    .spyOn(errors, 'raise')
+    .mockImplementation(() => undefined);
+  const ajax = jest.spyOn(ajaxModule, 'ajax').mockResolvedValue({
+    ...response(3),
+    data: { ...response(3).data, attachmentUrlWarning: 'protected' },
+  });
+  const props = { ...makeProps(), countOnly: true };
+  const { result, rerender } = renderHook(useQueryResultsWrapper, {
+    initialProps: props,
+  });
+  await waitFor(() =>
+    expect(result.current?.attachmentUrlWarning).toBe('protected')
+  );
+  ajax.mockRejectedValueOnce(new Error('count failed'));
+  rerender({ ...props, queryRunCount: 2 });
+  await waitFor(() => expect(reportError).toHaveBeenCalled());
+  expect(result.current?.attachmentUrlWarning).toBe('protected');
+
+  ajax.mockResolvedValue(response(4));
+  rerender({ ...props, queryRunCount: 3 });
+  await waitFor(() => expect(result.current?.totalCount).toBe(4));
+  expect(result.current?.attachmentUrlWarning).toBeUndefined();
 });
 
 test('does not cancel an in-flight query when fields change without a new run', async () => {

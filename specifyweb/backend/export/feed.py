@@ -55,7 +55,11 @@ def update_feed(force=False, notify_user: Specifyuser | None = None):
                 collection, user, item_node.attrib['definition'])
             eml, _, __ = get_app_resource(
                 collection, user, item_node.attrib['metadata'])
-            make_dwca(collection, user, dwca_def, temp_file, eml=eml)
+            attachment_url_warnings = set()
+            make_dwca(
+                collection, user, dwca_def, temp_file, eml=eml,
+                attachment_url_warnings=attachment_url_warnings,
+            )
             os.rename(temp_file, path)
 
             logger.info('Finished updating: %s', filename)
@@ -64,12 +68,12 @@ def update_feed(force=False, notify_user: Specifyuser | None = None):
 
             if notify_user_id:
                 user = Specifyuser.objects.get(id=notify_user_id)
-                create_notification(user, filename)
+                create_notification(user, filename, attachment_url_warnings)
             else:
-                create_notification(user, filename)
+                create_notification(user, filename, attachment_url_warnings)
 
             if notify_user and user.id != notify_user.id:
-                    create_notification(notify_user, None)
+                    create_notification(notify_user, None, attachment_url_warnings)
 
         else:
             logger.info('No update needed: %s', filename)
@@ -89,8 +93,10 @@ def needs_update(path, days):
         return age > update_interval
 
 
-def create_notification(user: Specifyuser, filename: str | None):
+def create_notification(user: Specifyuser, filename: str | None, attachment_url_warnings=None):
     Message.objects.create(user=user, content=json.dumps({
         'type': 'feed-item-updated',
-        'file': filename
+        'file': filename,
+        **({'attachmentUrlWarning': next(iter(attachment_url_warnings))}
+           if attachment_url_warnings else {}),
     }))

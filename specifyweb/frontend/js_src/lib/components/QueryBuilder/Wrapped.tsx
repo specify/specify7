@@ -63,6 +63,7 @@ import {
   unParseQueryFields,
   getUsedQueryFormats,
   getDefaultQueryFormat,
+  attachmentUrlAggregator,
 } from './helpers';
 import type { QueryField } from './helpers';
 import { QueryBuilderResults } from './QueryBuilderResults';
@@ -227,13 +228,18 @@ function Wrapped({
             name,
             isDefault,
           }));
-    return definitions
+    const names = definitions
       .filter(({ table }) => table?.name === tableName)
       .sort(
         ({ isDefault: left }, { isDefault: right }) =>
           Number(right) - Number(left)
       )
       .map(({ name }) => name);
+    const urlAggregator =
+      type === 'aggregator' ? attachmentUrlAggregator(tableName) : undefined;
+    return urlAggregator === undefined || names.includes(urlAggregator)
+      ? names
+      : [...names, urlAggregator];
   };
   const usedFormats = (mappingPath: MappingPath): ReadonlySet<string> =>
     getUsedQueryFormats(state.fields, mappingPath, state.baseTableName);

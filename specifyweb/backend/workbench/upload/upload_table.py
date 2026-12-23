@@ -5,6 +5,7 @@ from typing import Any, NamedTuple, Literal, Union, Callable
 from django.db import transaction, IntegrityError
 
 from specifyweb.backend.businessrules.exceptions import BusinessRuleException
+from specifyweb.backend.businessrules.rules.attachment_rules import validate_attachment_sources
 from specifyweb.specify import models
 from specifyweb.specify.models_utils.model_extras import ModelWithTable
 from specifyweb.specify.utils.func import Func
@@ -553,6 +554,27 @@ class BoundUploadTable(NamedTuple):
 
     def _handle_row(self, skip_match: bool, allow_null: bool) -> UploadResult:
         model = self.django_model
+        info = ReportInfo(
+            tableName=self.name,
+            columns=[pr.column for pr in self.parsedFields],
+            treeInfo=None,
+        )
+        if model is models.Attachment:
+            attrs = {
+                **{
+                    fieldname: value
+                    for parsed in self.parsedFields
+                    for fieldname, value in parsed.upload.items()
+                },
+                **self.static,
+            }
+            try:
+                validate_attachment_sources(
+                    attrs.get('resourceurl'), attrs.get('attachmentlocation')
+                )
+            except BusinessRuleException as error:
+                return UploadResult(to_failed_business_rule(error, info), {}, {})
+
         if self.disambiguation is not None:
             if model.objects.filter(pk=self.disambiguation).exists():
                 return UploadResult(
@@ -562,12 +584,6 @@ class BoundUploadTable(NamedTuple):
                     {},
                     {},
                 )
-
-        info = ReportInfo(
-            tableName=self.name,
-            columns=[pr.column for pr in self.parsedFields],
-            treeInfo=None,
-        )
 
         current_id = self.current_id
 
