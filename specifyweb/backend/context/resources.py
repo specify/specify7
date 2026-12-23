@@ -6,6 +6,11 @@ from django.shortcuts import get_object_or_404
 from django.views import View
 from specifyweb.specify.models import Spappresource, Spappresourcedir
 from specifyweb.specify.api.serializers import toJson
+from specifyweb.specify.api.exceptions import InvalidExportFeedException
+from .publishing_permissions import (
+    ensure_publishing_access, ensure_publishing_values, filter_publishing_resources,
+    validate_export_feed_data,
+)
 
 class Resources(View):
     _spappresourcefilter = None
@@ -17,6 +22,7 @@ class Resources(View):
             spappresourcedir__collection=request.specify_collection,
             **self._spappresourcefilter(request)
         )
+        resources = filter_publishing_resources(resources, request.specify_user)
         return http.JsonResponse([
             {
                 'id': r.id,
@@ -29,6 +35,11 @@ class Resources(View):
 
     def post(self, request) -> http.HttpResponse:
         post_data = json.loads(request.body)
+        ensure_publishing_values(request.specify_user, post_data['name'], post_data['mimetype'])
+        try:
+            validate_export_feed_data(post_data['name'], post_data['data'])
+        except InvalidExportFeedException as error:
+            return http.HttpResponseBadRequest(error)
         _spappresourcedir_base = {
             'collection': request.specify_collection,
             'discipline': request.specify_collection.discipline,
@@ -87,6 +98,7 @@ class Resource(View):
             spappresourcedir__collection=request.specify_collection,
             **self._spappresourcefilter(request)
         )
+        ensure_publishing_access(request.specify_user, resource)
 
         data = resource.spappresourcedatas.get()
         response_data = {
@@ -111,6 +123,12 @@ class Resource(View):
                 spappresourcedir__collection=request.specify_collection,
                 **self._spappresourcefilter(request),
             )
+            ensure_publishing_access(request.specify_user, resource)
+            ensure_publishing_values(request.specify_user, put_data['name'], put_data['mimetype'])
+            try:
+                validate_export_feed_data(put_data['name'], put_data['data'])
+            except InvalidExportFeedException as error:
+                return http.HttpResponseBadRequest(error)
 
             resource.name = put_data['name']
             resource.mimetype = put_data['mimetype']
@@ -131,6 +149,7 @@ class Resource(View):
                 spappresourcedir__collection=request.specify_collection,
                 **self._spappresourcefilter(request)
             )
+            ensure_publishing_access(request.specify_user, resource)
             resource.delete()
 
         return http.HttpResponse('', status=204)

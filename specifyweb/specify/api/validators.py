@@ -30,6 +30,28 @@ def has_unfiltered_query_path(model, path: str) -> bool:
     return False
 
 
+def has_unfiltered_publishing_path(model, path: str) -> bool:
+    protected_models = (models.Spappresource, models.Spappresourcedata)
+    path_parts = path.split('__')
+    for index, name in enumerate(path_parts):
+        try:
+            field = model._meta.get_field(name)
+        except FieldDoesNotExist:
+            return False
+        related_model = field.related_model
+        if related_model is None:
+            return False
+        if related_model in protected_models and model not in protected_models:
+            is_local_foreign_key_id = (
+                index == len(path_parts) - 1
+                and (field.many_to_one or field.one_to_one)
+            )
+            if not is_local_foreign_key_id:
+                return True
+        model = related_model
+    return False
+
+
 class GetCollectionForm(forms.Form):
     # Use the logged_in_collection to limit request
     # to relevant items.

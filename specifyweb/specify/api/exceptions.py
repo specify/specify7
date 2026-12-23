@@ -1,3 +1,14 @@
+from django.core.exceptions import BadRequest
+
+
+class InvalidResourceIdException(BadRequest):
+    status_code = 400
+
+
+class InvalidExportFeedException(BadRequest):
+    status_code = 400
+
+
 class RecordSetException(Exception):
     """Raised for problems related to record sets."""
     pass

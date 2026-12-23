@@ -11,8 +11,13 @@ from specifyweb.backend.permissions.permissions import (
     check_permission_targets,
 )
 from specifyweb.specify.api.serializers import toJson
+from specifyweb.specify.api.exceptions import InvalidExportFeedException
 from specifyweb.specify.models import Spappresource, Spappresourcedir
 from specifyweb.specify.views import openapi
+from .publishing_permissions import (
+    ensure_publishing_access, ensure_publishing_values, filter_publishing_resources,
+    validate_export_feed_data,
+)
 
 REQUIRED_RESOURCE_FIELDS = ('name', 'mimetype', 'metadata', 'data')
 
@@ -61,7 +66,7 @@ class GlobalResources(View):
                 'mimetype': resource.mimetype,
                 'metadata': resource.metadata,
             }
-            for resource in global_resources()
+            for resource in filter_publishing_resources(global_resources(), request.specify_user)
         ], safe=False)
 
     def post(self, request):
@@ -69,6 +74,11 @@ class GlobalResources(View):
         post_data = parse_resource_data(request)
         if post_data is None:
             return http.HttpResponseBadRequest('Invalid global resource payload')
+        ensure_publishing_values(request.specify_user, post_data['name'], post_data['mimetype'])
+        try:
+            validate_export_feed_data(post_data['name'], post_data['data'])
+        except InvalidExportFeedException as error:
+            return http.HttpResponseBadRequest(error)
         with transaction.atomic():
             directory, _ = Spappresourcedir.objects.get_or_create(
                 collection=None,
@@ -87,6 +97,7 @@ class GlobalResources(View):
                     'specifyuser': request.specify_user,
                 },
             )
+            ensure_publishing_access(request.specify_user, resource)
             data = resource.spappresourcedatas.first()
             if data is None:
                 data = resource.spappresourcedatas.create(data=post_data['data'])
@@ -105,6 +116,7 @@ class GlobalResources(View):
 class GlobalResource(View):
     def get(self, request, resourceid: int):
         resource = get_object_or_404(global_resources(), pk=resourceid)
+        ensure_publishing_access(request.specify_user, resource)
         data = resource.spappresourcedatas.get()
         return http.HttpResponse(
             toJson({
@@ -122,8 +134,14 @@ class GlobalResource(View):
         put_data = parse_resource_data(request)
         if put_data is None:
             return http.HttpResponseBadRequest('Invalid global resource payload')
+        try:
+            validate_export_feed_data(put_data['name'], put_data['data'])
+        except InvalidExportFeedException as error:
+            return http.HttpResponseBadRequest(error)
         with transaction.atomic():
             resource = get_object_or_404(global_resources(), pk=resourceid)
+            ensure_publishing_access(request.specify_user, resource)
+            ensure_publishing_values(request.specify_user, put_data['name'], put_data['mimetype'])
             resource.name = put_data['name']
             resource.mimetype = put_data['mimetype']
             resource.metadata = put_data['metadata']
@@ -137,6 +155,7 @@ class GlobalResource(View):
         check_global_permission(request, GlobalPreferencesPT.update)
         with transaction.atomic():
             resource = get_object_or_404(global_resources(), pk=resourceid)
+            ensure_publishing_access(request.specify_user, resource)
             resource.delete()
         return http.HttpResponse('', status=204)
 

@@ -18,7 +18,12 @@ from django.views.decorators.http import require_http_methods
 
 from specifyweb.middleware.general import require_http_methods
 from specifyweb.specify.api.dispatch import collection_dispatch, resource_dispatch
-from specifyweb.specify.api.exceptions import MissingVersionException, StaleObjectException
+from specifyweb.specify.api.exceptions import (
+    InvalidExportFeedException,
+    InvalidResourceIdException,
+    MissingVersionException,
+    StaleObjectException,
+)
 from . import models as spmodels
 from .utils.specify_jar import specify_jar, specify_jar_path
 
@@ -68,7 +73,11 @@ def api_view(dispatch_func):
             return dispatch_func(request, *args, **kwargs)
         except StaleObjectException as e:
             return HttpResponseConflict(e)
-        except MissingVersionException as e:
+        except (
+            InvalidExportFeedException,
+            InvalidResourceIdException,
+            MissingVersionException,
+        ) as e:
             return http.HttpResponseBadRequest(e)
         except http.Http404 as e:
             return http.HttpResponseNotFound(e)
