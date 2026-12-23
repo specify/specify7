@@ -1,21 +1,29 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 
 import { commonText } from '../../../localization/common';
 import { formsText } from '../../../localization/forms';
 import { interactionsText } from '../../../localization/interactions';
 import { wbPlanText } from '../../../localization/wbPlan';
+import { overrideAjax } from '../../../tests/ajax';
 import { requireContext } from '../../../tests/helpers';
 import { mount } from '../../../tests/reactUtils';
 import type { RA } from '../../../utils/types';
 import { LoadingContext } from '../../Core/Contexts';
 import type { SpecifyResource } from '../../DataModel/legacyTypes';
+import * as resources from '../../DataModel/resource';
 import { tables } from '../../DataModel/tables';
 import type { CollectionObject } from '../../DataModel/types';
+import { autoGenerateViewDefinition } from '../../Forms/generateFormDefinition';
 import { SaveButton } from '../../Forms/Save';
+import * as views from '../../Forms/useViewDefinition';
+import { RecordSetWrapper } from '../../FormSliders/RecordSet';
 import { userPreferences } from '../../Preferences/userPreferences';
-import { UnloadProtectsContext } from '../../Router/UnloadProtect';
+import {
+  SetUnloadProtectsContext,
+  UnloadProtectsContext,
+} from '../../Router/UnloadProtect';
 import { FormMeta } from '../index';
 
 requireContext();
@@ -27,6 +35,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  jest.restoreAllMocks();
   userPreferences.setRaw(originalPreferences);
 });
 
@@ -34,6 +43,20 @@ type User = ReturnType<typeof mount>['user'];
 type Copy = SpecifyResource<CollectionObject>;
 type Copies = RA<Copy>;
 const originalRemarks = 'Original remarks';
+
+function mountForm(children: React.ReactNode): User {
+  return mount(
+    <MemoryRouter>
+      <UnloadProtectsContext.Provider value={[]}>
+        <SetUnloadProtectsContext.Provider value={jest.fn()}>
+          <LoadingContext.Provider value={jest.fn()}>
+            {children}
+          </LoadingContext.Provider>
+        </SetUnloadProtectsContext.Provider>
+      </UnloadProtectsContext.Provider>
+    </MemoryRouter>
+  ).user;
+}
 
 async function openFormMeta(
   onAdd: (copies: Copies) => void = jest.fn()
@@ -43,23 +66,19 @@ async function openFormMeta(
     remarks: originalRemarks,
     text1: 'Flowering',
   });
-  const { user } = mount(
-    <MemoryRouter>
-      <UnloadProtectsContext.Provider value={[]}>
-        <LoadingContext.Provider value={jest.fn()}>
-          <FormMeta
-            enableKeyboardShortcut={false}
-            resource={resource}
-            viewDescription={undefined}
-          />
-          <SaveButton
-            form={document.createElement('form')}
-            resource={resource}
-            onAdd={onAdd}
-          />
-        </LoadingContext.Provider>
-      </UnloadProtectsContext.Provider>
-    </MemoryRouter>
+  const user = mountForm(
+    <>
+      <FormMeta
+        enableKeyboardShortcut={false}
+        resource={resource}
+        viewDescription={undefined}
+      />
+      <SaveButton
+        form={document.createElement('form')}
+        resource={resource}
+        onAdd={onAdd}
+      />
+    </>
   );
   await user.click(screen.getByRole('button', { name: formsText.formMeta() }));
   return user;
@@ -204,4 +223,127 @@ test('keeps unchecked fields when cloning', async () => {
   const record = await copy(formsText.clone());
   expect(record.isNew()).toBe(true);
   expect(record.get('remarks')).toBe(originalRemarks);
+});
+
+const savedSet = { id: 42, resource_uri: '/api/specify/recordset/42/' };
+const original = {
+  id: 11,
+  catalognumber: '000000011',
+  resource_uri: '/api/specify/collectionobject/11/',
+};
+const bulkCopies = [
+  {
+    id: 13,
+    catalognumber: '000000013',
+    resource_uri: '/api/specify/collectionobject/13/',
+  },
+  {
+    id: 12,
+    catalognumber: '000000012',
+    resource_uri: '/api/specify/collectionobject/12/',
+  },
+];
+overrideAjax(original.resource_uri, original);
+overrideAjax('/delete_blockers/delete_blockers/collectionobject/11/?limit=40', {
+  results: [],
+  next: [],
+});
+overrideAjax('/delete_blockers/count/collectionobject/11/', {
+  results: [],
+  total_count: 0,
+});
+overrideAjax('/bulk_copy/bulk/collectionobject/', bulkCopies, {
+  method: 'POST',
+});
+const createSet = jest.fn(() => savedSet);
+overrideAjax('/api/specify/recordset/', createSet, { method: 'POST' });
+overrideAjax(savedSet.resource_uri, savedSet, { method: 'PUT' });
+overrideAjax(
+  '/api/specify/recordsetitem/',
+  { id: 1, resource_uri: '/api/specify/recordsetitem/1/' },
+  { method: 'POST' }
+);
+
+function Destination(): JSX.Element {
+  return <output>{useLocation().pathname}</output>;
+}
+
+async function openBulkSettings(): Promise<{
+  readonly user: User;
+  readonly setting: HTMLElement;
+  readonly carry: () => Promise<void>;
+  readonly create: jest.SpyInstance;
+}> {
+  const recordSet = new tables.RecordSet.Resource();
+  const resource = new tables.CollectionObject.Resource({ id: original.id });
+  createSet.mockClear();
+  const create = jest.spyOn(resources, 'createResource');
+  jest
+    .spyOn(views, 'useViewDefinition')
+    .mockReturnValue(
+      autoGenerateViewDefinition(tables.CollectionObject, 'form', 'edit', [
+        'remarks',
+      ])
+    );
+  const user = mountForm(
+    <Routes>
+      <Route
+        element={
+          <RecordSetWrapper
+            recordSet={recordSet}
+            resource={resource}
+            onClose={jest.fn()}
+          />
+        }
+        path="/"
+      />
+      <Route element={<Destination />} path="*" />
+    </Routes>
+  );
+  await user.click(
+    await screen.findByRole('button', { name: formsText.formMeta() })
+  );
+  await user.click(
+    screen.getByRole('checkbox', { name: formsText.carryForwardEnabled() })
+  );
+  await user.click(
+    screen.getByRole('checkbox', { name: formsText.bulkCarryForwardEnabled() })
+  );
+  const setting = screen.getByRole('checkbox', {
+    name: formsText.createRecordSetOnBulkCarryForward(),
+  });
+  const carry = async (): Promise<void> => {
+    await user.click(screen.getByRole('button', { name: commonText.close() }));
+    const count = screen.getByRole('spinbutton', {
+      name: formsText.bulkCarryForwardCount(),
+    });
+    await user.type(count, '2', {
+      initialSelectionStart: 0,
+      initialSelectionEnd: 1,
+    });
+    expect(count).toHaveDisplayValue('2');
+    await user.click(
+      screen.getByRole('button', { name: formsText.carryForward() })
+    );
+  };
+  return { user, setting, carry, create };
+}
+
+// [FormMeta] Create a record set with the original and both copies
+test('creates a record set when checked', async () => {
+  const { user, setting, carry, create } = await openBulkSettings();
+  await user.click(setting);
+  await carry();
+  await waitFor(() =>
+    expect(screen.getByRole('status')).toHaveTextContent(
+      '/specify/record-set/42/'
+    )
+  );
+  expect(createSet).toHaveBeenCalledTimes(1);
+  expect(create.mock.calls).toEqual(
+    [original.id, bulkCopies[1].id, bulkCopies[0].id].map((recordId) => [
+      'RecordSetItem',
+      { recordId, recordSet: savedSet.resource_uri },
+    ])
+  );
 });
