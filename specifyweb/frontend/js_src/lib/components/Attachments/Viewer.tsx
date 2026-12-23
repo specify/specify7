@@ -373,10 +373,11 @@ function AttachmentMetadata({
     mode: propsToFormMode(isReadOnly, isInSearchDialog),
   });
 
-  // A missing view has an empty name.
-  const customViewName =
+  // The gallery can resolve the relationship form before its record arrives.
+  const customFormResource =
+    related?.specifyTable === attachmentTable &&
     viewDefinition?.name === attachmentTable?.name
-      ? attachmentTable?.name
+      ? related
       : undefined;
 
   const filterRow = React.useMemo(() => {
@@ -396,11 +397,11 @@ function AttachmentMetadata({
         filterRow={filterRow}
         isDependent={false}
         isSubForm
-        resource={
-          customViewName === undefined ? attachment : (related ?? attachment)
-        }
+        resource={customFormResource ?? attachment}
         title={wbText.metadata()}
-        viewName={customViewName ?? originalAttachmentsView}
+        viewName={
+          customFormResource?.specifyTable.name ?? originalAttachmentsView
+        }
         onAdd={undefined}
         // eslint-disable-next-line react/jsx-handler-names
         onClose={f.never}
