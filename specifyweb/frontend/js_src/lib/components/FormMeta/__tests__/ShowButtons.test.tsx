@@ -65,3 +65,20 @@ test('toggles the Clone button', async () => {
   await user.click(setting);
   expect(screen.getByRole('button', clone)).toBeVisible();
 });
+
+// [FormMeta] Show and hide Carry Forward and its bulk settings
+test('toggles the Carry Forward button', async () => {
+  const user = await openFormMeta();
+  const setting = screen.getByRole('checkbox', {
+    name: formsText.carryForwardEnabled(),
+  });
+  const carry = { name: formsText.carryForward() };
+  const bulk = { name: formsText.bulkCarryForwardEnabled() };
+  expect(screen.queryByRole('button', carry)).not.toBeInTheDocument();
+  await user.click(setting);
+  expect(screen.getByRole('button', carry)).toBeVisible();
+  expect(screen.getByRole('checkbox', bulk)).toBeVisible();
+  await user.click(setting);
+  expect(screen.queryByRole('button', carry)).not.toBeInTheDocument();
+  expect(screen.queryByRole('checkbox', bulk)).not.toBeInTheDocument();
+});
