@@ -1,6 +1,7 @@
 import { act, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
 
+import { commonText } from '../../../localization/common';
 import { overrideAjax } from '../../../tests/ajax';
 import attachmentSettings from '../../../tests/ajax/static/context/attachment_settings.json';
 import { requireContext } from '../../../tests/helpers';
@@ -10,6 +11,7 @@ import { Http } from '../../../utils/ajax/definitions';
 import { LoadingContext } from '../../Core/Contexts';
 import { serializeResource } from '../../DataModel/serializers';
 import { tables } from '../../DataModel/tables';
+import * as Copy from '../../Molecules/Copy';
 import {
   attachmentSettingsPromise,
   fetchThumbnail,
@@ -105,6 +107,37 @@ describe('Thumbnail', () => {
     expect(
       getByRole('link', { name: /Open external resource/ })
     ).toHaveAttribute('href', url);
+  });
+
+  test('copies the full external URL and keeps the preview when its title changes', async () => {
+    const copy = jest.spyOn(Copy, 'copyTextToClipboard').mockResolvedValue();
+    const queryLength = 50;
+    const url = `https://example.org/images?q=${'abc'.repeat(queryLength)}&size=large`;
+    const attachment = new tables.Attachment.Resource({
+      ...testAttachment,
+      resourceURL: url,
+      attachmentLocation: null,
+    });
+    const { getByRole, getByText, user } = mount(
+      <AttachmentViewer
+        attachment={attachment}
+        related={[undefined, jest.fn()]}
+        showMeta={false}
+        onToggleSidebar={jest.fn()}
+        onViewRecord={undefined}
+      />
+    );
+    const image = getByRole('img');
+    expect(getByText(url)).toHaveAttribute('title', url);
+    await user.click(
+      getByRole('button', { name: commonText.copyToClipboard() })
+    );
+    expect(copy).toHaveBeenCalledWith(url);
+    expect(getByRole('button', { name: commonText.copied() })).toBeVisible();
+    await act(() => attachment.set('title', 'Highland cattle'));
+    expect(getByText('Highland cattle')).toBeVisible();
+    expect(getByRole('img', { name: 'Highland cattle' })).toBe(image);
+    expect(getByRole('button', { name: commonText.zoom() })).toBeEnabled();
   });
 
   test('keeps the viewer link and page preview in sync when the URL changes', async () => {
@@ -249,6 +282,35 @@ describe('Thumbnail', () => {
       ).not.toBeInTheDocument();
     }
   );
+
+  test('keeps managed file actions and zoom accessible with the form collapsed', async () => {
+    const url = '/assets/fileget?filename=image.jpg&downloadname=photo.jpg';
+    jest
+      .spyOn(Attachments, 'useAttachmentServerStatus')
+      .mockReturnValue('available');
+    jest.spyOn(Attachments, 'fetchOriginalUrl').mockResolvedValue(url);
+    const { findByRole, getByRole, getByText } = mount(
+      <AttachmentViewer
+        attachment={new tables.Attachment.Resource(testAttachment)}
+        related={[undefined, jest.fn()]}
+        showMeta={false}
+        onToggleSidebar={jest.fn()}
+        onViewRecord={undefined}
+      />
+    );
+    const image = await findByRole('img');
+    fireEvent.load(image);
+    const download = getByRole('link', { name: /download/iu });
+    expect(download).toHaveAttribute('download', 'photo.jpg');
+    expect(download).toHaveAttribute(
+      'href',
+      '/attachment_gw/proxy/?filename=image.jpg&downloadname=photo.jpg'
+    );
+    expect(
+      getByRole('link', { name: commonText.openInNewTab() })
+    ).toHaveAttribute('href', url);
+    expect(getByText('100%')).toBeVisible();
+  });
 
   test('keeps managed-file controls alongside the record action', async () => {
     jest

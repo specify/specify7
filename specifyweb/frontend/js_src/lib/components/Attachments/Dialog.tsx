@@ -1,11 +1,9 @@
 import React from 'react';
 
-import { useBooleanState } from '../../hooks/useBooleanState';
 import { useIsModified } from '../../hooks/useIsModified';
 import { attachmentsText } from '../../localization/attachments';
 import { commonText } from '../../localization/common';
 import type { GetSet } from '../../utils/types';
-import { localized } from '../../utils/types';
 import { Button } from '../Atoms/Button';
 import { Form } from '../Atoms/Form';
 import { icons } from '../Atoms/Icons';
@@ -16,12 +14,10 @@ import {
   serializeResource,
 } from '../DataModel/serializers';
 import type { SpecifyTable } from '../DataModel/specifyTable';
-import { tables } from '../DataModel/tables';
 import type { Attachment } from '../DataModel/types';
 import { SaveButton } from '../Forms/Save';
-import { Dialog } from '../Molecules/Dialog';
-import { userPreferences } from '../Preferences/userPreferences';
-import { AttachmentViewer } from './Viewer';
+import { Dialog, dialogClassNames } from '../Molecules/Dialog';
+import { AttachmentViewer, useAttachmentForm } from './Viewer';
 
 export function AttachmentDialog({
   attachment,
@@ -49,20 +45,7 @@ export function AttachmentDialog({
 
   const isModified = useIsModified(resource);
 
-  const [collapseFormByDefault] = userPreferences.use(
-    'attachments',
-    'behavior',
-    'collapseFormByDefault'
-  );
-  const [controlsVisiblePreference] = userPreferences.use(
-    'attachments',
-    'behavior',
-    'showControls'
-  );
-  const areControlsVisible = controlsVisiblePreference;
-  const preferCollapsed = collapseFormByDefault && areControlsVisible;
-
-  const [showMeta, , , toggleShowMeta] = useBooleanState(!preferCollapsed);
+  const [showMeta, toggleShowMeta] = useAttachmentForm();
 
   return (
     <Dialog
@@ -90,30 +73,23 @@ export function AttachmentDialog({
           )}
         </>
       }
+      className={{
+        container: `${dialogClassNames.freeContainer} w-[min(64rem,90%)]`,
+      }}
       dimensionsKey="AttachmentViewer"
-      header={localized(
-        attachment.title ?? attachment.origFilename ?? tables.Attachment.label
-      )}
-      headerButtons={
-        <>
-          <span className="-ml-4 flex-1" />
-          <Button.Info onClick={toggleShowMeta}>
-            {showMeta ? attachmentsText.hideForm() : attachmentsText.showForm()}
-          </Button.Info>
-        </>
-      }
+      header={attachmentsText.attachments()}
       icon={icons.photos}
       onClose={handleClose}
     >
-      <div className="flex flex-1 gap-4 overflow-auto">
+      <div className="flex flex-1 gap-1 overflow-auto">
         {/* FEATURE: keyboard navigation support */}
         <Button.Icon
-          className="p-4"
+          className="px-1"
           icon="chevronLeft"
           title={commonText.previous()}
           onClick={handlePrevious}
         />
-        <Form className="flex flex-1 !flex-row gap-8" forwardRef={setForm}>
+        <Form className="flex min-w-0 flex-1 !flex-row" forwardRef={setForm}>
           <AttachmentViewer
             attachment={resource}
             related={related}
@@ -123,7 +99,7 @@ export function AttachmentDialog({
           />
         </Form>
         <Button.Icon
-          className="p-4"
+          className="px-1"
           icon="chevronRight"
           title={commonText.next()}
           onClick={handleNext}

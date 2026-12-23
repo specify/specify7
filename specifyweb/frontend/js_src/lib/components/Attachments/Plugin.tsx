@@ -29,7 +29,6 @@ import { Dialog } from '../Molecules/Dialog';
 import { FilePicker } from '../Molecules/FilePicker';
 import { ProtectedTable } from '../Permissions/PermissionDenied';
 import { collectionPreferences } from '../Preferences/collectionPreferences';
-import { userPreferences } from '../Preferences/userPreferences';
 import { AttachmentPluginSkeleton } from '../SkeletonLoaders/AttachmentPlugin';
 import {
   attachmentSettingsPromise,
@@ -37,18 +36,22 @@ import {
   uploadFile,
   validateExternalResourceURL,
 } from './attachments';
-import { AttachmentViewer } from './Viewer';
+import { AttachmentViewer, useAttachmentForm } from './Viewer';
 
 export function AttachmentsPlugin(props: {
   readonly resource: SpecifyResource<AnySchema> | undefined;
 }): JSX.Element | null {
   const [available] = usePromise(attachmentSettingsPromise, true);
+  // Keep the panel choice across slides, but reset pending uploads per record.
+  const [showMeta, toggleShowMeta] = useAttachmentForm();
   return available === undefined ? null : (
     <ProtectedTable action="read" tableName="Attachment">
       <ProtectedAttachmentsPlugin
         {...props}
         attachmentServerAvailable={available}
         key={props.resource?.cid}
+        showMeta={showMeta}
+        onToggleSidebar={toggleShowMeta}
       />
     </ProtectedTable>
   );
@@ -73,7 +76,11 @@ export function useAttachment(
 function ProtectedAttachmentsPlugin({
   resource,
   attachmentServerAvailable,
+  showMeta,
+  onToggleSidebar,
 }: {
+  readonly showMeta: boolean;
+  readonly onToggleSidebar: (() => void) | undefined;
   readonly resource: SpecifyResource<AnySchema> | undefined;
   readonly attachmentServerAvailable: boolean;
 }): JSX.Element | null {
@@ -86,35 +93,12 @@ function ProtectedAttachmentsPlugin({
   const related = useTriggerState(
     resource?.specifyTable.name === 'Attachment' ? undefined : resource
   );
-  const [collapseFormByDefault] = userPreferences.use(
-    'attachments',
-    'behavior',
-    'collapseFormByDefault'
-  );
-  const [controlsVisiblePreference] = userPreferences.use(
-    'attachments',
-    'behavior',
-    'showControls'
-  );
-  const areControlsVisible = controlsVisiblePreference;
-  const preferCollapsed = collapseFormByDefault && areControlsVisible;
 
-  const [showMeta, handleShowMeta, handleHideMeta, toggleShowMeta] =
-    useBooleanState(!preferCollapsed);
-
-  React.useEffect(() => {
-    if (typeof attachment !== 'object') return;
-    if (preferCollapsed) {
-      handleHideMeta();
-    } else {
-      handleShowMeta();
-    }
-  }, [attachment, handleHideMeta, handleShowMeta, preferCollapsed]);
   return attachment === undefined ? (
     <AttachmentPluginSkeleton />
   ) : (
     <div
-      className="flex h-full gap-4 overflow-x-auto"
+      className="flex h-full min-w-0"
       ref={filePickerContainer}
       tabIndex={-1}
     >
@@ -123,7 +107,7 @@ function ProtectedAttachmentsPlugin({
           attachment={attachment}
           related={related}
           showMeta={showMeta}
-          onToggleSidebar={toggleShowMeta}
+          onToggleSidebar={onToggleSidebar}
           onViewRecord={undefined}
         />
       ) : isReadOnly ? (

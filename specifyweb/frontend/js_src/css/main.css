@@ -266,6 +266,61 @@
 @tailwind components;
 
 @layer components {
+  .attachment-viewer {
+    container-type: inline-size;
+  }
+
+  .attachment-media {
+    @apply relative flex min-h-60 min-w-0 flex-1 items-center justify-center
+      overflow-hidden rounded bg-gray-100 dark:bg-neutral-900;
+  }
+
+  .attachment-toolbar + .attachment-media:last-child {
+    min-height: clamp(15rem, 52vh, 38rem);
+  }
+
+  /* An attachment can sit inside a narrow subform on a wide screen. */
+  @container (max-width: 42rem) {
+    .attachment-media:not(:last-child) {
+      min-height: clamp(15rem, 66cqi + 2.5rem, 54vh);
+    }
+    .attachment-metadata {
+      @apply mt-3;
+    }
+  }
+
+  @container (min-width: 42rem) {
+    .attachment-body:has(> .attachment-metadata) {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) clamp(21rem, 42%, 28rem);
+    }
+
+    .attachment-body:has(> .attachment-toolbar) {
+      grid-template-rows: auto 1fr;
+    }
+  }
+
+  .attachment-actions > .icon {
+    @apply h-8 w-8 justify-center text-inherit hover:bg-gray-400/20;
+  }
+
+  .attachment-actions > .link > svg {
+    @apply h-5 w-5;
+  }
+
+  /* The enclosing viewer already frames this subform. */
+  .attachment-metadata > fieldset > legend > div {
+    @apply border-gray-200 pt-0 dark:border-neutral-600;
+  }
+
+  .attachment-metadata > fieldset > legend h3 {
+    @apply text-sm font-semibold;
+  }
+
+  .attachment-metadata > fieldset > div {
+    @apply border-0 px-0;
+  }
+
   .query-fields-container {
     scrollbar-color: theme('colors.gray.500') theme('colors.gray.200');
     scrollbar-width: auto;
