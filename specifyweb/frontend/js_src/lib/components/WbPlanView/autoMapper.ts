@@ -108,21 +108,33 @@ type AutoMapperFindMappingsQueueActions =
 
 // Find cases like `Phylum` and remap them to `Phylum > Name`
 const matchBaseRankName = (
-  label: string,
+  fieldName: string,
   stripedRankName: string,
   strippedHeaderName: string
-): boolean => label === 'name' && stripedRankName === strippedHeaderName;
+): boolean =>
+  fieldName.toLowerCase() === 'name' && stripedRankName === strippedHeaderName;
 
-const matchRankAndFieldName = (
-  // Find cases like `Kingdom Author`
+const matchSpacedRankAndFieldName = (
   strippedHeaderName: string,
-  stripedRankName: string,
+  strippedRankName: string,
   label: string,
-  finalHeaderName: string,
   fieldName: string
 ): boolean =>
-  strippedHeaderName === `${stripedRankName} ${label}` ||
-  finalHeaderName === `${stripedRankName}${fieldName}`;
+  matchBaseRankName(fieldName, strippedRankName, strippedHeaderName) ||
+  strippedHeaderName === `${strippedRankName} ${label}`;
+
+const matchCompactRankAndFieldName = (
+  finalHeaderName: string,
+  strippedRankName: string,
+  fieldName: string
+): boolean =>
+  matchBaseRankName(
+    fieldName,
+    strippedRankName.replaceAll(' ', ''),
+    finalHeaderName
+  ) ||
+  finalHeaderName ===
+    `${strippedRankName.replaceAll(' ', '')}${fieldName.toLowerCase()}`;
 
 const isFieldInDontMatch = (
   tableName: keyof Tables,
@@ -180,12 +192,22 @@ const regexReplaceWhiteSpace = /\s+/gu;
 
 const regexRemoveDuplicateHeaderIndexes = /\(\d+\)/gu;
 
-// Used to remove non letter characters
-const regexRemoveNonAz = /[^\sa-z]+/gu;
+// Used to remove non-letter characters
+const regexRemoveNonAz = /[^\s\p{L}\p{M}]+/gu;
+const regexRemoveNonAzOrNumeric = /[^\s\p{L}\p{M}\p{N}]+/gu;
+const regexRemoveNumericCharacters = /\p{N}+/gu;
+
+const normalizeRankName = (value: string): string =>
+  value
+    .normalize('NFC')
+    .toLowerCase()
+    .replaceAll(regexRemoveNonAzOrNumeric, ' ')
+    .replaceAll(regexReplaceWhiteSpace, ' ')
+    .trim();
 
 const regexRemoveParentheses = /\([^)]*\)|\[[^\]]*\]|\{[^}]*\}|<[^>]*>/gu;
 
-const regexParseOrdinalNumbers = /^(\d+)(?:st|nd|rd|th) ([\sa-z]+)$/gu;
+const regexParseOrdinalNumbers = /^(\d+)(?:st|nd|rd|th) ([\sa-z]+)$/u;
 
 // How deep to go into the schema
 const depthLimit = 6;
@@ -203,6 +225,8 @@ const headerComparisons: {
 
 export class AutoMapper {
   private readonly results: AutoMapperResults = {};
+
+  private readonly requestedSuggestions = new Set<string>();
 
   private readonly scope: AutoMapperScope = 'autoMapper';
 
@@ -224,6 +248,8 @@ export class AutoMapper {
   private readonly headersToMap: IR<{
     // eslint-disable-next-line functional/prefer-readonly-type
     isMapped: boolean;
+    // OriginalHeaderName.toLowerCase(), trimmed, before ordinal rewriting
+    readonly preOrdinalLowercaseHeaderName: string;
     // OriginalHeaderName.toLowerCase() and trimmed
     readonly lowercaseHeaderName: string;
     /*
@@ -306,13 +332,13 @@ export class AutoMapper {
     this.headersToMap = Object.fromEntries(
       rawHeaders
         .map((originalName) => {
-          const lowercaseName = handleOrdinalNumbers(
-            originalName
-              .toLowerCase()
-              .replaceAll(regexReplaceWhiteSpace, ' ')
-              .replaceAll(regexRemoveDuplicateHeaderIndexes, '')
-              .trim()
-          );
+          const preOrdinalLowercaseName = originalName
+            .normalize('NFC')
+            .toLowerCase()
+            .replaceAll(regexReplaceWhiteSpace, ' ')
+            .replaceAll(regexRemoveDuplicateHeaderIndexes, '')
+            .trim();
+          const lowercaseName = handleOrdinalNumbers(preOrdinalLowercaseName);
           const strippedName = lowercaseName
             .replaceAll(regexRemoveNonAz, ' ')
             .replaceAll(regexReplaceWhiteSpace, ' ')
@@ -330,6 +356,7 @@ export class AutoMapper {
             originalName,
             headerData: {
               isMapped: false,
+              preOrdinalLowercaseHeaderName: preOrdinalLowercaseName,
               lowercaseHeaderName: lowercaseName,
               strippedHeaderName: strippedName,
               finalHeaderName: finalName,
@@ -401,7 +428,7 @@ export class AutoMapper {
    */
   private findMappingsDriver(mode: AutoMapperNode): void {
     const pathMatchesStartingPath = (path: MappingPath, level: number) =>
-      !this.startingPath[level - 1] ??
+      !this.startingPath[level - 1] ||
       findArrayDivergencePoint(path, this.startingPath.slice(0, level)) !== -1;
 
     this.dispatch.searchedTables({ type: 'reset' });
@@ -628,12 +655,113 @@ export class AutoMapper {
     const label = table.label.toLowerCase();
 
     if (Array.isArray(ranksData)) {
-      let ranks = ranksData.map(({ name }) => name).slice(1);
+      let ranks = ranksData.map(({ name }) => name);
       const pushRankToPath =
         mappingPath.length <= 0 || !valueIsTreeRank(mappingPath.at(-1));
 
       if (!pushRankToPath)
         ranks = [getNameFromTreeRankName(mappingPath.at(-1)!)];
+      const normalizedRankNames = ranks.map(normalizeRankName);
+      const rankMappingPathStrings = ranks.map((rankName) =>
+        mappingPathToString([
+          ...mappingPath,
+          ...(pushRankToPath ? [formatTreeRank(rankName)] : []),
+        ])
+      );
+      const getRankAndFieldMappingPathString = (
+        rankIndex: number,
+        fieldName: string
+      ): string =>
+        mappingPathToString([
+          ...mappingPath,
+          ...(pushRankToPath ? [formatTreeRank(ranks[rankIndex])] : []),
+          fieldName,
+        ]);
+      const getMatchingRankIndexes = (
+        headerName: string,
+        preOrdinalLowercaseHeaderName: string,
+        lowercaseHeaderName: string
+      ): RA<number> => {
+        const findMatches = (name: string): RA<number> => {
+          const normalizedName = normalizeRankName(name);
+          const matches = normalizedRankNames.flatMap((rankName, index) =>
+            rankName === normalizedName ? [index] : []
+          );
+          return matches.filter(
+            (rankIndex, index) =>
+              matches.findIndex(
+                (otherRankIndex) =>
+                  rankMappingPathStrings[otherRankIndex] ===
+                  rankMappingPathStrings[rankIndex]
+              ) === index
+          );
+        };
+        const literalMatches = findMatches(headerName);
+        if (literalMatches.length > 0) return literalMatches;
+        const preOrdinalMatches = findMatches(preOrdinalLowercaseHeaderName);
+        return preOrdinalMatches.length > 0
+          ? preOrdinalMatches
+          : findMatches(lowercaseHeaderName);
+      };
+      const rankComparisons = ranks.map((rankName) => [
+        normalizeRankName(rankName),
+        ...findRankSynonyms(treeTableName, rankName.toLowerCase()).map(
+          normalizeRankName
+        ),
+      ]);
+      const uniqueRankComparisons = rankComparisons.map(
+        (rankSynonyms, rankIndex) =>
+          rankSynonyms.filter((rankSynonym) =>
+            rankComparisons.every(
+              (otherRankSynonyms, otherRankIndex) =>
+                otherRankIndex === rankIndex ||
+                rankMappingPathStrings[otherRankIndex] ===
+                  rankMappingPathStrings[rankIndex] ||
+                !otherRankSynonyms.includes(rankSynonym)
+            )
+          )
+      );
+      const nameField = fields.find(
+        ({ name }) => name.toLowerCase() === 'name'
+      );
+      const rankNamesByIndex = ranks.map((_, candidateRankIndex) => {
+        const primaryRankName = normalizedRankNames[candidateRankIndex];
+        const primaryRankPaths = normalizedRankNames.flatMap(
+          (normalizedRankName, index) =>
+            normalizedRankName === primaryRankName
+              ? [rankMappingPathStrings[index]]
+              : []
+        );
+        const rankSynonyms = uniqueRankComparisons[candidateRankIndex];
+        return new Set(primaryRankPaths).size === 1
+          ? [
+              primaryRankName,
+              ...rankSynonyms.filter((name) => name !== primaryRankName),
+            ]
+          : rankSynonyms;
+      });
+      const getSpacedMappingPaths = (normalizedHeaderName: string) =>
+        new Set(
+          rankNamesByIndex.flatMap((candidateRankNames, candidateRankIndex) =>
+            fields.flatMap((field) =>
+              candidateRankNames.some((synonym) =>
+                matchSpacedRankAndFieldName(
+                  normalizedHeaderName,
+                  synonym,
+                  normalizeRankName(field.label),
+                  field.name
+                )
+              )
+                ? [
+                    getRankAndFieldMappingPathString(
+                      candidateRankIndex,
+                      field.name
+                    ),
+                  ]
+                : []
+            )
+          )
+        );
 
       this.findMappingsInDefinitions({
         mappingPath,
@@ -643,54 +771,368 @@ export class AutoMapper {
         isTreeRank: true,
       });
 
-      ranks.forEach((rankName) => {
-        const stripedRankName = rankName.toLowerCase();
-        const finalRankName = formatTreeRank(rankName);
-        const rankSynonyms = [
-          stripedRankName,
-          ...findRankSynonyms(treeTableName, stripedRankName).map(
-            (rankSynonym) => rankSynonym.toLowerCase()
-          ),
-        ];
+      const deferredCompactMappings = new Map<string, MappingPath>();
+      const headersWithCompactRankFieldMapping = new Set<string>();
+      if (mode === 'synonymsAndMatches')
+        this.getUnmappedHeaders().forEach(
+          ([
+            headerName,
+            { preOrdinalLowercaseHeaderName, lowercaseHeaderName },
+          ]) => {
+            if (
+              getMatchingRankIndexes(
+                headerName,
+                preOrdinalLowercaseHeaderName,
+                lowercaseHeaderName
+              ).length > 0
+            )
+              return;
 
-        if (mode === 'synonymsAndMatches')
-          rankSynonyms.forEach((stripedRankName) =>
+            const preOrdinalCompactHeaderName = normalizeRankName(
+              preOrdinalLowercaseHeaderName.replaceAll(
+                regexRemoveParentheses,
+                ' '
+              )
+            ).replaceAll(' ', '');
+            const hasAnySpacedMatch = rankComparisons.some((synonyms) =>
+              fields.some((field) =>
+                synonyms.some((synonym) =>
+                  matchSpacedRankAndFieldName(
+                    normalizeRankName(preOrdinalLowercaseHeaderName),
+                    synonym,
+                    normalizeRankName(field.label),
+                    field.name
+                  )
+                )
+              )
+            );
+
+            if (hasAnySpacedMatch) return;
+
+            const compactCandidates = ranks.flatMap((rankName, rankIndex) =>
+              fields.flatMap((field) =>
+                matchCompactRankAndFieldName(
+                  preOrdinalCompactHeaderName,
+                  normalizeRankName(rankName),
+                  field.name
+                )
+                  ? [{ field, rankIndex }]
+                  : []
+              )
+            );
+            const uniqueCompactCandidates = compactCandidates.filter(
+              (candidate, index) =>
+                compactCandidates.findIndex(
+                  (other) =>
+                    getRankAndFieldMappingPathString(
+                      other.rankIndex,
+                      other.field.name
+                    ) ===
+                    getRankAndFieldMappingPathString(
+                      candidate.rankIndex,
+                      candidate.field.name
+                    )
+                ) === index
+            );
+            if (uniqueCompactCandidates.length !== 1) return;
+
+            const [{ field, rankIndex }] = uniqueCompactCandidates;
+            const hasSpacedSiblingMatch = this.getUnmappedHeaders().some(
+              ([siblingHeaderName, siblingHeader]) => {
+                if (siblingHeaderName === headerName) return false;
+                const literalRankMatches = getMatchingRankIndexes(
+                  siblingHeaderName,
+                  siblingHeader.preOrdinalLowercaseHeaderName,
+                  siblingHeader.lowercaseHeaderName
+                );
+                if (literalRankMatches.length > 0)
+                  return (
+                    literalRankMatches.length === 1 &&
+                    literalRankMatches[0] === rankIndex &&
+                    field.name === nameField?.name
+                  );
+
+                const normalizedSiblingHeader = normalizeRankName(
+                  siblingHeader.preOrdinalLowercaseHeaderName
+                );
+                const siblingMappingPaths = getSpacedMappingPaths(
+                  normalizedSiblingHeader
+                );
+                return (
+                  siblingMappingPaths.size === 1 &&
+                  siblingMappingPaths.has(
+                    getRankAndFieldMappingPathString(rankIndex, field.name)
+                  )
+                );
+              }
+            );
+            const newPathParts = pushRankToPath
+              ? [formatTreeRank(ranks[rankIndex]), field.name]
+              : [field.name];
+            if (hasSpacedSiblingMatch) {
+              deferredCompactMappings.set(headerName, newPathParts);
+              return;
+            }
+
+            const mappingCountBefore = this.results[headerName]?.length ?? 0;
+            this.makeMapping(mappingPath, newPathParts, headerName, tableName);
+            if ((this.results[headerName]?.length ?? 0) > mappingCountBefore)
+              headersWithCompactRankFieldMapping.add(headerName);
+          }
+        );
+
+      const mappedRankAndFieldPaths = new Map<string, Set<string>>();
+      ranks.forEach((rankName, rankIndex) => {
+        const finalRankName = formatTreeRank(rankName);
+        const primaryRankName = normalizedRankNames[rankIndex];
+        const rankNames = rankNamesByIndex[rankIndex];
+
+        if (mode === 'synonymsAndMatches') {
+          if (nameField !== undefined)
+            this.getUnmappedHeaders().some(
+              ([
+                headerName,
+                { preOrdinalLowercaseHeaderName, lowercaseHeaderName },
+              ]) => {
+                const matchingRankIndexes = getMatchingRankIndexes(
+                  headerName,
+                  preOrdinalLowercaseHeaderName,
+                  lowercaseHeaderName
+                );
+                if (
+                  matchingRankIndexes.length !== 1 ||
+                  matchingRankIndexes[0] !== rankIndex
+                )
+                  return false;
+
+                const mappingCountBefore =
+                  this.results[headerName]?.length ?? 0;
+                const canContinue = this.makeMapping(
+                  mappingPath,
+                  pushRankToPath
+                    ? [finalRankName, nameField.name]
+                    : [nameField.name],
+                  headerName,
+                  tableName
+                );
+                if (
+                  (this.results[headerName]?.length ?? 0) > mappingCountBefore
+                ) {
+                  const mappingPaths =
+                    mappedRankAndFieldPaths.get(headerName) ??
+                    new Set<string>();
+                  mappingPaths.add(
+                    getRankAndFieldMappingPathString(rankIndex, nameField.name)
+                  );
+                  mappedRankAndFieldPaths.set(headerName, mappingPaths);
+                }
+                return canContinue;
+              }
+            );
+
+          rankNames.forEach((stripedRankName) =>
             fields
-              .map((field) => [field.label.toLowerCase(), field.name])
+              .map((field) => [normalizeRankName(field.label), field.name])
               .forEach(([label, fieldName]) =>
                 this.getUnmappedHeaders().some(
-                  ([headerName, { strippedHeaderName, finalHeaderName }]) =>
-                    (matchBaseRankName(
-                      label,
-                      stripedRankName,
-                      strippedHeaderName
-                    ) ||
-                      matchBaseRankName(
-                        label,
-                        stripedRankName,
-                        finalHeaderName
-                      ) ||
-                      matchRankAndFieldName(
-                        strippedHeaderName,
-                        stripedRankName,
-                        label,
-                        finalHeaderName,
-                        fieldName
-                      )) &&
-                    /*
-                     * Don't search for further mappings for this field if we can
-                     * only map a single header to this field
-                     */
-                    this.makeMapping(
+                  ([
+                    headerName,
+                    { lowercaseHeaderName, preOrdinalLowercaseHeaderName },
+                  ]) => {
+                    if (
+                      headersWithCompactRankFieldMapping.has(headerName) ||
+                      deferredCompactMappings.has(headerName)
+                    )
+                      return false;
+                    if (
+                      mappedRankAndFieldPaths
+                        .get(headerName)
+                        ?.has(
+                          getRankAndFieldMappingPathString(rankIndex, fieldName)
+                        ) === true
+                    )
+                      return false;
+
+                    const matchingRankIndexes = getMatchingRankIndexes(
+                      headerName,
+                      preOrdinalLowercaseHeaderName,
+                      lowercaseHeaderName
+                    );
+                    const preOrdinalNormalizedHeaderName = normalizeRankName(
+                      preOrdinalLowercaseHeaderName
+                    );
+                    const preOrdinalCompactHeaderName = normalizeRankName(
+                      preOrdinalLowercaseHeaderName.replaceAll(
+                        regexRemoveParentheses,
+                        ' '
+                      )
+                    ).replaceAll(' ', '');
+                    const hasLiteralRankAndFieldMatch = rankComparisons.some(
+                      (synonyms) =>
+                        fields.some((field) =>
+                          synonyms.some(
+                            (synonym) =>
+                              matchSpacedRankAndFieldName(
+                                preOrdinalNormalizedHeaderName,
+                                synonym,
+                                normalizeRankName(field.label),
+                                field.name
+                              ) ||
+                              matchCompactRankAndFieldName(
+                                preOrdinalCompactHeaderName,
+                                synonym,
+                                field.name
+                              )
+                          )
+                        )
+                    );
+                    const numberlessHeaderName = normalizeRankName(
+                      lowercaseHeaderName
+                        .replaceAll(regexRemoveParentheses, ' ')
+                        .replaceAll(regexRemoveNumericCharacters, ' ')
+                    );
+                    const numberlessCompactHeaderName =
+                      numberlessHeaderName.replaceAll(' ', '');
+                    const numberlessMappingPaths = new Set(
+                      rankComparisons.flatMap((synonyms, candidateRankIndex) =>
+                        fields.flatMap((field) =>
+                          synonyms.some(
+                            (synonym) =>
+                              matchSpacedRankAndFieldName(
+                                numberlessHeaderName,
+                                synonym,
+                                normalizeRankName(field.label),
+                                field.name
+                              ) ||
+                              matchCompactRankAndFieldName(
+                                numberlessCompactHeaderName,
+                                synonym,
+                                field.name
+                              )
+                          )
+                            ? [
+                                getRankAndFieldMappingPathString(
+                                  candidateRankIndex,
+                                  field.name
+                                ),
+                              ]
+                            : []
+                        )
+                      )
+                    );
+                    const hasUniqueNumberlessMatch =
+                      !hasLiteralRankAndFieldMatch &&
+                      numberlessMappingPaths.size === 1;
+                    const normalizedHeaderName = hasLiteralRankAndFieldMatch
+                      ? preOrdinalNormalizedHeaderName
+                      : hasUniqueNumberlessMatch
+                        ? numberlessHeaderName
+                        : normalizeRankName(lowercaseHeaderName);
+                    const compactHeaderName = hasLiteralRankAndFieldMatch
+                      ? preOrdinalCompactHeaderName
+                      : hasUniqueNumberlessMatch
+                        ? numberlessCompactHeaderName
+                        : normalizeRankName(
+                            lowercaseHeaderName.replaceAll(
+                              regexRemoveParentheses,
+                              ' '
+                            )
+                          ).replaceAll(' ', '');
+                    const spacedMappingPaths =
+                      getSpacedMappingPaths(normalizedHeaderName);
+                    const isUniquePrimaryRankMatch =
+                      stripedRankName === primaryRankName &&
+                      matchingRankIndexes.length === 1 &&
+                      matchingRankIndexes[0] === rankIndex;
+                    const isFallbackMatch =
+                      (matchingRankIndexes.length === 0 ||
+                        isUniquePrimaryRankMatch) &&
+                      ((spacedMappingPaths.size === 1 &&
+                        spacedMappingPaths.has(
+                          getRankAndFieldMappingPathString(rankIndex, fieldName)
+                        ) &&
+                        matchSpacedRankAndFieldName(
+                          normalizedHeaderName,
+                          stripedRankName,
+                          label,
+                          fieldName
+                        )) ||
+                        (matchCompactRankAndFieldName(
+                          compactHeaderName,
+                          stripedRankName,
+                          fieldName
+                        ) &&
+                          !rankComparisons.some((synonyms) =>
+                            fields.some((field) =>
+                              synonyms.some((synonym) =>
+                                matchSpacedRankAndFieldName(
+                                  normalizedHeaderName,
+                                  synonym,
+                                  normalizeRankName(field.label),
+                                  field.name
+                                )
+                              )
+                            )
+                          ) &&
+                          new Set(
+                            rankComparisons.flatMap(
+                              (synonyms, matchingRankIndex) =>
+                                fields.flatMap((field) =>
+                                  synonyms.some((synonym) =>
+                                    matchCompactRankAndFieldName(
+                                      compactHeaderName,
+                                      synonym,
+                                      field.name
+                                    )
+                                  )
+                                    ? [
+                                        getRankAndFieldMappingPathString(
+                                          matchingRankIndex,
+                                          field.name
+                                        ),
+                                      ]
+                                    : []
+                                )
+                            )
+                          ).size === 1));
+
+                    if (!isFallbackMatch) return false;
+
+                    const mappingCountBefore =
+                      this.results[headerName]?.length ?? 0;
+                    const canContinue = this.makeMapping(
                       mappingPath,
                       pushRankToPath ? [finalRankName, fieldName] : [fieldName],
                       headerName,
                       tableName
-                    )
+                    );
+                    if (
+                      this.allowMultipleMappings &&
+                      (this.results[headerName]?.length ?? 0) >
+                        mappingCountBefore
+                    ) {
+                      const mappingPaths =
+                        mappedRankAndFieldPaths.get(headerName) ??
+                        new Set<string>();
+                      mappingPaths.add(
+                        getRankAndFieldMappingPathString(rankIndex, fieldName)
+                      );
+                      mappedRankAndFieldPaths.set(headerName, mappingPaths);
+                    }
+                    return canContinue;
+                  }
                 )
               )
           );
+        }
       });
+
+      // Give spaced headers first choice of index before mapping compact siblings.
+      if (mappingPath.slice(this.pathOffset).some(valueIsToManyIndex))
+        deferredCompactMappings.forEach((newPathParts, headerName) => {
+          if (!this.headersToMap[headerName].isMapped)
+            this.makeMapping(mappingPath, newPathParts, headerName, tableName);
+        });
 
       return;
     } else if (isTreeTable(tableName)) {
@@ -735,7 +1177,7 @@ export class AutoMapper {
         }
       }
 
-      const label = field.label.toLowerCase();
+      const label = field.label.normalize('NFC').toLowerCase();
       const headerFieldSynonyms = this.findFormattedHeaderFieldSynonyms(
         tableName,
         field.name
@@ -937,6 +1379,14 @@ export class AutoMapper {
             : localPathPart
         )
         .reverse();
+
+    // Shortcuts and field matches can request the same path. Compare requests
+    // before an occupied index changes the path stored in results.
+    if (this.scope === 'suggestion') {
+      const request = JSON.stringify([headerName, ...localPath]);
+      if (this.requestedSuggestions.has(request)) return false;
+      this.requestedSuggestions.add(request);
+    }
 
     /*
      * Check if this path is already mapped and if it is, increment
