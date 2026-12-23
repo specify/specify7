@@ -87,21 +87,19 @@ export function FilePicker({
           ${containerClassName}
           ${
             isDragging
-              ? 'border-brand-400 bg-brand-100 ring-2 ring-brand-400 dark:border-brand-200 dark:bg-neutral-700 dark:ring-brand-200'
+              ? 'border-current bg-gray-100 ring-2 ring-current dark:bg-neutral-700'
               : 'border-gray-400 bg-gray-50 dark:border-neutral-500 dark:bg-neutral-800'
           }
           ${
             disabled === true
               ? 'cursor-not-allowed opacity-50'
-              : 'cursor-pointer hover:border-brand-400 dark:hover:border-brand-200'
+              : 'cursor-pointer hover:border-current'
           }
         `}
         ref={dropArea}
       >
-        <span className="pointer-events-none text-brand-400 dark:text-brand-200">
-          {icons.upload}
-        </span>
-        <span className="pointer-events-none min-w-0 [overflow-wrap:anywhere]">
+        <span className="pointer-events-none">{icons.upload}</span>
+        <span className="pointer-events-none min-w-0 break-words">
           {allowMultiple
             ? commonText.multipleFilePickerMessage()
             : commonText.filePickerMessage()}
