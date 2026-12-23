@@ -110,7 +110,7 @@ test('keeps the scroll position when hiding metadata near the end of a form', as
   expect(viewer).toHaveStyle({ minHeight: '500px' });
   form.scrollTop = 200;
   fireEvent.scroll(form);
-  expect(viewer).toHaveStyle({ minHeight: '' });
+  expect(viewer).toHaveProperty('style.minHeight', '');
 });
 
 test('keeps metadata accessible when viewer controls are disabled', async () => {
