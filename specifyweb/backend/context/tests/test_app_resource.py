@@ -431,6 +431,7 @@ class PublishingResourceAccessTests(ApiTests):
                     content_type='application/json',
                 )
                 self.assertEqual(response.status_code, 400, response.content)
+                self.assertEqual(response.content, b'Invalid export feed data')
                 self.assertEqual(
                     (
                         Spappresource.objects.count(),
@@ -448,6 +449,7 @@ class PublishingResourceAccessTests(ApiTests):
                     content_type='application/json',
                 )
                 self.assertEqual(response.status_code, 400, response.content)
+                self.assertEqual(response.content, b'Invalid export feed data')
                 data.refresh_from_db()
                 self.assertEqual(bytes(data.data), b'<xml/>')
 
@@ -457,6 +459,7 @@ class PublishingResourceAccessTests(ApiTests):
                     content_type='application/json',
                 )
                 self.assertEqual(response.status_code, 400, response.content)
+                self.assertEqual(response.content, b'Invalid export feed data')
                 data.refresh_from_db()
                 self.assertEqual(bytes(data.data), b'<xml/>')
 

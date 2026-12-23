@@ -73,11 +73,9 @@ def api_view(dispatch_func):
             return dispatch_func(request, *args, **kwargs)
         except StaleObjectException as e:
             return HttpResponseConflict(e)
-        except (
-            InvalidExportFeedException,
-            InvalidResourceIdException,
-            MissingVersionException,
-        ) as e:
+        except InvalidExportFeedException:
+            return http.HttpResponseBadRequest('Invalid export feed data')
+        except (InvalidResourceIdException, MissingVersionException) as e:
             return http.HttpResponseBadRequest(e)
         except http.Http404 as e:
             return http.HttpResponseNotFound(e)

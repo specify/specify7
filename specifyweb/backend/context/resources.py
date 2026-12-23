@@ -38,8 +38,8 @@ class Resources(View):
         ensure_publishing_values(request.specify_user, post_data['name'], post_data['mimetype'])
         try:
             validate_export_feed_data(post_data['name'], post_data['data'])
-        except InvalidExportFeedException as error:
-            return http.HttpResponseBadRequest(error)
+        except InvalidExportFeedException:
+            return http.HttpResponseBadRequest('Invalid export feed data')
         _spappresourcedir_base = {
             'collection': request.specify_collection,
             'discipline': request.specify_collection.discipline,
@@ -127,8 +127,8 @@ class Resource(View):
             ensure_publishing_values(request.specify_user, put_data['name'], put_data['mimetype'])
             try:
                 validate_export_feed_data(put_data['name'], put_data['data'])
-            except InvalidExportFeedException as error:
-                return http.HttpResponseBadRequest(error)
+            except InvalidExportFeedException:
+                return http.HttpResponseBadRequest('Invalid export feed data')
 
             resource.name = put_data['name']
             resource.mimetype = put_data['mimetype']
