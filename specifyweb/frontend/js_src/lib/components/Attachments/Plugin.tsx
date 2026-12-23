@@ -7,6 +7,7 @@ import React from 'react';
 import { useAsyncState, usePromise } from '../../hooks/useAsyncState';
 import { useBooleanState } from '../../hooks/useBooleanState';
 import { useErrorContext } from '../../hooks/useErrorContext';
+import { useId } from '../../hooks/useId';
 import { useTriggerState } from '../../hooks/useTriggerState';
 import { attachmentsText } from '../../localization/attachments';
 import { formsText } from '../../localization/forms';
@@ -15,6 +16,7 @@ import type { GetOrSet } from '../../utils/types';
 import { Progress } from '../Atoms';
 import { Button } from '../Atoms/Button';
 import { Input, Label } from '../Atoms/Form';
+import { icons } from '../Atoms/Icons';
 import { LoadingContext, ReadOnlyContext } from '../Core/Contexts';
 import { toTable } from '../DataModel/helpers';
 import type { AnySchema } from '../DataModel/helperTypes';
@@ -161,6 +163,7 @@ export function UploadAttachment({
   readonly onUploaded: (attachment: SpecifyResource<Attachment>) => void;
   readonly attachmentServerAvailable?: boolean;
 }): JSX.Element {
+  const id = useId('upload-attachment');
   const [externalUrl, setExternalUrl] = React.useState('');
   const [urlError, setUrlError] = React.useState<
     'invalid' | 'tooLong' | 'fileConflict' | undefined
@@ -210,13 +213,20 @@ export function UploadAttachment({
       </div>
     </Dialog>
   ) : (
-    <div className="flex flex-col gap-4">
+    <div className="flex w-full min-w-0 flex-wrap items-center gap-x-5 gap-y-3 self-start p-2">
       {(isFailed || !canUploadFile) && (
-        <p>{attachmentsText.attachmentServerUnavailable()}</p>
+        <p
+          className="flex basis-full items-center gap-2 text-sm text-gray-700 dark:text-gray-300"
+          role="status"
+        >
+          {icons.exclamationCircle}
+          <span>{attachmentsText.attachmentServerUnavailable()}</span>
+        </p>
       )}
       {canUploadFile && (
         <FilePicker
           acceptedFormats={undefined}
+          containerClassName="min-h-20 min-w-0 flex-[1_1_17rem] self-stretch"
           onFileSelected={(file): void | false => {
             if (externalUrl.trim().length > 0) {
               setUrlError('fileConflict');
@@ -244,15 +254,22 @@ export function UploadAttachment({
           }}
         />
       )}
-      <div className="flex max-w-prose flex-col gap-4">
-        <Label.Block>
-          {attachmentsText.externalResourceUrl()}
+      <div className="flex min-w-0 flex-[2_1_24rem] flex-col gap-1.5">
+        <Label.Block htmlFor={id('url')}>
+          <span className="flex items-center gap-1.5 text-sm font-semibold [&>svg]:h-5 [&>svg]:w-5">
+            {icons.globe}
+            {attachmentsText.externalResourceUrl()}
+          </span>
+        </Label.Block>
+        <div className="flex flex-wrap items-stretch gap-2">
           <Input.Generic
-            aria-describedby={
-              urlError ? 'external-resource-url-error' : undefined
-            }
+            aria-describedby={urlError ? id('url-error') : undefined}
             aria-invalid={urlError !== undefined}
             autoComplete="url"
+            className="min-w-0 flex-[1_1_12rem] px-2"
+            dir="ltr"
+            id={id('url')}
+            placeholder="https://…"
             type="url"
             value={externalUrl}
             onKeyDown={(event): void => {
@@ -266,9 +283,19 @@ export function UploadAttachment({
               setUrlError(undefined);
             }}
           />
-        </Label.Block>
+          <Button.Info
+            className="!py-1 text-sm !normal-case"
+            onClick={addExternalAttachment}
+          >
+            {attachmentsText.addExternalResource()}
+          </Button.Info>
+        </div>
         {urlError && (
-          <p id="external-resource-url-error" role="alert">
+          <p
+            className="text-sm text-red-700 dark:text-red-300"
+            id={id('url-error')}
+            role="alert"
+          >
             {urlError === 'tooLong'
               ? attachmentsText.externalResourceUrlTooLong()
               : urlError === 'fileConflict'
@@ -276,9 +303,6 @@ export function UploadAttachment({
                 : attachmentsText.invalidExternalResourceUrl()}
           </p>
         )}
-        <Button.Info onClick={addExternalAttachment}>
-          {attachmentsText.addExternalResource()}
-        </Button.Info>
       </div>
     </div>
   );
