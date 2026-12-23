@@ -245,9 +245,11 @@ class ExternalThumbnailTests(SimpleTestCase):
                     if first is not None:
                         first.__exit__(None, None, None)
 
-                with self.assertRaisesMessage(RuntimeError, 'failed'):
+                def fail_inside_slot():
                     with external_thumbnails.thumbnail_resolution_slot():
                         raise RuntimeError('failed')
+
+                self.assertRaisesMessage(RuntimeError, 'failed', fail_inside_slot)
                 self.assertEqual(redis.zcard(key), 0)
             finally:
                 redis.delete(key)
