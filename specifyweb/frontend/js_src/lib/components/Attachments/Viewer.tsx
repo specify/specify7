@@ -468,10 +468,23 @@ function ExternalPreview({
   readonly url: string;
   readonly children: JSX.Element;
 }): JSX.Element {
-  const { src, unavailable, handleError } = useExternalImage(url);
+  const { src, page, handleError } = useExternalImage(url);
+  const [iconFailed, setIconFailed] = React.useState(false);
+  const icon =
+    page?.favicon && !iconFailed ? (
+      <img
+        alt=""
+        className="h-6 w-6 rounded object-contain dark:bg-white"
+        src={page.favicon}
+        onError={(): void => setIconFailed(true)}
+      />
+    ) : (
+      icons.globe
+    );
+
   return (
     <>
-      <AttachmentToolbar icon={icons.globe} source={url} title={title}>
+      <AttachmentToolbar icon={icon} source={url} title={title}>
         <CopyUrl url={url} />
         <Link.Icon
           href={url}
@@ -486,24 +499,46 @@ function ExternalPreview({
         {src !== undefined && (
           <div className="relative min-h-52 w-full flex-1">
             <ImagePreview
-              alt={title}
+              alt={page?.title ?? title}
               key={src}
               src={src}
               onError={handleError}
             />
           </div>
         )}
-        {src === undefined && !unavailable && loadingGif}
-        {unavailable && (
-          <div className="w-full max-w-md space-y-1 px-4 py-3 text-center text-sm [overflow-wrap:anywhere]">
-            <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-white text-brand-400 dark:bg-neutral-800 dark:text-brand-200 [&>svg]:h-8 [&>svg]:w-8">
-              {icons.globe}
+        {src === undefined && page === undefined && loadingGif}
+        {page !== undefined &&
+          (src === undefined || page.title || page.description) && (
+            <div
+              className={`w-full space-y-1 px-4 py-3 text-sm [overflow-wrap:anywhere] ${
+                src === undefined ? 'max-w-md text-center' : ''
+              }`}
+            >
+              {src === undefined && (
+                <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-white text-brand-400 dark:bg-neutral-800 dark:text-brand-200 [&>svg]:h-8 [&>svg]:w-8">
+                  {icons.globe}
+                </div>
+              )}
+              {(page.title || src === undefined) && (
+                <div
+                  className="line-clamp-2 font-semibold"
+                  dir="auto"
+                  title={page.title}
+                >
+                  {page.title ?? new URL(url).hostname}
+                </div>
+              )}
+              {page.description && (
+                <div
+                  className="line-clamp-3 text-gray-600 dark:text-gray-300"
+                  dir="auto"
+                  title={page.description}
+                >
+                  {page.description}
+                </div>
+              )}
             </div>
-            <div className="line-clamp-2 font-semibold" dir="auto">
-              {new URL(url).hostname}
-            </div>
-          </div>
-        )}
+          )}
       </div>
     </>
   );

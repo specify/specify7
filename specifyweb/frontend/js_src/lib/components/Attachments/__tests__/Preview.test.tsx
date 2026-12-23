@@ -12,12 +12,13 @@ import { LoadingContext } from '../../Core/Contexts';
 import { serializeResource } from '../../DataModel/serializers';
 import { tables } from '../../DataModel/tables';
 import * as Copy from '../../Molecules/Copy';
+import type { ExternalPagePreview } from '../attachments';
 import {
   attachmentSettingsPromise,
   fetchThumbnail,
   overrideAttachmentServerStatus,
   overrideAttachmentSettings,
-  resolveExternalThumbnail,
+  resolveExternalPreview,
 } from '../attachments';
 import * as Attachments from '../attachments';
 import { AttachmentPreview, Thumbnail } from '../Preview';
@@ -36,7 +37,7 @@ const rootRelativeReadUrl = '/mockAssetServer/fileget';
 const healthResponse = jest.fn(() => '');
 const resolvedThumbnail = 'data:image/png;base64,dGVzdA==';
 const thumbnailResponse = jest.fn(
-  (): { readonly thumbnail: string | null } => ({
+  (): ExternalPagePreview => ({
     thumbnail: resolvedThumbnail,
   })
 );
@@ -104,6 +105,8 @@ describe('Thumbnail', () => {
       />
     );
     await waitFor(() => expect(getByRole('img')).toHaveAttribute('src', url));
+    fireEvent.load(getByRole('img'));
+    expect(thumbnailResponse).not.toHaveBeenCalled();
     expect(
       getByRole('link', { name: /Open external resource/ })
     ).toHaveAttribute('href', url);
@@ -142,6 +145,13 @@ describe('Thumbnail', () => {
 
   test('keeps the viewer link and page preview in sync when the URL changes', async () => {
     const url = 'https://github.com/specify/specify7/issues/7727';
+    const page = {
+      thumbnail: resolvedThumbnail,
+      title: 'Issue #7727',
+      description: 'Restrict publishing tools to institution administrators.',
+      favicon: 'data:image/png;base64,aWNvbg==',
+    };
+    thumbnailResponse.mockReturnValueOnce(page);
     const attachment = new tables.Attachment.Resource({
       ...testAttachment,
       attachmentLocation: null,
@@ -149,34 +159,47 @@ describe('Thumbnail', () => {
       resourceURL: url,
       title: 'github.com',
     });
-    const { getByRole, getByText, findByRole, queryByText } = mount(
-      <AttachmentViewer
-        attachment={attachment}
-        related={[undefined, jest.fn()]}
-        showMeta
-        onViewRecord={undefined}
-      />
-    );
+    const { getByRole, getByText, findByRole, queryByText, queryByRole } =
+      mount(
+        <AttachmentViewer
+          attachment={attachment}
+          related={[undefined, jest.fn()]}
+          showMeta
+          onViewRecord={undefined}
+        />
+      );
     expect(getByText(url)).toBeVisible();
     const link = getByRole('link', { name: /Open external resource/u });
     expect(link).toHaveAttribute('href', url);
     expect(link).toHaveAttribute('target', '_blank');
     fireEvent.error(getByRole('img'));
-    const preview = await findByRole('img');
+    const preview = await findByRole('img', { name: page.title });
     expect(preview).toHaveAttribute('src', resolvedThumbnail);
     expect(preview).toHaveAttribute('referrerpolicy', 'no-referrer');
     fireEvent.load(preview);
+    expect(getByRole('link')).toBe(link);
+    expect(getByText(page.title)).toBeVisible();
+    expect(getByText(page.description)).toBeVisible();
+    expect(getByRole('img', { name: '' })).toHaveAttribute('src', page.favicon);
+    expect(attachment.get('title')).toBe('github.com');
 
     const newUrl = 'https://external.example/image/42';
     await act(() => attachment.set('resourceURL', newUrl));
     expect(queryByText(url)).not.toBeInTheDocument();
+    expect(queryByText(page.title)).not.toBeInTheDocument();
+    expect(queryByText(page.description)).not.toBeInTheDocument();
+    expect(queryByRole('img', { name: '' })).not.toBeInTheDocument();
     expect(getByRole('img')).toHaveAttribute('src', newUrl);
     expect(getByRole('link')).toHaveAttribute('href', newUrl);
     expect(thumbnailResponse).toHaveBeenCalledTimes(1);
   });
 
-  test('keeps the destination and form controls visible without an image', async () => {
-    thumbnailResponse.mockImplementationOnce(() => ({ thumbnail: null }));
+  test('keeps the same toolbar when only page text is available', async () => {
+    thumbnailResponse.mockReturnValueOnce({
+      thumbnail: null,
+      title: 'Page without a photograph',
+      description: 'Specimen details',
+    });
     const url = 'https://external.example/no-image';
     const attachment = new tables.Attachment.Resource({
       ...testAttachment,
@@ -184,7 +207,7 @@ describe('Thumbnail', () => {
       resourceURL: url,
     });
     const toggle = jest.fn();
-    const { getByRole, getByText, queryByRole, user } = mount(
+    const { getByRole, getByText, findByText, queryByRole, user } = mount(
       <AttachmentViewer
         attachment={attachment}
         related={[undefined, jest.fn()]}
@@ -193,15 +216,57 @@ describe('Thumbnail', () => {
         onViewRecord={undefined}
       />
     );
+    const link = getByRole('link');
+    const copy = getByRole('button', { name: commonText.copyToClipboard() });
+    const hide = getByRole('button', { name: 'Hide Form' });
+    hide.focus();
     fireEvent.error(getByRole('img'));
-    await waitFor(() => expect(thumbnailResponse).toHaveBeenCalledTimes(1));
+    expect(await findByText('Page without a photograph')).toBeVisible();
+    expect(getByText('Specimen details')).toBeVisible();
+    expect(getByRole('link')).toBe(link);
+    expect(getByRole('button', { name: commonText.copyToClipboard() })).toBe(
+      copy
+    );
+    expect(hide).toHaveFocus();
     expect(queryByRole('img')).not.toBeInTheDocument();
     expect(getByText(url)).toBeVisible();
     expect(getByRole('link')).toHaveAttribute('href', url);
-    const hide = getByRole('button', { name: 'Hide Form' });
     expect(hide).toHaveAttribute('aria-expanded', 'true');
     await user.click(hide);
     expect(toggle).toHaveBeenCalledTimes(1);
+  });
+
+  test('keeps page text and actions when its image and site icon fail to decode', async () => {
+    thumbnailResponse.mockReturnValueOnce({
+      thumbnail: resolvedThumbnail,
+      description: 'Museum collections',
+      favicon: 'data:image/x-icon;base64,aWNvbg==',
+    });
+    const url = 'https://museum.example/collections';
+    const attachment = new tables.Attachment.Resource({
+      ...testAttachment,
+      attachmentLocation: null,
+      resourceURL: url,
+      title: 'My reference',
+    });
+    const { getByRole, findByText, getByText, queryByRole } = mount(
+      <AttachmentViewer
+        attachment={attachment}
+        related={[undefined, jest.fn()]}
+        showMeta={false}
+        onViewRecord={undefined}
+      />
+    );
+    fireEvent.error(getByRole('img'));
+    expect(await findByText('Museum collections')).toBeVisible();
+    fireEvent.error(getByRole('img', { name: '' }));
+    fireEvent.error(getByRole('img'));
+    expect(getByText('My reference')).toBeVisible();
+    expect(getByText('Museum collections')).toBeVisible();
+    expect(getByText('museum.example')).toBeVisible();
+    expect(queryByRole('img', { name: '' })).not.toBeInTheDocument();
+    expect(getByRole('link')).toHaveAttribute('href', url);
+    expect(thumbnailResponse).toHaveBeenCalledTimes(1);
   });
 
   test('allows reopening the metadata form for an external attachment', () => {
@@ -411,12 +476,12 @@ describe('Thumbnail', () => {
     const now = jest.spyOn(Date, 'now').mockReturnValue(1000);
     try {
       const url = 'https://external.example/cache-expiry';
-      await resolveExternalThumbnail(url);
+      await resolveExternalPreview(url);
       now.mockReturnValue(1000 + 24 * 60 * 60 * 1000 - 1);
-      await resolveExternalThumbnail(url);
+      await resolveExternalPreview(url);
       expect(thumbnailResponse).toHaveBeenCalledTimes(1);
       now.mockReturnValue(1000 + 24 * 60 * 60 * 1000);
-      await resolveExternalThumbnail(url);
+      await resolveExternalPreview(url);
       expect(thumbnailResponse).toHaveBeenCalledTimes(2);
     } finally {
       now.mockRestore();
@@ -429,14 +494,14 @@ describe('Thumbnail', () => {
       (_, index) => `https://external.example/bounded-cache-${index}`
     );
     await Promise.all([
-      resolveExternalThumbnail(urls[0]),
-      resolveExternalThumbnail(urls[0]),
+      resolveExternalPreview(urls[0]),
+      resolveExternalPreview(urls[0]),
     ]);
     expect(thumbnailResponse).toHaveBeenCalledTimes(1);
-    for (const url of urls.slice(1)) await resolveExternalThumbnail(url);
-    await resolveExternalThumbnail(urls[100]);
+    for (const url of urls.slice(1)) await resolveExternalPreview(url);
+    await resolveExternalPreview(urls[100]);
     expect(thumbnailResponse).toHaveBeenCalledTimes(101);
-    await resolveExternalThumbnail(urls[0]);
+    await resolveExternalPreview(urls[0]);
     expect(thumbnailResponse).toHaveBeenCalledTimes(102);
   });
 
@@ -464,9 +529,9 @@ describe('Thumbnail', () => {
         'src',
         thumbnail?.externalFallback
       );
-      await expect(resolveExternalThumbnail(url)).resolves.toBe(
-        resolvedThumbnail
-      );
+      await expect(resolveExternalPreview(url)).resolves.toEqual({
+        thumbnail: resolvedThumbnail,
+      });
       expect(thumbnailResponse).toHaveBeenCalledTimes(2);
     } finally {
       warning.mockRestore();

@@ -4,13 +4,17 @@ Uploaded file attachments require the asset server to be configured. External
 HTTP(S) resource URLs can be attached to records and opened without an asset
 server.
 
-External images appear in the gallery and preview. For repository landing pages,
-Specify resolves Open Graph or Twitter image metadata and caches the result for
-24 hours. Metadata and its image must be publicly reachable by the Specify
-server. If no thumbnail is available, a file-type icon is shown instead and the
-external link remains available. Thumbnail resolution has a 12-second deadline
-and is rate-limited per user; when Redis is unavailable, the external link
-remains accessible without a resolved thumbnail.
+External images appear directly in the gallery and viewer. For web pages,
+Specify looks for a title, description, favicon, and image in the first 512 KiB
+of HTML. It reads Open Graph, Twitter Card, and standard HTML metadata without
+running page scripts. These previews are cached for 24 hours and never change
+the saved attachment fields.
+
+The page and its assets must be publicly reachable by the Specify server.
+Missing images leave the page text available in the viewer and a file-type icon
+in the gallery. Preview requests have a 12-second deadline and a per-user rate
+limit. The toolbar still lets you open or copy the link if a site blocks
+previews or Redis is unavailable.
 
 Queries and exports prefer a nonblank external resource URL over a managed-file
 URL. Exports also resolve mapped attachment locations and attachment

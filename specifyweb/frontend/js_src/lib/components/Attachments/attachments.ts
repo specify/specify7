@@ -311,15 +311,22 @@ export type AttachmentThumbnail = {
   readonly externalFallback?: string;
 };
 
+export type ExternalPagePreview = {
+  readonly thumbnail: string | null;
+  readonly title?: string;
+  readonly description?: string;
+  readonly favicon?: string;
+};
+
 const externalThumbnailCache = new Map<
   string,
-  { readonly expires: number; readonly result: Promise<string | undefined> }
+  { readonly expires: number; readonly result: Promise<ExternalPagePreview> }
 >();
 const maxExternalThumbnailCacheEntries = 100;
 
-export async function resolveExternalThumbnail(
+export async function resolveExternalPreview(
   url: string
-): Promise<string | undefined> {
+): Promise<ExternalPagePreview> {
   const now = Date.now();
   for (const [key, entry] of externalThumbnailCache)
     if (entry.expires <= now) externalThumbnailCache.delete(key);
@@ -334,19 +341,19 @@ export async function resolveExternalThumbnail(
     if (oldest !== undefined) externalThumbnailCache.delete(oldest);
   }
 
-  const result = ajax<{ readonly thumbnail: string | null }>(
+  const result = ajax<ExternalPagePreview>(
     '/attachment_gw/external_thumbnail/',
     {
       method: 'POST',
       headers: { Accept: 'application/json' },
       body: { url },
       errorMode: 'silent',
-      expectedErrors: [Http.BAD_GATEWAY],
+      expectedErrors: [429, Http.BAD_GATEWAY, Http.UNAVAILABLE],
     }
   ).then(({ data, status }) => {
     if (status !== Http.OK)
       throw new Error('External thumbnail resolution failed');
-    return data.thumbnail ?? undefined;
+    return data;
   });
   externalThumbnailCache.set(url, {
     expires: now + 24 * 60 * 60 * 1000,

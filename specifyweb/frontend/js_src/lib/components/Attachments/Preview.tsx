@@ -3,12 +3,12 @@ import React from 'react';
 import { useAsyncState } from '../../hooks/useAsyncState';
 import type { SerializedResource } from '../DataModel/helperTypes';
 import type { Attachment } from '../DataModel/types';
-import type { AttachmentThumbnail } from './attachments';
+import type { AttachmentThumbnail, ExternalPagePreview } from './attachments';
 import {
   fetchThumbnail,
   normalizeExternalResourceURL,
   reportAttachmentServerFailure,
-  resolveExternalThumbnail,
+  resolveExternalPreview,
   useAttachmentServerStatus,
 } from './attachments';
 
@@ -109,35 +109,28 @@ function ExternalThumbnail({
 /** Try the URL as an image first, including image endpoints without extensions. */
 export function useExternalImage(url: string): {
   readonly src: string | undefined;
-  readonly unavailable: boolean;
+  readonly page: ExternalPagePreview | undefined;
   readonly handleError: () => void;
 } {
   const [directFailed, setDirectFailed] = React.useState(false);
   const [resolvedFailed, setResolvedFailed] = React.useState(false);
-  const [resolved] = useAsyncState(
+  const [page] = useAsyncState(
     React.useCallback(async () => {
       if (!directFailed) return undefined;
-      const image = await resolveExternalThumbnail(url).catch(
-        (error: unknown) => {
-          console.warn(
-            'Unable to resolve external attachment thumbnail',
-            error
-          );
-          return undefined;
-        }
-      );
-      return image ?? false;
+      return resolveExternalPreview(url).catch((error: unknown) => {
+        console.warn('Unable to resolve external attachment preview', error);
+        return { thumbnail: null };
+      });
     }, [directFailed, url]),
     false
   );
-  const preview =
-    typeof resolved === 'string' && !resolvedFailed ? resolved : undefined;
+  const preview = resolvedFailed ? undefined : (page?.thumbnail ?? undefined);
   return {
-    unavailable: resolved === false || resolvedFailed,
+    page,
     src: directFailed ? preview : url,
     handleError: (): void => {
       if (!directFailed) setDirectFailed(true);
-      else if (typeof resolved === 'string') setResolvedFailed(true);
+      else if (preview !== undefined) setResolvedFailed(true);
     },
   };
 }
