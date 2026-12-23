@@ -2296,7 +2296,7 @@ export const preferencesText = createDictionary({
     'pt-br':
       'Registrar eventos de criação, exclusão e modificação de registros.',
     'ru-ru': 'Записывайте события создания, удаления и изменения записей.',
-    'uk-ua': 'Запис подій створення, видалення та зміни записів.',
+    'uk-ua': 'Записувати події створення, видалення та зміни записів.',
   },
   logFieldLevelChanges: {
     'en-us': 'Log field-level changes',
@@ -2321,7 +2321,7 @@ export const preferencesText = createDictionary({
       'Zabilježite promjene vrijednosti pojedinačnih polja u zapisnik revizije.',
     nb: 'Registrer endringer i individuelle feltverdier i revisjonsloggen.',
     'pt-br':
-      'Registre as alterações nos valores de campos individuais no log de auditoria.',
+      'Registre as alterações nos valores de cada campo no log de auditoria.',
     'ru-ru': 'Изменения значений отдельных полей заносятся в журнал аудита.',
     'uk-ua': 'Записуйте зміни значень окремих полів у журналі аудиту.',
   },
@@ -3082,7 +3082,7 @@ export const preferencesText = createDictionary({
     'ru-ru':
       'Откройте соответствующее навигационное меню или страницу, как если бы вы щелкнули по ее значку на панели навигации.',
     'uk-ua':
-      'Відкрийте відповідне меню навігації або сторінку, так само як і клацання її значка на панелі навігації.',
+      'Відкрийте відповідне меню навігації або сторінку, так само як клацання її значка на панелі навігації.',
   },
   userToolShortcutsDescription: {
     'en-us': 'Run the corresponding action from the User Tools menu.',
@@ -3182,7 +3182,7 @@ export const preferencesText = createDictionary({
     'de-ch': 'Tastenkombinationen für URLs',
     'es-es': 'Atajos de teclado para URL',
     'fr-fr': 'Raccourcis clavier vers les URL',
-    'hr-hr': 'Tipkovničke prečace za URL-ove',
+    'hr-hr': 'Tipkovni prečaci za URL-ove',
     nb: 'Tastatursnarveier til URL-er',
     'pt-br': 'Atalhos de teclado para URLs',
     'ru-ru': 'Клавиатурные сочетания для перехода по URL-адресам',

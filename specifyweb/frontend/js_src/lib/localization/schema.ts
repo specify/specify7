@@ -24,7 +24,7 @@ export const schemaText = createDictionary({
     'en-us':
       'Importing a {schemaConfig:string} will overwrite the current one. This action cannot be undone.',
     'de-ch':
-      'Beim Importieren einer {schemaConfig:string}-Datei wird die vorhandene Datei überschrieben. Dieser Vorgang kann nicht rückgängig gemacht werden.',
+      'Durch den Import einer {schemaConfig:string}-Datei wird die vorhandene Datei überschrieben. Dieser Vorgang kann nicht rückgängig gemacht werden.',
     'es-es':
       'Importar un {schemaConfig:string} sobrescribirá el actual. Esta acción no se puede deshacer.',
     'fr-fr':
@@ -56,7 +56,7 @@ export const schemaText = createDictionary({
     'ru-ru':
       'Язык экспортируемой схемы должен совпадать с языком, который в данный момент настраивается.',
     'uk-ua':
-      'Мова експортованої схеми має відповідати мові, яка наразі налаштовується.',
+      'Мова експортованої схеми має збігатися з мовою, яка наразі налаштовується.',
   },
   importSchemaBackupPrompt: {
     'en-us':
@@ -166,7 +166,7 @@ export const schemaText = createDictionary({
     'fr-fr':
       "La requête réseau a expiré. L'importation de l'export {schemaConfig:string} en arrière-plan peut échouer. Veuillez réessayer ultérieurement pour vérifier si vos modifications ont été prises en compte.",
     'hr-hr':
-      'Isteklo je vrijeme za mrežni zahtjev. Navedite hoće li i dalje uvoziti izvoz {schemaConfig:string} u pozadini, a možda i neće. Molimo provjerite kasnije jesu li vaše promjene primijenjene.',
+      'Isteklo je vrijeme za mrežni zahtjev. Navedite hoće li i dalje uvoziti izvoz {schemaConfig:string} u pozadini, a možda i neće. Molimo vas da kasnije provjerite jesu li vaše promjene primijenjene.',
     nb: 'Nettverksforespørselen er avbrutt, Specify kan eller kan ikke fortsatt importere {schemaConfig:string}-eksporten i bakgrunnen. Sjekk igjen senere for å se om endringene dine er implementert.',
     'pt-br':
       'A solicitação de rede expirou. Especificar pode ou não importar a exportação {schemaConfig:string} em segundo plano. Verifique novamente mais tarde para ver se as alterações foram aplicadas.',
@@ -207,7 +207,7 @@ export const schemaText = createDictionary({
   importSchemaSuccessDescription: {
     'en-us': 'The imported {schemaConfig:string} has been saved.',
     'de-ch': 'Die importierte {schemaConfig:string}-Datei wurde gespeichert.',
-    'es-es': 'El archivo {schemaConfig:string} importado se ha guardado.',
+    'es-es': 'El archivo importado {schemaConfig:string} se ha guardado.',
     'fr-fr': 'Le fichier {schemaConfig:string} importé a été enregistré.',
     'hr-hr': 'Uvezeni {schemaConfig:string} je spremljen.',
     nb: 'Den importerte {schemaConfig:string} er lagret.',
@@ -221,7 +221,7 @@ export const schemaText = createDictionary({
     'de-ch':
       'Der Import war erfolgreich, die Seite konnte jedoch nicht automatisch aktualisiert werden. Laden Sie die Seite neu, um die importierten Änderungen zu sehen.',
     'es-es':
-      'La importación se realizó correctamente, pero la página no se actualizó automáticamente. Recargue la página para ver los cambios importados.',
+      'La importación se realizó correctamente, pero la página no se pudo actualizar automáticamente. Recargue la página para ver los cambios importados.',
     'fr-fr':
       "L'importation a réussi, mais la page n'a pas pu se rafraîchir automatiquement. Rechargez la page pour voir les modifications importées.",
     'hr-hr':
