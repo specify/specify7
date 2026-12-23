@@ -52,8 +52,8 @@ const expandedLayout = `flex-wrap content-start [@container_gallery_(min-width:4
   grid-cols-[minmax(0,1fr)_min(50%,24rem)] grid-rows-[auto_1fr]`;
 
 const mediaClassName =
-  'relative flex min-w-0 grow basis-80 flex-col items-center justify-center overflow-hidden rounded bg-gray-100 last:basis-auto dark:bg-neutral-900';
-const visualMediaClassName = `${mediaClassName} min-h-64 last:min-h-96 only:min-h-60`;
+  'relative flex min-w-0 grow basis-80 flex-col items-center justify-center overflow-hidden rounded bg-gray-100 dark:bg-neutral-900';
+const visualMediaClassName = `${mediaClassName} min-h-64 last:basis-96 only:basis-auto only:min-h-60`;
 
 const playerProps = {
   audio: { className: 'w-full' },
@@ -533,7 +533,7 @@ function ExternalPreview({
         className={
           src !== undefined || Player === 'video' || page === undefined
             ? visualMediaClassName
-            : `${mediaClassName} min-h-20`
+            : `${mediaClassName} min-h-20 last:basis-auto`
         }
       >
         {Player !== undefined && (
