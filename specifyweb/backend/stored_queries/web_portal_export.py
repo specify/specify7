@@ -68,7 +68,12 @@ def _strip_asset_store_xml(url: str) -> str:
 def _build_portal_image_base_url() -> str:
     """Build the base URL that portal image attachments should use."""
 
-    raw_url = (os.getenv('ASSET_SERVER_URL') or settings.WEB_ATTACHMENT_URL or '').strip()
+    raw_url = (
+        os.getenv('ASSET_SERVER_PUBLIC_URL')
+        or os.getenv('ASSET_SERVER_URL')
+        or settings.WEB_ATTACHMENT_URL
+        or ''
+    ).strip()
     return _strip_asset_store_xml(raw_url)
 
 

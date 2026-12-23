@@ -1,0 +1,14 @@
+listen 443 quic reuseport;
+http3 on;
+
+# A QUIC client can send only :authority, leaving $http_host empty.
+if ($http3) {
+    set $client_authority $host$is_request_port$request_port;
+}
+
+# Advertise the host's UDP port only on secure responses.
+set $alt_svc "";
+if ($https = on) {
+    set $alt_svc 'h3=":${SPECIFY_HTTPS_PORT}"; ma=300';
+}
+add_header Alt-Svc $alt_svc always;

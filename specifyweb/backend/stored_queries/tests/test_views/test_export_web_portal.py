@@ -1,4 +1,7 @@
+import json
+from io import BytesIO
 from unittest.mock import MagicMock, Mock, patch
+from zipfile import ZipFile
 
 from django.test import Client
 
@@ -8,6 +11,40 @@ from .raw_query import get_simple_query
 
 
 class TestExportWebPortal(SQLAlchemySetup):
+    @patch.dict(
+        "os.environ",
+        ASSET_SERVER_URL="http://asset-server:8080/web_asset_store.xml",
+        ASSET_SERVER_PUBLIC_URL="https://portal.test:8443/assets",
+    )
+    def test_export_uses_public_asset_url(self):
+        from specifyweb.backend.stored_queries.web_portal_export import query_to_web_portal_zip
+
+        output = BytesIO()
+        query_to_web_portal_zip(
+            session=Mock(),
+            collection=self.collection,
+            user=self.specifyuser,
+            tableid=1,
+            field_specs=[],
+            path=output,
+            captions=[],
+            query_rows=iter(()),
+            set_group_concat_max_len_fn=Mock(),
+        )
+        with ZipFile(output) as archive:
+            config = json.loads(archive.read("PortalFiles/PortalInstanceSetting.json"))
+        self.assertEqual(config["imageBaseUrl"], "https://portal.test:8443/assets")
+
+    @patch.dict(
+        "os.environ",
+        ASSET_SERVER_PUBLIC_URL="",
+        ASSET_SERVER_URL="https://assets.test/web_asset_store.xml",
+    )
+    def test_portal_falls_back_to_asset_server_url(self):
+        from specifyweb.backend.stored_queries.web_portal_export import _build_portal_image_base_url
+
+        self.assertEqual(_build_portal_image_base_url(), "https://assets.test")
+
     def test_clean_cell_preserves_literal_java_escape_sequences(self):
         from specifyweb.backend.stored_queries.web_portal_export import _clean_cell
 
