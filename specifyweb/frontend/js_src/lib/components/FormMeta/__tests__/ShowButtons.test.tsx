@@ -1,0 +1,67 @@
+import { screen } from '@testing-library/react';
+import React from 'react';
+import { MemoryRouter } from 'react-router-dom';
+
+import { formsText } from '../../../localization/forms';
+import { requireContext } from '../../../tests/helpers';
+import { mount } from '../../../tests/reactUtils';
+import { LoadingContext } from '../../Core/Contexts';
+import { tables } from '../../DataModel/tables';
+import { SaveButton } from '../../Forms/Save';
+import { userPreferences } from '../../Preferences/userPreferences';
+import { UnloadProtectsContext } from '../../Router/UnloadProtect';
+import { FormMeta } from '../index';
+
+requireContext();
+
+let originalPreferences: ReturnType<typeof userPreferences.getRaw>;
+beforeEach(() => {
+  originalPreferences = userPreferences.getRaw();
+  userPreferences.setRaw({});
+});
+
+afterEach(() => {
+  userPreferences.setRaw(originalPreferences);
+});
+
+async function openFormMeta(): Promise<ReturnType<typeof mount>['user']> {
+  const resource = new tables.CollectionObject.Resource({
+    id: 1,
+    remarks: 'Original remarks',
+    text1: 'Flowering',
+  });
+  const { user } = mount(
+    <MemoryRouter>
+      <UnloadProtectsContext.Provider value={[]}>
+        <LoadingContext.Provider value={jest.fn()}>
+          <FormMeta
+            enableKeyboardShortcut={false}
+            resource={resource}
+            viewDescription={undefined}
+          />
+          <SaveButton
+            form={document.createElement('form')}
+            resource={resource}
+            onAdd={jest.fn()}
+          />
+        </LoadingContext.Provider>
+      </UnloadProtectsContext.Provider>
+    </MemoryRouter>
+  );
+  await user.click(screen.getByRole('button', { name: formsText.formMeta() }));
+  return user;
+}
+
+// [FormMeta] Hide and show the Clone button
+test('toggles the Clone button', async () => {
+  const user = await openFormMeta();
+  const setting = screen.getByRole('checkbox', {
+    name: formsText.cloneButtonEnabled(),
+  });
+  const clone = { name: formsText.clone() };
+  expect(screen.getByRole('button', clone)).toBeVisible();
+  await user.click(setting);
+  expect(screen.queryByRole('button', clone)).not.toBeInTheDocument();
+  await user.click(setting);
+  expect(screen.getByRole('button', clone)).toBeVisible();
+});
