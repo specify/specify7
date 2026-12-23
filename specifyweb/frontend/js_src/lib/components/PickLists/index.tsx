@@ -22,7 +22,7 @@ import type {
 import { AutoComplete } from '../Molecules/AutoComplete';
 import { Dialog } from '../Molecules/Dialog';
 import { hasToolPermission } from '../Permissions/helpers';
-import { PickListTypes } from './definitions';
+import { PickListTypes, resolvePickListValue } from './definitions';
 
 export function PickListComboBox({
   id,
@@ -70,8 +70,13 @@ export function PickListComboBox({
         'default value for picklist is not a member of the picklist',
         { items }
       );
-    return defaultItem?.value ?? rawDefaultValue;
-  }, [rawDefaultValue, items]);
+    return (
+      defaultItem?.value ??
+      f.maybe(rawDefaultValue, (value) =>
+        resolvePickListValue(pickListName, value)
+      )
+    );
+  }, [pickListName, rawDefaultValue, items]);
 
   const {
     value: rawValue,

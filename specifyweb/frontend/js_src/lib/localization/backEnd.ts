@@ -269,19 +269,23 @@ export const backEndText = createDictionary({
     'uk-ua': 'Запити до архівування повинні мати унікальні імена файлів.',
   },
   failedParsingBoolean: {
-    'en-us': 'value "{value:string}" not resolvable to True or False',
-    'ru-ru': 'значение "{value:string}" не разрешается to True or False',
+    'en-us':
+      'value "{value:string}" is not a valid boolean. Use 1, 0, True, False, Yes, No, or their localized equivalents.',
+    'ru-ru':
+      'значение "{value:string}" не является логическим. Используйте 1, 0, True, False, Yes, No или их локализованные варианты.',
     'es-es':
-      'el valor "{value:string}" no se puede resolver en Verdadero o Falso',
-    'fr-fr': 'Valeur "{value:string}" non résolvable en Vrai ou Faux',
-    'uk-ua': 'значення "{value:string}" не являється "True" або "False"',
+      'el valor "{value:string}" no es un booleano válido. Use 1, 0, True, False, Yes, No o sus equivalentes localizados.',
+    'fr-fr':
+      'La valeur "{value:string}" n’est pas un booléen valide. Utilisez 1, 0, True, False, Yes, No ou leurs équivalents localisés.',
+    'uk-ua':
+      'значення "{value:string}" не є логічним. Використовуйте 1, 0, True, False, Yes, No або їх локалізовані варіанти.',
     'de-ch':
-      'Der Wert "{value:string}" kann nicht in True oder False aufgelöst werden.',
+      'Der Wert "{value:string}" ist kein gültiger boolescher Wert. Verwenden Sie 1, 0, True, False, Yes, No oder die lokalisierten Entsprechungen.',
     'pt-br':
-      'O valor "{value:string}" não pode ser resolvido para Verdadeiro ou Falso.',
+      'O valor "{value:string}" não é um booleano válido. Use 1, 0, True, False, Yes, No ou seus equivalentes localizados.',
     'hr-hr':
-      'vrijednost "{value:string}" se ne može razlučiti na True ili False',
-    nb: 'Verdien «{value:string}» kan ikke løses til Sann eller Usann',
+      'vrijednost "{value:string}" nije valjana logička vrijednost. Upotrijebite 1, 0, True, False, Yes, No ili njihove lokalizirane ekvivalente.',
+    nb: 'Verdien «{value:string}» er ikke en gyldig boolsk verdi. Bruk 1, 0, True, False, Yes, No eller de lokaliserte tilsvarende verdiene.',
   },
   failedParsingDecimal: {
     'en-us': 'value "{value:string}" is not a valid decimal value',
