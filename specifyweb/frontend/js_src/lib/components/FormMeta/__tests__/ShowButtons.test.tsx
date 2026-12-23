@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 
@@ -6,8 +6,11 @@ import { commonText } from '../../../localization/common';
 import { formsText } from '../../../localization/forms';
 import { requireContext } from '../../../tests/helpers';
 import { mount } from '../../../tests/reactUtils';
+import type { RA } from '../../../utils/types';
 import { LoadingContext } from '../../Core/Contexts';
+import type { SpecifyResource } from '../../DataModel/legacyTypes';
 import { tables } from '../../DataModel/tables';
+import type { CollectionObject } from '../../DataModel/types';
 import { SaveButton } from '../../Forms/Save';
 import { userPreferences } from '../../Preferences/userPreferences';
 import { UnloadProtectsContext } from '../../Router/UnloadProtect';
@@ -25,7 +28,12 @@ afterEach(() => {
   userPreferences.setRaw(originalPreferences);
 });
 
-async function openFormMeta(): Promise<ReturnType<typeof mount>['user']> {
+type User = ReturnType<typeof mount>['user'];
+type Copies = RA<SpecifyResource<CollectionObject>>;
+
+async function openFormMeta(
+  onAdd: (copies: Copies) => void = jest.fn()
+): Promise<User> {
   const resource = new tables.CollectionObject.Resource({
     id: 1,
     remarks: 'Original remarks',
@@ -43,7 +51,7 @@ async function openFormMeta(): Promise<ReturnType<typeof mount>['user']> {
           <SaveButton
             form={document.createElement('form')}
             resource={resource}
-            onAdd={jest.fn()}
+            onAdd={onAdd}
           />
         </LoadingContext.Provider>
       </UnloadProtectsContext.Provider>
@@ -97,4 +105,51 @@ test('toggles the Add button', async () => {
   expect(screen.getByRole('button', { name: formsText.clone() })).toBeVisible();
   await user.click(setting);
   expect(screen.getByRole('button', add)).toBeVisible();
+});
+
+async function openCarryForward(): Promise<{
+  readonly user: User;
+  readonly copy: () => Promise<SpecifyResource<CollectionObject>>;
+}> {
+  let copies: Copies = [];
+  const user = await openFormMeta((records) => {
+    copies = records;
+  });
+  await user.click(
+    screen.getByRole('checkbox', { name: formsText.carryForwardEnabled() })
+  );
+  await user.click(
+    screen.getByRole('button', {
+      name: formsText.carryForwardSettingsDescription(),
+    })
+  );
+  const copy = async (): Promise<SpecifyResource<CollectionObject>> => {
+    const settings = screen.getByRole('dialog', {
+      name: formsText.carryForwardTableSettingsDescription({
+        tableName: tables.CollectionObject.label,
+      }),
+    });
+    await user.click(
+      within(settings).getByRole('button', { name: commonText.close() })
+    );
+    await user.click(screen.getByRole('button', { name: commonText.close() }));
+    await user.click(
+      screen.getByRole('button', { name: formsText.carryForward() })
+    );
+    await waitFor(() => expect(copies).toHaveLength(1));
+    return copies[0];
+  };
+  return { user, copy };
+}
+
+// [FormMeta] Carry forward the selected fields and leave out Remarks
+test('excludes unchecked fields from the copy', async () => {
+  const { user, copy } = await openCarryForward();
+  const remarks = tables.CollectionObject.strictGetLiteralField('remarks');
+  const checkbox = screen.getByRole('checkbox', { name: remarks.label });
+  expect(checkbox).toBeChecked();
+  await user.click(checkbox);
+  const record = await copy();
+  expect(record.get('remarks')).toBeUndefined();
+  expect(record.get('text1')).toBe('Flowering');
 });
