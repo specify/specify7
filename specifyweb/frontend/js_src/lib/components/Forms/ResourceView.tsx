@@ -27,6 +27,7 @@ import { hasTablePermission } from '../Permissions/helpers';
 import { userPreferences } from '../Preferences/userPreferences';
 import { reportEvents } from '../Reports/events';
 import { UnloadProtectDialog } from '../Router/UnloadProtect';
+import type { ResourceViewProps } from './BaseResourceView';
 import { useResourceView } from './BaseResourceView';
 import { DeleteButtonWrapped } from './DeleteButton';
 import { SaveButton } from './Save';
@@ -109,6 +110,7 @@ export function ResourceView<SCHEMA extends AnySchema>({
   onDeleted: handleDeleted = handleClose,
   children,
   viewName,
+  filterRow,
   title: titleOverride,
   onParentDeleted: handleParentDeleted,
   onParentSaved: handleParentSaved,
@@ -127,6 +129,7 @@ export function ResourceView<SCHEMA extends AnySchema>({
   readonly isLoading?: boolean;
   readonly resource: SpecifyResource<SCHEMA> | undefined;
   readonly viewName?: string;
+  readonly filterRow?: ResourceViewProps<SCHEMA>['filterRow'];
   readonly headerButtons?: (
     specifyNetworkBadge: JSX.Element | undefined,
     showParentResourceButton: JSX.Element | undefined
@@ -199,6 +202,7 @@ export function ResourceView<SCHEMA extends AnySchema>({
     jsxFormatted,
     specifyNetworkBadge,
   } = useResourceView({
+    filterRow,
     isLoading,
     isSubForm,
     mode: propsToFormMode(isReadOnly, isInSearchDialog),

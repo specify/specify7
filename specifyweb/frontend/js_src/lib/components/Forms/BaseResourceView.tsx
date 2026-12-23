@@ -15,7 +15,7 @@ import { softFail } from '../Errors/Crash';
 import { ErrorBoundary } from '../Errors/ErrorBoundary';
 import { format } from '../Formatters/formatters';
 import { FormMeta } from '../FormMeta';
-import type { FormMode } from '../FormParse';
+import type { FormMode, ViewDescription } from '../FormParse';
 import { LoadingScreen } from '../Molecules/Dialog';
 import { TableIcon } from '../Molecules/TableIcon';
 import { userPreferences } from '../Preferences/userPreferences';
@@ -28,6 +28,9 @@ export type ResourceViewProps<SCHEMA extends AnySchema> = {
   readonly resource: SpecifyResource<SCHEMA> | undefined;
   readonly mode: FormMode;
   readonly viewName?: string;
+  readonly filterRow?:
+    | ((row: ViewDescription['rows'][number]) => boolean)
+    | undefined;
   readonly isSubForm: boolean;
   readonly containerRef?: React.RefObject<HTMLDivElement>;
 };
@@ -52,6 +55,7 @@ export function useResourceView<SCHEMA extends AnySchema>({
   resource,
   mode,
   viewName = resource?.specifyTable.view,
+  filterRow,
   isSubForm,
   containerRef,
 }: ResourceViewProps<SCHEMA>): ResourceViewState {
@@ -91,6 +95,14 @@ export function useResourceView<SCHEMA extends AnySchema>({
     mode,
   });
 
+  // Filter the rendered rows without changing the shared definition or form editor.
+  const renderedView = React.useMemo(
+    () =>
+      viewDefinition && filterRow
+        ? { ...viewDefinition, rows: viewDefinition.rows.filter(filterRow) }
+        : viewDefinition,
+    [viewDefinition, filterRow]
+  );
   const specifyForm =
     typeof resource === 'object' ? (
       <SpecifyForm
@@ -98,7 +110,7 @@ export function useResourceView<SCHEMA extends AnySchema>({
         display={isSubForm ? 'inline' : 'block'}
         isLoading={isLoading}
         resource={resource}
-        viewDefinition={viewDefinition}
+        viewDefinition={renderedView}
       />
     ) : isLoading === true ? (
       <LoadingScreen />

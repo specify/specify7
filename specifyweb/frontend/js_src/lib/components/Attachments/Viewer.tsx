@@ -19,6 +19,7 @@ import { serializeResource } from '../DataModel/serializers';
 import type { SpecifyTable } from '../DataModel/specifyTable';
 import { getTable } from '../DataModel/tables';
 import type { Attachment } from '../DataModel/types';
+import type { ViewDescription } from '../FormParse';
 import { augmentMode, ResourceView } from '../Forms/ResourceView';
 import {
   originalAttachmentsView,
@@ -165,7 +166,11 @@ export function AttachmentViewer({
           </>
         )}
         {expanded && (
-          <AttachmentMetadata attachment={attachment} related={related} />
+          <AttachmentMetadata
+            attachment={attachment}
+            externalUrl={externalUrl}
+            related={related}
+          />
         )}
       </div>
     </div>
@@ -316,9 +321,11 @@ function ManagedPreview({
 
 function AttachmentMetadata({
   attachment,
+  externalUrl,
   related,
 }: {
   readonly attachment: SpecifyResource<Attachment>;
+  readonly externalUrl: string | undefined;
   readonly related: SpecifyResource<AnySchema> | undefined;
 }): JSX.Element {
   const attachmentTable = React.useMemo(() => {
@@ -357,10 +364,21 @@ function AttachmentMetadata({
   const showCustomForm =
     typeof customViewName === 'string' && typeof related === 'object';
 
+  const filterRow = React.useMemo(() => {
+    if (externalUrl === undefined) return undefined;
+    const filename = attachment.get('origFilename');
+    const redundantName =
+      filename === new URL(externalUrl).hostname ||
+      normalizeExternalResourceURL(filename ?? '') === externalUrl;
+    return (row: ViewDescription['rows'][number]) =>
+      showLinkMetadataRow(row, redundantName);
+  }, [attachment, externalUrl]);
+
   return (
     <div className="attachment-metadata flex min-w-0 flex-col text-sm">
       <ResourceView
         dialog={false}
+        filterRow={filterRow}
         isDependent={false}
         isSubForm
         resource={showCustomForm ? related : attachment}
@@ -374,6 +392,27 @@ function AttachmentMetadata({
       />
     </div>
   );
+}
+
+/** Preserve mixed rows and custom fields, including independently named files. */
+export function showLinkMetadataRow(
+  row: ViewDescription['rows'][number],
+  redundantName: boolean
+): boolean {
+  return row.some((cell) => {
+    if (cell.type === 'Blank') return false;
+    if (cell.type !== 'Field' && cell.type !== 'Label') return true;
+    const path = cell.fieldNames?.join('.').toLowerCase();
+    if (
+      path === 'attachmentlocation' ||
+      path === 'attachment.attachmentlocation'
+    )
+      return false;
+    return (
+      !redundantName ||
+      (path !== 'origfilename' && path !== 'attachment.origfilename')
+    );
+  });
 }
 
 const copyFeedbackDuration = 2000;

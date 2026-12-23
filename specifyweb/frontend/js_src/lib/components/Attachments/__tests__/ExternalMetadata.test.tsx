@@ -1,0 +1,119 @@
+import { fireEvent } from '@testing-library/react';
+import React from 'react';
+import { MemoryRouter } from 'react-router-dom';
+
+import { attachmentsText } from '../../../localization/attachments';
+import { overrideAjax } from '../../../tests/ajax';
+import { requireContext } from '../../../tests/helpers';
+import { mount } from '../../../tests/reactUtils';
+import { Http } from '../../../utils/ajax/definitions';
+import { f } from '../../../utils/functools';
+import { strictParseXml } from '../../AppResources/parseXml';
+import { LoadingContext } from '../../Core/Contexts';
+import { tables } from '../../DataModel/tables';
+import { parseFormDefinition } from '../../FormParse';
+import * as view from '../../Forms/useViewDefinition';
+import { UnloadProtectsContext } from '../../Router/UnloadProtect';
+import { toSimpleXmlNode, xmlToJson } from '../../Syncer/xmlToJson';
+import {
+  attachmentSettingsPromise,
+  overrideAttachmentServerStatus,
+} from '../attachments';
+import { AttachmentViewer } from '../Viewer';
+
+requireContext();
+overrideAjax('/attachment_gw/health/', '', { responseCode: Http.NO_CONTENT });
+overrideAjax(
+  '/attachment_gw/external_thumbnail/',
+  { thumbnail: null },
+  { method: 'POST' }
+);
+const url = 'https://example.org/articles/field-guide.html?ref=collection';
+
+beforeEach(async () => {
+  await attachmentSettingsPromise;
+  overrideAttachmentServerStatus('available');
+  const table = tables.CollectionObjectAttachment;
+  const xml = strictParseXml(`<viewdef type="form">
+    <columnDef>p,5dlu,p:g</columnDef>
+    <rows>
+      ${['origFilename', 'title', 'attachmentLocation', 'credit']
+        .map(
+          (field) => `
+        <row>
+          <cell type="label" labelfor="${field}"/>
+          <cell type="field" name="attachment.${field}" id="${field}" uitype="text"/>
+        </row>`
+        )
+        .join('')}
+    </rows>
+  </viewdef>`);
+  const [{ definition }] = await parseFormDefinition(
+    toSimpleXmlNode(xmlToJson(xml)),
+    table
+  );
+  jest.spyOn(view, 'useViewDefinition').mockReturnValue({
+    ...definition,
+    table,
+    name: table.name,
+    formType: 'form',
+    mode: 'edit',
+  });
+});
+
+afterEach(() => jest.restoreAllMocks());
+
+function mountMetadata(filename: string) {
+  const attachment = new tables.Attachment.Resource({
+    title: 'Field guide',
+    resourceURL: url,
+    tableID: tables.CollectionObject.tableId,
+    origFilename: filename,
+    credit: 'Curator',
+  });
+  const related = new tables.CollectionObjectAttachment.Resource();
+  related.set('attachment', attachment);
+  const result = mount(
+    <LoadingContext.Provider value={f.void}>
+      <MemoryRouter>
+        <UnloadProtectsContext.Provider value={[]}>
+          <form>
+            <AttachmentViewer
+              attachment={attachment}
+              related={[related, jest.fn()]}
+              showMeta
+              onViewRecord={undefined}
+            />
+          </form>
+        </UnloadProtectsContext.Provider>
+      </MemoryRouter>
+    </LoadingContext.Provider>
+  );
+  return { ...result, attachment };
+}
+
+test('shows the link without repeating a legacy URL as a filename', async () => {
+  const { attachment, getByRole, findByRole, queryByRole, findByText } =
+    mountMetadata(url);
+  fireEvent.error(getByRole('img'));
+  expect(await findByText('example.org')).toBeVisible();
+  expect(
+    getByRole('link', { name: attachmentsText.openExternalResource() })
+  ).toHaveAttribute('href', url);
+  expect(await findByRole('textbox', { name: /title/iu })).toHaveValue(
+    'Field guide'
+  );
+  expect(await findByRole('textbox', { name: /credit/iu })).toHaveValue(
+    'Curator'
+  );
+  expect(queryByRole('textbox', { name: /filename/iu })).toBeNull();
+  expect(queryByRole('textbox', { name: /attachment location/iu })).toBeNull();
+  expect(attachment.get('origFilename')).toBe(url);
+});
+
+test('retains a distinct filename on a linked attachment', async () => {
+  const { findByRole } = mountMetadata('catalogue.pdf');
+  expect(await findByRole('textbox', { name: /filename/iu })).toHaveValue(
+    'catalogue.pdf'
+  );
+});
