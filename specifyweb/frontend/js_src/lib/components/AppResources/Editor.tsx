@@ -7,6 +7,7 @@ import { useErrorContext } from '../../hooks/useErrorContext';
 import { useLiveState } from '../../hooks/useLiveState';
 import { useTriggerState } from '../../hooks/useTriggerState';
 import { formsText } from '../../localization/forms';
+import { userText } from '../../localization/user';
 import { localityText } from '../../localization/locality';
 import { getAppResourceUrl } from '../../utils/ajax/helpers';
 import { f } from '../../utils/functools';
@@ -33,6 +34,8 @@ import { useResourceView } from '../Forms/BaseResourceView';
 import { SaveButton } from '../Forms/Save';
 import { AppTitle } from '../Molecules/AppTitle';
 import { Dialog } from '../Molecules/Dialog';
+import { userInformation } from '../InitialContext/userInformation';
+import { PermissionError } from '../Permissions/PermissionDenied';
 import { hasPermission, hasToolPermission } from '../Permissions/helpers';
 import { isOverlay, OverlayContext } from '../Router/Router';
 import { clearUrlCache } from '../RouterCommands/CacheBuster';
@@ -43,7 +46,11 @@ import {
   appResourceIcon,
   AppResourceLoad,
 } from './EditorComponents';
-import { getAppResourceType, getResourceType } from './filtersHelpers';
+import {
+  getAppResourceType,
+  getResourceType,
+  isPublishingResource,
+} from './filtersHelpers';
 import { useAppResourceData } from './hooks';
 import { AppResourcesTab, useEditorTabs } from './Tabs';
 import type { SaveConfirmation } from './TabDefinitions';
@@ -67,7 +74,7 @@ const syncViewsetNameInXml = (
   return replaceViewsetNameInXml(data, name);
 };
 
-export function AppResourceEditor({
+function AppResourceEditorImpl({
   resource,
   directory,
   initialData,
@@ -481,4 +488,21 @@ export function AppResourceEditor({
     ),
     footer: isFullScreen ? undefined : footer,
   });
+}
+
+export function AppResourceEditor(
+  props: Parameters<typeof AppResourceEditorImpl>[0]
+): JSX.Element | null {
+  return !userInformation.isadmin && isPublishingResource(props.resource) ? (
+    <PermissionError
+      error={
+        <p>
+          {userText.permissionDeniedDescription()} {userText.institutionAdmin()}
+        </p>
+      }
+      onClose={undefined}
+    />
+  ) : (
+    <AppResourceEditorImpl {...props} />
+  );
 }

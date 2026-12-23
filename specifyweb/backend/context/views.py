@@ -39,6 +39,8 @@ from specifyweb.specify.models import (
     Collectionobject,
     Institution,
     Specifyuser,
+    Spappresource,
+    Spappresourcedir,
     Spversion,
     Picklist,
     Splocalecontainer,
@@ -51,6 +53,7 @@ from specifyweb.specify.api.serializers import uri_for_model
 from specifyweb.specify.utils.specify_jar import specify_jar
 from specifyweb.specify.views import login_maybe_required, openapi
 from .app_resource import get_app_resource, FORM_RESOURCE_EXCLUDED_LST
+from .publishing_permissions import ensure_publishing_values
 from .schema_localization import get_schema_languages, get_schema_localization
 from .viewsets import get_views
 from specifyweb.backend.context.collection_access import (
@@ -384,6 +387,11 @@ def app_resource(request):
           return HttpResponse(status=204)
 
     resource, mimetype, id = result
+    db_resource = Spappresource.objects.filter(pk=id).select_related('spappresourcedir').first() if id else None
+    directory = db_resource.spappresourcedir if db_resource else Spappresourcedir(
+        collection=request.specify_collection, discipline=request.specify_collection.discipline,
+    )
+    ensure_publishing_values(request.specify_user, resource_name, mimetype, directory=directory)
     response = HttpResponse(resource, content_type=mimetype)
     response['X-Record-ID'] = id
     return  response

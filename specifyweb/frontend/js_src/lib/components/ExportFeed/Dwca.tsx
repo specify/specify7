@@ -9,6 +9,7 @@ import { useBooleanState } from '../../hooks/useBooleanState';
 import { commonText } from '../../localization/common';
 import { headerText } from '../../localization/header';
 import { resourcesText } from '../../localization/resources';
+import { userText } from '../../localization/user';
 import { formData } from '../../utils/ajax/helpers';
 import { ping } from '../../utils/ajax/ping';
 import { f } from '../../utils/functools';
@@ -25,9 +26,29 @@ import { toResource } from '../DataModel/helpers';
 import type { SerializedResource } from '../DataModel/helperTypes';
 import type { SpAppResource } from '../DataModel/types';
 import { Dialog } from '../Molecules/Dialog';
+import { userInformation } from '../InitialContext/userInformation';
+import { PermissionError } from '../Permissions/PermissionDenied';
 import { OverlayContext } from '../Router/Router';
 
 export function MakeDwcaOverlay(): JSX.Element | null {
+  const handleClose = React.useContext(OverlayContext);
+
+  return userInformation.isadmin ? (
+    <MakeDwcaOverlayContent />
+  ) : (
+    <PermissionError
+      error={
+        <p>
+          {userText.permissionDeniedDescription()} {headerText.makeDwca()} (
+          {userText.institutionAdmin()})
+        </p>
+      }
+      onClose={handleClose}
+    />
+  );
+}
+
+function MakeDwcaOverlayContent(): JSX.Element | null {
   const [resources] = useAppResources();
 
   const [definition, setDefinition] = React.useState<string | undefined>(

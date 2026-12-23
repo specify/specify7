@@ -1,4 +1,5 @@
 import { headerText } from '../../../localization/header';
+import { commonText } from '../../../localization/common';
 
 const mockHasPermission = jest.fn();
 const mockUserInformation = {
@@ -79,4 +80,34 @@ test('hides system config from non-admin', async () => {
   expect(
     adminTools[headerText.administration()].systemConfigurationTool
   ).toBeDefined();
+});
+
+test('only shows RSS feed update to admins with permission', async () => {
+  expect(
+    (await loadUserTools())[commonText.export()].updateExportFeed
+  ).toBeUndefined();
+
+  mockUserInformation.isadmin = true;
+  expect(
+    (await loadUserTools())[commonText.export()].updateExportFeed
+  ).toBeDefined();
+
+  mockHasPermission.mockImplementation(
+    (resource: string, action: string) =>
+      resource !== '/export/feed' || action !== 'force_update'
+  );
+  expect(
+    (await loadUserTools())[commonText.export()].updateExportFeed
+  ).toBeUndefined();
+});
+
+test('only shows DwC archive creation to admins with permission', async () => {
+  expect((await loadUserTools())[commonText.export()].makeDwca).toBeUndefined();
+  mockUserInformation.isadmin = true;
+  expect((await loadUserTools())[commonText.export()].makeDwca).toBeDefined();
+  mockHasPermission.mockImplementation(
+    (resource: string, action: string) =>
+      resource !== '/export/dwca' || action !== 'execute'
+  );
+  expect((await loadUserTools())[commonText.export()].makeDwca).toBeUndefined();
 });

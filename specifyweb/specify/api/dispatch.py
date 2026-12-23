@@ -1,4 +1,6 @@
 import json
+from functools import cache
+
 from django.http import (
     HttpResponse,
     HttpResponseBadRequest,
@@ -10,6 +12,11 @@ from django.http import (
 from django.core.exceptions import FieldError
 
 from specifyweb.backend.businessrules.exceptions import BusinessRuleException
+from specifyweb.backend.context.publishing_permissions import (
+    ensure_publishing_access,
+    export_feed_resource_contexts,
+    filter_publishing_resources,
+)
 from specifyweb.backend.permissions.permissions import enforce, table_permissions_checker
 from specifyweb.backend.stored_queries.access import filter_queries_for_user
 from specifyweb.specify.api.crud import apply_filters, delete_resource, get_collection, get_model_or_404, get_resource, post_resource, put_resource
@@ -20,7 +27,9 @@ from specifyweb.specify.api.validators import (
     GetCollectionForm,
     RowsForm,
     has_unfiltered_query_path,
+    has_unfiltered_publishing_path,
 )
+from specifyweb.specify.models import Spappresource, Spappresourcedata
 
 
 UNIQUENESS_RULE_MODELS = {'uniquenessrule', 'uniquenessrulefield'}
@@ -52,7 +61,27 @@ def resource_dispatch(request, model, id) -> HttpResponse:
         except KeyError:
             version = None
 
-    checker = table_permissions_checker(request.specify_collection, request.specify_user_agent, "read")
+    @cache
+    def is_admin():
+        return request.specify_user.is_admin()
+
+    @cache
+    def feed_resource_contexts():
+        return export_feed_resource_contexts()
+
+    table_checker = table_permissions_checker(request.specify_collection, request.specify_user_agent, "read")
+    def checker(obj):
+        table_checker(obj)
+        ensure_publishing_access(
+            request.specify_user,
+            obj,
+            is_admin=is_admin,
+            feed_resource_contexts=(
+                feed_resource_contexts()
+                if isinstance(obj, (Spappresource, Spappresourcedata)) and not is_admin()
+                else None
+            ),
+        )
 
     # Dispatch on the request type.
     if request.method == 'GET':
@@ -134,7 +163,27 @@ def collection_dispatch(request, model) -> HttpResponse:
     De/Encodes structured data as JSON.
     """
 
-    checker = table_permissions_checker(request.specify_collection, request.specify_user_agent, "read")
+    @cache
+    def is_admin():
+        return request.specify_user.is_admin()
+
+    @cache
+    def feed_resource_contexts():
+        return export_feed_resource_contexts()
+
+    table_checker = table_permissions_checker(request.specify_collection, request.specify_user_agent, "read")
+    def checker(obj):
+        table_checker(obj)
+        ensure_publishing_access(
+            request.specify_user,
+            obj,
+            is_admin=is_admin,
+            feed_resource_contexts=(
+                feed_resource_contexts()
+                if isinstance(obj, (Spappresource, Spappresourcedata)) and not is_admin()
+                else None
+            ),
+        )
 
     if request.method == 'GET':
         control_params = GetCollectionForm(request.GET)
@@ -156,6 +205,10 @@ def collection_dispatch(request, model) -> HttpResponse:
             return HttpResponseBadRequest(
                 "Query-related filters and ordering must use a query or query-field root with visibility checks."
             )
+        if any(
+            has_unfiltered_publishing_path(query_model, path) for path in filter_paths
+        ) and not is_admin():
+            return HttpResponseBadRequest("Publishing resource paths require a filtered resource root.")
         try:
             data = get_collection(
                 request.specify_collection,
@@ -165,6 +218,8 @@ def collection_dispatch(request, model) -> HttpResponse:
                 request.GET,
                 query_user_id=request.specify_user.id,
                 query_collection_id=request.specify_collection.id,
+                resource_user=request.specify_user,
+                resource_is_admin=is_admin,
             )
         except (FilterError, OrderByError) as e:
             return HttpResponseBadRequest(e)
@@ -197,7 +252,17 @@ def rows(request, model_name: str) -> HttpResponse:
         return HttpResponseBadRequest(toJson(form.errors), content_type='application/json')
 
     query = apply_filters(request.specify_collection, request.GET, model_name, form.cleaned_data)
+    query = filter_publishing_resources(query, request.specify_user)
     fields = form.cleaned_data['fields'].split(',')
+    if any(
+        has_unfiltered_publishing_path(query.model, path)
+        for path in [
+            *fields,
+            *(key for key in request.GET if key not in form.cleaned_data),
+            form.cleaned_data['orderby'].removeprefix('-') if form.cleaned_data['orderby'] else '',
+        ]
+    ) and not request.specify_user.is_admin():
+        return HttpResponseBadRequest("Publishing resource paths require a filtered resource root.")
     try:
         query = query.values_list(*fields).order_by(*fields)
     except FieldError as e:
