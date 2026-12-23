@@ -14,8 +14,10 @@ import { LiteralField } from '../../DataModel/specifyField';
 import type { TableDefinition } from '../../DataModel/specifyTable';
 import { SpecifyTable } from '../../DataModel/specifyTable';
 import { tables } from '../../DataModel/tables';
+import type { ViewDescription } from '../../FormParse';
 import { useViewDefinition } from '../../Forms/useViewDefinition';
 import { load } from '../../InitialContext';
+import * as permissions from '../../Permissions/helpers';
 import { userPreferences } from '../../Preferences/userPreferences';
 import { UnloadProtectsContext } from '../../Router/UnloadProtect';
 import { Definition } from '../Definition';
@@ -31,18 +33,21 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  jest.restoreAllMocks();
   userPreferences.setRaw(originalPreferences);
   removeCache('forms', 'useFieldLabels');
 });
 
 async function openDefinition({
   unloadProtects = [],
-}: { readonly unloadProtects?: RA<string> } = {}): Promise<
-  Pick<ReturnType<typeof mount>, 'unmount' | 'user'>
-> {
+  viewDescription,
+}: {
+  readonly unloadProtects?: RA<string>;
+  readonly viewDescription?: ViewDescription;
+} = {}): Promise<Pick<ReturnType<typeof mount>, 'unmount' | 'user'>> {
   const { user, unmount } = mount(
     <UnloadProtectsContext.Provider value={unloadProtects}>
-      <Definition table={tables.Collector} viewDescription={undefined} />
+      <Definition table={tables.Collector} viewDescription={viewDescription} />
     </UnloadProtectsContext.Provider>
   );
   await user.click(
@@ -164,4 +169,32 @@ test('closes normally after restoring the label setting', async () => {
     screen.queryByRole('dialog', { name: mainText.leavePageConfirmation() })
   ).not.toBeInTheDocument();
   expect(labels).not.toBeInTheDocument();
+});
+
+const collectorViewSetId = 42;
+const collectorView = (viewSetId?: number): ViewDescription => ({
+  table: tables.Collector,
+  name: 'Collectors',
+  formType: 'form',
+  mode: 'edit',
+  columns: [],
+  rows: [],
+  viewSetId,
+});
+
+// [FormMeta] Link to the correct view set, table and form
+test('links to the form definition editor', async () => {
+  jest
+    .spyOn(permissions, 'hasToolPermission')
+    .mockImplementation(
+      (tool, action) => tool === 'resources' && action === 'read'
+    );
+  await openDefinition({ viewDescription: collectorView(collectorViewSetId) });
+  const link = screen.getByRole('link');
+  expect(link).toHaveTextContent(formsText.editFormDefinition());
+  expect(link).toHaveAttribute(
+    'href',
+    `/specify/resources/view-set/${collectorViewSetId}/Collector/Collectors`
+  );
+  expect(link).toHaveAttribute('target', '_blank');
 });
