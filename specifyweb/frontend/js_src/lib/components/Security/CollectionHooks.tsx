@@ -6,7 +6,7 @@ import { ajax } from '../../utils/ajax';
 import type { GetOrSet, IR, RA, RR } from '../../utils/types';
 import { localized } from '../../utils/types';
 import { sortFunction } from '../../utils/utils';
-import { SECOND } from '../Atoms/timeUnits';
+import { MINUTE } from '../Atoms/timeUnits';
 import type { KeysToLowerCase } from '../DataModel/helperTypes';
 import { fetchResource } from '../DataModel/resource';
 import { userInformation } from '../InitialContext/userInformation';
@@ -15,7 +15,7 @@ import type { UserRoles } from './Collection';
 
 type User = { readonly userId: number; readonly userName: LocalizedString };
 
-const PRESENCE_REFRESH_INTERVAL = 30 * SECOND;
+const PRESENCE_REFRESH_INTERVAL = MINUTE / 2;
 
 export function useCollectionUsersWithPolicies(
   collectionId: number
@@ -88,9 +88,7 @@ export function useCollectionUserRoles(
     let isCancelled = false;
     const interval = globalThis.setInterval(() => {
       void fetchUserRoles()
-        .then((roles) => {
-          if (!isCancelled) setUserRoles(roles);
-        })
+        .then((roles) => (isCancelled ? undefined : setUserRoles(roles)))
         .catch((error: unknown) =>
           console.error('Unable to refresh collection user presence', error)
         );
@@ -104,29 +102,30 @@ export function useCollectionUserRoles(
   return [userRoles, setUserRoles];
 }
 
-/**
- * Combine users that have only policies or only roles together into one list
- */
-export const mergeCollectionUsers = (
+/** Include institution admins even when they have no collection assignments. */
+export function mergeCollectionUsers(
   userRoles: UserRoles | undefined,
-  usersWithPolicies: RA<User> | undefined = []
-): UserRoles | undefined =>
-  typeof userRoles === 'object'
-    ? [
-        ...userRoles.filter(({ roles }) => roles.length > 0),
-        ...usersWithPolicies
-          .filter(({ userId }) =>
-            userRoles.every(
-              (user) => user.userId !== userId || user.roles.length === 0
-            )
-          )
-          .map(({ userId, userName }) => ({
-            userId,
-            presence:
-              userRoles.find((user) => user.userId === userId)?.presence ??
-              'offline',
-            userName,
-            roles: [],
-          })),
-      ].sort(sortFunction(({ userName }) => userName))
-    : undefined;
+  usersWithPolicies: RA<User> = [],
+  admins?: ReadonlySet<number>
+): UserRoles | undefined {
+  if (userRoles === undefined) return undefined;
+
+  const users = new Map<number, UserRoles[number]>(
+    usersWithPolicies.map((user) => [
+      user.userId,
+      { ...user, roles: [], presence: 'offline' },
+    ])
+  );
+  // The roles endpoint includes every user, including those with no roles.
+  userRoles.forEach((user) => {
+    if (
+      user.roles.length > 0 ||
+      users.has(user.userId) ||
+      admins?.has(user.userId) === true
+    )
+      users.set(user.userId, user);
+  });
+  return Array.from(users.values()).sort(
+    sortFunction(({ userName }) => userName)
+  );
+}
