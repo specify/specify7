@@ -409,7 +409,13 @@ class PublishingResourceAccessTests(ApiTests):
             specifyuser=self.specifyuser, collection=None, resource='%', action='%',
         )
         resource, data = self.resources[0]
-        for invalid_data in ('', '<feed>', '<feed/>'):
+        invalid_data_values = (
+            '',
+            '<feed>',
+            '<feed/>',
+            '<!DOCTYPE feed [<!ENTITY name "blocked">]><feed><item definition="&name;"/></feed>',
+        )
+        for invalid_data in invalid_data_values:
             with self.subTest(data=invalid_data):
                 counts = (
                     Spappresource.objects.count(),

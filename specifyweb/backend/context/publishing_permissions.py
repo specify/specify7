@@ -1,5 +1,6 @@
 import unicodedata
-from xml.etree import ElementTree
+from defusedxml import ElementTree
+from defusedxml.common import DefusedXmlException
 
 from django.db.models import Q
 
@@ -39,7 +40,7 @@ def parse_export_feed(data):
         raise InvalidExportFeedException('ExportFeed must contain a non-empty XML feed.')
     try:
         root = ElementTree.fromstring(data)
-    except ElementTree.ParseError as error:
+    except (ElementTree.ParseError, DefusedXmlException) as error:
         raise InvalidExportFeedException('ExportFeed must contain valid XML.') from error
     if not root.findall('.//item'):
         raise InvalidExportFeedException('ExportFeed must contain at least one item.')
