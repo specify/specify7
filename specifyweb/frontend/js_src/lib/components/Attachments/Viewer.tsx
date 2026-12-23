@@ -198,6 +198,7 @@ export function AttachmentViewer({
       {expanded && (
         <AttachmentMetadata
           attachment={attachment}
+          attachmentTable={table && getTable(`${table.name}Attachment`)}
           externalUrl={externalUrl}
           related={related}
         />
@@ -340,22 +341,15 @@ function ManagedPreview({
 
 function AttachmentMetadata({
   attachment,
+  attachmentTable,
   externalUrl,
   related,
 }: {
   readonly attachment: SpecifyResource<Attachment>;
+  readonly attachmentTable: SpecifyTable | undefined;
   readonly externalUrl: string | undefined;
   readonly related: SpecifyResource<AnySchema> | undefined;
 }): JSX.Element {
-  const attachmentTable = React.useMemo(() => {
-    const tableId = attachment.get('tableID');
-    if (typeof tableId !== 'number') return undefined;
-    const table = getAttachmentTable(tableId);
-    return typeof table === 'object'
-      ? getTable(`${table.name}Attachment`)
-      : undefined;
-  }, [attachment]);
-
   const isReadOnly = augmentMode(
     React.useContext(ReadOnlyContext),
     related?.isNew() ?? attachment.isNew(),
@@ -375,14 +369,6 @@ function AttachmentMetadata({
       ? attachmentTable?.name
       : undefined;
 
-  /**
-   * If view definition for a CollectionObjectAttachment table exists, use it
-   * Otherwise, fallback to using ObjectAttachment view for the Attachment
-   * resource.
-   */
-  const showCustomForm =
-    typeof customViewName === 'string' && typeof related === 'object';
-
   const filterRow = React.useMemo(() => {
     if (externalUrl === undefined) return undefined;
     const filename = attachment.get('origFilename');
@@ -400,7 +386,9 @@ function AttachmentMetadata({
         filterRow={filterRow}
         isDependent={false}
         isSubForm
-        resource={showCustomForm ? related : attachment}
+        resource={
+          customViewName === undefined ? attachment : (related ?? attachment)
+        }
         title={wbText.metadata()}
         viewName={customViewName ?? originalAttachmentsView}
         onAdd={undefined}
@@ -414,22 +402,20 @@ function AttachmentMetadata({
 }
 
 /** Preserve mixed rows and custom fields, including independently named files. */
-export function showLinkMetadataRow(
+function showLinkMetadataRow(
   row: ViewDescription['rows'][number],
   redundantName: boolean
 ): boolean {
   return row.some((cell) => {
     if (cell.type === 'Blank') return false;
     if (cell.type !== 'Field' && cell.type !== 'Label') return true;
-    const path = cell.fieldNames?.join('.').toLowerCase();
-    if (
-      path === 'attachmentlocation' ||
-      path === 'attachment.attachmentlocation'
-    )
-      return false;
+    const field = cell.fieldNames
+      ?.join('.')
+      .toLowerCase()
+      .replace(/^attachment\./u, '');
     return (
-      !redundantName ||
-      (path !== 'origfilename' && path !== 'attachment.origfilename')
+      field !== 'attachmentlocation' &&
+      !(redundantName && field === 'origfilename')
     );
   });
 }
