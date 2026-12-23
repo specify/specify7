@@ -548,6 +548,7 @@ msgstr "Delete unmapped columns"
 #: components/Security/MissingAgentsDialog.tsx:107
 #: components/Security/Role.tsx:213
 #: components/Security/UserCollections.tsx:74
+#: components/Security/__tests__/RoleTemplate.test.tsx:70
 #: components/Statistics/ResultsDialog.tsx:85
 #: components/Statistics/StatsPageEditing.tsx:47
 #: components/Statistics/index.tsx:597
@@ -599,7 +600,7 @@ msgstr "Delete unmapped columns"
 #: components/WorkBench/DataSetMeta.tsx:191
 #: components/WorkBench/__tests__/DataSetMetaPermissions.test.tsx:90
 #: components/WorkBench/__tests__/DataSetMetaPermissions.test.tsx:140
-#. Used in: Components > App Resources > Editor ⬤ Components > Attachments Bulk Import > Datasets ⬤ Components > Attachments Bulk Import > Import ⬤ Attachments Bulk Import > __tests__ > Update Permission ⬤ Components > Data Views > Data View Tables ⬤ Components > Data Views > Index ⬤ Components > Express Search Config > Express Search Config Dialog ⬤ Components > Forms > Save ⬤ Keyboard Shortcuts > __tests__ > Conflicts ⬤ Components > Preferences > User Definitions ⬤ Components > Preferences > Index ⬤ Preferences > __tests__ > Section Scroll ⬤ Components > Query Builder > From Map ⬤ Components > Query Builder > Save ⬤ Query Builder > __tests__ > Shared Queries ⬤ Query Builder > __tests__ > From Tree ⬤ Query Combo Box > __tests__ > Component Taxon ⬤ Components > Reports > Report ⬤ Components > Schema Config > Components ⬤ Components > Schema Config > Table Uniqueness Rules ⬤ Schema Config > __tests__ > Table Uniqueness Rules ⬤ Components > Security > Missing Agents Dialog ⬤ Components > Security > Role ⬤ Components > Security > User Collections ⬤ Components > Statistics > Results Dialog ⬤ Components > Statistics > Stats Page Editing ⬤ Components > Statistics > Index ⬤ Statistics > __tests__ > Stats Edit Permission Grant ⬤ Statistics > __tests__ > Stats Page Button Colors ⬤ Statistics > __tests__ > Stats Page Create Statistic ⬤ Statistics > __tests__ > Stats Page No Edit Permission ⬤ Statistics > __tests__ > Stats Page Pages ⬤ Statistics > __tests__ > Stats Page Test Utils ⬤ Components > System Configuration Tool > Hierarchy ⬤ Components > Toolbar > Query Folder Dialogs ⬤ Toolbar > __tests__ > Query Clone ⬤ Tree View > __tests__ > Create Tree ⬤ Tree View > __tests__ > Tree View Actions ⬤ Components > Wb Actions > Wb Save ⬤ Components > Wb Plan View > Mapper ⬤ Components > Wb Toolkit > Dev Show Plan ⬤ Components > Work Bench > Data Set Meta ⬤ Work Bench > __tests__ > Data Set Meta Permissions
+#. Used in: Components > App Resources > Editor ⬤ Components > Attachments Bulk Import > Datasets ⬤ Components > Attachments Bulk Import > Import ⬤ Attachments Bulk Import > __tests__ > Update Permission ⬤ Components > Data Views > Data View Tables ⬤ Components > Data Views > Index ⬤ Components > Express Search Config > Express Search Config Dialog ⬤ Components > Forms > Save ⬤ Keyboard Shortcuts > __tests__ > Conflicts ⬤ Components > Preferences > User Definitions ⬤ Components > Preferences > Index ⬤ Preferences > __tests__ > Section Scroll ⬤ Components > Query Builder > From Map ⬤ Components > Query Builder > Save ⬤ Query Builder > __tests__ > Shared Queries ⬤ Query Builder > __tests__ > From Tree ⬤ Query Combo Box > __tests__ > Component Taxon ⬤ Components > Reports > Report ⬤ Components > Schema Config > Components ⬤ Components > Schema Config > Table Uniqueness Rules ⬤ Schema Config > __tests__ > Table Uniqueness Rules ⬤ Components > Security > Missing Agents Dialog ⬤ Components > Security > Role ⬤ Components > Security > User Collections ⬤ Security > __tests__ > Role Template ⬤ Components > Statistics > Results Dialog ⬤ Components > Statistics > Stats Page Editing ⬤ Components > Statistics > Index ⬤ Statistics > __tests__ > Stats Edit Permission Grant ⬤ Statistics > __tests__ > Stats Page Button Colors ⬤ Statistics > __tests__ > Stats Page Create Statistic ⬤ Statistics > __tests__ > Stats Page No Edit Permission ⬤ Statistics > __tests__ > Stats Page Pages ⬤ Statistics > __tests__ > Stats Page Test Utils ⬤ Components > System Configuration Tool > Hierarchy ⬤ Components > Toolbar > Query Folder Dialogs ⬤ Toolbar > __tests__ > Query Clone ⬤ Tree View > __tests__ > Create Tree ⬤ Tree View > __tests__ > Tree View Actions ⬤ Components > Wb Actions > Wb Save ⬤ Components > Wb Plan View > Mapper ⬤ Components > Wb Toolkit > Dev Show Plan ⬤ Components > Work Bench > Data Set Meta ⬤ Work Bench > __tests__ > Data Set Meta Permissions
 msgid "save"
 msgstr "Save"
 
@@ -1252,7 +1253,8 @@ msgid "nullInline"
 msgstr "(null)"
 
 #: components/Molecules/FilePicker.tsx:107
-#. 🟥Generic. Could refer to any file. Used in: Components > Molecules > File Picker
+#: components/Security/__tests__/ImportExport.test.tsx:104
+#. 🟥Generic. Could refer to any file. Used in: Components > Molecules > File Picker ⬤ Security > __tests__ > Import Export
 msgid "filePickerMessage"
 msgstr "Choose a file or drag it here"
 
@@ -1289,10 +1291,11 @@ msgstr "Ordinal"
 #: components/QueryBuilder/__tests__/SharedQueries.test.tsx:444
 #: components/SchemaConfig/Components.tsx:48
 #: components/Security/ImportExport.tsx:252
+#: components/Security/__tests__/ImportExport.test.tsx:73
 #: components/WbToolkit/DevShowPlan.tsx:172
 #: components/WbToolkit/index.tsx:116
 #: components/WbToolkit/__tests__/Export.test.tsx:86
-#. Used in: Components > Header > User Tool Definitions ⬤ Components > Query Builder > Edit ⬤ Query Builder > __tests__ > Shared Queries ⬤ Components > Schema Config > Components ⬤ Components > Security > Import Export ⬤ Components > Wb Toolkit > Dev Show Plan ⬤ Components > Wb Toolkit > Index ⬤ Wb Toolkit > __tests__ > Export
+#. Used in: Components > Header > User Tool Definitions ⬤ Components > Query Builder > Edit ⬤ Query Builder > __tests__ > Shared Queries ⬤ Components > Schema Config > Components ⬤ Components > Security > Import Export ⬤ Security > __tests__ > Import Export ⬤ Components > Wb Toolkit > Dev Show Plan ⬤ Components > Wb Toolkit > Index ⬤ Wb Toolkit > __tests__ > Export
 msgid "export"
 msgstr "Export"
 
@@ -1307,11 +1310,13 @@ msgstr "Export"
 #: components/Security/ImportExport.tsx:73
 #: components/Security/ImportExport.tsx:86
 #: components/Security/ImportExport.tsx:90
+#: components/Security/__tests__/ImportExport.test.tsx:101
+#: components/Security/__tests__/ImportExport.test.tsx:110
 #: components/Toolbar/QueryTablesWrapper.tsx:175
 #: components/TreeView/CreateTree.tsx:317
 #: components/TreeView/CreateTree.tsx:345
 #: components/WbToolkit/DevShowPlan.tsx:165
-#. Used in: Components > Attachments > Index ⬤ Attachments > __tests__ > Attachments View ⬤ Components > Locality Update > Status ⬤ Components > Locality Update > Index ⬤ Components > Query Builder > Import ⬤ Components > Schema Config > Components ⬤ Components > Security > Import Export ⬤ Components > Toolbar > Query Tables Wrapper ⬤ Components > Tree View > Create Tree ⬤ Components > Wb Toolkit > Dev Show Plan
+#. Used in: Components > Attachments > Index ⬤ Attachments > __tests__ > Attachments View ⬤ Components > Locality Update > Status ⬤ Components > Locality Update > Index ⬤ Components > Query Builder > Import ⬤ Components > Schema Config > Components ⬤ Components > Security > Import Export ⬤ Security > __tests__ > Import Export ⬤ Components > Toolbar > Query Tables Wrapper ⬤ Components > Tree View > Create Tree ⬤ Components > Wb Toolkit > Dev Show Plan
 msgid "import"
 msgstr "Import"
 
