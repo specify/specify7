@@ -74,7 +74,7 @@ class GlobalResources(View):
         post_data = parse_resource_data(request)
         if post_data is None:
             return http.HttpResponseBadRequest('Invalid global resource payload')
-        ensure_publishing_values(request.specify_user, post_data['name'], post_data['mimetype'])
+        ensure_publishing_values(request.specify_user, post_data['name'], post_data['mimetype'], for_write=True)
         try:
             validate_export_feed_data(post_data['name'], post_data['data'])
         except InvalidExportFeedException:
@@ -97,7 +97,7 @@ class GlobalResources(View):
                     'specifyuser': request.specify_user,
                 },
             )
-            ensure_publishing_access(request.specify_user, resource)
+            ensure_publishing_access(request.specify_user, resource, for_write=True)
             data = resource.spappresourcedatas.first()
             if data is None:
                 data = resource.spappresourcedatas.create(data=post_data['data'])
@@ -140,8 +140,8 @@ class GlobalResource(View):
             return http.HttpResponseBadRequest('Invalid export feed data')
         with transaction.atomic():
             resource = get_object_or_404(global_resources(), pk=resourceid)
-            ensure_publishing_access(request.specify_user, resource)
-            ensure_publishing_values(request.specify_user, put_data['name'], put_data['mimetype'])
+            ensure_publishing_access(request.specify_user, resource, for_write=True)
+            ensure_publishing_values(request.specify_user, put_data['name'], put_data['mimetype'], for_write=True)
             resource.name = put_data['name']
             resource.mimetype = put_data['mimetype']
             resource.metadata = put_data['metadata']
@@ -155,7 +155,7 @@ class GlobalResource(View):
         check_global_permission(request, GlobalPreferencesPT.update)
         with transaction.atomic():
             resource = get_object_or_404(global_resources(), pk=resourceid)
-            ensure_publishing_access(request.specify_user, resource)
+            ensure_publishing_access(request.specify_user, resource, for_write=True)
             resource.delete()
         return http.HttpResponse('', status=204)
 

@@ -118,7 +118,7 @@ def create_obj(collection, agent, model, data: dict[str, Any], parent_obj=None, 
     obj = model()
     _, _, handle_remote_to_ones = handle_fk_fields(collection, agent, obj, data)
     set_fields_from_data(obj, data)
-    ensure_publishing_access(agent.specifyuser, obj, include_directories=True)
+    ensure_publishing_access(agent.specifyuser, obj, include_directories=True, for_write=True)
     validate_export_feed_object(obj)
     if isinstance(obj, (models.Spquery, models.Spqueryfield)) and obj.pk is not None:
         raise QueryWriteDenied("New query definitions cannot specify an existing ID.")
@@ -182,7 +182,7 @@ def update_obj(collection, agent, name: str, id, version, data: dict[str, Any], 
     obj = get_object_or_404(name, id=int(id))
     check_table_permissions(collection, agent, obj, "update")
     validate_app_resource_id(obj.__class__, data, obj.pk)
-    ensure_publishing_access(agent.specifyuser, obj, include_directories=True)
+    ensure_publishing_access(agent.specifyuser, obj, include_directories=True, for_write=True)
     ensure_query_write_access(obj, agent.specifyuser_id)
     if isinstance(obj, models.Spqueryfield) and obj.query_id is None:
         raise QueryWriteDenied("Orphaned query fields cannot be updated.")
@@ -194,7 +194,7 @@ def update_obj(collection, agent, name: str, id, version, data: dict[str, Any], 
     data = cleanData(obj.__class__, data, parent_relationship)
     dependents_to_delete, fk_dirty, handle_remote_to_ones = handle_fk_fields(collection, agent, obj, data)
     dirty = fk_dirty + set_fields_from_data(obj, data)
-    ensure_publishing_access(agent.specifyuser, obj, include_directories=True)
+    ensure_publishing_access(agent.specifyuser, obj, include_directories=True, for_write=True)
     validate_export_feed_object(
         obj,
         validate_existing_data=(
@@ -304,7 +304,7 @@ def make_default_deleter(collection=None, agent=None):
             from specifyweb.backend.stored_queries.access import ensure_query_write_access
 
             check_table_permissions(collection, agent, obj, "delete")
-            ensure_publishing_access(agent.specifyuser, obj, include_directories=True)
+            ensure_publishing_access(agent.specifyuser, obj, include_directories=True, for_write=True)
             ensure_query_write_access(obj, agent.specifyuser_id)
             auditlog.remove(obj, agent, parent_obj)
     return _deleter

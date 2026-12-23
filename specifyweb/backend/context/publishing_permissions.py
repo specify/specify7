@@ -1,3 +1,4 @@
+import logging
 import unicodedata
 from defusedxml import ElementTree
 from defusedxml.common import DefusedXmlException
@@ -10,6 +11,7 @@ from specifyweb.specify.models import Spappresource, Spappresourcedata, Spappres
 
 
 DWCA_MIME_TYPE = 'application/vnd.specify.dwca+xml'
+logger = logging.getLogger(__name__)
 
 
 class PublishingAccessDenied(PermissionsException):
@@ -17,6 +19,11 @@ class PublishingAccessDenied(PermissionsException):
 
     def to_json(self):
         return {'PublishingAccessDenied': 'Specifyuser must be an institution admin'}
+
+
+class InvalidPublishingFeed(PublishingAccessDenied):
+    def to_json(self):
+        return {'PublishingAccessDenied': 'An institution administrator must repair the invalid ExportFeed'}
 
 
 def _normalize_resource_name(name):
@@ -52,13 +59,19 @@ def validate_export_feed_data(name, data):
         parse_export_feed(data)
 
 
-def export_feed_resource_names():
+def export_feed_resource_names(*, for_write=False):
     from specifyweb.backend.context.app_resource import get_app_resource_from_db
 
     feed = get_app_resource_from_db(None, None, 'Common', 'ExportFeed')
     if feed is None:
         return frozenset()
-    root = parse_export_feed(feed[0])
+    try:
+        root = parse_export_feed(feed[0])
+    except InvalidExportFeedException:
+        logger.warning('Stored ExportFeed is invalid; an institution administrator must repair it')
+        if for_write:
+            raise InvalidPublishingFeed() from None
+        return frozenset()
     return frozenset(
         _normalize_resource_name(name)
         for item in root.iter('item')
@@ -90,17 +103,19 @@ def publishing_resource_ids():
     )
 
 
-def ensure_publishing_values(user, name, mimetype):
+def ensure_publishing_values(user, name, mimetype, *, for_write=False):
     if user.is_admin():
         return
+    names = export_feed_resource_names(for_write=for_write)
     if is_publishing_resource(name, mimetype) or is_publishing_resource(
-        name, mimetype, export_feed_resource_names()
+        name, mimetype, names
     ):
         raise PublishingAccessDenied()
 
 
 def ensure_publishing_access(
-    user, obj, include_directories=False, *, is_admin=None, feed_resource_names=None
+    user, obj, include_directories=False, *, is_admin=None, feed_resource_names=None,
+    for_write=False,
 ):
     if not isinstance(obj, (Spappresource, Spappresourcedata)) and not (
         include_directories and isinstance(obj, Spappresourcedir)
@@ -108,6 +123,8 @@ def ensure_publishing_access(
         return
     if (is_admin if is_admin is not None else user.is_admin)():
         return
+    if for_write:
+        feed_resource_names = export_feed_resource_names(for_write=True)
     if isinstance(obj, Spappresourcedata):
         resource = obj.spappresource if obj.spappresource_id else None
     elif isinstance(obj, Spappresource):
@@ -115,7 +132,9 @@ def ensure_publishing_access(
     else:
         resource = None
         if obj.pk and obj.sppersistedappresources.filter(
-            publishing_resources_q(using=obj._state.db)
+            publishing_resources_q(
+                using=obj._state.db, feed_resource_names=feed_resource_names
+            )
         ).exists():
             raise PublishingAccessDenied()
     if resource and (
@@ -153,17 +172,20 @@ def ensure_no_publishing_cascade(collector):
     }
     for model, objects in collector.data.items():
         if model in protected_paths and objects:
+            feed_resource_names = export_feed_resource_names(for_write=True)
             queryset = model.objects.using(collector.using).filter(
                 pk__in=[obj.pk for obj in objects]
             )
             if queryset.filter(publishing_resources_q(
-                protected_paths[model], using=collector.using
+                protected_paths[model], using=collector.using,
+                feed_resource_names=feed_resource_names,
             )).exists():
                 raise PublishingAccessDenied()
     for queryset in collector.fast_deletes:
-        if queryset.model in protected_paths and queryset.filter(
-            publishing_resources_q(
-                protected_paths[queryset.model], using=collector.using
-            )
-        ).exists():
-            raise PublishingAccessDenied()
+        if queryset.model in protected_paths and queryset.exists():
+            feed_resource_names = export_feed_resource_names(for_write=True)
+            if queryset.filter(publishing_resources_q(
+                protected_paths[queryset.model], using=collector.using,
+                feed_resource_names=feed_resource_names,
+            )).exists():
+                raise PublishingAccessDenied()

@@ -35,7 +35,7 @@ class Resources(View):
 
     def post(self, request) -> http.HttpResponse:
         post_data = json.loads(request.body)
-        ensure_publishing_values(request.specify_user, post_data['name'], post_data['mimetype'])
+        ensure_publishing_values(request.specify_user, post_data['name'], post_data['mimetype'], for_write=True)
         try:
             validate_export_feed_data(post_data['name'], post_data['data'])
         except InvalidExportFeedException:
@@ -123,8 +123,8 @@ class Resource(View):
                 spappresourcedir__collection=request.specify_collection,
                 **self._spappresourcefilter(request),
             )
-            ensure_publishing_access(request.specify_user, resource)
-            ensure_publishing_values(request.specify_user, put_data['name'], put_data['mimetype'])
+            ensure_publishing_access(request.specify_user, resource, for_write=True)
+            ensure_publishing_values(request.specify_user, put_data['name'], put_data['mimetype'], for_write=True)
             try:
                 validate_export_feed_data(put_data['name'], put_data['data'])
             except InvalidExportFeedException:
@@ -149,7 +149,7 @@ class Resource(View):
                 spappresourcedir__collection=request.specify_collection,
                 **self._spappresourcefilter(request)
             )
-            ensure_publishing_access(request.specify_user, resource)
+            ensure_publishing_access(request.specify_user, resource, for_write=True)
             resource.delete()
 
         return http.HttpResponse('', status=204)

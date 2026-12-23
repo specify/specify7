@@ -472,8 +472,96 @@ class PublishingResourceAccessTests(ApiTests):
             level=0, name='ExportFeed', mimetype='text/xml',
         )
         Spappresourcedata.objects.create(spappresource=common_feed, data=b'<feed>')
-        with self.assertRaises(InvalidExportFeedException):
-            export_feed_resource_names()
+        with self.assertLogs('specifyweb.backend.context.publishing_permissions', level='WARNING'):
+            self.assertEqual(export_feed_resource_names(), frozenset())
+
+    def test_invalid_stored_feed_allows_reads_but_requires_admin_to_repair(self):
+        feed_directory = Spappresourcedir.objects.create(ispersonal=False)
+        feed = Spappresource.objects.create(
+            spappresourcedir=feed_directory, specifyuser=self.specifyuser,
+            level=0, name='ExportFeed', mimetype='text/xml',
+        )
+        feed_data = Spappresourcedata.objects.create(
+            spappresource=feed, data=b'<feed><item definition="Other"/>',
+        )
+        ordinary, ordinary_data = self.resources[2]
+        with self.assertLogs('specifyweb.backend.context.publishing_permissions', level='WARNING'):
+            for url in (
+                f'/api/specify/spappresource/{ordinary.id}/',
+                f'/api/specify/spappresourcedata/{ordinary_data.id}/',
+                f'/context/collection_resource/{ordinary.id}/',
+            ):
+                response = self.client.get(url)
+                self.assertEqual(response.status_code, 200, response.content)
+            response = self.client.get('/api/specify/spappresource/', {'domainfilter': 'false'})
+            self.assertEqual(response.status_code, 200, response.content)
+            ids = {item['id'] for item in response.json()['objects']}
+            self.assertIn(ordinary.id, ids)
+            self.assertNotIn(feed.id, ids)
+            self.assertNotIn(self.resources[1][0].id, ids)
+            for resource, data in self.resources[:2]:
+                self.assertEqual(self.client.get(
+                    f'/api/specify/spappresource/{resource.id}/'
+                ).status_code, 403)
+                self.assertEqual(self.client.get(
+                    f'/api/specify/spappresourcedata/{data.id}/'
+                ).status_code, 403)
+            response = self.client.put(
+                f'/api/specify/spappresource/{ordinary.id}/',
+                data={'version': ordinary.version, 'name': 'Changed'},
+                content_type='application/json',
+            )
+            self.assertEqual(response.status_code, 403)
+            self.assertIn(b'administrator must repair', response.content)
+            self.assertEqual(self.client.put(
+                f'/api/specify/spappresourcedata/{ordinary_data.id}/',
+                data={'version': ordinary_data.version, 'data': '<changed/>'},
+                content_type='application/json',
+            ).status_code, 403)
+            self.assertEqual(self.client.delete(
+                f'/api/specify/spappresource/{ordinary.id}/?version={ordinary.version}',
+            ).status_code, 403)
+            self.assertEqual(self.client.post(
+                '/context/collection_resource/',
+                data={'name': 'New', 'mimetype': 'text/xml', 'metadata': '', 'data': '<xml/>'},
+                content_type='application/json',
+            ).status_code, 403)
+            self.assertEqual(self.client.put(
+                f'/context/collection_resource/{ordinary.id}/',
+                data={'name': 'Other', 'mimetype': 'text/xml', 'metadata': '', 'data': '<changed/>'},
+                content_type='application/json',
+            ).status_code, 403)
+            self.assertEqual(self.client.delete(
+                f'/context/collection_resource/{ordinary.id}/',
+            ).status_code, 403)
+            viewset = Spviewsetobj.objects.create(
+                spappresourcedir=self.directory, level=0, name='Form',
+            )
+            ordinary_data.spviewsetobj = viewset
+            ordinary_data.save()
+            self.assertEqual(self.client.delete(
+                f'/api/specify/spviewsetobj/{viewset.id}/?version={viewset.version}',
+            ).status_code, 403)
+            self.assertTrue(Spviewsetobj.objects.filter(pk=viewset.id).exists())
+
+        ordinary.refresh_from_db()
+        ordinary_data.refresh_from_db()
+        self.assertEqual(ordinary.name, 'Other')
+        self.assertEqual(bytes(ordinary_data.data), b'<xml/>')
+
+        policy = UserPolicy.objects.create(
+            specifyuser=self.specifyuser, collection=None, resource='%', action='%',
+        )
+        response = self.client.put(
+            f'/api/specify/spappresourcedata/{feed_data.id}/',
+            data={'version': feed_data.version, 'data': '<feed><item definition="Other"/></feed>'},
+            content_type='application/json',
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        policy.delete()
+        self.assertEqual(self.client.get(
+            f'/api/specify/spappresource/{ordinary.id}/'
+        ).status_code, 403)
 
     def test_database_equivalent_export_feed_names_are_protected_and_resolved(self):
         for name in ('ExportFeed ', 'ÉxportFeed', 'ÉxportFeed '):
