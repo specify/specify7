@@ -9,17 +9,6 @@ import { createDictionary } from './utils';
 // Refer to "Guidelines for Programmers" in ./README.md before editing this file
 
 export const preferencesText = createDictionary({
-  searchPreferences: {
-    'en-us': 'Search preferences',
-    'de-ch': 'Einstellungen durchsuchen',
-    'es-es': 'Buscar preferencias',
-    'fr-fr': 'Rechercher dans les préférences',
-    'hr-hr': 'Pretraži postavke',
-    nb: 'Søk i innstillinger',
-    'pt-br': 'Pesquisar preferências',
-    'ru-ru': 'Поиск по настройкам',
-    'uk-ua': 'Пошук у налаштуваннях',
-  },
   clearSearch: {
     'en-us': 'Clear search',
     'de-ch': 'Suche löschen',

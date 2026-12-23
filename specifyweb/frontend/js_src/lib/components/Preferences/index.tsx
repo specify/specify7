@@ -188,6 +188,7 @@ export function PreferencesPanel({
       : prefType === 'global'
         ? resourcesText.globalPreferences()
         : preferencesText.userPreferences();
+  const searchLabel = commonText.searchFor({ resource: heading });
   const definitions = usePrefDefinitions(prefType);
   const [search, setSearch] = React.useState('');
   const query = search.trim();
@@ -234,10 +235,10 @@ export function PreferencesPanel({
             {icons.search}
           </span>
           <Input.Generic
-            aria-label={preferencesText.searchPreferences()}
+            aria-label={searchLabel}
             className="h-10 px-10 placeholder:text-gray-500 dark:placeholder:text-neutral-400 [&::-webkit-search-cancel-button]:hidden"
             forwardRef={searchRef}
-            placeholder={preferencesText.searchPreferences()}
+            placeholder={searchLabel}
             type="search"
             value={search}
             onKeyDown={(event): void => {

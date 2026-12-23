@@ -3,6 +3,7 @@ import { MemoryRouter, useLocation } from 'react-router-dom';
 
 import { commonText } from '../../../localization/common';
 import { preferencesText } from '../../../localization/preferences';
+import { resourcesText } from '../../../localization/resources';
 import { requireContext } from '../../../tests/helpers';
 import { mount } from '../../../tests/reactUtils';
 import { PreferencesPanel } from '../index';
@@ -45,9 +46,11 @@ test('search narrows settings and sections without submitting or losing the curr
       </form>
     </MemoryRouter>
   );
-  const search = getByRole('searchbox', {
-    name: preferencesText.searchPreferences(),
+  const searchLabel = commonText.searchFor({
+    resource: resourcesText.globalPreferences(),
   });
+  const search = getByRole('searchbox', { name: searchLabel });
+  expect(search).toHaveAttribute('placeholder', searchLabel);
   const url = getByRole('status', { name: 'Current URL' });
   expect(getByRole('link', formatLink)).toHaveAttribute(
     'aria-current',
