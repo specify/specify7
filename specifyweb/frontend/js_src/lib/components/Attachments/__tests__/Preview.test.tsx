@@ -145,6 +145,40 @@ describe('Thumbnail', () => {
     expect(getByRole('button', { name: commonText.zoom() })).toBeEnabled();
   });
 
+  test.each(['audio', 'video'] as const)(
+    'plays direct %s links on demand and retains the link if playback fails',
+    async (mediaType) => {
+      const url = `https://example.org/media/${mediaType}/42`;
+      thumbnailResponse.mockReturnValueOnce({ thumbnail: null, mediaType });
+      const attachment = new tables.Attachment.Resource({
+        ...testAttachment,
+        attachmentLocation: null,
+        resourceURL: url,
+        title: 'Field recording',
+      });
+      const { findByLabelText, getByRole, getByText } = mount(
+        <AttachmentViewer
+          attachment={attachment}
+          related={[undefined, jest.fn()]}
+          showMeta={false}
+          onViewRecord={undefined}
+        />
+      );
+      fireEvent.error(getByRole('img'));
+      const player = await findByLabelText('Field recording', {
+        selector: mediaType,
+      });
+      expect(player).toHaveAttribute('src', url);
+      expect(player).toHaveAttribute('controls');
+      expect(player).not.toHaveAttribute('autoplay');
+      fireEvent.error(player);
+      expect(getByText(attachmentsText.linkedMedia())).toBeVisible();
+      expect(
+        getByRole('link', { name: attachmentsText.openExternalResource() })
+      ).toHaveAttribute('href', url);
+    }
+  );
+
   test('keeps the viewer link and media preview in sync when the URL changes', async () => {
     const url = 'https://museum.example/models/7727';
     const page = {

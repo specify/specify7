@@ -313,6 +313,7 @@ export type AttachmentThumbnail = {
 
 export type ExternalPagePreview = {
   readonly thumbnail: string | null;
+  readonly mediaType?: 'audio' | 'model' | 'video';
   readonly title?: string;
   readonly description?: string;
   readonly favicon?: string;

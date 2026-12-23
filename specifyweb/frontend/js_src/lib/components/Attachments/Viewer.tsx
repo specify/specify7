@@ -487,6 +487,12 @@ function ExternalPreview({
 }): JSX.Element {
   const { src, page, handleError } = useExternalImage(url);
   const [iconFailed, setIconFailed] = React.useState(false);
+  const [playbackFailed, setPlaybackFailed] = React.useState(false);
+  const Player =
+    !playbackFailed &&
+    (page?.mediaType === 'audio' || page?.mediaType === 'video')
+      ? page.mediaType
+      : undefined;
   const icon =
     page?.favicon !== undefined && !iconFailed ? (
       <img
@@ -515,11 +521,23 @@ function ExternalPreview({
       </AttachmentToolbar>
       <div
         className={
-          src !== undefined || page === undefined
+          src !== undefined || Player === 'video' || page === undefined
             ? visualMediaClassName
             : `${mediaClassName} min-h-20`
         }
       >
+        {Player !== undefined && (
+          <Player
+            aria-label={title}
+            className={
+              Player === 'video' ? 'absolute inset-0 h-full w-full' : 'w-full'
+            }
+            controls
+            preload="none"
+            src={url}
+            onError={(): void => setPlaybackFailed(true)}
+          />
+        )}
         {src !== undefined && (
           <div className="relative min-h-52 w-full flex-1">
             <ImagePreview
@@ -532,6 +550,7 @@ function ExternalPreview({
         )}
         {src === undefined && page === undefined && loadingGif}
         {page !== undefined &&
+          Player === undefined &&
           (src === undefined ||
             page.title !== undefined ||
             page.description !== undefined) && (
@@ -541,7 +560,9 @@ function ExternalPreview({
               }`}
             >
               {src === undefined && (
-                <div className="flex justify-center">{icons.globe}</div>
+                <div className="flex justify-center">
+                  {page.mediaType === 'model' ? icons.cube : icons.globe}
+                </div>
               )}
               {(page.title !== undefined || src === undefined) && (
                 <div

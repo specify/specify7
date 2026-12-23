@@ -114,7 +114,7 @@ export function useExternalImage(url: string): {
 } {
   const [directFailed, setDirectFailed] = React.useState(false);
   const [resolvedFailed, setResolvedFailed] = React.useState(false);
-  const [page] = useAsyncState(
+  const [page] = useAsyncState<ExternalPagePreview>(
     React.useCallback(async () => {
       if (!directFailed) return undefined;
       return resolveExternalPreview(url).catch((error: unknown) => {
