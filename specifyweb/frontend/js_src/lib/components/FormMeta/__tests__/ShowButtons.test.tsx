@@ -9,6 +9,7 @@ import { wbPlanText } from '../../../localization/wbPlan';
 import { overrideAjax } from '../../../tests/ajax';
 import { requireContext } from '../../../tests/helpers';
 import { mount } from '../../../tests/reactUtils';
+import * as ajaxModule from '../../../utils/ajax';
 import type { RA } from '../../../utils/types';
 import { LoadingContext } from '../../Core/Contexts';
 import type { SpecifyResource } from '../../DataModel/legacyTypes';
@@ -334,6 +335,7 @@ async function openBulkSettings(): Promise<{
 
 // [FormMeta] Create a record set with the original and both copies
 test('creates a record set when checked', async () => {
+  const ajax = jest.spyOn(ajaxModule, 'ajax');
   const { user, setting, carry, create } = await openBulkSettings();
   await user.click(setting);
   await carry();
@@ -348,6 +350,17 @@ test('creates a record set when checked', async () => {
       'RecordSetItem',
       { recordId, recordSet: savedSet.resource_uri },
     ])
+  );
+  const body = await waitFor(() => {
+    const update = ajax.mock.calls.find(
+      ([url, { method }]) => url === savedSet.resource_uri && method === 'PUT'
+    );
+    expect(update).toBeDefined();
+    return update?.[1].body;
+  });
+  expect(typeof body === 'string' ? JSON.parse(body) : body).toHaveProperty(
+    'name',
+    `${tables.CollectionObject.label} Batch ${original.catalognumber} - ${bulkCopies[0].catalognumber}`
   );
 });
 
