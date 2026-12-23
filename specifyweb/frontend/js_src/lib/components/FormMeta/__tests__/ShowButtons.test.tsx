@@ -347,3 +347,19 @@ test('creates a record set when checked', async () => {
     ])
   );
 });
+
+// [FormMeta] Open the last copy without creating a record set
+test('skips the record set when unchecked', async () => {
+  const { user, setting, carry, create } = await openBulkSettings();
+  await user.click(setting);
+  expect(setting).toBeChecked();
+  await user.click(setting);
+  await carry();
+  await waitFor(() =>
+    expect(screen.getByRole('status')).toHaveTextContent(
+      '/specify/view/collectionobject/12/'
+    )
+  );
+  expect(createSet).not.toHaveBeenCalled();
+  expect(create).not.toHaveBeenCalled();
+});
