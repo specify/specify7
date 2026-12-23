@@ -214,3 +214,13 @@ test('hides the link without resource read permission', async () => {
     screen.getByRole('dialog', { name: userText.permissionDeniedError() })
   ).toBeVisible();
 });
+
+// [FormMeta] Hide the editor link when the form has no view set
+test('hides the link without a view set ID', async () => {
+  jest.spyOn(permissions, 'hasToolPermission').mockReturnValue(true);
+  await openDefinition({ viewDescription: collectorView() });
+  expect(
+    screen.getByRole('dialog', { name: resourcesText.formDefinition() })
+  ).toBeVisible();
+  expect(screen.queryByRole('link', { hidden: true })).not.toBeInTheDocument();
+});
