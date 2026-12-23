@@ -50,6 +50,8 @@ afterEach(() => {
 });
 
 describe('UploadAttachment', () => {
+  const mediaUrlField = { name: 'Media URL' };
+  const linkMediaButton = { name: 'Link Media' };
   const testToken = 'testToken';
   const testAttachmentLocation = 'testLocation';
 
@@ -77,9 +79,9 @@ describe('UploadAttachment', () => {
     expect(
       queryByText(attachmentsText.attachmentServerUnavailable())
     ).not.toBeInTheDocument();
-    expect(
-      getByRole('textbox', { name: 'External resource URL' })
-    ).toBeInTheDocument();
+    expect(getByRole('textbox', mediaUrlField)).toHaveAccessibleDescription(
+      attachmentsText.mediaUrlDescription()
+    );
 
     const input = Array.from(container.getElementsByTagName('input'))[0];
     const testFile = new File(['Some Text Contents'], 'testName', {
@@ -94,7 +96,7 @@ describe('UploadAttachment', () => {
     });
   });
 
-  test('creates external URL attachments without the asset server', async () => {
+  test('links media without the asset server', async () => {
     const handleUploaded = jest.fn();
     const { container, getByRole, getByText, user } = mountAttachment(
       <LoadingContext.Provider value={f.void}>
@@ -110,16 +112,14 @@ describe('UploadAttachment', () => {
     ).toBeInTheDocument();
     expect(container.querySelector('input[type="file"]')).toBeNull();
     await user.type(
-      getByRole('textbox', { name: 'External resource URL' }),
-      'https://example.org/specimen/123'
+      getByRole('textbox', mediaUrlField),
+      'https://example.org/media/123'
     );
-    await user.click(getByRole('button', { name: 'Add external URL' }));
+    await user.click(getByRole('button', linkMediaButton));
 
     expect(handleUploaded).toHaveBeenCalledTimes(1);
     const [attachment] = handleUploaded.mock.calls[0];
-    expect(attachment.get('resourceURL')).toBe(
-      'https://example.org/specimen/123'
-    );
+    expect(attachment.get('resourceURL')).toBe('https://example.org/media/123');
     expect(attachment.get('origFilename')).toBe('example.org');
   });
 
@@ -128,15 +128,15 @@ describe('UploadAttachment', () => {
     const { getByRole, user } = mountAttachment(
       <UploadAttachment onUploaded={handleUploaded} />
     );
-    const input = getByRole('textbox', { name: 'External resource URL' });
-    const address = 'github.com/specify/specify7/issues/7727?view=full#issue';
+    const input = getByRole('textbox', mediaUrlField);
+    const address = 'example.org/models/7727?view=full#model';
     await user.click(input);
     await user.paste(address);
     await user.tab();
     expect(input).toHaveValue(`https://${address}`);
     expect(input).toBeValid();
     expect(handleUploaded).not.toHaveBeenCalled();
-    await user.click(getByRole('button', { name: 'Add external URL' }));
+    await user.click(getByRole('button', linkMediaButton));
     expect(handleUploaded.mock.calls[0][0].get('resourceURL')).toBe(
       `https://${address}`
     );
@@ -145,8 +145,8 @@ describe('UploadAttachment', () => {
   test.each([
     ['example.org', 'https://example.org/'],
     ['example.org:8443/image.jpg', 'https://example.org:8443/image.jpg'],
-    ['//example.org/record', 'https://example.org/record'],
-    ['http://example.org/page', 'http://example.org/page'],
+    ['//example.org/media/12', 'https://example.org/media/12'],
+    ['http://example.org/audio/42', 'http://example.org/audio/42'],
   ])(
     'completes %s on Enter without waiting for blur',
     async (value, expected) => {
@@ -154,7 +154,7 @@ describe('UploadAttachment', () => {
       const { getByRole, user } = mountAttachment(
         <UploadAttachment onUploaded={handleUploaded} />
       );
-      const input = getByRole('textbox', { name: 'External resource URL' });
+      const input = getByRole('textbox', mediaUrlField);
       await user.type(input, `${value}{Enter}`);
       expect(handleUploaded).toHaveBeenCalledTimes(1);
       expect(handleUploaded.mock.calls[0][0].get('resourceURL')).toBe(expected);
@@ -163,7 +163,7 @@ describe('UploadAttachment', () => {
 
   test.each([
     ['https://example.org/', 'example.org'],
-    ['https://example.org/articles/vision.html?campaign=1#top', 'vision.html'],
+    ['https://example.org/media/vision.html?campaign=1#top', 'vision.html'],
     ['https://example.org/photo%201.jpg?size=full', 'photo 1.jpg'],
     ['https://example.org/100%.png', '100%.png'],
   ])('uses a short filename for %s', (url, filename) => {
@@ -205,15 +205,12 @@ describe('UploadAttachment', () => {
       </LoadingContext.Provider>
     );
 
-    await user.type(
-      getByRole('textbox', { name: 'External resource URL' }),
-      value
-    );
-    await user.click(getByRole('button', { name: 'Add external URL' }));
+    await user.type(getByRole('textbox', mediaUrlField), value);
+    await user.click(getByRole('button', linkMediaButton));
 
     expect(handleUploaded).not.toHaveBeenCalled();
     expect(getByRole('alert')).toHaveTextContent(
-      'Enter a valid HTTP or HTTPS URL.'
+      'Enter a valid HTTP or HTTPS media URL.'
     );
   });
 
@@ -231,13 +228,13 @@ describe('UploadAttachment', () => {
       );
 
       const input = `${prefix}${'a '.repeat(502)}`;
-      const urlInput = getByRole('textbox', { name: 'External resource URL' });
+      const urlInput = getByRole('textbox', mediaUrlField);
       fireEvent.change(urlInput, { target: { value: input } });
-      await user.click(getByRole('button', { name: 'Add external URL' }));
+      await user.click(getByRole('button', linkMediaButton));
 
       expect(handleUploaded).not.toHaveBeenCalled();
       expect(getByRole('alert')).toHaveTextContent(
-        'URL must be 1,024 characters or fewer.'
+        'Media URL must be 1,024 characters or fewer.'
       );
     }
   );
@@ -249,24 +246,24 @@ describe('UploadAttachment', () => {
         <UploadAttachment onUploaded={handleUploaded} />
       </LoadingContext.Provider>
     );
-    const urlInput = getByRole('textbox', { name: 'External resource URL' });
+    const urlInput = getByRole('textbox', mediaUrlField);
     const prefix = 'https://example.org/';
     const url = `${prefix}${'a'.repeat(1025 - prefix.length)}`;
 
     await user.click(urlInput);
     await user.paste(url);
     expect(urlInput).toHaveValue(url);
-    await user.click(getByRole('button', { name: 'Add external URL' }));
+    await user.click(getByRole('button', linkMediaButton));
 
     expect(handleUploaded).not.toHaveBeenCalled();
     expect(getByRole('alert')).toHaveTextContent(
-      'URL must be 1,024 characters or fewer.'
+      'Media URL must be 1,024 characters or fewer.'
     );
 
     const validUrl = url.slice(0, -1);
     await user.clear(urlInput);
     await user.paste(validUrl);
-    await user.click(getByRole('button', { name: 'Add external URL' }));
+    await user.click(getByRole('button', linkMediaButton));
     expect(handleUploaded).toHaveBeenCalledTimes(1);
     expect(handleUploaded.mock.calls[0][0].get('resourceURL')).toBe(validUrl);
   });
@@ -283,8 +280,8 @@ describe('UploadAttachment', () => {
           <UploadAttachment onUploaded={handleUploaded} />
         </LoadingContext.Provider>
       );
-      const url = 'https://example.org/specimen/123';
-      const urlInput = getByRole('textbox', { name: 'External resource URL' });
+      const url = 'https://example.org/media/123';
+      const urlInput = getByRole('textbox', mediaUrlField);
       const fileInput =
         container.querySelector<HTMLInputElement>('input[type="file"]')!;
       const testFile = new File(['image'], 'image.jpg', {
@@ -302,7 +299,7 @@ describe('UploadAttachment', () => {
 
       expect(urlInput).toHaveValue(url);
       expect(getByRole('alert')).toHaveTextContent(
-        'Clear the external URL before uploading a file.'
+        'Clear the media URL before uploading a file.'
       );
       expect(uploadFile).not.toHaveBeenCalled();
       expect(handleUploaded).not.toHaveBeenCalled();
@@ -334,9 +331,7 @@ describe('UploadAttachment', () => {
     await user.upload(fileInput, new File(['image'], 'image.jpg'));
 
     expect(getByRole('dialog')).toBeInTheDocument();
-    expect(
-      queryByRole('textbox', { name: 'External resource URL' })
-    ).not.toBeInTheDocument();
+    expect(queryByRole('textbox', mediaUrlField)).not.toBeInTheDocument();
 
     finishUpload(await uploadFileMock());
     await waitFor(() => expect(handleUploaded).toHaveBeenCalledTimes(1));
@@ -350,16 +345,13 @@ describe('UploadAttachment', () => {
         <UploadAttachment onUploaded={handleUploaded} />
       </LoadingContext.Provider>
     );
-    const url = 'https://example.org/specimen/123';
-    await user.type(
-      getByRole('textbox', { name: 'External resource URL' }),
-      url
-    );
+    const url = 'https://example.org/media/123';
+    await user.type(getByRole('textbox', mediaUrlField), url);
     await user.upload(
       container.querySelector<HTMLInputElement>('input[type="file"]')!,
       new File(['image'], 'image.jpg')
     );
-    await user.click(getByRole('button', { name: 'Add external URL' }));
+    await user.click(getByRole('button', linkMediaButton));
 
     expect(uploadFile).not.toHaveBeenCalled();
     expect(handleUploaded).toHaveBeenCalledTimes(1);

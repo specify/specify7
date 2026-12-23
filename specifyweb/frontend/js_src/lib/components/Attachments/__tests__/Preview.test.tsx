@@ -1,6 +1,7 @@
 import { act, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
 
+import { attachmentsText } from '../../../localization/attachments';
 import { commonText } from '../../../localization/common';
 import { overrideAjax } from '../../../tests/ajax';
 import attachmentSettings from '../../../tests/ajax/static/context/attachment_settings.json';
@@ -107,9 +108,10 @@ describe('Thumbnail', () => {
     await waitFor(() => expect(getByRole('img')).toHaveAttribute('src', url));
     fireEvent.load(getByRole('img'));
     expect(thumbnailResponse).not.toHaveBeenCalled();
-    expect(
-      getByRole('link', { name: /Open external resource/ })
-    ).toHaveAttribute('href', url);
+    expect(getByRole('link', { name: 'Open Media' })).toHaveAttribute(
+      'href',
+      url
+    );
   });
 
   test('copies the full external URL and keeps the preview when its title changes', async () => {
@@ -143,12 +145,12 @@ describe('Thumbnail', () => {
     expect(getByRole('button', { name: commonText.zoom() })).toBeEnabled();
   });
 
-  test('keeps the viewer link and page preview in sync when the URL changes', async () => {
-    const url = 'https://github.com/specify/specify7/issues/7727';
+  test('keeps the viewer link and media preview in sync when the URL changes', async () => {
+    const url = 'https://museum.example/models/7727';
     const page = {
       thumbnail: resolvedThumbnail,
-      title: 'Issue #7727',
-      description: 'Restrict publishing tools to institution administrators.',
+      title: 'Specimen 7727',
+      description: '3D scan of a fossil skull.',
       favicon: 'data:image/png;base64,aWNvbg==',
     };
     thumbnailResponse.mockReturnValueOnce(page);
@@ -157,7 +159,7 @@ describe('Thumbnail', () => {
       attachmentLocation: null,
       mimeType: null,
       resourceURL: url,
-      title: 'github.com',
+      title: 'museum.example',
     });
     const { getByRole, getByText, findByRole, queryByText, queryByRole } =
       mount(
@@ -169,7 +171,7 @@ describe('Thumbnail', () => {
         />
       );
     expect(getByText(url)).toBeVisible();
-    const link = getByRole('link', { name: /Open external resource/u });
+    const link = getByRole('link', { name: 'Open Media' });
     expect(link).toHaveAttribute('href', url);
     expect(link).toHaveAttribute('target', '_blank');
     fireEvent.error(getByRole('img'));
@@ -181,7 +183,7 @@ describe('Thumbnail', () => {
     expect(getByText(page.title)).toBeVisible();
     expect(getByText(page.description)).toBeVisible();
     expect(getByRole('img', { name: '' })).toHaveAttribute('src', page.favicon);
-    expect(attachment.get('title')).toBe('github.com');
+    expect(attachment.get('title')).toBe('museum.example');
 
     const newUrl = 'https://external.example/image/42';
     await act(() => attachment.set('resourceURL', newUrl));
@@ -242,7 +244,7 @@ describe('Thumbnail', () => {
       description: 'Museum collections',
       favicon: 'data:image/x-icon;base64,aWNvbg==',
     });
-    const url = 'https://museum.example/collections';
+    const url = 'https://museum.example/media/37';
     const attachment = new tables.Attachment.Resource({
       ...testAttachment,
       attachmentLocation: null,
@@ -263,7 +265,7 @@ describe('Thumbnail', () => {
     fireEvent.error(getByRole('img'));
     expect(getByText('My reference')).toBeVisible();
     expect(getByText('Museum collections')).toBeVisible();
-    expect(getByText('museum.example')).toBeVisible();
+    expect(getByText(attachmentsText.linkedMedia())).toBeVisible();
     expect(queryByRole('img', { name: '' })).not.toBeInTheDocument();
     expect(getByRole('link')).toHaveAttribute('href', url);
     expect(thumbnailResponse).toHaveBeenCalledTimes(1);

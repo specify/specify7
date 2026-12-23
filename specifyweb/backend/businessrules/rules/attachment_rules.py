@@ -88,7 +88,7 @@ def validate_attachment_on_save(sender, instance, using, update_fields, raw, **k
 
     if resource_url is not None and not isinstance(resource_url, str):
         raise BusinessRuleException(
-            'Enter a valid HTTP or HTTPS URL.',
+            'Enter a valid HTTP or HTTPS media URL.',
             {'table': 'Attachment', 'localizationKey': 'invalidExternalResourceUrl'},
         )
     validate_attachment_sources(resource_url, location)
@@ -97,7 +97,7 @@ def validate_attachment_on_save(sender, instance, using, update_fields, raw, **k
             validate_resource_url(resource_url)
         except ValidationError as error:
             raise BusinessRuleException(
-                'Enter a valid HTTP or HTTPS URL.',
+                'Enter a valid HTTP or HTTPS media URL.',
                 {'table': 'Attachment', 'localizationKey': 'invalidExternalResourceUrl'},
             ) from error
 
@@ -105,7 +105,7 @@ def validate_attachment_on_save(sender, instance, using, update_fields, raw, **k
 def validate_attachment_sources(resource_url, location):
     if (resource_url or '').strip() and (location or '').strip():
         raise BusinessRuleException(
-            'An attachment cannot have both an external URL and a managed file.',
+            'An attachment cannot have both a media URL and a managed file.',
             {'table': 'Attachment', 'localizationKey': 'attachmentSourceConflict'},
         )
 

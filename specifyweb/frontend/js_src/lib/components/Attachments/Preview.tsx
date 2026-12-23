@@ -118,7 +118,7 @@ export function useExternalImage(url: string): {
     React.useCallback(async () => {
       if (!directFailed) return undefined;
       return resolveExternalPreview(url).catch((error: unknown) => {
-        console.warn('Unable to resolve external attachment preview', error);
+        console.warn('Unable to preview linked media', error);
         return { thumbnail: null };
       });
     }, [directFailed, url]),

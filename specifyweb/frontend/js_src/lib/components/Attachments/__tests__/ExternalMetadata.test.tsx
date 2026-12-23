@@ -96,7 +96,7 @@ test('shows the link without repeating a legacy URL as a filename', async () => 
   const { attachment, getByRole, findByRole, queryByRole, findByText } =
     mountMetadata(url);
   fireEvent.error(getByRole('img'));
-  expect(await findByText('example.org')).toBeVisible();
+  expect(await findByText(attachmentsText.linkedMedia())).toBeVisible();
   expect(
     getByRole('link', { name: attachmentsText.openExternalResource() })
   ).toHaveAttribute('href', url);

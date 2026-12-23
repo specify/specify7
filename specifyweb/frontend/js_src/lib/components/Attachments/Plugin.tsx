@@ -15,6 +15,7 @@ import { f } from '../../utils/functools';
 import type { GetOrSet } from '../../utils/types';
 import { Progress } from '../Atoms';
 import { Button } from '../Atoms/Button';
+import { className } from '../Atoms/className';
 import { Input, Label } from '../Atoms/Form';
 import { icons } from '../Atoms/Icons';
 import { LoadingContext, ReadOnlyContext } from '../Core/Contexts';
@@ -212,10 +213,7 @@ export function UploadAttachment({
   ) : (
     <div className="flex w-full min-w-0 flex-wrap items-center gap-x-5 gap-y-3 self-start p-2">
       {(isFailed || !canUploadFile) && (
-        <p
-          className="flex basis-full items-center gap-2 text-sm text-gray-700 dark:text-gray-300"
-          role="status"
-        >
+        <p className="flex basis-full items-center gap-2 text-sm" role="status">
           {icons.exclamationCircle}
           <span>{attachmentsText.attachmentServerUnavailable()}</span>
         </p>
@@ -223,7 +221,7 @@ export function UploadAttachment({
       {canUploadFile && (
         <FilePicker
           acceptedFormats={undefined}
-          containerClassName="min-h-20 min-w-0 flex-[1_1_17rem] self-stretch"
+          containerClassName="min-h-20 min-w-0 grow basis-72 self-stretch"
           onFileSelected={(file): void | false => {
             if (externalUrl.trim().length > 0) {
               setUrlError('fileConflict');
@@ -251,19 +249,21 @@ export function UploadAttachment({
           }}
         />
       )}
-      <div className="flex min-w-0 flex-[2_1_24rem] flex-col gap-1.5">
-        <Label.Block htmlFor={id('url')}>
-          <span className="flex items-center gap-1.5 text-sm font-semibold [&>svg]:h-5 [&>svg]:w-5">
-            {icons.globe}
-            {attachmentsText.externalResourceUrl()}
-          </span>
-        </Label.Block>
+      <div className="flex min-w-0 grow basis-96 flex-col gap-2">
+        <Label.Inline htmlFor={id('url')}>
+          {icons.globe}
+          {attachmentsText.externalResourceUrl()}
+        </Label.Inline>
         <div className="flex flex-wrap items-stretch gap-2">
           <Input.Generic
-            aria-describedby={urlError ? id('url-error') : undefined}
+            aria-describedby={
+              urlError
+                ? `${id('url-error')} ${id('url-description')}`
+                : id('url-description')
+            }
             aria-invalid={urlError !== undefined}
             autoComplete="url"
-            className="min-w-0 flex-[1_1_12rem] px-2"
+            className="min-w-0 grow basis-48"
             dir="ltr"
             id={id('url')}
             placeholder="https://…"
@@ -281,13 +281,19 @@ export function UploadAttachment({
               setUrlError(undefined);
             }}
           />
-          <Button.Info
-            className="!py-1 text-sm !normal-case"
+          <Button.Small
+            variant={className.infoButton}
             onClick={addExternalAttachment}
           >
             {attachmentsText.addExternalResource()}
-          </Button.Info>
+          </Button.Small>
         </div>
+        <p
+          className={`text-pretty text-sm ${className.headerGray}`}
+          id={id('url-description')}
+        >
+          {attachmentsText.mediaUrlDescription()}
+        </p>
         {urlError && (
           <p
             className="text-sm text-red-700 dark:text-red-300"

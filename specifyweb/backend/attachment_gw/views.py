@@ -84,7 +84,7 @@ def external_thumbnail(request):
     except (ValueError, UnicodeDecodeError):
         return HttpResponseBadRequest('Invalid JSON')
     if not isinstance(data, dict) or not isinstance(data.get('url'), str):
-        return HttpResponseBadRequest('An external URL is required')
+        return HttpResponseBadRequest('A media URL is required')
 
     def check_rate_limit():
         try:

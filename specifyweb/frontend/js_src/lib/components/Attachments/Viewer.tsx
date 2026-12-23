@@ -525,7 +525,7 @@ function ExternalPreview({
                   dir="auto"
                   title={page.title}
                 >
-                  {page.title ?? new URL(url).hostname}
+                  {page.title ?? attachmentsText.linkedMedia()}
                 </div>
               )}
               {page.description && (
