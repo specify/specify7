@@ -69,7 +69,9 @@ const setAttachmentServerStatus = (newStatus: AttachmentServerStatus): void => {
 
 export const attachmentSettingsPromise = load<AttachmentSettings | IR<never>>(
   attachmentSettingsPath,
-  'application/json'
+  'application/json',
+  // A successful health check doesn't validate the browser's cached asset URLs.
+  true
 ).then(async (data) => {
   if (Object.keys(data).length > 0) {
     settings = data as AttachmentSettings;
