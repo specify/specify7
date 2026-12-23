@@ -136,8 +136,8 @@ class GlobalResource(View):
             return http.HttpResponseBadRequest('Invalid global resource payload')
         try:
             validate_export_feed_data(put_data['name'], put_data['data'])
-        except InvalidExportFeedException as error:
-            return http.HttpResponseBadRequest(error)
+        except InvalidExportFeedException:
+            return http.HttpResponseBadRequest('Invalid export feed data')
         with transaction.atomic():
             resource = get_object_or_404(global_resources(), pk=resourceid)
             ensure_publishing_access(request.specify_user, resource)
