@@ -221,7 +221,9 @@ export class BasePreferences<DEFINITIONS extends GenericPreferences> {
   ): DEFINITIONS[CATEGORY]['subCategories'][SUBCATEGORY]['items'][ITEM]['defaultValue'] {
     const definition = this.definition(category, subcategory, item);
     let parsed;
-    if ('type' in definition) {
+    if (value === undefined && definition.defaultValue === undefined)
+      parsed = undefined;
+    else if ('type' in definition) {
       const baseParser = parserFromType(definition.type);
       const parser =
         typeof definition.parser === 'object'

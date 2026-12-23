@@ -1,5 +1,5 @@
 /**
- * Edit user preferences
+ * Shared editor for user, collection and global preferences
  */
 
 import React from 'react';
@@ -20,29 +20,39 @@ import type { IR, RA } from '../../utils/types';
 import { Container, H2, Key } from '../Atoms';
 import { Button } from '../Atoms/Button';
 import { className } from '../Atoms/className';
-import { Form } from '../Atoms/Form';
+import { Form, Input } from '../Atoms/Form';
+import { icons } from '../Atoms/Icons';
 import { Link } from '../Atoms/Link';
 import { Submit } from '../Atoms/Submit';
 import { LoadingContext, ReadOnlyContext } from '../Core/Contexts';
 import { ErrorBoundary } from '../Errors/ErrorBoundary';
 import { ShortcutConflictProvider } from '../KeyboardShortcuts/Conflicts';
+import { UrlShortcutsEditor } from '../KeyboardShortcuts/UrlShortcuts';
 import { hasPermission } from '../Permissions/helpers';
 import {
   ProtectedAction,
   ProtectedTool,
 } from '../Permissions/PermissionDenied';
-import { PreferencesAside } from './Aside';
+import {
+  PreferencesAside,
+  preferenceSections,
+  usePreferenceNavigation,
+} from './Aside';
 import type { BasePreferences } from './BasePreferences';
 import { collectionPreferenceDefinitions } from './CollectionDefinitions';
 import { collectionPreferences } from './collectionPreferences';
 import { globalPreferenceDefinitions } from './GlobalDefinitions';
 import { globalPreferences } from './globalPreferences';
 import { useDarkMode } from './Hooks';
-import { DefaultPreferenceItemRender } from './Renderers';
+import {
+  ColorPickerPreferenceItem,
+  DefaultPreferenceItemRender,
+  HeaderItemsPreferenceItem,
+} from './Renderers';
+import { filterPreferences } from './search';
 import type { GenericPreferences, PreferenceItem } from './types';
 import { userPreferenceDefinitions } from './UserDefinitions';
 import { userPreferences } from './userPreferences';
-import { useTopChild } from './useTopChild';
 
 export type PreferenceType = keyof typeof preferenceInstances;
 
@@ -63,21 +73,18 @@ type SubcategoryDocumentation = {
   readonly label: LocalizedString | (() => LocalizedString);
 };
 
-type VisiblePreferenceSubcategory = readonly [
-  string,
-  {
-    readonly title: GenericPreferences[string]['subCategories'][string]['title'];
-    readonly description?: GenericPreferences[string]['subCategories'][string]['description'];
-    readonly items: RA<readonly [string, PreferenceItem<any>]>;
-  },
-];
+type VisiblePreferenceGroup = {
+  readonly title: GenericPreferences[string]['subCategories'][string]['title'];
+  readonly description?: GenericPreferences[string]['subCategories'][string]['description'];
+  readonly items: RA<readonly [string, PreferenceItem<any>]>;
+};
 
-type VisiblePreferenceCategory = readonly [
+export type VisiblePreferenceCategory = readonly [
   string,
   {
     readonly title: GenericPreferences[string]['title'];
     readonly description?: GenericPreferences[string]['description'];
-    readonly subCategories: RA<VisiblePreferenceSubcategory>;
+    readonly subCategories: RA<readonly [string, VisiblePreferenceGroup]>;
   },
 ];
 
@@ -124,13 +131,6 @@ function Preferences({
   const navigate = useNavigate();
 
   const basePreferences = preferenceInstances[prefType];
-  const definitions = usePrefDefinitions(prefType);
-  const heading =
-    prefType === 'collection'
-      ? preferencesText.collectionPreferences()
-      : prefType === 'global'
-        ? resourcesText.globalPreferences()
-        : preferencesText.preferences();
 
   React.useEffect(
     () =>
@@ -141,19 +141,10 @@ function Preferences({
     [basePreferences, handleChangesMade, handleRestartNeeded]
   );
 
-  const {
-    visibleChild,
-    forwardRefs,
-    scrollContainerRef,
-    setVisibleChild,
-    references,
-  } = useTopChild();
-
   return (
-    <Container.FullGray>
-      <H2 className="text-2xl">{heading}</H2>
+    <Container.FullGray className="h-full">
       <Form
-        className="contents"
+        className="min-h-0 flex-1"
         onSubmit={(): void =>
           loading(
             basePreferences
@@ -166,39 +157,146 @@ function Preferences({
           )
         }
       >
-        <div
-          className="relative flex flex-col gap-6 overflow-y-auto md:flex-row"
-          ref={scrollContainerRef}
-        >
-          <PreferencesAside
-            activeCategory={visibleChild}
-            definitions={definitions}
-            prefType={prefType}
-            references={references}
-            setActiveCategory={setVisibleChild}
-          />
-          <PreferencesContent
-            definitions={definitions}
-            forwardRefs={forwardRefs}
-            prefType={prefType}
-          />
-        </div>
-        <div className="flex justify-end">
-          {changesMade ? (
-            <Submit.Save>{commonText.save()}</Submit.Save>
-          ) : (
-            <Link.Secondary href="/specify/">
-              {commonText.close()}
-            </Link.Secondary>
-          )}
-        </div>
+        <PreferencesPanel
+          action={
+            changesMade ? (
+              <Submit.Save>{commonText.save()}</Submit.Save>
+            ) : (
+              <Link.Secondary href="/specify/">
+                {commonText.close()}
+              </Link.Secondary>
+            )
+          }
+          prefType={prefType}
+        />
       </Form>
     </Container.FullGray>
   );
 }
 
-/** Hide invisible preferences. Remote empty categories and subCategories */
-export function usePrefDefinitions(prefType: PreferenceType = 'user') {
+/** App Resources supplies its own title and actions and owns the page URL. */
+export function PreferencesPanel({
+  action,
+  prefType = 'user',
+}: {
+  readonly action?: JSX.Element;
+  readonly prefType?: PreferenceType;
+}): JSX.Element {
+  const heading =
+    prefType === 'collection'
+      ? preferencesText.collectionPreferences()
+      : prefType === 'global'
+        ? resourcesText.globalPreferences()
+        : preferencesText.userPreferences();
+  const definitions = usePrefDefinitions(prefType);
+  const [search, setSearch] = React.useState('');
+  const query = search.trim();
+  const searchRef = React.useRef<HTMLInputElement>(null);
+  const clearSearch = (): void => {
+    setSearch('');
+    searchRef.current?.focus();
+  };
+  const matches = React.useMemo(
+    () => filterPreferences(definitions, query),
+    [definitions, query]
+  );
+  // Global preferences currently have a single category. Link to its groups.
+  const bySubcategory = definitions.length === 1;
+  const sections = React.useMemo(
+    () => preferenceSections(matches, bySubcategory),
+    [matches, bySubcategory]
+  );
+  const { active, registerSection, scroller, handleScroll, jumpTo } =
+    usePreferenceNavigation(sections, query, action === undefined);
+  return (
+    <div className="mx-auto flex h-full min-h-0 w-full max-w-screen-2xl flex-col gap-3 md:gap-4">
+      <div className="flex flex-wrap items-center gap-3 md:gap-4">
+        {action !== undefined && (
+          <H2 className="mr-auto text-2xl">{heading}</H2>
+        )}
+        <span
+          className={
+            query === '' || sections.length === 0
+              ? 'sr-only'
+              : 'text-sm tabular-nums'
+          }
+          role="status"
+        >
+          {query !== '' &&
+            (sections.length === 0
+              ? commonText.noResults()
+              : `${commonText.results()} (${sections.reduce((sum, { count }) => sum + count, 0)})`)}
+        </span>
+        <div
+          className={`relative order-last flex w-full items-center sm:order-none sm:max-w-md sm:flex-1 ${className.hasAltBackground}`}
+        >
+          <span className="pointer-events-none absolute left-3 text-gray-500 dark:text-neutral-400 [&>svg]:h-5 [&>svg]:w-5">
+            {icons.search}
+          </span>
+          <Input.Generic
+            aria-label={preferencesText.searchPreferences()}
+            className="h-10 px-10 placeholder:text-gray-500 dark:placeholder:text-neutral-400 [&::-webkit-search-cancel-button]:hidden"
+            forwardRef={searchRef}
+            placeholder={preferencesText.searchPreferences()}
+            type="search"
+            value={search}
+            onKeyDown={(event): void => {
+              if (event.key === 'Enter') event.preventDefault();
+              if (event.key === 'Escape' && search !== '') {
+                event.preventDefault();
+                event.stopPropagation();
+                clearSearch();
+              }
+            }}
+            onValueChange={setSearch}
+          />
+          {search !== '' && (
+            <Button.Icon
+              className="absolute right-2"
+              icon="x"
+              title={preferencesText.clearSearch()}
+              onClick={clearSearch}
+            />
+          )}
+        </div>
+        {action}
+      </div>
+      {sections.length === 0 ? (
+        <div className="flex flex-1 flex-col items-center justify-center gap-3 rounded-md bg-[color:var(--form-foreground)]">
+          <h3 className="text-lg font-semibold">{commonText.noResults()}</h3>
+          <Button.Secondary onClick={clearSearch}>
+            {preferencesText.clearSearch()}
+          </Button.Secondary>
+        </div>
+      ) : (
+        <div className="flex min-h-0 flex-1 flex-col gap-3 md:flex-row md:gap-4">
+          <PreferencesAside
+            active={active}
+            sections={sections}
+            onSelect={jumpTo}
+          />
+          <div
+            className="relative min-h-0 min-w-0 flex-1 overflow-y-auto [overflow-anchor:none]"
+            ref={scroller}
+            onScroll={handleScroll}
+          >
+            <PreferencesContent
+              bySubcategory={bySubcategory}
+              definitions={matches}
+              forwardRefs={registerSection}
+              prefType={prefType}
+            />
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Hide invisible preferences and remove empty groups. */
+export function usePrefDefinitions(
+  prefType: PreferenceType = 'user'
+): RA<VisiblePreferenceCategory> {
   const isDarkMode = useDarkMode();
   const isRedirecting = React.useContext(userPreferences.Context) !== undefined;
   const preferencesVisibilityContext = React.useMemo(
@@ -386,236 +484,238 @@ export function usePrefDefinitions(prefType: PreferenceType = 'user') {
   }, [definitions, preferencesVisibilityContext, prefType]);
 }
 
-export function PreferencesContent({
+export const PreferencesContent = React.memo(function PreferencesContent({
+  bySubcategory = false,
   forwardRefs,
   prefType = 'user',
-  definitions: passedDefinitions,
+  definitions,
 }: {
+  readonly bySubcategory?: boolean;
   readonly forwardRefs?: (index: number, element: HTMLElement | null) => void;
   readonly prefType?: PreferenceType;
-  readonly definitions?: ReturnType<typeof usePrefDefinitions>;
+  readonly definitions: RA<VisiblePreferenceCategory>;
 }): JSX.Element {
-  const isReadOnly = React.useContext(ReadOnlyContext);
-
-  const hookDefinitions = usePrefDefinitions(prefType);
-  const definitions = passedDefinitions ?? hookDefinitions;
-
-  const basePreferences = preferenceInstances[prefType];
-  const sectionRefs = React.useMemo(
-    () => definitions.map((_, index) => forwardRefs?.bind(undefined, index)),
-    [definitions, forwardRefs]
+  const sectionReferences = React.useMemo(
+    () =>
+      (bySubcategory ? definitions[0][1].subCategories : definitions).map(
+        (_, index) => forwardRefs?.bind(undefined, index)
+      ),
+    [bySubcategory, definitions, forwardRefs]
   );
 
-  const renderSubCategory = React.useCallback(
-    (
-      categoryKey: string,
-      subcategoryKey: string,
-      {
-        title,
-        description = undefined,
-        items,
-      }: {
-        readonly title: LocalizedString | (() => LocalizedString);
-        readonly description?: LocalizedString | (() => LocalizedString);
-        readonly items: readonly (readonly [string, PreferenceItem<any>])[];
-      }
-    ): JSX.Element => {
-      const renderedSubcategoryKey = subcategoryKey;
-      if (categoryKey === 'keyboardShortcuts')
-        [categoryKey, subcategoryKey] = subcategoryKey.split('.');
-      const subcategoryDocument =
-        SUBCATEGORY_DOCS_MAP[categoryKey]?.[subcategoryKey];
-
-      return (
-        <section
-          className="flex flex-col items-start gap-4 md:items-stretch"
-          key={`${categoryKey}-${renderedSubcategoryKey}`}
-        >
-          <div className="flex items-center gap-2">
-            <h4 className={`${className.headerGray} text-xl md:text-center`}>
-              {typeof title === 'function' ? title() : title}
-            </h4>
-            <div className="flex flex-1 justify-end">
-              <Button.Small
-                onClick={(): void =>
-                  items.forEach(([name]) => {
-                    const definition = basePreferences.definition(
-                      categoryKey as never,
-                      subcategoryKey as never,
-                      name as never
-                    );
-                    basePreferences.set(
-                      categoryKey as never,
-                      subcategoryKey as never,
-                      name as never,
-                      definition.defaultValue as never
-                    );
-                  })
-                }
-              >
-                {commonText.reset()}
-              </Button.Small>
-            </div>
-          </div>
-          {subcategoryDocument !== undefined && (
-            <p className="text-gray-500">
-              <Link.NewTab href={subcategoryDocument.href}>
-                <FormatString
-                  text={
-                    typeof subcategoryDocument.label === 'function'
-                      ? subcategoryDocument.label()
-                      : subcategoryDocument.label
-                  }
-                />
-              </Link.NewTab>
-            </p>
-          )}
-          {description !== undefined && (
-            <p>
-              {typeof description === 'function' ? description() : description}
-            </p>
-          )}
-          {items.map(([name, item]) => {
-            const isUrlShortcutEditor =
-              'renderer' in item && item.renderer.name === 'UrlShortcutsEditor';
-            const canEdit =
-              !isReadOnly &&
-              (item.visible !== 'protected' ||
-                hasPermission('/preferences/user', 'edit_protected'));
-            const props = {
-              className: `
-                flex items-start gap-2 md:flex-row flex-col
-                ${isUrlShortcutEditor ? 'w-full' : ''}
-                ${canEdit ? '' : '!cursor-not-allowed'}
-              `,
-              key: name,
-              title: canEdit
-                ? undefined
-                : preferencesText.adminsOnlyPreference(),
-            };
-            const children = (
-              <>
-                {!isUrlShortcutEditor && (
-                  <div className="flex flex-col items-start gap-2 md:flex-1 md:items-stretch">
-                    <p
-                      className={`
-                    flex min-h-[theme(spacing.8)] flex-1 items-center
-                    justify-end md:text-right
-                  `}
-                    >
-                      <FormatString
-                        text={
-                          typeof item.title === 'function'
-                            ? item.title()
-                            : item.title
-                        }
-                      />
-                    </p>
-                    {item.description !== undefined && (
-                      <p className="flex flex-1 text-gray-500 md:text-right justify-end">
-                        {item.description !== undefined && (
-                          <FormatString
-                            text={
-                              typeof item.description === 'function'
-                                ? item.description()
-                                : item.description
-                            }
-                          />
-                        )}
-                      </p>
-                    )}
-                  </div>
-                )}
-                <div
-                  className={`
-                  flex min-h-[theme(spacing.8)] flex-1 flex-col justify-center
-                  gap-2 ${isUrlShortcutEditor ? 'w-full min-w-0' : ''}
-                `}
-                >
-                  <ReadOnlyContext.Provider value={!canEdit}>
-                    {prefType === 'user' ? (
-                      // Needed with UserPrefItem and CollectionPrefItem to avoid calling preferences.use() conditionally
-                      <UserPrefItem
-                        category={categoryKey}
-                        item={item}
-                        name={name}
-                        subcategory={subcategoryKey}
-                      />
-                    ) : prefType === 'collection' ? (
-                      <CollectionPrefItem
-                        category={categoryKey}
-                        item={item}
-                        name={name}
-                        subcategory={subcategoryKey}
-                      />
-                    ) : (
-                      <GlobalPrefItem
-                        category={categoryKey}
-                        item={item}
-                        name={name}
-                        subcategory={subcategoryKey}
-                      />
-                    )}
-                  </ReadOnlyContext.Provider>
-                </div>
-              </>
-            );
-            return 'container' in item && item.container === 'div' ? (
-              <div {...props}>{children}</div>
-            ) : (
-              <label {...props}>{children}</label>
-            );
-          })}
-        </section>
-      );
-    },
-    [isReadOnly, prefType, basePreferences]
-  );
-
-  return (
-    <ShortcutConflictProvider
-      preferences={basePreferences}
-      definitions={preferenceDefinitions[prefType]}
-    >
-      <div className="flex h-fit min-w-0 flex-1 flex-col gap-6">
-        {definitions.map(
-          (
-            [category, { title, description = undefined, subCategories }],
-            index
-          ) => (
-            <ErrorBoundary dismissible key={category}>
-              <Container.Center
-                className="gap-8 overflow-y-visible"
-                forwardRef={sectionRefs[index]}
-                id={category}
-              >
-                <h3 className="text-2xl">
+  const content = (
+    <div className="flex min-w-0 flex-col gap-4">
+      {definitions.map(
+        ([category, { title, description, subCategories }], index) => (
+          <ErrorBoundary dismissible key={category}>
+            <section
+              className={`${className.formStyles} mx-auto w-full max-w-[var(--form-max-width)]
+                  rounded-md border border-gray-300 bg-[color:var(--form-foreground)]
+                  dark:border-neutral-700`}
+              id={category}
+              ref={bySubcategory ? undefined : sectionReferences[index]}
+            >
+              <div className="px-4 py-4 lg:px-6">
+                <h3 className="text-xl font-semibold">
                   {typeof title === 'function' ? title() : title}
                 </h3>
                 {description !== undefined && (
-                  <p>
+                  <p className="mt-1">
                     {typeof description === 'function'
                       ? description()
                       : description}
                   </p>
                 )}
-                {subCategories.map(([subcategory, data]) =>
-                  renderSubCategory(category, subcategory, data)
-                )}
-              </Container.Center>
-            </ErrorBoundary>
-          )
+              </div>
+              {subCategories.map(([key, group], groupIndex) => (
+                <PreferenceGroup
+                  category={category}
+                  forwardRef={
+                    bySubcategory ? sectionReferences[groupIndex] : undefined
+                  }
+                  group={group}
+                  key={key}
+                  prefType={prefType}
+                  subcategory={key}
+                />
+              ))}
+            </section>
+          </ErrorBoundary>
+        )
+      )}
+    </div>
+  );
+  return prefType === 'user' ? (
+    <ShortcutConflictProvider
+      preferences={preferenceInstances[prefType]}
+      definitions={preferenceDefinitions[prefType]}
+    >
+      {content}
+    </ShortcutConflictProvider>
+  ) : (
+    content
+  );
+});
+
+function PreferenceGroup({
+  category,
+  subcategory,
+  group: { title, description, items },
+  prefType,
+  forwardRef,
+}: {
+  readonly category: string;
+  readonly subcategory: string;
+  readonly group: VisiblePreferenceGroup;
+  readonly prefType: PreferenceType;
+  readonly forwardRef?: React.RefCallback<HTMLElement>;
+}): JSX.Element {
+  // Shortcut groups are displayed together but retain their original storage keys.
+  const [categoryKey, subcategoryKey] =
+    category === 'keyboardShortcuts'
+      ? subcategory.split('.')
+      : [category, subcategory];
+  const documentation = SUBCATEGORY_DOCS_MAP[categoryKey]?.[subcategoryKey];
+  const label = typeof title === 'function' ? title() : title;
+  const base = preferenceInstances[prefType];
+  const preferences = React.useContext(base.Context) ?? base;
+  const isReadOnly = React.useContext(ReadOnlyContext);
+  const canEdit = (item: PreferenceItem<unknown>): boolean =>
+    !isReadOnly &&
+    (item.visible !== 'protected' ||
+      hasPermission('/preferences/user', 'edit_protected'));
+  const editable = items.filter(([, item]) => canEdit(item));
+  const PrefItem =
+    prefType === 'user'
+      ? UserPrefItem
+      : prefType === 'collection'
+        ? CollectionPrefItem
+        : GlobalPrefItem;
+
+  return (
+    <section id={`${category}.${subcategory}`} ref={forwardRef}>
+      <div
+        className="flex flex-wrap items-center gap-x-3 border-y border-gray-200
+        bg-gray-50 px-4 py-2 dark:border-neutral-700 dark:bg-neutral-800 lg:px-6"
+      >
+        <h4 className="mr-auto font-semibold">{label}</h4>
+        {documentation !== undefined && (
+          <Link.NewTab className="text-sm" href={documentation.href}>
+            <FormatString text={documentation.label} />
+          </Link.NewTab>
+        )}
+        {editable.length > 0 && (
+          <Button.LikeLink
+            className="gap-1 rounded px-1 py-1 text-sm text-gray-600 hover:underline dark:text-neutral-300 [&>svg]:h-4 [&>svg]:w-4"
+            onClick={(): void =>
+              editable.forEach(([name]) => {
+                const { defaultValue } = preferences.definition(
+                  categoryKey,
+                  subcategoryKey,
+                  name
+                ) as PreferenceItem<unknown>;
+                preferences.set(
+                  categoryKey,
+                  subcategoryKey,
+                  name,
+                  defaultValue
+                );
+              })
+            }
+          >
+            {icons.restore}
+            {commonText.reset()}
+            <span className="sr-only">{label}</span>
+          </Button.LikeLink>
         )}
       </div>
-    </ShortcutConflictProvider>
+      {description !== undefined && (
+        <p className="px-4 pt-3 text-sm text-gray-600 dark:text-neutral-300 lg:px-6">
+          {typeof description === 'function' ? description() : description}
+        </p>
+      )}
+      <div className="divide-y divide-gray-200 px-4 dark:divide-neutral-700 lg:px-6">
+        {items.map(([name, item]) => {
+          const Row =
+            'container' in item && item.container === 'div' ? 'div' : 'label';
+          const allowed = canEdit(item);
+          const renderer = 'renderer' in item ? item.renderer : undefined;
+          const layout = preferenceLayout(item);
+          return (
+            <Row
+              className={`flex gap-x-6 gap-y-2 py-3 ${layout.row} ${allowed ? '' : '!cursor-not-allowed'}`}
+              key={name}
+              title={
+                !allowed && item.visible === 'protected'
+                  ? preferencesText.adminsOnlyPreference()
+                  : undefined
+              }
+            >
+              {renderer !== UrlShortcutsEditor && (
+                <span
+                  className={`flex min-h-8 min-w-0 flex-col justify-center gap-1 break-words ${layout.label}`}
+                >
+                  <span className="font-medium">
+                    <FormatString text={item.title} />
+                  </span>
+                  {item.description !== undefined && (
+                    <span className="text-[0.875em] leading-snug text-gray-600 dark:text-neutral-300">
+                      <FormatString text={item.description} />
+                    </span>
+                  )}
+                </span>
+              )}
+              <div
+                className={`flex min-h-8 min-w-0 flex-col justify-center gap-1 ${layout.control}`}
+              >
+                <ReadOnlyContext.Provider value={!allowed}>
+                  <PrefItem
+                    category={categoryKey}
+                    item={item}
+                    name={name}
+                    subcategory={subcategoryKey}
+                  />
+                </ReadOnlyContext.Provider>
+              </div>
+            </Row>
+          );
+        })}
+      </div>
+    </section>
   );
 }
 
+function preferenceLayout(item: PreferenceItem<any>): {
+  readonly row: string;
+  readonly label: string;
+  readonly control: string;
+} {
+  const renderer = 'renderer' in item ? item.renderer : undefined;
+  if (renderer === UrlShortcutsEditor || renderer === HeaderItemsPreferenceItem)
+    return { row: 'flex-col', label: '', control: 'w-full' };
+  if (
+    renderer === ColorPickerPreferenceItem ||
+    ('type' in item && item.type === 'java.lang.Boolean')
+  )
+    return {
+      row: 'items-center justify-between',
+      label: '',
+      control: 'shrink-0',
+    };
+  // Let the controls wrap below their label in narrow resource editor panes.
+  return {
+    row: 'flex-wrap items-start',
+    label: 'flex-[3_1_16rem]',
+    control: 'flex-[2_1_13rem]',
+  };
+}
+
 function FormatString({
-  text,
+  text: source,
 }: {
-  readonly text: JSX.Element | LocalizedString;
+  readonly text: PreferenceItem<unknown>['title'];
 }): JSX.Element {
+  const text = typeof source === 'function' ? source() : source;
   return typeof text === 'object' ? (
     text
   ) : text.includes('<key>') ? (
