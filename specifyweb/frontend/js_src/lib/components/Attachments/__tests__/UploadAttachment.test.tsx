@@ -123,6 +123,44 @@ describe('UploadAttachment', () => {
     expect(attachment.get('origFilename')).toBe('example.org');
   });
 
+  test('adds HTTPS when leaving a bare address and preserves the entire destination', async () => {
+    const handleUploaded = jest.fn();
+    const { getByRole, user } = mountAttachment(
+      <UploadAttachment onUploaded={handleUploaded} />
+    );
+    const input = getByRole('textbox', { name: 'External resource URL' });
+    const address = 'github.com/specify/specify7/issues/7727?view=full#issue';
+    await user.click(input);
+    await user.paste(address);
+    await user.tab();
+    expect(input).toHaveValue(`https://${address}`);
+    expect(input).toBeValid();
+    expect(handleUploaded).not.toHaveBeenCalled();
+    await user.click(getByRole('button', { name: 'Add external URL' }));
+    expect(handleUploaded.mock.calls[0][0].get('resourceURL')).toBe(
+      `https://${address}`
+    );
+  });
+
+  test.each([
+    ['example.org', 'https://example.org/'],
+    ['example.org:8443/image.jpg', 'https://example.org:8443/image.jpg'],
+    ['//example.org/record', 'https://example.org/record'],
+    ['http://example.org/page', 'http://example.org/page'],
+  ])(
+    'completes %s on Enter without waiting for blur',
+    async (value, expected) => {
+      const handleUploaded = jest.fn();
+      const { getByRole, user } = mountAttachment(
+        <UploadAttachment onUploaded={handleUploaded} />
+      );
+      const input = getByRole('textbox', { name: 'External resource URL' });
+      await user.type(input, `${value}{Enter}`);
+      expect(handleUploaded).toHaveBeenCalledTimes(1);
+      expect(handleUploaded.mock.calls[0][0].get('resourceURL')).toBe(expected);
+    }
+  );
+
   test.each([
     ['https://example.org/', 'example.org'],
     ['https://example.org/articles/vision.html?campaign=1#top', 'vision.html'],
@@ -150,7 +188,13 @@ describe('UploadAttachment', () => {
     expect(container.querySelector('input[type="file"]')).not.toBeNull();
   });
 
-  test('rejects non-HTTP external URLs', async () => {
+  test.each([
+    'javascript:alert(1)',
+    'ftp://example.org/file',
+    '/relative/path',
+    'name@example.org',
+    'invalid',
+  ])('rejects invalid external address %s', async (value) => {
     const handleUploaded = jest.fn();
     const { getByRole, user } = mountAttachment(
       <LoadingContext.Provider value={f.void}>
@@ -163,7 +207,7 @@ describe('UploadAttachment', () => {
 
     await user.type(
       getByRole('textbox', { name: 'External resource URL' }),
-      'javascript:alert(1)'
+      value
     );
     await user.click(getByRole('button', { name: 'Add external URL' }));
 
@@ -173,27 +217,30 @@ describe('UploadAttachment', () => {
     );
   });
 
-  test('rejects normalized URLs that exceed the field limit', async () => {
-    const handleUploaded = jest.fn();
-    const { getByRole, user } = mountAttachment(
-      <LoadingContext.Provider value={f.void}>
-        <UploadAttachment
-          attachmentServerAvailable={false}
-          onUploaded={handleUploaded}
-        />
-      </LoadingContext.Provider>
-    );
+  test.each(['https://example.org/', 'example.org/'])(
+    'rejects normalized URLs starting with %s that exceed the field limit',
+    async (prefix) => {
+      const handleUploaded = jest.fn();
+      const { getByRole, user } = mountAttachment(
+        <LoadingContext.Provider value={f.void}>
+          <UploadAttachment
+            attachmentServerAvailable={false}
+            onUploaded={handleUploaded}
+          />
+        </LoadingContext.Provider>
+      );
 
-    const input = `https://example.org/${'a '.repeat(502)}`;
-    const urlInput = getByRole('textbox', { name: 'External resource URL' });
-    fireEvent.change(urlInput, { target: { value: input } });
-    await user.click(getByRole('button', { name: 'Add external URL' }));
+      const input = `${prefix}${'a '.repeat(502)}`;
+      const urlInput = getByRole('textbox', { name: 'External resource URL' });
+      fireEvent.change(urlInput, { target: { value: input } });
+      await user.click(getByRole('button', { name: 'Add external URL' }));
 
-    expect(handleUploaded).not.toHaveBeenCalled();
-    expect(getByRole('alert')).toHaveTextContent(
-      'URL must be 1,024 characters or fewer.'
-    );
-  });
+      expect(handleUploaded).not.toHaveBeenCalled();
+      expect(getByRole('alert')).toHaveTextContent(
+        'URL must be 1,024 characters or fewer.'
+      );
+    }
+  );
 
   test('preserves and rejects an overlong pasted URL', async () => {
     const handleUploaded = jest.fn();

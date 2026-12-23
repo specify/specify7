@@ -157,6 +157,17 @@ function ProtectedAttachmentsPlugin({
   );
 }
 
+/** Complete bare web addresses without turning a path, email, or other scheme into a link. */
+function withDefaultHttps(value: string): string {
+  const trimmed = value.trim();
+  const address = trimmed.replace(/^\/\//u, '');
+  const startsWithHost =
+    /^(?:(?:[\p{L}\d-]+\.)+[\p{L}\d-]+|localhost|\[[\da-f:]+\])(?::\d+)?(?:[/?#]|$)/iu.test(
+      address
+    );
+  return startsWithHost ? `https://${address}` : trimmed;
+}
+
 export function UploadAttachment({
   onUploaded: handleUploaded,
   attachmentServerAvailable,
@@ -183,7 +194,7 @@ export function UploadAttachment({
   const canUploadFile = attachmentServerAvailable ?? true;
 
   const addExternalAttachment = (): void => {
-    const result = validateExternalResourceURL(externalUrl);
+    const result = validateExternalResourceURL(withDefaultHttps(externalUrl));
     if ('error' in result) {
       setUrlError(result.error);
       return;
@@ -274,6 +285,7 @@ export function UploadAttachment({
             placeholder="https://…"
             type="url"
             value={externalUrl}
+            onBlur={(): void => setExternalUrl(withDefaultHttps)}
             onKeyDown={(event): void => {
               if (event.key === 'Enter') {
                 event.preventDefault();

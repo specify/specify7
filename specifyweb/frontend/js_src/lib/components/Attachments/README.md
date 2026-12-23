@@ -30,8 +30,9 @@ unfiltered attachment URL field mapped to `associatedMedia` is aggregated
 automatically. Filtered fields retain row-based behavior and may produce
 duplicate core identifiers if multiple attachments match.
 
-On the attachment form, clear any unsubmitted external URL before selecting or
-dropping a file.
+The attachment form adds `https://` to bare addresses such as `example.org` when
+you leave the field or add the link. Explicit `http://` links keep their
+protocol. Clear any unsubmitted URL before selecting or dropping a file.
 
 WorkBench validates mapped `Attachment.resourceURL` values during validation and
 upload. Non-empty values must be valid HTTP(S) URLs; optional URL cells may be
