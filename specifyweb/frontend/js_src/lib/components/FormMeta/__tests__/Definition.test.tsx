@@ -1,7 +1,9 @@
 import { renderHook, screen, waitFor } from '@testing-library/react';
 import React from 'react';
 
+import { commonText } from '../../../localization/common';
 import { formsText } from '../../../localization/forms';
+import { mainText } from '../../../localization/main';
 import { resourcesText } from '../../../localization/resources';
 import { requireContext } from '../../../tests/helpers';
 import { mount } from '../../../tests/reactUtils';
@@ -33,11 +35,13 @@ afterEach(() => {
   removeCache('forms', 'useFieldLabels');
 });
 
-async function openDefinition(): Promise<
+async function openDefinition({
+  unloadProtects = [],
+}: { readonly unloadProtects?: RA<string> } = {}): Promise<
   Pick<ReturnType<typeof mount>, 'unmount' | 'user'>
 > {
   const { user, unmount } = mount(
-    <UnloadProtectsContext.Provider value={[]}>
+    <UnloadProtectsContext.Provider value={unloadProtects}>
       <Definition table={tables.Collector} viewDescription={undefined} />
     </UnloadProtectsContext.Provider>
   );
@@ -125,4 +129,23 @@ test('keeps the auto form and label choices together', async () => {
   expect(userPreferences.get('form', 'preferences', 'useCustomForm')).toContain(
     'Agent'
   );
+});
+
+// [FormMeta] Cancel the reload after changing labels with unsaved edits
+test('warns before reloading unsaved changes', async () => {
+  const { user } = await openDefinition({ unloadProtects: ['Unsaved record'] });
+  const labels = screen.getByRole('checkbox', {
+    name: formsText.useFieldLabels(),
+  });
+  await user.click(labels);
+  await user.click(screen.getByRole('button', { name: commonText.close() }));
+
+  const warning = screen.getByRole('dialog', {
+    name: mainText.leavePageConfirmation(),
+  });
+  expect(warning).toHaveTextContent(formsText.unsavedFormUnloadProtect());
+  await user.click(screen.getByRole('button', { name: commonText.cancel() }));
+  expect(warning).not.toBeInTheDocument();
+  expect(labels).toBeVisible();
+  expect(labels).not.toBeChecked();
 });
