@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 
 import { commonText } from '../../../localization/common';
 import { formsText } from '../../../localization/forms';
+import { interactionsText } from '../../../localization/interactions';
 import { wbPlanText } from '../../../localization/wbPlan';
 import { requireContext } from '../../../tests/helpers';
 import { mount } from '../../../tests/reactUtils';
@@ -171,4 +172,22 @@ test('honors the selection for a hidden field', async () => {
   const record = await copy();
   expect(record.get('text1')).toBeUndefined();
   expect(record.get('remarks')).toBe('Original remarks');
+});
+
+// [FormMeta] Carry forward a field selected again after Deselect All
+test('copies a reselected field', async () => {
+  const { user, copy } = await openCarryForward();
+  await user.click(
+    screen.getByRole('checkbox', { name: wbPlanText.revealHiddenFormFields() })
+  );
+  await user.click(
+    screen.getByRole('button', { name: interactionsText.deselectAll() })
+  );
+  const field = tables.CollectionObject.strictGetLiteralField('text1');
+  const checkbox = screen.getByRole('checkbox', { name: field.label });
+  expect(checkbox).not.toBeChecked();
+  await user.click(checkbox);
+  const record = await copy();
+  expect(record.get('text1')).toBe('Flowering');
+  expect(record.get('remarks')).toBeUndefined();
 });
