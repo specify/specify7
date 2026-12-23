@@ -1,8 +1,9 @@
 import { requireContext } from '../../../tests/helpers';
+import { localized } from '../../../utils/types';
 import { getUiFormatters } from '../../FieldFormatters';
 import { getField } from '../helpers';
 import { schema } from '../schema';
-import { FieldBase } from '../specifyField';
+import { FieldBase, LiteralField } from '../specifyField';
 import { strictGetTable, tables } from '../tables';
 
 requireContext();
@@ -99,6 +100,30 @@ test('localized label is retrieved correctly', () =>
   expect(tables.CollectionObject.getField('catalogNumber')?.label).toBe(
     'Cat #'
   ));
+
+test('labels the attachment resourceURL field as Media URL', () =>
+  expect(tables.Attachment.getField('resourceURL')?.label).toBe('Media URL'));
+
+test.each([
+  ['Resource URL', 'Media URL'],
+  ['resourceURL', 'Media URL'],
+  ['Archive link', 'Archive link'],
+])('respects the configured attachment URL caption "%s"', (name, expected) => {
+  const table = tables.Attachment;
+  const definition =
+    table.strictGetLiteralField('resourceURL').datamodelDefinition;
+  const items = jest.replaceProperty(table.localization, 'items', {
+    resourceurl: {
+      ...table.localization.items['title'],
+      name: localized(name),
+    },
+  });
+  try {
+    expect(new LiteralField(table, definition).label).toBe(expected);
+  } finally {
+    items.restore();
+  }
+});
 
 test('if localization label is missing, generate one on the fly', () =>
   expect(tables.DNASequencingRunAttachment.getField('ordinal')?.label).toBe(
