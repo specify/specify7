@@ -66,7 +66,7 @@ def publishing_resource_editor(request, id):
             directory.specifyuser = request.specify_user
             directory.usertype = get_usertype(request.specify_user)
         elif match := re.fullmatch(r'collection_[0-9]+_userType_(.+)', directory_key):
-            directory.usertype = match.group(1).lower()
+            directory.usertype = match.group(1).replace(' ', '').lower()
         ensure_publishing_values(
             request.specify_user, params.get('name'), params.get('mimetype'),
             directory=directory,
