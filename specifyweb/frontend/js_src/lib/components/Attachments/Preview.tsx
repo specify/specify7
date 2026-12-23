@@ -54,20 +54,14 @@ export function Thumbnail({
   readonly attachment: SerializedResource<Attachment>;
   readonly thumbnail: AttachmentThumbnail | undefined;
 }): JSX.Element | null {
-  return thumbnail === undefined ? null : thumbnail.externalFallback !==
-    undefined ? (
-    <ExternalThumbnail
-      attachment={attachment}
-      key={thumbnail.src}
-      thumbnail={thumbnail}
-    />
-  ) : (
+  if (thumbnail === undefined) return null;
+  const alt =
+    typeof attachment.title === 'string' && attachment.title.length > 0
+      ? attachment.title
+      : thumbnail.alt;
+  return thumbnail.externalFallback === undefined ? (
     <img
-      alt={
-        typeof attachment.title === 'string' && attachment.title.length > 0
-          ? attachment.title
-          : thumbnail.alt
-      }
+      alt={alt}
       className={`
         max-h-full max-w-full border-2 border-white object-contain
         dark:border-black
@@ -83,47 +77,67 @@ export function Thumbnail({
           : undefined
       }
     />
+  ) : (
+    <ExternalThumbnail
+      alt={alt ?? ''}
+      key={thumbnail.src}
+      thumbnail={thumbnail}
+    />
   );
 }
 
 function ExternalThumbnail({
-  attachment,
+  alt,
   thumbnail,
 }: {
-  readonly attachment: SerializedResource<Attachment>;
+  readonly alt: string;
   readonly thumbnail: AttachmentThumbnail;
 }): JSX.Element {
+  const { src, handleError } = useExternalImage(thumbnail.src);
+  return (
+    <img
+      alt={alt}
+      className="max-h-full max-w-full border-2 border-white object-contain dark:border-black"
+      referrerPolicy="no-referrer"
+      src={src ?? thumbnail.externalFallback}
+      style={{ width: `${thumbnail.width}px`, height: `${thumbnail.height}px` }}
+      onError={handleError}
+    />
+  );
+}
+
+/** Try the URL as an image first, including image endpoints without extensions. */
+export function useExternalImage(url: string): {
+  readonly src: string | undefined;
+  readonly unavailable: boolean;
+  readonly handleError: () => void;
+} {
   const [directFailed, setDirectFailed] = React.useState(false);
   const [resolvedFailed, setResolvedFailed] = React.useState(false);
   const [resolved] = useAsyncState(
     React.useCallback(async () => {
       if (!directFailed) return undefined;
-      try {
-        return (await resolveExternalThumbnail(thumbnail.src)) ?? false;
-      } catch (error) {
-        console.warn('Unable to resolve external attachment thumbnail', error);
-        return false;
-      }
-    }, [directFailed, thumbnail.src]),
+      const image = await resolveExternalThumbnail(url).catch(
+        (error: unknown) => {
+          console.warn(
+            'Unable to resolve external attachment thumbnail',
+            error
+          );
+          return undefined;
+        }
+      );
+      return image ?? false;
+    }, [directFailed, url]),
     false
   );
-  const src = !directFailed
-    ? thumbnail.src
-    : typeof resolved === 'string' && !resolvedFailed
-      ? resolved
-      : thumbnail.externalFallback;
-  return (
-    <img
-      alt={attachment.title || thumbnail.alt || ''}
-      className="max-h-full max-w-full border-2 border-white object-contain dark:border-black"
-      referrerPolicy="no-referrer"
-      src={src}
-      style={{ width: `${thumbnail.width}px`, height: `${thumbnail.height}px` }}
-      onError={(): void => {
-        if (!directFailed) setDirectFailed(true);
-        else if (typeof resolved === 'string' && !resolvedFailed)
-          setResolvedFailed(true);
-      }}
-    />
-  );
+  const preview =
+    typeof resolved === 'string' && !resolvedFailed ? resolved : undefined;
+  return {
+    unavailable: resolved === false || resolvedFailed,
+    src: directFailed ? preview : url,
+    handleError: (): void => {
+      if (!directFailed) setDirectFailed(true);
+      else if (typeof resolved === 'string') setResolvedFailed(true);
+    },
+  };
 }

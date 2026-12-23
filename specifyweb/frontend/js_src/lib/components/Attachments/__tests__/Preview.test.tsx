@@ -1,4 +1,4 @@
-import { fireEvent, waitFor } from '@testing-library/react';
+import { act, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
 
 import { overrideAjax } from '../../../tests/ajax';
@@ -105,6 +105,70 @@ describe('Thumbnail', () => {
     expect(
       getByRole('link', { name: /Open external resource/ })
     ).toHaveAttribute('href', url);
+  });
+
+  test('keeps the viewer link and page preview in sync when the URL changes', async () => {
+    const url = 'https://github.com/specify/specify7/issues/7727';
+    const attachment = new tables.Attachment.Resource({
+      ...testAttachment,
+      attachmentLocation: null,
+      mimeType: null,
+      resourceURL: url,
+      title: 'github.com',
+    });
+    const { getByRole, getByText, findByRole, queryByText } = mount(
+      <AttachmentViewer
+        attachment={attachment}
+        related={[undefined, jest.fn()]}
+        showMeta
+        onViewRecord={undefined}
+      />
+    );
+    expect(getByText(url)).toBeVisible();
+    const link = getByRole('link', { name: /Open external resource/u });
+    expect(link).toHaveAttribute('href', url);
+    expect(link).toHaveAttribute('target', '_blank');
+    fireEvent.error(getByRole('img'));
+    const preview = await findByRole('img');
+    expect(preview).toHaveAttribute('src', resolvedThumbnail);
+    expect(preview).toHaveAttribute('referrerpolicy', 'no-referrer');
+    fireEvent.load(preview);
+
+    const newUrl = 'https://external.example/image/42';
+    await act(() => attachment.set('resourceURL', newUrl));
+    expect(queryByText(url)).not.toBeInTheDocument();
+    expect(getByRole('img')).toHaveAttribute('src', newUrl);
+    expect(getByRole('link')).toHaveAttribute('href', newUrl);
+    expect(thumbnailResponse).toHaveBeenCalledTimes(1);
+  });
+
+  test('keeps the destination and form controls visible without an image', async () => {
+    thumbnailResponse.mockImplementationOnce(() => ({ thumbnail: null }));
+    const url = 'https://external.example/no-image';
+    const attachment = new tables.Attachment.Resource({
+      ...testAttachment,
+      attachmentLocation: null,
+      resourceURL: url,
+    });
+    const toggle = jest.fn();
+    const { getByRole, getByText, queryByRole, user } = mount(
+      <AttachmentViewer
+        attachment={attachment}
+        related={[undefined, jest.fn()]}
+        showMeta
+        onToggleSidebar={toggle}
+        onViewRecord={undefined}
+      />
+    );
+    fireEvent.error(getByRole('img'));
+    await waitFor(() => expect(thumbnailResponse).toHaveBeenCalledTimes(1));
+    expect(queryByRole('img')).not.toBeInTheDocument();
+    expect(getByText(url)).toBeVisible();
+    expect(getByRole('link')).toHaveAttribute('href', url);
+    const hide = getByRole('button', { name: 'Hide Form' });
+    expect(hide).toHaveAttribute('aria-expanded', 'true');
+    await user.click(hide);
+    expect(toggle).toHaveBeenCalledTimes(1);
   });
 
   test('allows reopening the metadata form for an external attachment', () => {

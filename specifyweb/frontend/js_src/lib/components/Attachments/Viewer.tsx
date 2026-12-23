@@ -9,14 +9,18 @@ import { useAsyncState } from '../../hooks/useAsyncState';
 import { attachmentsText } from '../../localization/attachments';
 import { commonText } from '../../localization/common';
 import { notificationsText } from '../../localization/notifications';
+import { wbText } from '../../localization/workbench';
 import { f } from '../../utils/functools';
 import type { GetSet } from '../../utils/types';
 import { localized } from '../../utils/types';
 import { Button } from '../Atoms/Button';
+import { className } from '../Atoms/className';
+import { icons } from '../Atoms/Icons';
 import { Link } from '../Atoms/Link';
 import { ReadOnlyContext, SearchDialogContext } from '../Core/Contexts';
 import type { AnySchema } from '../DataModel/helperTypes';
 import type { SpecifyResource } from '../DataModel/legacyTypes';
+import { resourceOn } from '../DataModel/resource';
 import { serializeResource } from '../DataModel/serializers';
 import type { SpecifyTable } from '../DataModel/specifyTable';
 import { getTable } from '../DataModel/tables';
@@ -37,7 +41,7 @@ import {
   useAttachmentServerStatus,
 } from './attachments';
 import { AttachmentRecordLink, getAttachmentTable } from './Cell';
-import { Thumbnail } from './Preview';
+import { Thumbnail, useExternalImage } from './Preview';
 
 export function AttachmentViewer({
   attachment,
@@ -55,12 +59,19 @@ export function AttachmentViewer({
     | undefined;
 }): JSX.Element {
   const attachmentServerStatus = useAttachmentServerStatus();
-  const serialized = React.useMemo(
-    () => serializeResource(attachment),
-    [attachment]
+  const externalResourceURL = React.useSyncExternalStore(
+    React.useCallback(
+      (notify) => resourceOn(attachment, 'change:resourceURL', notify, false),
+      [attachment]
+    ),
+    () => normalizeExternalResourceURL(attachment.get('resourceURL') ?? '')
   );
-  const externalResourceURL = normalizeExternalResourceURL(
-    attachment.get('resourceURL') ?? ''
+  const serialized = React.useMemo(
+    () => ({
+      ...serializeResource(attachment),
+      resourceURL: externalResourceURL ?? null,
+    }),
+    [attachment, externalResourceURL]
   );
   const [originalUrl] = useAsyncState(
     React.useCallback(
@@ -123,7 +134,7 @@ export function AttachmentViewer({
   const [thumbnail] = useAsyncState(
     React.useCallback(
       async () =>
-        externalResourceURL !== undefined ||
+        externalResourceURL === undefined &&
         attachmentServerStatus !== 'unavailable'
           ? fetchThumbnail(serialized)
           : undefined,
@@ -158,94 +169,90 @@ export function AttachmentViewer({
   const isTiffImage = mimeType === 'image/tiff' || mimeType === 'image/tif';
 
   return (
-    <>
-      <div className="flex min-h-[theme(spacing.60)] w-full min-w-[theme(spacing.60)] flex-1 items-center justify-center">
-        {externalResourceURL !== undefined ? (
-          <div className="flex flex-col items-center gap-2">
-            <Thumbnail attachment={serialized} thumbnail={thumbnail} />
-            <Link.NewTab href={externalResourceURL}>
-              {attachmentsText.openExternalResource()}
-            </Link.NewTab>
-            {canToggleSidebar && (
-              <Button.Icon
-                icon={
-                  isSidebarExpanded ? 'chevronDoubleRight' : 'chevronDoubleLeft'
-                }
-                title={
-                  isSidebarExpanded
-                    ? attachmentsText.hideForm()
-                    : attachmentsText.showForm()
-                }
-                onClick={onToggleSidebar}
+    <div
+      className={
+        externalResourceURL === undefined
+          ? 'contents'
+          : 'flex min-w-0 flex-1 flex-wrap content-start gap-4'
+      }
+    >
+      {typeof externalResourceURL === 'string' ? (
+        <ExternalResource
+          key={externalResourceURL}
+          showMeta={isSidebarExpanded}
+          title={title}
+          url={externalResourceURL}
+          onToggleSidebar={canToggleSidebar ? onToggleSidebar : undefined}
+        />
+      ) : (
+        <div className="flex min-h-[theme(spacing.60)] w-full min-w-[theme(spacing.60)] flex-1 items-center justify-center">
+          {attachmentServerStatus === 'unavailable' ? (
+            <AttachmentServerUnavailable />
+          ) : displayOriginal === 'full' && !isTiffImage ? (
+            originalUrl === undefined ? (
+              loadingGif
+            ) : type === 'image' ? (
+              <div className="h-full w-full">
+                <TransformWrapper
+                  centerOnInit
+                  centerZoomedOut
+                  maxScale={8}
+                  minScale={0.5}
+                  wheel={{ step: 0.15 }}
+                >
+                  <ImageTransformContent
+                    alt={typeof title === 'string' ? title : ''}
+                    canToggleSidebar={canToggleSidebar}
+                    isSidebarExpanded={isSidebarExpanded}
+                    showControls={areControlsVisible}
+                    src={originalUrl}
+                    thumbnail={thumbnail?.src}
+                    onToggleSidebar={onToggleSidebar}
+                  />
+                </TransformWrapper>
+              </div>
+            ) : type === 'video' ? (
+              /*
+               * Subtitles for attachments not yet supported
+               */
+              // eslint-disable-next-line jsx-a11y/media-has-caption
+              <video
+                autoPlay={autoPlay}
+                className="h-full w-full"
+                controls
+                src={originalUrl}
               />
-            )}
-          </div>
-        ) : attachmentServerStatus === 'unavailable' ? (
-          <AttachmentServerUnavailable />
-        ) : displayOriginal === 'full' && !isTiffImage ? (
-          originalUrl === undefined ? (
-            loadingGif
-          ) : type === 'image' ? (
-            <div className="h-full w-full">
-              <TransformWrapper
-                centerOnInit
-                centerZoomedOut
-                maxScale={8}
-                minScale={0.5}
-                wheel={{ step: 0.15 }}
+            ) : type === 'audio' ? (
+              /*
+               * Subtitles for attachments not yet supported
+               */
+              // eslint-disable-next-line jsx-a11y/media-has-caption
+              <audio
+                autoPlay={autoPlay}
+                className="w-full"
+                controls
+                src={originalUrl}
+              />
+            ) : (
+              <object
+                aria-label={title}
+                className="h-full w-full border-0"
+                data={originalUrl}
+                type={mimeType}
               >
-                <ImageTransformContent
-                  alt={typeof title === 'string' ? title : ''}
-                  canToggleSidebar={canToggleSidebar}
-                  isSidebarExpanded={isSidebarExpanded}
-                  showControls={areControlsVisible}
-                  src={originalUrl}
-                  thumbnail={thumbnail?.src}
-                  onToggleSidebar={onToggleSidebar}
+                <img
+                  alt={title}
+                  className="h-full w-full object-scale-down"
+                  src={thumbnail?.src}
+                  onError={reportAttachmentServerFailure}
                 />
-              </TransformWrapper>
-            </div>
-          ) : type === 'video' ? (
-            /*
-             * Subtitles for attachments not yet supported
-             */
-            // eslint-disable-next-line jsx-a11y/media-has-caption
-            <video
-              autoPlay={autoPlay}
-              className="h-full w-full"
-              controls
-              src={originalUrl}
-            />
-          ) : type === 'audio' ? (
-            /*
-             * Subtitles for attachments not yet supported
-             */
-            // eslint-disable-next-line jsx-a11y/media-has-caption
-            <audio
-              autoPlay={autoPlay}
-              className="w-full"
-              controls
-              src={originalUrl}
-            />
+              </object>
+            )
           ) : (
-            <object
-              aria-label={title}
-              className="h-full w-full border-0"
-              data={originalUrl}
-              type={mimeType}
-            >
-              <img
-                alt={title}
-                className="h-full w-full object-scale-down"
-                src={thumbnail?.src}
-                onError={reportAttachmentServerFailure}
-              />
-            </object>
-          )
-        ) : (
-          <Thumbnail attachment={serialized} thumbnail={thumbnail} />
-        )}
-      </div>
+            <Thumbnail attachment={serialized} thumbnail={thumbnail} />
+          )}
+        </div>
+      )}
 
       {
         /*
@@ -254,7 +261,13 @@ export function AttachmentViewer({
          * won't be applied
          */
         isSidebarExpanded ? (
-          <div className="flex flex-col gap-0">
+          <div
+            className={
+              externalResourceURL === undefined
+                ? 'flex flex-col gap-0'
+                : 'flex min-w-0 flex-[1_1_25rem] flex-col'
+            }
+          >
             <ResourceView
               dialog={false}
               isDependent={false}
@@ -265,7 +278,9 @@ export function AttachmentViewer({
                * often includes a URL and other stuff (because it is used in
                * exports)
                */
-              title={title}
+              title={
+                externalResourceURL === undefined ? title : wbText.metadata()
+              }
               viewName={customViewName ?? originalAttachmentsView}
               onAdd={undefined}
               // eslint-disable-next-line react/jsx-handler-names
@@ -314,7 +329,84 @@ export function AttachmentViewer({
           </div>
         ) : undefined
       }
-    </>
+    </div>
+  );
+}
+
+function ExternalResource({
+  url,
+  title,
+  showMeta,
+  onToggleSidebar,
+}: {
+  readonly url: string;
+  readonly title: string | undefined;
+  readonly showMeta: boolean;
+  readonly onToggleSidebar: (() => void) | undefined;
+}): JSX.Element {
+  const { src, unavailable, handleError } = useExternalImage(url);
+  const [loaded, setLoaded] = React.useState(false);
+  const hostname = new URL(url).hostname;
+  return (
+    <div
+      className={`min-w-0 grow self-center ${unavailable ? 'basis-full' : 'basis-80'}`}
+    >
+      <div className="overflow-hidden rounded-lg border border-gray-300 dark:border-neutral-600">
+        {!loaded && !unavailable && (
+          <div className="flex aspect-[2/1] max-h-[60vh] items-center justify-center">
+            <div className="scale-50">{loadingGif}</div>
+          </div>
+        )}
+        {src !== undefined && (
+          <img
+            alt={title === '' ? hostname : (title ?? hostname)}
+            className={`w-full object-contain ${loaded ? 'max-h-[60vh]' : 'h-0'}`}
+            referrerPolicy="no-referrer"
+            src={src}
+            onError={handleError}
+            onLoad={(): void => setLoaded(true)}
+          />
+        )}
+        <div className="flex flex-wrap items-center gap-3 bg-gray-50 p-3 dark:bg-neutral-800">
+          <div
+            className="min-w-0 flex-[1_1_16rem] [overflow-wrap:anywhere]"
+            dir="ltr"
+          >
+            <div className="flex items-center gap-1 font-semibold">
+              {icons.globe}
+              {hostname}
+            </div>
+            <div className="mt-1 select-all text-sm text-gray-700 dark:text-gray-300">
+              {url}
+            </div>
+          </div>
+          <div className="flex grow flex-wrap items-stretch gap-2 text-sm">
+            <Link.Small
+              className="grow !normal-case"
+              href={url}
+              rel="noopener noreferrer"
+              target="_blank"
+              variant={className.infoButton}
+            >
+              {attachmentsText.openExternalResource()}
+              {icons.externalLink}
+              <span className="sr-only">{commonText.opensInNewTab()}</span>
+            </Link.Small>
+            {onToggleSidebar && (
+              <Button.Small
+                aria-expanded={showMeta}
+                className="grow"
+                onClick={onToggleSidebar}
+              >
+                {showMeta
+                  ? attachmentsText.hideForm()
+                  : attachmentsText.showForm()}
+              </Button.Small>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
   );
 }
 
