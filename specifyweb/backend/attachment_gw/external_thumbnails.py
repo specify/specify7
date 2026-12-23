@@ -98,7 +98,9 @@ def fetch_public_resource(url, accepted_types, max_bytes):
         try:
             connection.sock = socket.create_connection((ip, port), timeout=REQUEST_TIMEOUT)
             if parts.scheme == 'https':
-                connection.sock = ssl.create_default_context().wrap_socket(
+                context = ssl.create_default_context()
+                context.minimum_version = ssl.TLSVersion.TLSv1_2
+                connection.sock = context.wrap_socket(
                     connection.sock, server_hostname=host
                 )
             path = urlunsplit(('', '', parts.path or '/', parts.query, ''))
