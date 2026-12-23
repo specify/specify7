@@ -22,12 +22,14 @@ CACHE_SECONDS = 24 * 60 * 60
 FAILURE_CACHE_SECONDS = 5 * 60
 MAX_PAGE_BYTES = 512 * 1024
 MAX_IMAGE_BYTES = 2 * 1024 * 1024
+MAX_ICON_BYTES = 128 * 1024
 MAX_REDIRECTS = 3
 REQUEST_TIMEOUT = 5
 RESOLUTION_TIMEOUT = 12
 MAX_CONCURRENT_RESOLUTIONS = 2
 RESOLUTION_SLOT_SECONDS = 2 * RESOLUTION_TIMEOUT + 5
 IMAGE_TYPES = {'image/jpeg', 'image/png', 'image/gif', 'image/webp'}
+ICON_TYPES = IMAGE_TYPES | {'image/x-icon', 'image/vnd.microsoft.icon'}
 
 
 class ThumbnailResolutionError(Exception):
@@ -56,7 +58,8 @@ def public_target(url):
         if port == 0:
             raise ThumbnailResolutionError('Invalid external URL port')
         addresses = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
-        ips = {ipaddress.ip_address(address[4][0]) for address in addresses}
+        # Preserve the resolver's address preference after checking every result.
+        ips = [ipaddress.ip_address(address[4][0]) for address in addresses]
     except (ValueError, UnicodeError, OSError) as error:
         raise ThumbnailResolutionError('Unable to resolve external URL') from error
 
@@ -67,36 +70,66 @@ def public_target(url):
         for ip in ips
     ):
         raise ThumbnailResolutionError('External URL is not publicly routable')
-    return parts, host, port, str(next(iter(ips)))
+    return parts, host, port, str(ips[0])
 
 
 class ThumbnailMetadata(HTMLParser):
+    image_keys = ('og:image', 'og:image:url', 'og:image:secure_url',
+                  'twitter:image', 'twitter:image:src', 'image_src')
+    title_keys = ('og:title', 'twitter:title', 'title')
+    description_keys = ('og:description', 'twitter:description', 'description')
+
     def __init__(self):
         super().__init__(convert_charrefs=True)
-        self.images = {}
+        self.fields = {}
+        self.in_title = False
+        self.finished = False
+
+    def handle_data(self, data):
+        if self.in_title and not self.finished:
+            self.fields.setdefault('title', data)
+
+    def handle_endtag(self, tag):
+        if tag == 'title':
+            self.in_title = False
+        elif tag == 'head':
+            self.finished = True
 
     def handle_starttag(self, tag, attrs):
-        attrs = {key.lower(): value for key, value in attrs}
-        if tag.lower() == 'meta':
-            name = (attrs.get('property') or attrs.get('name') or '').lower()
-            if name in ('og:image', 'og:image:url', 'twitter:image', 'twitter:image:src'):
-                self.images.setdefault(name, attrs.get('content'))
+        if self.finished:
+            return
+        attrs = {key: value.strip() for key, value in attrs if value}
+        if tag == 'body':
+            self.finished = True
+        elif tag == 'title':
+            self.in_title = True
+        elif tag == 'meta' and attrs.get('content'):
+            name = (attrs.get('property') or attrs.get('name', '')).lower()
+            if name in self.image_keys + self.title_keys + self.description_keys:
+                self.fields.setdefault(name, attrs['content'])
+        elif tag == 'base' and attrs.get('href'):
+            self.fields.setdefault('base', attrs['href'])
+        elif tag == 'link' and attrs.get('href'):
+            rel = attrs.get('rel', '').lower().split()
+            if 'image_src' in rel:
+                self.fields.setdefault('image_src', attrs['href'])
+            if (attrs.get('type', '').lower() == 'image/svg+xml'
+                    or attrs['href'].split('?')[0].lower().endswith('.svg')):
+                return
+            for kind in ('icon', 'apple-touch-icon', 'apple-touch-icon-precomposed'):
+                if kind in rel:
+                    self.fields.setdefault(kind, attrs['href'])
 
-    def image(self):
-        return next(
-            (self.images[name] for name in (
-                'og:image', 'og:image:url', 'twitter:image', 'twitter:image:src'
-            ) if self.images.get(name)),
-            None,
-        )
+    def first(self, keys):
+        return next((self.fields[name] for name in keys if self.fields.get(name)), None)
 
 
-def fetch_public_resource(url, accepted_types, max_bytes):
+def fetch_public_resource(url, accepted_types, max_bytes, *, read_prefix=False, timeout=REQUEST_TIMEOUT):
     for _ in range(MAX_REDIRECTS + 1):
         parts, host, port, ip = public_target(url)
-        connection = http.client.HTTPConnection(host, port, timeout=REQUEST_TIMEOUT)
+        connection = http.client.HTTPConnection(host, port, timeout=timeout)
         try:
-            connection.sock = socket.create_connection((ip, port), timeout=REQUEST_TIMEOUT)
+            connection.sock = socket.create_connection((ip, port), timeout=timeout)
             if parts.scheme == 'https':
                 context = ssl.create_default_context()
                 context.minimum_version = ssl.TLSVersion.TLSv1_2
@@ -106,7 +139,11 @@ def fetch_public_resource(url, accepted_types, max_bytes):
             path = urlunsplit(('', '', parts.path or '/', parts.query, ''))
             connection.request(
                 'GET', path,
-                headers={'Accept': ', '.join(sorted(accepted_types)), 'Accept-Encoding': 'identity'},
+                headers={
+                    'Accept': ', '.join(sorted(accepted_types)),
+                    'Accept-Encoding': 'identity',
+                    'User-Agent': 'Specify7/1.0 (link preview)',
+                },
             )
             response = connection.getresponse()
             if response.status in (301, 302, 303, 307, 308):
@@ -122,7 +159,7 @@ def fetch_public_resource(url, accepted_types, max_bytes):
                 return None, url, content_type
             if response.getheader('Content-Encoding', 'identity').lower() != 'identity':
                 raise ThumbnailResolutionError('Unsupported external page encoding')
-            body = response.read(max_bytes + 1)
+            body = response.read(max_bytes if read_prefix else max_bytes + 1)
             if len(body) > max_bytes:
                 raise ThumbnailResolutionError('External resource is too large')
             return body, url, content_type
@@ -133,28 +170,53 @@ def fetch_public_resource(url, accepted_types, max_bytes):
     raise ThumbnailResolutionError('Too many external page redirects')
 
 
-def resolve_thumbnail(url):
-    body, page_url, _ = fetch_public_resource(
-        url, {'text/html', 'application/xhtml+xml'}, MAX_PAGE_BYTES
-    )
-    if body is None:
-        return None
-    metadata = ThumbnailMetadata()
-    metadata.feed(body.decode('utf-8', errors='replace'))
-    image = metadata.image()
-    if not image:
+def preview_image(base, path, accepted_types, max_bytes):
+    if not path:
         return None
     try:
-        image_url = urljoin(page_url, image.strip())
-    except ValueError as error:
-        raise ThumbnailResolutionError('Invalid thumbnail URL') from error
-    image_data, _, content_type = fetch_public_resource(
-        image_url, IMAGE_TYPES, MAX_IMAGE_BYTES
-    )
-    if image_data is None:
+        data, _, content_type = fetch_public_resource(
+            urljoin(base, path), accepted_types, max_bytes, timeout=3
+        )
+    except (ValueError, ThumbnailResolutionError):
+        # The page metadata is still useful when an optional asset is unavailable.
         return None
-    encoded = base64.b64encode(image_data).decode('ascii')
+    if not data:
+        return None
+    encoded = base64.b64encode(data).decode('ascii')
     return f'data:{content_type};base64,{encoded}'
+
+
+def resolve_thumbnail(url):
+    # Large pages can still publish a complete preview in the HTML head.
+    body, page_url, _ = fetch_public_resource(
+        url, {'text/html', 'application/xhtml+xml'}, MAX_PAGE_BYTES, read_prefix=True
+    )
+    preview = {'thumbnail': None}
+    if body is None:
+        return preview
+    metadata = ThumbnailMetadata()
+    metadata.feed(body.decode('utf-8', errors='replace'))
+    for field, keys, limit in (
+        ('title', metadata.title_keys, 200),
+        ('description', metadata.description_keys, 320),
+    ):
+        value = ' '.join((metadata.first(keys) or '').split())
+        if value:
+            preview[field] = value if len(value) <= limit else value[:limit - 1].rstrip() + '…'
+    try:
+        base = urljoin(page_url, metadata.fields.get('base', ''))
+    except ValueError:
+        base = page_url
+    preview['thumbnail'] = preview_image(
+        base, metadata.first(metadata.image_keys), IMAGE_TYPES, MAX_IMAGE_BYTES
+    )
+    icon = metadata.first(('icon', 'apple-touch-icon', 'apple-touch-icon-precomposed'))
+    favicon = preview_image(
+        base if icon else page_url, icon or '/favicon.ico', ICON_TYPES, MAX_ICON_BYTES
+    )
+    if favicon:
+        preview['favicon'] = favicon
+    return preview
 
 
 def resolve_thumbnail_bounded(url):
@@ -172,7 +234,7 @@ def resolve_thumbnail_bounded(url):
         raise ThumbnailResolutionError('External thumbnail worker failed') from error
     if 'error' in response:
         raise ThumbnailResolutionError(response['error'])
-    return response['thumbnail']
+    return response
 
 
 @contextmanager
@@ -218,7 +280,7 @@ def cached_thumbnail(url, before_resolve: Callable[[], None]):
     try:
         if len(url) > 2048:
             raise ThumbnailResolutionError('Invalid external URL')
-        key = 'external-thumbnail:' + hashlib.sha256(url.encode()).hexdigest()
+        key = 'external-preview:' + hashlib.sha256(url.encode()).hexdigest()
     except UnicodeEncodeError as error:
         raise ThumbnailResolutionError('Invalid external URL') from error
     try:
@@ -232,7 +294,7 @@ def cached_thumbnail(url, before_resolve: Callable[[], None]):
         result = json.loads(cached)
         if 'error' in result:
             raise ThumbnailResolutionError(result['error'])
-        return result['thumbnail']
+        return result
 
     def cache_result(result, ttl):
         if cache is not None:
@@ -244,16 +306,16 @@ def cached_thumbnail(url, before_resolve: Callable[[], None]):
     with thumbnail_resolution_slot():
         before_resolve()
         try:
-            thumbnail = resolve_thumbnail_bounded(url)
+            preview = resolve_thumbnail_bounded(url)
         except ThumbnailResolutionError as error:
             cache_result({'error': str(error)}, FAILURE_CACHE_SECONDS)
             raise
-        cache_result({'thumbnail': thumbnail}, CACHE_SECONDS)
-    return thumbnail
+        cache_result(preview, CACHE_SECONDS)
+    return preview
 
 
 if __name__ == '__main__':
     try:
-        print(json.dumps({'thumbnail': resolve_thumbnail(sys.stdin.read())}))
+        print(json.dumps(resolve_thumbnail(sys.stdin.read())))
     except ThumbnailResolutionError as error:
         print(json.dumps({'error': str(error)}))

@@ -23,6 +23,14 @@ from specifyweb.specify import models
 from . import external_thumbnails, views
 
 
+PAGE_PREVIEW = {
+    'thumbnail': 'data:image/png;base64,aW1hZ2U=',
+    'title': 'Plants & fungi',
+    'description': 'Specimens from the collection.',
+    'favicon': 'data:image/png;base64,aWNvbg==',
+}
+
+
 def addresses(*ips):
     return [
         (socket.AF_INET, socket.SOCK_STREAM, 6, '', (ip, 80))
@@ -115,6 +123,36 @@ class ExternalThumbnailTests(SimpleTestCase):
             )
         response.read.assert_called_once_with(101)
 
+    @patch('specifyweb.backend.attachment_gw.external_thumbnails.preview_image')
+    @patch('specifyweb.backend.attachment_gw.external_thumbnails.http.client.HTTPConnection')
+    @patch('specifyweb.backend.attachment_gw.external_thumbnails.socket.create_connection')
+    @patch('specifyweb.backend.attachment_gw.external_thumbnails.socket.getaddrinfo')
+    def test_large_html_only_reads_bounded_prefix(
+        self, getaddrinfo, create_connection, connection_class, preview_image
+    ):
+        getaddrinfo.return_value = addresses('8.8.8.8', '2001:4860:4860::8888')
+        response = Mock(status=200)
+        response.getheader.side_effect = lambda name, default=None: {
+            'Content-Type': 'text/html',
+        }.get(name, default)
+        body = (
+            b'<title>Botany</title><meta name="description" content="  Rare   plants  ">'
+            b'<link rel="icon" type="image/svg+xml" href="skip.svg">'
+            b'<link rel="alternate icon" href="site.png">'
+            b'</head><body><meta property="og:title" content="Not the title">'
+            + b'x' * external_thumbnails.MAX_PAGE_BYTES
+        )
+        response.read.side_effect = lambda size: body[:size]
+        connection_class.return_value.getresponse.return_value = response
+        preview_image.return_value = None
+        result = external_thumbnails.resolve_thumbnail('http://example.org/page')
+        self.assertEqual(result, {
+            'thumbnail': None, 'title': 'Botany', 'description': 'Rare plants',
+        })
+        response.read.assert_called_once_with(external_thumbnails.MAX_PAGE_BYTES)
+        create_connection.assert_called_once_with(('8.8.8.8', 80), timeout=5)
+        self.assertEqual(preview_image.call_args.args[1], 'site.png')
+
     @patch('specifyweb.backend.attachment_gw.external_thumbnails.http.client.HTTPConnection')
     @patch('specifyweb.backend.attachment_gw.external_thumbnails.socket.create_connection')
     @patch('specifyweb.backend.attachment_gw.external_thumbnails.socket.getaddrinfo')
@@ -142,31 +180,98 @@ class ExternalThumbnailTests(SimpleTestCase):
 
     @patch('specifyweb.backend.attachment_gw.external_thumbnails.fetch_public_resource')
     def test_resolves_metadata_thumbnail_relative_to_final_page(self, fetch):
-        fetch.side_effect = [
-            (
+        image = 'https://example.org/image.png'
+        icon = 'https://example.org/records/icon.png'
+        responses = {
+            'https://example.org/start': (
+                b'<title>Site name</title>'
+                b'<meta property="og:title" content="Plants &amp; fungi">'
+                b'<meta property="og:description" content="Specimens from the collection.">'
                 b'<meta name="twitter:image" content="/twitter.png">'
-                b'<meta property="og:image" content="../image.png">',
+                b'<meta property="og:image" content="../image.png">'
+                b'<link rel="icon" href="icon.png">',
                 'https://example.org/records/123', 'text/html',
             ),
-            (b'image', 'https://example.org/image.png', 'image/png'),
-        ]
+            image: (b'image', image, 'image/png'),
+            icon: (b'icon', icon, 'image/png'),
+        }
+        fetch.side_effect = lambda url, *args, **kwargs: responses[url]
         result = external_thumbnails.resolve_thumbnail('https://example.org/start')
-        self.assertEqual(result, 'data:image/png;base64,aW1hZ2U=')
-        self.assertEqual(fetch.call_args_list[1].args[0], 'https://example.org/image.png')
+        self.assertEqual(result, PAGE_PREVIEW)
 
     @patch('specifyweb.backend.attachment_gw.external_thumbnails.fetch_public_resource')
-    def test_missing_metadata_returns_no_thumbnail(self, fetch):
-        fetch.return_value = (b'<html></html>', 'https://example.org/', 'text/html')
-        self.assertIsNone(external_thumbnails.resolve_thumbnail('https://example.org/'))
+    def test_resolves_twitter_image_and_favicon_against_html_base(self, fetch):
+        page = 'https://example.org/records/123'
+        image = 'https://example.org/assets/preview.png'
+        icon = 'https://example.org/assets/icon.png'
+        responses = {
+            page: (
+                b'<base href="../assets/">'
+                b'<meta name="twitter:image" content="preview.png">'
+                b'<link rel="shortcut icon" href="icon.png">',
+                page, 'text/html',
+            ),
+            image: (b'image', image, 'image/png'),
+            icon: (b'icon', icon, 'image/png'),
+        }
+        fetch.side_effect = lambda url, *args, **kwargs: responses[url]
+        result = external_thumbnails.resolve_thumbnail(page)
+        self.assertEqual(result['thumbnail'], PAGE_PREVIEW['thumbnail'])
+        self.assertEqual(result['favicon'], PAGE_PREVIEW['favicon'])
+
+    @patch('specifyweb.backend.attachment_gw.external_thumbnails.fetch_public_resource')
+    def test_preserves_page_text_when_assets_fail(self, fetch):
+        page = 'https://example.org/records/123'
+
+        def fetch_resource(url, *args, **kwargs):
+            if url == page:
+                return (
+                    b'<title>Plants &amp; fungi</title>'
+                    b'<meta name="description" content="Specimens from the collection.">'
+                    b'<meta property="og:image" content="/missing.jpg">',
+                    page, 'text/html',
+                )
+            raise external_thumbnails.ThumbnailResolutionError('Resource unavailable')
+
+        fetch.side_effect = fetch_resource
+        self.assertEqual(external_thumbnails.resolve_thumbnail(page), {
+            'thumbnail': None,
+            'title': PAGE_PREVIEW['title'],
+            'description': PAGE_PREVIEW['description'],
+        })
+        self.assertIn('https://example.org/missing.jpg', [c.args[0] for c in fetch.call_args_list])
+
+    @patch('specifyweb.backend.attachment_gw.external_thumbnails.fetch_public_resource')
+    def test_non_html_does_not_trigger_asset_requests(self, fetch):
+        url = 'https://example.org/document.pdf'
+        fetch.return_value = (None, url, 'application/pdf')
+        self.assertEqual(external_thumbnails.resolve_thumbnail(url), {'thumbnail': None})
         fetch.assert_called_once()
 
     @patch('specifyweb.backend.attachment_gw.external_thumbnails.fetch_public_resource')
-    def test_unsupported_image_returns_no_thumbnail(self, fetch):
+    def test_missing_metadata_returns_no_thumbnail(self, fetch):
         fetch.side_effect = [
-            (b'<meta property="og:image" content="/image.svg">', 'https://example.org/', 'text/html'),
-            (None, 'https://example.org/image.svg', 'image/svg+xml'),
+            (b'<html></html>', 'https://example.org/records/123', 'text/html'),
+            external_thumbnails.ThumbnailResolutionError('No favicon'),
         ]
-        self.assertIsNone(external_thumbnails.resolve_thumbnail('https://example.org/'))
+        self.assertEqual(external_thumbnails.resolve_thumbnail('https://example.org/'), {'thumbnail': None})
+        self.assertEqual(fetch.call_args_list[1].args[0], 'https://example.org/favicon.ico')
+
+    @patch('specifyweb.backend.attachment_gw.external_thumbnails.fetch_public_resource')
+    def test_unsupported_image_returns_no_thumbnail(self, fetch):
+        page = 'https://example.org/'
+        image = 'https://example.org/image.svg'
+        icon = 'https://example.org/favicon.ico'
+        responses = {
+            page: (b'<meta property="og:image" content="/image.svg">', page, 'text/html'),
+            image: (None, image, 'image/svg+xml'),
+            icon: (b'icon', icon, 'image/x-icon'),
+        }
+        fetch.side_effect = lambda url, *args, **kwargs: responses[url]
+        self.assertEqual(external_thumbnails.resolve_thumbnail(page), {
+            'thumbnail': None,
+            'favicon': 'data:image/x-icon;base64,aWNvbg==',
+        })
 
     def test_invalid_unicode_and_overlong_url_are_rejected_before_cache_lookup(self):
         for url in ('https://example.org/\ud800', 'https://example.org/' + 'a' * 2048):
@@ -179,12 +284,12 @@ class ExternalThumbnailTests(SimpleTestCase):
     @patch('specifyweb.backend.cache.redis.connect.RedisConnection')
     def test_caches_resolved_and_missing_thumbnails(self, connection, redis_string, resolve):
         cache = redis_string.return_value
-        for result in ('data:image/png;base64,aW1hZ2U=', None):
+        for result in (PAGE_PREVIEW, {'thumbnail': None}):
             with self.subTest(result=result):
                 cache.reset_mock()
                 resolve.reset_mock()
                 before_resolve = Mock()
-                cache.get.side_effect = [None, json.dumps({'thumbnail': result})]
+                cache.get.side_effect = [None, json.dumps(result)]
                 resolve.return_value = result
                 self.assertEqual(external_thumbnails.cached_thumbnail('https://example.org/', before_resolve), result)
                 self.assertEqual(external_thumbnails.cached_thumbnail('https://example.org/', before_resolve), result)
@@ -199,7 +304,7 @@ class ExternalThumbnailTests(SimpleTestCase):
         before_resolve = Mock()
         with override_settings(DATABASE_NAME=f'thumbnail-test-{uuid4().hex}'):
             redis = RedisConnection(socket_timeout=1).connection
-            key = _format_key('external-thumbnail:' + hashlib.sha256(url.encode()).hexdigest())
+            key = _format_key('external-preview:' + hashlib.sha256(url.encode()).hexdigest())
             try:
                 for _ in range(2):
                     with self.assertRaisesMessage(
@@ -369,12 +474,12 @@ class ExternalThumbnailTests(SimpleTestCase):
         request.user = SimpleNamespace(is_authenticated=True)
         request.specify_user = SimpleNamespace(id=1)
         request.specify_collection = object()
-        for thumbnail in ('data:image/png;base64,aW1hZ2U=', None):
-            with self.subTest(thumbnail=thumbnail):
-                redis_string.return_value.get.return_value = json.dumps({'thumbnail': thumbnail})
+        for preview in (PAGE_PREVIEW, {'thumbnail': None}):
+            with self.subTest(preview=preview):
+                redis_string.return_value.get.return_value = json.dumps(preview)
                 response = views.external_thumbnail(request)
                 self.assertEqual(response.status_code, 200)
-                self.assertEqual(json.loads(response.content)['thumbnail'], thumbnail)
+                self.assertEqual(json.loads(response.content), preview)
         allow.assert_not_called()
         resolve.assert_not_called()
 
@@ -423,7 +528,7 @@ class ExternalThumbnailTests(SimpleTestCase):
         request.specify_collection = object()
         cache = redis_string.return_value
         cache.get.return_value = None
-        resolve.return_value = 'data:image/png;base64,aW1hZ2U='
+        resolve.return_value = PAGE_PREVIEW
         calls = Mock()
         calls.attach_mock(cache.get, 'cache_get')
         calls.attach_mock(allow, 'allow')
@@ -432,12 +537,12 @@ class ExternalThumbnailTests(SimpleTestCase):
 
         response = views.external_thumbnail(request)
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(json.loads(response.content)['thumbnail'], resolve.return_value)
+        self.assertEqual(json.loads(response.content), resolve.return_value)
         self.assertEqual(calls.mock_calls, [
             call.cache_get(ANY),
             call.allow(1),
             call.resolve('https://example.org/'),
-            call.cache_set(ANY, json.dumps({'thumbnail': resolve.return_value}), time_to_live=86400),
+            call.cache_set(ANY, json.dumps(resolve.return_value), time_to_live=86400),
         ])
 
     @patch('specifyweb.backend.attachment_gw.views.allow_thumbnail_request', return_value=True)
@@ -452,12 +557,10 @@ class ExternalThumbnailTests(SimpleTestCase):
         request.user = SimpleNamespace(is_authenticated=True)
         request.specify_user = SimpleNamespace(id=1)
         request.specify_collection = object()
-        resolve.return_value = 'data:image/png;base64,aW1hZ2U='
+        resolve.return_value = PAGE_PREVIEW
         response = views.external_thumbnail(request)
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(
-            json.loads(response.content)['thumbnail'], resolve.return_value
-        )
+        self.assertEqual(json.loads(response.content), resolve.return_value)
         check_permission.assert_called_once_with(
             request.specify_collection, request.specify_user, models.Attachment, 'read'
         )

@@ -95,7 +95,7 @@ def external_thumbnail(request):
             raise ThumbnailRateLimitExceeded()
 
     try:
-        thumbnail = cached_thumbnail(data['url'], check_rate_limit)
+        preview = cached_thumbnail(data['url'], check_rate_limit)
     except ThumbnailRateLimitExceeded:
         return JsonResponse({'error': 'Too many thumbnail requests'}, status=429)
     except ThumbnailRateLimitUnavailable:
@@ -106,7 +106,7 @@ def external_thumbnail(request):
     except ThumbnailResolutionError as error:
         logger.warning('External thumbnail resolution failed: %s', error)
         return JsonResponse({'error': 'Unable to resolve external thumbnail'}, status=502)
-    return JsonResponse({'thumbnail': thumbnail})
+    return JsonResponse(preview)
 
 
 def get_collection(request=None):
