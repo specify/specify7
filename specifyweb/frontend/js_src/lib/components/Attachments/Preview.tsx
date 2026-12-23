@@ -30,6 +30,24 @@ export function handleVideoMetadata({
     video.currentTime = 0.001;
 }
 
+export function useAttachmentThumbnail(
+  attachment: SerializedResource<Attachment>,
+  unavailable: boolean
+): AttachmentThumbnail | undefined {
+  const [thumbnail] = useAsyncState(
+    React.useCallback(
+      async () =>
+        !unavailable ||
+        normalizeExternalResourceURL(attachment.resourceURL ?? '') !== undefined
+          ? fetchThumbnail(attachment)
+          : undefined,
+      [attachment, unavailable]
+    ),
+    false
+  );
+  return thumbnail;
+}
+
 export function AttachmentPreview({
   attachment,
   originalUrl,
@@ -39,18 +57,8 @@ export function AttachmentPreview({
   readonly originalUrl?: string | undefined;
   readonly onOpen: () => void;
 }): JSX.Element {
-  const attachmentServerStatus = useAttachmentServerStatus();
-  const [thumbnail] = useAsyncState(
-    React.useCallback(
-      async () =>
-        normalizeExternalResourceURL(attachment.resourceURL ?? '') !==
-          undefined || attachmentServerStatus !== 'unavailable'
-          ? fetchThumbnail(attachment)
-          : undefined,
-      [attachment, attachmentServerStatus]
-    ),
-    false
-  );
+  const unavailable = useAttachmentServerStatus() === 'unavailable';
+  const thumbnail = useAttachmentThumbnail(attachment, unavailable);
 
   return (
     <div
@@ -83,16 +91,12 @@ export function Thumbnail({
   const [failedVideo, setFailedVideo] = React.useState<string>();
   if (thumbnail === undefined) return null;
   const alt =
-    typeof attachment.title === 'string' && attachment.title.length > 0
-      ? attachment.title
-      : thumbnail.alt;
+    (attachment.title === '' ? undefined : attachment.title) ??
+    thumbnail.alt ??
+    thumbnail.src;
   if (thumbnail.externalFallback !== undefined)
     return (
-      <ExternalThumbnail
-        alt={alt ?? thumbnail.src}
-        key={thumbnail.src}
-        thumbnail={thumbnail}
-      />
+      <ExternalThumbnail alt={alt} key={thumbnail.src} thumbnail={thumbnail} />
     );
   if (
     originalUrl !== undefined &&
@@ -101,7 +105,7 @@ export function Thumbnail({
   )
     return (
       <VideoThumbnail
-        alt={alt ?? originalUrl}
+        alt={alt}
         src={originalUrl}
         thumbnail={thumbnail}
         onError={(): void => setFailedVideo(originalUrl)}

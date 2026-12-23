@@ -32,14 +32,18 @@ import { copyTextToClipboard } from '../Molecules/Copy';
 import { userPreferences } from '../Preferences/userPreferences';
 import {
   fetchOriginalUrl,
-  fetchThumbnail,
   normalizeExternalResourceURL,
   reportAttachmentServerFailure,
   useAttachmentServerStatus,
 } from './attachments';
 import { AttachmentRecordLink, getAttachmentTable } from './Cell';
 import { AttachmentServerUnavailable, ImagePreview } from './ImagePreview';
-import { handleVideoMetadata, Thumbnail, useExternalPreview } from './Preview';
+import {
+  handleVideoMetadata,
+  Thumbnail,
+  useAttachmentThumbnail,
+  useExternalPreview,
+} from './Preview';
 import { useAttachmentSpace } from './useAttachmentSpace';
 
 // Wrap the panels based on the space in the subform, including in a dialog.
@@ -80,7 +84,7 @@ export function AttachmentViewer({
     | ((table: SpecifyTable, recordId: number) => void)
     | undefined;
 }): JSX.Element {
-  const attachmentServerStatus = useAttachmentServerStatus();
+  const unavailable = useAttachmentServerStatus() === 'unavailable';
   const externalUrl = normalizeExternalResourceURL(
     useAttachmentText(attachment, 'resourceURL') ?? ''
   );
@@ -94,10 +98,10 @@ export function AttachmentViewer({
   const [originalUrl] = useAsyncState(
     React.useCallback(
       async () =>
-        externalUrl === undefined && attachmentServerStatus !== 'unavailable'
+        externalUrl === undefined && !unavailable
           ? fetchOriginalUrl(serialized)
           : undefined,
-      [attachmentServerStatus, externalUrl, serialized]
+      [unavailable, externalUrl, serialized]
     ),
     false
   );
@@ -113,7 +117,6 @@ export function AttachmentViewer({
   const canToggle = onToggleSidebar !== undefined && !attachment.isNew();
   const { body, reserveSpace, releaseSpace } = useAttachmentSpace();
   React.useLayoutEffect(() => releaseSpace, [attachment, releaseSpace]);
-  const unavailable = attachmentServerStatus === 'unavailable';
   const actions = (
     <>
       {table && handleViewRecord && (
@@ -267,13 +270,7 @@ function ManagedPreview({
     'displayOriginal'
   );
 
-  const [thumbnail] = useAsyncState(
-    React.useCallback(
-      async () => (unavailable ? undefined : fetchThumbnail(serialized)),
-      [unavailable, serialized]
-    ),
-    false
-  );
+  const thumbnail = useAttachmentThumbnail(serialized, unavailable);
 
   const [autoPlay] = userPreferences.use('attachments', 'behavior', 'autoPlay');
 
