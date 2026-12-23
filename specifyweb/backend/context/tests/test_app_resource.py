@@ -314,6 +314,93 @@ class PublishingResourceAccessTests(ApiTests):
         self.assertFalse(self.specifyuser.is_admin())
         self.client.force_login(self.specifyuser)
 
+    def test_new_editor_uses_personal_directory_for_personal_key(self):
+        self.specifyuser.usertype = 'Collection Manager'
+        self.specifyuser.save(update_fields=['usertype'])
+        other_user = Specifyuser.objects.create(
+            name='other-personal-feed-user', password='unused', usertype='Guest',
+        )
+        feed_directory = Spappresourcedir.objects.create(ispersonal=False)
+        feed = Spappresource.objects.create(
+            spappresourcedir=feed_directory, specifyuser=self.specifyuser,
+            level=0, name='ExportFeed', mimetype='text/xml',
+        )
+        feed_data = Spappresourcedata.objects.create(
+            spappresource=feed,
+            data=(
+                f'<feed><item collectionId="{self.collection.id}" userId="{other_user.id}" '
+                'definition="SharedName"/></feed>'
+            ).encode(),
+        )
+        personal_key = f'collection_{self.collection.id}_user_{self.specifyuser.id}'
+        user_type_key = f'collection_{self.collection.id}_userType_Collection Manager'
+        collection_key = f'collection_{self.collection.id}'
+        editor_url = '/specify/resources/app-resource/new/'
+        params = {'name': 'SharedName', 'mimeType': 'text/xml'}
+
+        with patch(
+            'specifyweb.frontend.templatetags.script_manifest.open',
+            mock_open(read_data='{"main.js": "/static/js/main.js"}'),
+        ), patch(
+            'specifyweb.frontend.views.ensure_publishing_values',
+            wraps=ensure_publishing_values,
+        ) as check_values:
+            for key, status in (
+                (personal_key, 200),
+                (collection_key, 403),
+                (user_type_key, 403),
+                (personal_key + '_extra', 403),
+                ('', 403),
+            ):
+                with self.subTest(directory_key=key):
+                    response = self.client.get(
+                        editor_url, {**params, 'directoryKey': key},
+                    )
+                    self.assertEqual(response.status_code, status, response.content)
+                    if key == personal_key:
+                        directory = check_values.call_args.kwargs['directory']
+                        self.assertEqual(directory.collection_id, self.collection.id)
+                        self.assertEqual(directory.discipline_id, self.discipline.id)
+                        self.assertTrue(directory.ispersonal)
+                        self.assertEqual(directory.specifyuser_id, self.specifyuser.id)
+                        self.assertEqual(directory.usertype, 'collectionmanager')
+
+            for name, mimetype in (
+                ('ExportFeed', 'text/xml'),
+                ('Ordinary', 'application/vnd.specify.dwca+xml'),
+            ):
+                with self.subTest(name=name):
+                    response = self.client.get(editor_url, {
+                        'directoryKey': personal_key, 'name': name, 'mimeType': mimetype,
+                    })
+                    self.assertEqual(response.status_code, 403, response.content)
+
+            feed_data.data = (
+                f'<feed><item collectionId="{self.collection.id}" '
+                f'userId="{self.specifyuser.id}" definition="SharedName"/></feed>'
+            ).encode()
+            feed_data.save(update_fields=['data'])
+            response = self.client.get(
+                editor_url, {**params, 'directorykey': personal_key},
+            )
+            self.assertEqual(response.status_code, 403, response.content)
+
+        feed_data.data = (
+            f'<feed><item collectionId="{self.collection.id}" userId="{other_user.id}" '
+            'definition="SharedName"/></feed>'
+        ).encode()
+        feed_data.save(update_fields=['data'])
+        response = self.client.post(
+            '/context/user_resource/',
+            data={**params, 'mimetype': 'text/xml', 'metadata': '', 'data': '<xml/>'},
+            content_type='application/json',
+        )
+        self.assertEqual(response.status_code, 201, response.content)
+        directory = Spappresource.objects.get(pk=response.json()['id']).spappresourcedir
+        self.assertTrue(directory.ispersonal)
+        self.assertEqual(directory.specifyuser_id, self.specifyuser.id)
+        self.assertEqual(directory.usertype, 'collectionmanager')
+
     def test_feed_context_ids_accept_extensive_leading_zeroes(self):
         feed_directory = Spappresourcedir.objects.create(ispersonal=False)
         feed = Spappresource.objects.create(

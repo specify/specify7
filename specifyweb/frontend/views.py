@@ -1,5 +1,6 @@
 import logging
 import os
+import re
 
 from django.conf import settings
 from django.contrib.auth.decorators import login_required
@@ -8,6 +9,7 @@ from django.shortcuts import render
 from django.template import loader
 from django.utils.translation import gettext as _
 from django.views.decorators.csrf import ensure_csrf_cookie
+from specifyweb.backend.context.app_resource import get_usertype
 from specifyweb.backend.context.publishing_permissions import ensure_publishing_access, ensure_publishing_values
 from specifyweb.specify.models import Spappresource, Spappresourcedir
 
@@ -54,12 +56,17 @@ def institution_admin_tool(request):
 def publishing_resource_editor(request, id):
     if id == 'new':
         params = {key.lower(): value for key, value in request.GET.items()}
+        directory = Spappresourcedir(
+            collection=request.specify_collection,
+            discipline=request.specify_collection.discipline,
+        )
+        if re.fullmatch(r'collection_[0-9]+_user_[0-9]+', params.get('directorykey', '')):
+            directory.ispersonal = True
+            directory.specifyuser = request.specify_user
+            directory.usertype = get_usertype(request.specify_user)
         ensure_publishing_values(
             request.specify_user, params.get('name'), params.get('mimetype'),
-            directory=Spappresourcedir(
-                collection=request.specify_collection,
-                discipline=request.specify_collection.discipline,
-            ),
+            directory=directory,
         )
     elif id.isdecimal():
         resource = Spappresource.objects.filter(pk=int(id)).first()
