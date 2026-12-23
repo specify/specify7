@@ -79,12 +79,12 @@ export const specifyNetworkText = createDictionary({
     'fr-fr':
       'Impossible de se connecter Specify network. Veuillez réessayer plus tard.',
     'hr-hr':
-      'Navedite nije se moglo povezati s Navedite mrežom. Pokušajte ponovno kasnije.',
+      'Specify se nije uspio spojiti na Specify mrežu. Pokušajte ponovno kasnije.',
     nb: 'Specify kunne ikke koble til Specify nettverk. Prøv igjen senere.',
     'pt-br':
       'Não foi possível conectar-se à rede especificada. Tente novamente mais tarde.',
     'ru-ru':
-      'Не удалось подключиться к указанной сети. Пожалуйста, попробуйте позже.',
+      'Указанной сети не удалось подключиться. Пожалуйста, попробуйте позже.',
     'uk-ua':
       'Specify не вдалося підключитися до Specify Мережі. Спробуйте пізніше.',
   },
@@ -107,7 +107,7 @@ export const specifyNetworkText = createDictionary({
     'ru-ru': 'Сообщение от {provider:string}',
     'uk-ua': 'Повідомив {provider:string}',
     'pt-br': 'Relatado por {provider:string}',
-    'hr-hr': 'Prijavio {provider:string}',
+    'hr-hr': 'Prijavio/la {provider:string}',
     nb: 'Rapportert av {provider:string}',
   },
   collectionDate: {
@@ -245,7 +245,7 @@ export const specifyNetworkText = createDictionary({
     'ru-ru': 'Начало года',
     'uk-ua': 'Рік початку',
     'pt-br': 'Ano de início',
-    'hr-hr': 'Početna godina',
+    'hr-hr': 'Godina početka',
     nb: 'Startår',
   },
   endYear: {
