@@ -120,9 +120,16 @@ describe('UploadAttachment', () => {
     expect(attachment.get('resourceURL')).toBe(
       'https://example.org/specimen/123'
     );
-    expect(attachment.get('origFilename')).toBe(
-      'https://example.org/specimen/123'
-    );
+    expect(attachment.get('origFilename')).toBe('example.org');
+  });
+
+  test.each([
+    ['https://example.org/', 'example.org'],
+    ['https://example.org/articles/vision.html?campaign=1#top', 'vision.html'],
+    ['https://example.org/photo%201.jpg?size=full', 'photo 1.jpg'],
+    ['https://example.org/100%.png', '100%.png'],
+  ])('uses a short filename for %s', (url, filename) => {
+    expect(Attachments.externalFileName(new URL(url))).toBe(filename);
   });
 
   test('shows the server-unavailable message after a failed upload', async () => {

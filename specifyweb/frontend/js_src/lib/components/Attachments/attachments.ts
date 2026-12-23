@@ -90,6 +90,18 @@ export const attachmentsAvailable = (): boolean => typeof settings === 'object';
 
 export const MAX_EXTERNAL_RESOURCE_URL_LENGTH = 1024;
 
+/** The schema requires a filename even for a link without an uploaded file. */
+export function externalFileName(url: URL): string {
+  const name = url.pathname.split('/').at(-1) ?? '';
+  if (!/\S\.\w+$/u.test(name)) return url.hostname;
+  try {
+    return decodeURIComponent(name).replaceAll(/[/\\]/gu, '_');
+  } catch {
+    // A valid URL can still have a malformed percent escape in the path.
+    return name;
+  }
+}
+
 type ExternalResourceURLValidation =
   | { readonly normalizedUrl: string }
   | { readonly error: 'invalid' | 'tooLong' };

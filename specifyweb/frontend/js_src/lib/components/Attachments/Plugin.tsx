@@ -33,8 +33,9 @@ import { userPreferences } from '../Preferences/userPreferences';
 import { AttachmentPluginSkeleton } from '../SkeletonLoaders/AttachmentPlugin';
 import {
   attachmentSettingsPromise,
-  validateExternalResourceURL,
+  externalFileName,
   uploadFile,
+  validateExternalResourceURL,
 } from './attachments';
 import { AttachmentViewer } from './Viewer';
 
@@ -189,10 +190,11 @@ export function UploadAttachment({
     }
     setUrlError(undefined);
     const { normalizedUrl } = result;
+    const url = new URL(normalizedUrl);
     const attachment = new tables.Attachment.Resource({
       resourceurl: normalizedUrl,
-      origfilename: normalizedUrl,
-      title: new URL(normalizedUrl).hostname,
+      origfilename: externalFileName(url),
+      title: url.hostname,
       isPublic: attachmentIsPublicDefault,
     });
     handleUploaded(attachment);
