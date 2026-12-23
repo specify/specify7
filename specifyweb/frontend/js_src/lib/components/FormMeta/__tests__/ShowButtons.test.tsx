@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 
 import { commonText } from '../../../localization/common';
 import { formsText } from '../../../localization/forms';
+import { wbPlanText } from '../../../localization/wbPlan';
 import { requireContext } from '../../../tests/helpers';
 import { mount } from '../../../tests/reactUtils';
 import type { RA } from '../../../utils/types';
@@ -152,4 +153,22 @@ test('excludes unchecked fields from the copy', async () => {
   const record = await copy();
   expect(record.get('remarks')).toBeUndefined();
   expect(record.get('text1')).toBe('Flowering');
+});
+
+// [FormMeta] Leave out a hidden field without clearing Remarks
+test('honors the selection for a hidden field', async () => {
+  const { user, copy } = await openCarryForward();
+  const field = tables.CollectionObject.strictGetLiteralField('text1');
+  expect(
+    screen.queryByRole('checkbox', { name: field.label })
+  ).not.toBeInTheDocument();
+  const reveal = screen.getByRole('checkbox', {
+    name: wbPlanText.revealHiddenFormFields(),
+  });
+  await user.click(reveal);
+  await user.click(screen.getByRole('checkbox', { name: field.label }));
+  await user.click(reveal);
+  const record = await copy();
+  expect(record.get('text1')).toBeUndefined();
+  expect(record.get('remarks')).toBe('Original remarks');
 });
