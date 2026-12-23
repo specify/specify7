@@ -5,6 +5,7 @@ import { commonText } from '../../../localization/common';
 import { formsText } from '../../../localization/forms';
 import { mainText } from '../../../localization/main';
 import { resourcesText } from '../../../localization/resources';
+import { userText } from '../../../localization/user';
 import { requireContext } from '../../../tests/helpers';
 import { mount } from '../../../tests/reactUtils';
 import { removeCache } from '../../../utils/cache';
@@ -17,6 +18,7 @@ import { tables } from '../../DataModel/tables';
 import type { ViewDescription } from '../../FormParse';
 import { useViewDefinition } from '../../Forms/useViewDefinition';
 import { load } from '../../InitialContext';
+import * as permissionDetails from '../../Permissions/FormatError';
 import * as permissions from '../../Permissions/helpers';
 import { userPreferences } from '../../Preferences/userPreferences';
 import { UnloadProtectsContext } from '../../Router/UnloadProtect';
@@ -197,4 +199,18 @@ test('links to the form definition editor', async () => {
     `/specify/resources/view-set/${collectorViewSetId}/Collector/Collectors`
   );
   expect(link).toHaveAttribute('target', '_blank');
+});
+
+// [FormMeta] Hide the editor link without resource read access
+test('hides the link without resource read permission', async () => {
+  jest.spyOn(permissions, 'hasToolPermission').mockReturnValue(false);
+  // Skip user and collection lookups in the error details.
+  jest
+    .spyOn(permissionDetails, 'FormatPermissionError')
+    .mockReturnValue(<span />);
+  await openDefinition({ viewDescription: collectorView(collectorViewSetId) });
+  expect(screen.queryByRole('link', { hidden: true })).not.toBeInTheDocument();
+  expect(
+    screen.getByRole('dialog', { name: userText.permissionDeniedError() })
+  ).toBeVisible();
 });
