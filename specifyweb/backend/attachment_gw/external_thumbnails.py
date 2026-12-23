@@ -142,7 +142,7 @@ def fetch_public_resource(url, accepted_types, max_bytes, *, read_prefix=False, 
                 headers={
                     'Accept': ', '.join(sorted(accepted_types)),
                     'Accept-Encoding': 'identity',
-                    'User-Agent': 'Specify7/1.0 (link preview)',
+                    'User-Agent': 'Specify7/1.0 (media preview)',
                 },
             )
             response = connection.getresponse()
@@ -188,12 +188,16 @@ def preview_image(base, path, accepted_types, max_bytes):
 
 def resolve_thumbnail(url):
     # Large pages can still publish a complete preview in the HTML head.
-    body, page_url, _ = fetch_public_resource(
+    body, page_url, content_type = fetch_public_resource(
         url, {'text/html', 'application/xhtml+xml'}, MAX_PAGE_BYTES, read_prefix=True
     )
     preview = {'thumbnail': None}
     if body is None:
+        kind = content_type.partition('/')[0]
+        if kind in ('audio', 'video', 'model'):
+            preview['mediaType'] = kind
         return preview
+    # A preview describes the linked page. It does not determine the attachment's type.
     metadata = ThumbnailMetadata()
     metadata.feed(body.decode('utf-8', errors='replace'))
     for field, keys, limit in (
@@ -280,7 +284,7 @@ def cached_thumbnail(url, before_resolve: Callable[[], None]):
     try:
         if len(url) > 2048:
             raise ThumbnailResolutionError('Invalid external URL')
-        key = 'external-preview:' + hashlib.sha256(url.encode()).hexdigest()
+        key = 'media-preview:v2:' + hashlib.sha256(url.encode()).hexdigest()
     except UnicodeEncodeError as error:
         raise ThumbnailResolutionError('Invalid external URL') from error
     try:

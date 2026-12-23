@@ -249,6 +249,33 @@ class ExternalThumbnailTests(SimpleTestCase):
         fetch.assert_called_once()
 
     @patch('specifyweb.backend.attachment_gw.external_thumbnails.fetch_public_resource')
+    def test_preview_does_not_require_a_declared_media_type(self, fetch):
+        page = 'https://example.org/media/42'
+        for card in (
+            b'',
+            b'<meta property="og:type" content="website">',
+            b'<meta property="og:type" content="article">',
+            b'<meta name="twitter:card" content="summary_large_image">',
+        ):
+            with self.subTest(card=card):
+                fetch.side_effect = [
+                    (
+                        card + b'<title>Specimen 42</title>'
+                        b'<meta name="description" content="Dorsal view">'
+                        b'<meta property="og:image" content="/preview.jpg">',
+                        page, 'text/html',
+                    ),
+                    (b'image', 'https://example.org/preview.jpg', 'image/jpeg'),
+                    (b'icon', 'https://example.org/favicon.ico', 'image/x-icon'),
+                ]
+                self.assertEqual(external_thumbnails.resolve_thumbnail(page), {
+                    'title': 'Specimen 42',
+                    'description': 'Dorsal view',
+                    'thumbnail': 'data:image/jpeg;base64,aW1hZ2U=',
+                    'favicon': 'data:image/x-icon;base64,aWNvbg==',
+                })
+
+    @patch('specifyweb.backend.attachment_gw.external_thumbnails.fetch_public_resource')
     def test_missing_metadata_returns_no_thumbnail(self, fetch):
         fetch.side_effect = [
             (b'<html></html>', 'https://example.org/records/123', 'text/html'),
@@ -256,6 +283,18 @@ class ExternalThumbnailTests(SimpleTestCase):
         ]
         self.assertEqual(external_thumbnails.resolve_thumbnail('https://example.org/'), {'thumbnail': None})
         self.assertEqual(fetch.call_args_list[1].args[0], 'https://example.org/favicon.ico')
+
+    @patch('specifyweb.backend.attachment_gw.external_thumbnails.fetch_public_resource')
+    def test_recognizes_direct_media_without_file_extensions(self, fetch):
+        url = 'https://example.org/media/123'
+        for mime, kind in (('audio/wav', 'audio'), ('video/mp4', 'video'), ('model/gltf-binary', 'model')):
+            with self.subTest(mime=mime):
+                fetch.reset_mock()
+                fetch.return_value = (None, url, mime)
+                self.assertEqual(external_thumbnails.resolve_thumbnail(url), {
+                    'thumbnail': None, 'mediaType': kind,
+                })
+                fetch.assert_called_once()
 
     @patch('specifyweb.backend.attachment_gw.external_thumbnails.fetch_public_resource')
     def test_unsupported_image_returns_no_thumbnail(self, fetch):
@@ -304,7 +343,7 @@ class ExternalThumbnailTests(SimpleTestCase):
         before_resolve = Mock()
         with override_settings(DATABASE_NAME=f'thumbnail-test-{uuid4().hex}'):
             redis = RedisConnection(socket_timeout=1).connection
-            key = _format_key('external-preview:' + hashlib.sha256(url.encode()).hexdigest())
+            key = _format_key('media-preview:v2:' + hashlib.sha256(url.encode()).hexdigest())
             try:
                 for _ in range(2):
                     with self.assertRaisesMessage(
