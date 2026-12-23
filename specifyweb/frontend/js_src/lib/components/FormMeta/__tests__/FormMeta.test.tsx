@@ -2,6 +2,7 @@ import { screen, within } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 
+import { commonText } from '../../../localization/common';
 import { formsText } from '../../../localization/forms';
 import { requireContext } from '../../../tests/helpers';
 import { mount } from '../../../tests/reactUtils';
@@ -14,7 +15,11 @@ import { UnloadProtectsContext } from '../../Router/UnloadProtect';
 
 requireContext();
 
-const mountForm = (form: JSX.Element): ReturnType<typeof mount> =>
+afterEach(() => {
+  jest.restoreAllMocks();
+});
+
+const mountForm = (form: Readonly<JSX.Element>): ReturnType<typeof mount> =>
   mount(
     <MemoryRouter>
       <UnloadProtectsContext.Provider value={[]}>
@@ -45,6 +50,18 @@ function mountCollectors(formType: FormType): ReturnType<typeof mount> {
       viewName="Collectors"
     />
   );
+}
+
+async function expectSubviewSettings(selectedType: string): Promise<void> {
+  const dialog = within(
+    await screen.findByRole('dialog', { name: tables.Collector.label })
+  );
+  expect(
+    dialog.getByRole('heading', { name: formsText.subviewConfiguration() })
+  ).toBeVisible();
+  expect(
+    dialog.getByRole('option', { name: selectedType, selected: true })
+  ).toBeInTheDocument();
 }
 
 // [FormMeta] Open Form Meta from the main form
@@ -83,13 +100,24 @@ test('opens Form Meta on a subform', async () => {
   });
   expect(screen.getByRole('group')).toContainElement(button);
   await user.click(button);
-  const dialog = within(
-    await screen.findByRole('dialog', { name: tables.Collector.label })
+  await expectSubviewSettings(formsText.subForm());
+});
+
+// [FormMeta] Open Form Meta from an expanded grid row
+test('opens Form Meta on an expanded grid row', async () => {
+  jest.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+  const { user } = mountCollectors('formTable');
+  const first = within(
+    await screen.findByRole('row', { name: /First collector/u })
   );
-  expect(
-    dialog.getByRole('heading', { name: formsText.subviewConfiguration() })
-  ).toBeVisible();
-  expect(
-    dialog.getByRole('option', { name: formsText.subForm(), selected: true })
-  ).toBeInTheDocument();
+  const second = within(
+    await screen.findByRole('row', { name: /Second collector/u })
+  );
+  const meta = { name: formsText.formMeta() };
+  expect(second.queryByRole('button', meta)).not.toBeInTheDocument();
+  await user.click(second.getByRole('button', { name: commonText.expand() }));
+  expect(first.queryByRole('button', meta)).not.toBeInTheDocument();
+  await user.click(second.getByRole('button', meta));
+
+  await expectSubviewSettings(formsText.formTable());
 });
