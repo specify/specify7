@@ -51,6 +51,16 @@ const mediaClassName =
   'relative flex min-w-0 grow basis-80 flex-col items-center justify-center overflow-hidden rounded bg-gray-100 last:basis-auto dark:bg-neutral-900';
 const visualMediaClassName = `${mediaClassName} min-h-64 last:min-h-96 only:min-h-60`;
 
+const playerProps = {
+  audio: { className: 'w-full' },
+  video: {
+    className: 'absolute inset-0 h-full w-full',
+    playsInline: true,
+    preload: 'metadata',
+    onLoadedMetadata: handleVideoMetadata,
+  },
+} as const;
+
 export function useAttachmentForm(): readonly [
   boolean,
   (() => void) | undefined,
@@ -299,29 +309,18 @@ function ManagedPreview({
         thumbnail={thumbnail?.src}
       />
     );
-  if (type === 'video')
+  if (type === 'video' || type === 'audio') {
+    const Player = type;
     return (
-      // eslint-disable-next-line jsx-a11y/media-has-caption
-      <video
+      <Player
+        {...playerProps[type]}
+        aria-label={title}
         autoPlay={autoPlay}
-        className="absolute inset-0 h-full w-full"
-        controls
-        playsInline
-        preload="metadata"
-        src={originalUrl}
-        onLoadedMetadata={handleVideoMetadata}
-      />
-    );
-  if (type === 'audio')
-    return (
-      // eslint-disable-next-line jsx-a11y/media-has-caption
-      <audio
-        autoPlay={autoPlay}
-        className="w-full"
         controls
         src={originalUrl}
       />
     );
+  }
   return (
     <object
       aria-label={title}
@@ -528,18 +527,12 @@ function ExternalPreview({
       >
         {Player !== undefined && (
           <Player
+            preload="none"
+            {...playerProps[Player]}
             aria-label={title}
-            className={
-              Player === 'video' ? 'absolute inset-0 h-full w-full' : 'w-full'
-            }
             controls
-            playsInline={Player === 'video'}
-            preload={Player === 'video' ? 'metadata' : 'none'}
             src={url}
             onError={handleError}
-            onLoadedMetadata={
-              Player === 'video' ? handleVideoMetadata : undefined
-            }
           />
         )}
         {src !== undefined && (
