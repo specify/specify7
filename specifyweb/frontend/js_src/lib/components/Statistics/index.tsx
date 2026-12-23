@@ -10,7 +10,7 @@ import type { RA } from '../../utils/types';
 import { localized } from '../../utils/types';
 import { getUniqueName } from '../../utils/uniquifyName';
 import { removeItem, removeKey, replaceItem } from '../../utils/utils';
-import { H2, H3, Ul } from '../Atoms';
+import { H2 } from '../Atoms';
 import { Button } from '../Atoms/Button';
 import { className } from '../Atoms/className';
 import { Form } from '../Atoms/Form';
@@ -19,12 +19,13 @@ import { softFail } from '../Errors/Crash';
 import { useMenuItem } from '../Header/MenuContext';
 import { DateElement } from '../Molecules/DateElement';
 import { downloadFile } from '../Molecules/FilePicker';
+import { SectionSidebar } from '../Molecules/SectionSidebar';
 import { hasPermission } from '../Permissions/helpers';
 import { ProtectedAction } from '../Permissions/PermissionDenied';
 import { collectionPreferences } from '../Preferences/collectionPreferences';
 import { userPreferences } from '../Preferences/userPreferences';
 import { AddStatDialog } from './AddStatDialog';
-import { StatsAsideButton, StatsRefreshButton } from './Buttons';
+import { StatsRefreshButton } from './Buttons';
 import { Categories } from './Categories';
 import {
   applyRefreshLayout,
@@ -614,75 +615,46 @@ function ProtectedStatsPage(): JSX.Element | null {
           )
         )}
       </div>
-      <div className="flex flex-col md:overflow-hidden">
-        <div className="flex flex-col gap-2 overflow-y-hidden md:flex-row">
-          <aside
-            className={`
-                 top-0 flex min-w-fit flex-1 flex-col divide-y-4 !divide-[color:var(--form-background)]
-                 md:sticky
-              `}
-          >
-            <Ul className="flex flex-col gap-6">
-              {Object.entries(layout).map(
-                ([parentLayoutName, parentLayout], index) =>
-                  parentLayout === undefined ? undefined : (
-                    <li className="flex flex-col gap-2" key={index}>
-                      <div className="flex flex-1 gap-2">
-                        <H3 className="text-xl font-bold">
-                          {parentLayoutName}
-                        </H3>
-                        {isEditing && canEditIndex(index === 0) && (
-                          <div className="flex flex-1">
-                            <Button.Icon
-                              className="max-w-fit"
-                              icon="plus"
-                              title={commonText.add()}
-                              onClick={(): void =>
-                                setState({
-                                  type: 'PageRenameState',
-                                  pageIndex: undefined,
-                                  isShared: index === 0,
-                                })
-                              }
-                            />
-                          </div>
-                        )}
-                      </div>
-
-                      <Ul className="flex flex-col gap-2">
-                        {parentLayout.map(({ label }, pageIndex) => (
-                          <li key={pageIndex}>
-                            <StatsAsideButton
-                              isCurrent={
-                                activePage.pageIndex === pageIndex &&
-                                activePage.isShared === (index === 0)
-                              }
-                              label={label}
-                              onClick={(): void =>
-                                setActivePage({
-                                  isShared: index === 0,
-                                  pageIndex,
-                                })
-                              }
-                              onRename={
-                                isEditing && canEditIndex(index === 0)
-                                  ? (): void =>
-                                      setState({
-                                        type: 'PageRenameState',
-                                        isShared: index === 0,
-                                        pageIndex,
-                                      })
-                                  : undefined
-                              }
-                            />
-                          </li>
-                        ))}
-                      </Ul>
-                    </li>
-                  )
-              )}
-            </Ul>
-          </aside>
+      <div className="flex min-h-0 flex-1 flex-col md:overflow-hidden">
+        <div className="flex min-h-0 flex-1 flex-col gap-2 md:overflow-hidden md:flex-row">
+          <SectionSidebar
+            label={statsText.statistics()}
+            searchable
+            editing={isEditing}
+            current={String(activePage.isShared) + '-' + activePage.pageIndex}
+            groups={Object.entries(layout).flatMap(([title, pages], index) => {
+              if (pages === undefined) return [];
+              const isShared = index === 0;
+              const editable = isEditing && canEditIndex(isShared);
+              const editPage = (pageIndex?: number): void =>
+                setState({ type: 'PageRenameState', isShared, pageIndex });
+              return [
+                {
+                  title,
+                  action: editable ? (
+                    <Button.Icon
+                      icon="plus"
+                      title={commonText.add()}
+                      onClick={(): void => editPage()}
+                    />
+                  ) : undefined,
+                  entries: pages.map(({ label }, pageIndex) => ({
+                    id: String(isShared) + '-' + pageIndex,
+                    label,
+                    onSelect: (): void =>
+                      setActivePage({ isShared, pageIndex }),
+                    action: editable ? (
+                      <Button.Icon
+                        icon="pencil"
+                        title={commonText.edit()}
+                        onClick={(): void => editPage(pageIndex)}
+                      />
+                    ) : undefined,
+                  })),
+                },
+              ];
+            })}
+          />
           {state.type === 'PageRenameState' && (
             <StatsPageEditing
               label={
@@ -780,7 +752,7 @@ function ProtectedStatsPage(): JSX.Element | null {
               }
             />
           )}
-          <div className="grid w-full grid-cols-[repeat(auto-fill,minmax(20rem,1fr))] gap-4 overflow-y-auto px-4 pb-6">
+          <div className="grid min-w-0 flex-1 content-start grid-cols-[repeat(auto-fill,minmax(min(100%,20rem),1fr))] gap-4 overflow-y-auto px-4 pb-6">
             <Categories
               formatterSpec={formatterSpec}
               hasPermission={canEditIndex(activePage.isShared)}
