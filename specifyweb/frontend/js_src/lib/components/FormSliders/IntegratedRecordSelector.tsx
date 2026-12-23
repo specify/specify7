@@ -9,6 +9,7 @@ import type { RA } from '../../utils/types';
 import { Button } from '../Atoms/Button';
 import { className } from '../Atoms/className';
 import { DataEntry } from '../Atoms/DataEntry';
+import { useAttachmentSpace } from '../Attachments/useAttachmentSpace';
 import { ReadOnlyContext } from '../Core/Contexts';
 import type { CollectionFetchFilters } from '../DataModel/collection';
 import { DependentCollection } from '../DataModel/collectionApi';
@@ -142,11 +143,14 @@ export function IntegratedRecordSelector({
   const isInlineAttachment =
     dialog === false &&
     (viewName ?? relationship.relatedTable.view) === attachmentView;
-  const attachmentBody = React.useRef<HTMLDivElement>(null);
-  const releaseSpace = React.useRef<() => void>(f.void);
+  const {
+    body: attachmentBody,
+    reserveSpace,
+    releaseSpace,
+  } = useAttachmentSpace();
   React.useLayoutEffect(
-    () => () => releaseSpace.current(),
-    [collection, formType, isCollapsed, isInlineAttachment]
+    () => releaseSpace,
+    [collection, formType, isCollapsed, isInlineAttachment, releaseSpace]
   );
 
   const isTreeTable = collection.table.specifyTable.name.includes('Tree');
@@ -213,13 +217,14 @@ export function IntegratedRecordSelector({
         }}
         onFetch={handleFetch}
         onSlide={(index, replace): void => {
-          const body = attachmentBody.current;
-          if (body !== null) {
-            const height = replace ? 0 : attachmentHeightToKeep(body);
-            releaseSpace.current();
-            if (height > 0)
-              releaseSpace.current = reserveAttachmentSpace(body, height);
-          }
+          // The empty uploader should not inherit the previous preview's height.
+          const target = collection.models[index];
+          const isEmptySlot =
+            isInlineAttachment &&
+            target?.isNew() === true &&
+            !target.getDependentResource('attachment');
+          if (replace || isEmptySlot) releaseSpace();
+          else reserveSpace();
           handleExpand();
           if (typeof urlParameter === 'string') setIndex(index.toString());
         }}
@@ -495,39 +500,4 @@ export function IntegratedRecordSelector({
       </RecordSelectorFromCollection>
     </ReadOnlyContext.Provider>
   );
-}
-
-// A shorter loading placeholder can clamp the enclosing form's scrollTop.
-// Reserve only the space necessary to keep its current scroll position.
-function attachmentHeightToKeep(body: HTMLDivElement): number {
-  let height = 0;
-  for (
-    let parent = body.parentElement;
-    parent !== null;
-    parent = parent.parentElement
-  ) {
-    if (parent.scrollTop <= 0) continue;
-    const remaining =
-      parent.scrollHeight - parent.clientHeight - parent.scrollTop;
-    height = Math.max(height, body.offsetHeight - remaining);
-  }
-  return height;
-}
-
-function reserveAttachmentSpace(
-  body: HTMLDivElement,
-  height: number
-): () => void {
-  body.style.minHeight = `${height}px`;
-  const release = (): void => {
-    body.style.minHeight = '';
-    window.removeEventListener('resize', release);
-    window.removeEventListener('scroll', handleScroll, true);
-  };
-  const handleScroll = ({ target }: Event): void => {
-    if (target instanceof Node && target.contains(body)) release();
-  };
-  window.addEventListener('resize', release);
-  window.addEventListener('scroll', handleScroll, true);
-  return release;
 }

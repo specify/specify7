@@ -369,17 +369,9 @@ export function ResourceView<SCHEMA extends AnySchema>({
       </>
     );
 
-    return isSubForm ? (
-      <DataEntry.SubForm>
-        <DataEntry.SubFormHeader>
-          {preHeaderButtons}
-          <DataEntry.SubFormTitle>
-            {customTitle ?? jsxFormatted}
-          </DataEntry.SubFormTitle>
-          {headerComponents}
-        </DataEntry.SubFormHeader>
+    if (isSubForm) {
+      const subFormBody = (
         <div
-          ref={subFormRef}
           className={
             isCollapsed
               ? 'hidden'
@@ -392,8 +384,27 @@ export function ResourceView<SCHEMA extends AnySchema>({
         >
           {formattedChildren}
         </div>
-      </DataEntry.SubForm>
-    ) : (
+      );
+      return (
+        <DataEntry.SubForm>
+          <DataEntry.SubFormHeader>
+            {preHeaderButtons}
+            <DataEntry.SubFormTitle>
+              {customTitle ?? jsxFormatted}
+            </DataEntry.SubFormTitle>
+            {headerComponents}
+          </DataEntry.SubFormHeader>
+          {/* Keep temporary scroll space outside the current attachment's border. */}
+          {subFormRef === undefined ? (
+            subFormBody
+          ) : (
+            <div ref={subFormRef}>{subFormBody}</div>
+          )}
+        </DataEntry.SubForm>
+      );
+    }
+
+    return (
       <>
         <Container.FullGray>
           <Container.Center className="!w-auto">

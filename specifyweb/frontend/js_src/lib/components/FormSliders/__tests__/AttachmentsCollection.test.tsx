@@ -78,28 +78,15 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
-test('keeps the inline attachment paginator focused and reserves space while paging', async () => {
-  const collection = recordAttachments(101, [
-    'first.jpg',
-    'second.jpg',
-    'third.jpg',
-  ]);
-  const second = collection.models[1];
-  const attachment = await second.rgetPromise('attachment');
-  let finishLoading!: () => void;
-  const delay = new Promise<void>((resolve) => {
-    finishLoading = resolve;
-  });
-  jest.spyOn(second, 'rgetPromise').mockImplementationOnce(async () => {
-    await delay;
-    return attachment;
-  });
+async function mountScrolledAttachments(
+  collection: Collection<CollectionObjectAttachment>
+) {
   jest
     .spyOn(viewer, 'AttachmentViewer')
     .mockImplementation(({ attachment }) => (
       <span>{attachment.get('origFilename')}</span>
     ));
-  const { getByRole, findByText, user } = mount(
+  const result = mount(
     <LoadingContext.Provider value={jest.fn()}>
       <MemoryRouter>
         <UnloadProtectsContext.Provider value={[]}>
@@ -120,6 +107,7 @@ test('keeps the inline attachment paginator focused and reserves space while pag
       </MemoryRouter>
     </LoadingContext.Provider>
   );
+  const { getByRole, findByText } = result;
   const first = await findByText('first.jpg');
   const form = getByRole('form');
   const body = first.closest('fieldset')!.lastElementChild!;
@@ -129,25 +117,73 @@ test('keeps the inline attachment paginator focused and reserves space while pag
   });
   form.scrollTop = 950;
   Object.defineProperty(body, 'offsetHeight', { value: 550 });
+  return { ...result, first, form, body };
+}
+
+test('keeps the inline attachment paginator focused and reserves space while paging', async () => {
+  const collection = recordAttachments(101, [
+    'first.jpg',
+    'second.jpg',
+    'third.jpg',
+  ]);
+  const second = collection.models[1];
+  const attachment = await second.rgetPromise('attachment');
+  let finishLoading!: () => void;
+  const delay = new Promise<void>((resolve) => {
+    finishLoading = resolve;
+  });
+  jest.spyOn(second, 'rgetPromise').mockImplementationOnce(async () => {
+    await delay;
+    return attachment;
+  });
+  const { first, form, body, findByText, getByRole, user } =
+    await mountScrolledAttachments(collection);
   const next = getByRole('button', { name: formsText.goToNextRecord() });
   await user.click(next);
   expect(first).not.toBeInTheDocument();
   expect(next).toHaveFocus();
   expect(body).toHaveStyle({ minHeight: '500px' });
   await act(async () => finishLoading());
-  await findByText('second.jpg');
+  const preview = await findByText('second.jpg');
+  expect(body).toContainElement(preview);
+  expect(preview.closest('.border')).toHaveProperty('style.minHeight', '');
+  expect(body).toHaveStyle({ minHeight: '500px' });
   expect(next).toHaveFocus();
 
   form.scrollTop = 200;
   fireEvent.scroll(form);
-  expect(body).toHaveStyle({ minHeight: '' });
+  expect(body).toHaveProperty('style.minHeight', '');
   const number = getByRole('spinbutton');
   await user.click(number);
   await user.clear(number);
   await user.keyboard('3');
   await findByText('third.jpg');
   expect(number).toHaveFocus();
-  expect(body).toHaveStyle({ minHeight: '' });
+  expect(body).toHaveProperty('style.minHeight', '');
+});
+
+test('sizes the empty uploader to its contents when adding and revisiting it', async () => {
+  const { body, findByRole, findByText, getByRole, user } =
+    await mountScrolledAttachments(
+      recordAttachments(101, ['first.jpg', 'second.jpg'])
+    );
+  const next = getByRole('button', { name: formsText.goToNextRecord() });
+  await user.click(next);
+  await findByText('second.jpg');
+  expect(body).toHaveStyle({ minHeight: '500px' });
+
+  const mediaUrl = { name: attachmentsText.externalResourceUrl() };
+  await user.click(getByRole('button', { name: commonText.add() }));
+  await findByRole('textbox', mediaUrl);
+  expect(body).toHaveProperty('style.minHeight', '');
+
+  await user.click(
+    getByRole('button', { name: formsText.goToPreviousRecord() })
+  );
+  await findByText('second.jpg');
+  await user.click(next);
+  await findByRole('textbox', mediaUrl);
+  expect(body).toHaveProperty('style.minHeight', '');
 });
 
 test('opens the CO gallery with all its attachments and excludes another CO', async () => {
