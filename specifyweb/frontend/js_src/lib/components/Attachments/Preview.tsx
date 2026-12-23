@@ -5,6 +5,7 @@ import type { SerializedResource } from '../DataModel/helperTypes';
 import type { Attachment } from '../DataModel/types';
 import type { AttachmentThumbnail, ExternalPagePreview } from './attachments';
 import {
+  externalMediaType,
   fetchThumbnail,
   normalizeExternalResourceURL,
   reportAttachmentServerFailure,
@@ -12,11 +13,30 @@ import {
   useAttachmentServerStatus,
 } from './attachments';
 
+const thumbnailClassName =
+  'max-h-full max-w-full border-2 border-white object-contain dark:border-black';
+
+/** Safari can stop at metadata without painting a frame until the first seek. */
+export function handleVideoMetadata({
+  currentTarget: video,
+}: React.SyntheticEvent<HTMLVideoElement>): void {
+  if (
+    video.paused &&
+    video.currentTime === 0 &&
+    video.readyState === HTMLMediaElement.HAVE_METADATA &&
+    Number.isFinite(video.duration) &&
+    !video.src.includes('#t=')
+  )
+    video.currentTime = 0.001;
+}
+
 export function AttachmentPreview({
   attachment,
+  originalUrl,
   onOpen: handleOpen,
 }: {
   readonly attachment: SerializedResource<Attachment>;
+  readonly originalUrl?: string | undefined;
   readonly onOpen: () => void;
 }): JSX.Element {
   const attachmentServerStatus = useAttachmentServerStatus();
@@ -41,7 +61,11 @@ export function AttachmentPreview({
       `}
     >
       <button type="button" onClick={handleOpen}>
-        <Thumbnail attachment={attachment} thumbnail={thumbnail} />
+        <Thumbnail
+          attachment={attachment}
+          originalUrl={originalUrl}
+          thumbnail={thumbnail}
+        />
       </button>
     </div>
   );
@@ -49,39 +73,77 @@ export function AttachmentPreview({
 
 export function Thumbnail({
   attachment,
+  originalUrl,
   thumbnail,
 }: {
   readonly attachment: SerializedResource<Attachment>;
+  readonly originalUrl?: string | undefined;
   readonly thumbnail: AttachmentThumbnail | undefined;
 }): JSX.Element | null {
+  const [failedVideo, setFailedVideo] = React.useState<string>();
   if (thumbnail === undefined) return null;
   const alt =
     typeof attachment.title === 'string' && attachment.title.length > 0
       ? attachment.title
       : thumbnail.alt;
-  return thumbnail.externalFallback === undefined ? (
+  if (thumbnail.externalFallback !== undefined)
+    return (
+      <ExternalThumbnail
+        alt={alt ?? thumbnail.src}
+        key={thumbnail.src}
+        thumbnail={thumbnail}
+      />
+    );
+  if (
+    originalUrl !== undefined &&
+    originalUrl !== failedVideo &&
+    attachment.mimeType?.startsWith('video/') === true
+  )
+    return (
+      <VideoThumbnail
+        alt={alt ?? originalUrl}
+        src={originalUrl}
+        thumbnail={thumbnail}
+        onError={(): void => setFailedVideo(originalUrl)}
+      />
+    );
+  return (
     <img
       alt={alt}
-      className={`
-        max-h-full max-w-full border-2 border-white object-contain
-        dark:border-black
-      `}
+      className={thumbnailClassName}
       src={thumbnail.src}
-      style={{
-        width: `${thumbnail.width}px`,
-        height: `${thumbnail.height}px`,
-      }}
+      style={{ width: thumbnail.width, height: thumbnail.height }}
       onError={
         thumbnail.isServerBacked === true
           ? reportAttachmentServerFailure
           : undefined
       }
     />
-  ) : (
-    <ExternalThumbnail
-      alt={alt ?? ''}
-      key={thumbnail.src}
-      thumbnail={thumbnail}
+  );
+}
+
+function VideoThumbnail({
+  alt,
+  src,
+  thumbnail,
+  onError: handleError,
+}: {
+  readonly alt: string;
+  readonly src: string;
+  readonly thumbnail: AttachmentThumbnail;
+  readonly onError: () => void;
+}): JSX.Element {
+  return (
+    <video
+      aria-label={alt}
+      className={thumbnailClassName}
+      muted
+      playsInline
+      preload="metadata"
+      src={src}
+      style={{ width: thumbnail.width, height: thumbnail.height }}
+      onError={handleError}
+      onLoadedMetadata={handleVideoMetadata}
     />
   );
 }
@@ -93,22 +155,32 @@ function ExternalThumbnail({
   readonly alt: string;
   readonly thumbnail: AttachmentThumbnail;
 }): JSX.Element {
-  const { src, handleError } = useExternalImage(thumbnail.src);
+  const { src, player, handleError } = useExternalPreview(thumbnail.src);
+  if (player === 'video')
+    return (
+      <VideoThumbnail
+        alt={alt}
+        src={thumbnail.src}
+        thumbnail={thumbnail}
+        onError={handleError}
+      />
+    );
   return (
     <img
       alt={alt}
-      className="max-h-full max-w-full border-2 border-white object-contain dark:border-black"
+      className={thumbnailClassName}
       referrerPolicy="no-referrer"
       src={src ?? thumbnail.externalFallback}
-      style={{ width: `${thumbnail.width}px`, height: `${thumbnail.height}px` }}
-      onError={handleError}
+      style={{ width: thumbnail.width, height: thumbnail.height }}
+      onError={src === undefined ? undefined : handleError}
     />
   );
 }
 
-/** Try the URL as an image first, including image endpoints without extensions. */
-export function useExternalImage(url: string): {
+/** Try direct videos and images first, then check the response type or page metadata. */
+export function useExternalPreview(url: string): {
   readonly src: string | undefined;
+  readonly player: 'audio' | 'video' | undefined;
   readonly page: ExternalPagePreview | undefined;
   readonly handleError: () => void;
 } {
@@ -124,13 +196,24 @@ export function useExternalImage(url: string): {
     }, [directFailed, url]),
     false
   );
-  const preview = resolvedFailed ? undefined : (page?.thumbnail ?? undefined);
+  const directVideo = externalMediaType(url, null).startsWith('video/');
+  if (!directFailed)
+    return {
+      src: directVideo ? undefined : url,
+      player: directVideo ? 'video' : undefined,
+      page: undefined,
+      handleError: () => setDirectFailed(true),
+    };
+
+  // A failed video URL may be a landing page. Never retry the same failed player.
+  const player =
+    page?.mediaType === 'audio' || (page?.mediaType === 'video' && !directVideo)
+      ? page.mediaType
+      : undefined;
   return {
     page,
-    src: directFailed ? preview : url,
-    handleError: (): void => {
-      if (!directFailed) setDirectFailed(true);
-      else if (preview !== undefined) setResolvedFailed(true);
-    },
+    src: resolvedFailed ? undefined : (page?.thumbnail ?? undefined),
+    player: resolvedFailed ? undefined : player,
+    handleError: () => setResolvedFailed(true),
   };
 }

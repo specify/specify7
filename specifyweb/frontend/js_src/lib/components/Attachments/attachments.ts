@@ -369,7 +369,10 @@ export async function resolveExternalPreview(
   }
 }
 
-function externalMediaType(url: string, mimeType: string | null): string {
+export function externalMediaType(
+  url: string,
+  mimeType: string | null
+): string {
   if (typeof mimeType === 'string' && mimeType.length > 0) return mimeType;
   const extension = new URL(url).pathname.split('.').at(-1)?.toLowerCase();
   if (
@@ -378,7 +381,7 @@ function externalMediaType(url: string, mimeType: string | null): string {
     )
   )
     return 'image/unknown';
-  if (['mp4', 'mov', 'webm', 'avi'].includes(extension ?? ''))
+  if (['mp4', 'mov', 'webm', 'avi', 'm4v', 'ogv'].includes(extension ?? ''))
     return 'video/unknown';
   if (['mp3', 'wav', 'ogg', 'flac'].includes(extension ?? ''))
     return 'audio/unknown';

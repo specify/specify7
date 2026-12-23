@@ -39,7 +39,7 @@ import {
 } from './attachments';
 import { AttachmentRecordLink, getAttachmentTable } from './Cell';
 import { AttachmentServerUnavailable, ImagePreview } from './ImagePreview';
-import { Thumbnail, useExternalImage } from './Preview';
+import { handleVideoMetadata, Thumbnail, useExternalPreview } from './Preview';
 import { useAttachmentSpace } from './useAttachmentSpace';
 
 // Wrap the panels based on the space in the subform, including in a dialog.
@@ -285,7 +285,13 @@ function ManagedPreview({
 
   if (unavailable) return <AttachmentServerUnavailable />;
   if (useThumbnail)
-    return <Thumbnail attachment={serialized} thumbnail={thumbnail} />;
+    return (
+      <Thumbnail
+        attachment={serialized}
+        originalUrl={originalUrl}
+        thumbnail={thumbnail}
+      />
+    );
   if (originalUrl === undefined) return loadingGif;
   if (type === 'image')
     return (
@@ -303,7 +309,10 @@ function ManagedPreview({
         autoPlay={autoPlay}
         className="absolute inset-0 h-full w-full"
         controls
+        playsInline
+        preload="metadata"
         src={originalUrl}
+        onLoadedMetadata={handleVideoMetadata}
       />
     );
   if (type === 'audio')
@@ -485,14 +494,8 @@ function ExternalPreview({
   readonly url: string;
   readonly children: JSX.Element;
 }): JSX.Element {
-  const { src, page, handleError } = useExternalImage(url);
+  const { src, page, player: Player, handleError } = useExternalPreview(url);
   const [iconFailed, setIconFailed] = React.useState(false);
-  const [playbackFailed, setPlaybackFailed] = React.useState(false);
-  const Player =
-    !playbackFailed &&
-    (page?.mediaType === 'audio' || page?.mediaType === 'video')
-      ? page.mediaType
-      : undefined;
   const icon =
     page?.favicon !== undefined && !iconFailed ? (
       <img
@@ -533,9 +536,13 @@ function ExternalPreview({
               Player === 'video' ? 'absolute inset-0 h-full w-full' : 'w-full'
             }
             controls
-            preload="none"
+            playsInline={Player === 'video'}
+            preload={Player === 'video' ? 'metadata' : 'none'}
             src={url}
-            onError={(): void => setPlaybackFailed(true)}
+            onError={handleError}
+            onLoadedMetadata={
+              Player === 'video' ? handleVideoMetadata : undefined
+            }
           />
         )}
         {src !== undefined && (
@@ -548,7 +555,10 @@ function ExternalPreview({
             />
           </div>
         )}
-        {src === undefined && page === undefined && loadingGif}
+        {Player === undefined &&
+          src === undefined &&
+          page === undefined &&
+          loadingGif}
         {page !== undefined &&
           Player === undefined &&
           (src === undefined ||

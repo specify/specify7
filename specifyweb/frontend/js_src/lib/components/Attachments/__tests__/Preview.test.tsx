@@ -37,6 +37,7 @@ const healthCheckUrl = '/attachment_gw/health/';
 const rootRelativeReadUrl = '/mockAssetServer/fileget';
 const healthResponse = jest.fn(() => '');
 const resolvedThumbnail = 'data:image/png;base64,dGVzdA==';
+const firstFrameTime = 0.001;
 const thumbnailResponse = jest.fn(
   (): ExternalPagePreview => ({
     thumbnail: resolvedThumbnail,
@@ -69,6 +70,116 @@ afterEach(() => {
   overrideAttachmentSettings(undefined);
   consoleError.mockRestore();
   jest.restoreAllMocks();
+});
+
+function loadMetadata(element: HTMLElement): void {
+  Object.defineProperties(element, {
+    duration: { value: 15 },
+    readyState: { value: HTMLMediaElement.HAVE_METADATA },
+  });
+  fireEvent.loadedMetadata(element);
+}
+
+describe('Video previews', () => {
+  const videoAttachment = {
+    ...testAttachment,
+    resourceURL: 'https://media.example/sample-vertical-15s.MP4?v=2#t=3',
+    mimeType: null,
+    attachmentLocation: null,
+    title: 'Field video',
+  };
+
+  test('shows a muted, clickable still in the gallery for direct video links', async () => {
+    overrideAttachmentServerStatus('unavailable');
+    const open = jest.fn();
+    const { findByLabelText, getByRole, user } = mount(
+      <AttachmentPreview attachment={videoAttachment} onOpen={open} />
+    );
+    const frame = await findByLabelText(videoAttachment.title, {
+      selector: 'video',
+    });
+    expect(frame).toHaveAttribute('src', videoAttachment.resourceURL);
+    expect(frame).toHaveAttribute('preload', 'metadata');
+    expect(frame).toHaveProperty('muted', true);
+    expect(frame).not.toHaveAttribute('controls');
+    expect(frame).not.toHaveAttribute('autoplay');
+    await user.click(getByRole('button', { name: videoAttachment.title }));
+    expect(open).toHaveBeenCalledTimes(1);
+  });
+
+  test('preserves video timestamps and bypasses image and page requests for MP4 links', () => {
+    const url = videoAttachment.resourceURL;
+    const { getByLabelText, getByRole } = mount(
+      <AttachmentViewer
+        attachment={new tables.Attachment.Resource(videoAttachment)}
+        related={[undefined, jest.fn()]}
+        showMeta={false}
+        onViewRecord={undefined}
+      />
+    );
+    const player = getByLabelText(videoAttachment.title, { selector: 'video' });
+    expect(player).toHaveAttribute('controls');
+    expect(player).toHaveAttribute('src', url);
+    expect(player).toHaveAttribute('preload', 'metadata');
+    expect(player).toHaveAttribute('playsinline');
+    expect(player).not.toHaveAttribute('autoplay');
+    loadMetadata(player);
+    expect(player).toHaveProperty('currentTime', 0);
+    expect(getByRole('link')).toHaveAttribute('href', url);
+    expect(thumbnailResponse).not.toHaveBeenCalled();
+  });
+
+  test('previews videos identified by the server and falls back if decoding fails', async () => {
+    thumbnailResponse.mockReturnValueOnce({
+      thumbnail: null,
+      mediaType: 'video',
+    });
+    const url = 'https://media.example/recording/7';
+    const attachment = {
+      ...testAttachment,
+      resourceURL: url,
+      attachmentLocation: null,
+      mimeType: null,
+    };
+    const size = 78;
+    const thumbnail = await fetchThumbnail(attachment, size);
+    const { findByLabelText, getByRole } = mount(
+      <Thumbnail attachment={attachment} thumbnail={thumbnail} />
+    );
+    fireEvent.error(getByRole('img'));
+    const frame = await findByLabelText(attachment.title, {
+      selector: 'video',
+    });
+    expect(frame).toHaveAttribute('src', url);
+    expect(frame).toHaveStyle({ width: '78px', height: '78px' });
+    loadMetadata(frame);
+    expect(frame).toHaveProperty('currentTime', firstFrameTime);
+    fireEvent.error(frame);
+    expect(getByRole('img')).toHaveAttribute(
+      'src',
+      thumbnail?.externalFallback
+    );
+    expect(healthResponse).not.toHaveBeenCalled();
+  });
+
+  test('reuses the managed video URL and restores its icon on decode failure', async () => {
+    const url = '/assets/fileget?fileName=recording.mp4';
+    const attachment = { ...testAttachment, mimeType: 'video/mp4' };
+    const thumbnail = await fetchThumbnail(attachment);
+    const { getByLabelText, getByRole } = mount(
+      <Thumbnail
+        attachment={attachment}
+        originalUrl={url}
+        thumbnail={thumbnail}
+      />
+    );
+    const frame = getByLabelText(attachment.title, { selector: 'video' });
+    expect(frame).toHaveAttribute('src', url);
+    fireEvent.error(frame);
+    expect(getByRole('img')).toHaveAttribute('src', thumbnail?.src);
+    expect(healthResponse).not.toHaveBeenCalled();
+    expect(thumbnailResponse).not.toHaveBeenCalled();
+  });
 });
 
 describe('Thumbnail', () => {
@@ -170,7 +281,16 @@ describe('Thumbnail', () => {
       });
       expect(player).toHaveAttribute('src', url);
       expect(player).toHaveAttribute('controls');
+      expect(player).toHaveAttribute(
+        'preload',
+        mediaType === 'video' ? 'metadata' : 'none'
+      );
       expect(player).not.toHaveAttribute('autoplay');
+      loadMetadata(player);
+      expect(player).toHaveProperty(
+        'currentTime',
+        mediaType === 'video' ? firstFrameTime : 0
+      );
       fireEvent.error(player);
       expect(getByText(attachmentsText.linkedMedia())).toBeVisible();
       expect(
@@ -494,11 +614,11 @@ describe('Thumbnail', () => {
       mimeType: null,
     };
     const thumbnail = await fetchThumbnail(attachment, 78);
-    const { getByRole } = mount(
+    const { getByLabelText, getByRole } = mount(
       <Thumbnail attachment={attachment} thumbnail={thumbnail} />
     );
 
-    fireEvent.error(getByRole('img'));
+    fireEvent.error(getByLabelText(attachment.title, { selector: 'video' }));
     await waitFor(() =>
       expect(getByRole('img')).toHaveAttribute(
         'src',
