@@ -35,11 +35,6 @@ class Resources(View):
 
     def post(self, request) -> http.HttpResponse:
         post_data = json.loads(request.body)
-        ensure_publishing_values(request.specify_user, post_data['name'], post_data['mimetype'], for_write=True)
-        try:
-            validate_export_feed_data(post_data['name'], post_data['data'])
-        except InvalidExportFeedException:
-            return http.HttpResponseBadRequest('Invalid export feed data')
         _spappresourcedir_base = {
             'collection': request.specify_collection,
             'discipline': request.specify_collection.discipline,
@@ -48,6 +43,18 @@ class Resources(View):
             **_spappresourcedir_base,
             **self._spappresourcedirfilter(request)
         }
+        directory_values = {
+            **_spappresourcedir_base,
+            **self._spappresourcedircreate(request),
+        }
+        ensure_publishing_values(
+            request.specify_user, post_data['name'], post_data['mimetype'],
+            directory=Spappresourcedir(**directory_values), for_write=True,
+        )
+        try:
+            validate_export_feed_data(post_data['name'], post_data['data'])
+        except InvalidExportFeedException:
+            return http.HttpResponseBadRequest('Invalid export feed data')
 
         with transaction.atomic():
             directories_matched = Spappresourcedir.objects.filter(
@@ -55,12 +62,8 @@ class Resources(View):
             )
 
             if len(directories_matched) == 0:
-                _spappresourcedir_create = {
-                    **_spappresourcedir_base,
-                    **self._spappresourcedircreate(request)
-                }
                 directory = Spappresourcedir.objects.create(
-                **_spappresourcedir_create
+                **directory_values
                 )
             else:
                 directory = directories_matched[0]
@@ -124,7 +127,10 @@ class Resource(View):
                 **self._spappresourcefilter(request),
             )
             ensure_publishing_access(request.specify_user, resource, for_write=True)
-            ensure_publishing_values(request.specify_user, put_data['name'], put_data['mimetype'], for_write=True)
+            ensure_publishing_values(
+                request.specify_user, put_data['name'], put_data['mimetype'],
+                directory=resource.spappresourcedir, for_write=True,
+            )
             try:
                 validate_export_feed_data(put_data['name'], put_data['data'])
             except InvalidExportFeedException:

@@ -9,7 +9,7 @@ from django.template import loader
 from django.utils.translation import gettext as _
 from django.views.decorators.csrf import ensure_csrf_cookie
 from specifyweb.backend.context.publishing_permissions import ensure_publishing_access, ensure_publishing_values
-from specifyweb.specify.models import Spappresource
+from specifyweb.specify.models import Spappresource, Spappresourcedir
 
 DIR = os.path.dirname(__file__)
 
@@ -54,7 +54,13 @@ def institution_admin_tool(request):
 def publishing_resource_editor(request, id):
     if id == 'new':
         params = {key.lower(): value for key, value in request.GET.items()}
-        ensure_publishing_values(request.specify_user, params.get('name'), params.get('mimetype'))
+        ensure_publishing_values(
+            request.specify_user, params.get('name'), params.get('mimetype'),
+            directory=Spappresourcedir(
+                collection=request.specify_collection,
+                discipline=request.specify_collection.discipline,
+            ),
+        )
     elif id.isdecimal():
         resource = Spappresource.objects.filter(pk=int(id)).first()
         if resource is not None:

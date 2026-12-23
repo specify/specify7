@@ -39,6 +39,8 @@ from specifyweb.specify.models import (
     Collectionobject,
     Institution,
     Specifyuser,
+    Spappresource,
+    Spappresourcedir,
     Spversion,
     Picklist,
     Splocalecontainer,
@@ -385,7 +387,11 @@ def app_resource(request):
           return HttpResponse(status=204)
 
     resource, mimetype, id = result
-    ensure_publishing_values(request.specify_user, resource_name, mimetype)
+    db_resource = Spappresource.objects.filter(pk=id).select_related('spappresourcedir').first() if id else None
+    directory = db_resource.spappresourcedir if db_resource else Spappresourcedir(
+        collection=request.specify_collection, discipline=request.specify_collection.discipline,
+    )
+    ensure_publishing_values(request.specify_user, resource_name, mimetype, directory=directory)
     response = HttpResponse(resource, content_type=mimetype)
     response['X-Record-ID'] = id
     return  response

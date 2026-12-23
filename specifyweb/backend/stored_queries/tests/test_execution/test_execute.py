@@ -5,7 +5,7 @@ from django.db import transaction
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
-from specifyweb.specify.models import Collectionobject, Recordset, Recordsetitem, Spappresource, Spappresourcedata, Spappresourcedir
+from specifyweb.specify.models import Collection, Collectionobject, Recordset, Recordsetitem, Spappresource, Spappresourcedata, Spappresourcedir
 from specifyweb.backend.permissions.models import UserPolicy
 from specifyweb.backend.stored_queries import models as query_models
 from specifyweb.backend.stored_queries.execution import build_query, execute
@@ -183,6 +183,10 @@ class PublishingVisibilityTransactionTests(ApiTransactionTests):
 
 class TestExecute(SQLAlchemySetup):
     def test_publishing_resources_are_filtered_from_queries_for_non_admins(self):
+        other_collection = Collection.objects.create(
+            catalognumformatname='test', collectionname='OtherCollection',
+            isembeddedcollectingevent=False, discipline=self.discipline,
+        )
         directory = Spappresourcedir.objects.create(
             collection=self.collection, discipline=self.discipline, ispersonal=False,
         )
@@ -194,9 +198,13 @@ class TestExecute(SQLAlchemySetup):
         Spappresourcedata.objects.create(
             spappresource=feed,
             data=(
-                b'<feed><item definition="ReferencedDwcaDefinition" '
-                b'metadata="ReferencedMetadata"/></feed>'
-            ),
+                f'<feed><item filename="one.zip" days="1" collectionid="{self.collection.id}" '
+                f'userid="{self.specifyuser.id}" definition="ReferencedDwcaDefinition" '
+                'metadata="ReferencedMetadata"/>'
+                f'<item filename="two.zip" days="1" collectionid="{other_collection.id}" '
+                f'userid="{self.specifyuser.id}" definition="UnrelatedDefinition" '
+                'metadata="UnrelatedMetadata"/></feed>'
+            ).encode(),
         )
         protected_data_ids = set()
         protected_resource_ids = set()
@@ -207,6 +215,7 @@ class TestExecute(SQLAlchemySetup):
             ('Definition', 'application/vnd.specify.dwca+xml', True),
             ('ReferencedDwcaDefinition', 'text/xml', True),
             ('ReferencedMetadata', 'text/xml', True),
+            ('UnrelatedDefinition', 'text/xml', False),
             ('Other', 'text/xml', False),
         ):
             resource = Spappresource.objects.create(
@@ -238,6 +247,7 @@ class TestExecute(SQLAlchemySetup):
                 )
                 names = {row[1] for row in result['results']}
                 self.assertIn('Other', names)
+                self.assertIn('UnrelatedDefinition', names)
                 self.assertNotIn('ExportFeed', names)
                 self.assertNotIn('Definition', names)
                 self.assertNotIn('ReferencedDwcaDefinition', names)

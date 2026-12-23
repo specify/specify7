@@ -26,6 +26,7 @@ from specifyweb.backend.permissions.models import UserPolicy
 from specifyweb.specify.api.exceptions import InvalidExportFeedException
 from specifyweb.specify.models import (
     Agent,
+    Collection,
     Spappresourcedata,
     Spappresourcedir,
     Spappresource,
@@ -311,6 +312,117 @@ class PublishingResourceAccessTests(ApiTests):
         self.assertFalse(self.specifyuser.is_admin())
         self.client.force_login(self.specifyuser)
 
+    def test_feed_references_only_protect_resources_in_item_lookup_contexts(self):
+        other_collection = Collection.objects.create(
+            catalognumformatname='test', collectionname='OtherCollection',
+            isembeddedcollectingevent=False, discipline=self.discipline,
+        )
+        other_user = Specifyuser.objects.create(
+            name='other-feed-user', password='unused', usertype='Collection Manager',
+        )
+        feed_directory = Spappresourcedir.objects.create(ispersonal=False)
+        feed = Spappresource.objects.create(
+            spappresourcedir=feed_directory, specifyuser=self.specifyuser,
+            level=0, name='ExportFeed', mimetype='text/xml',
+        )
+        Spappresourcedata.objects.create(
+            spappresource=feed,
+            data=(
+                f'<feed><item filename="test.zip" days="1" '
+                f'collectionId="{other_collection.id}" userId="{other_user.id}" '
+                'definition="SharedName" metadata="OtherMetadata"/></feed>'
+            ).encode(),
+        )
+
+        def make_resource(directory, name='SharedName'):
+            resource = Spappresource.objects.create(
+                spappresourcedir=directory, specifyuser=self.specifyuser,
+                level=0, name=name, mimetype='text/xml',
+            )
+            data = Spappresourcedata.objects.create(spappresource=resource, data=b'<xml/>')
+            return resource, data
+
+        ordinary, ordinary_data = make_resource(self.directory)
+        relevant_directory = Spappresourcedir.objects.create(
+            collection=other_collection, discipline=self.discipline, ispersonal=False,
+        )
+        relevant, relevant_data = make_resource(relevant_directory)
+        discipline_directory = Spappresourcedir.objects.create(
+            discipline=self.discipline, ispersonal=False,
+        )
+        discipline_resource, _ = make_resource(discipline_directory)
+        common_resource, _ = make_resource(feed_directory)
+        other_personal = Spappresourcedir.objects.create(
+            collection=other_collection, discipline=self.discipline,
+            ispersonal=True, specifyuser=self.specifyuser,
+        )
+        personal_resource, _ = make_resource(other_personal)
+        feed_personal = Spappresourcedir.objects.create(
+            collection=other_collection, discipline=self.discipline,
+            ispersonal=True, specifyuser=other_user,
+        )
+        feed_personal_resource, _ = make_resource(feed_personal)
+        usertype_directory = Spappresourcedir.objects.create(
+            collection=other_collection, discipline=self.discipline,
+            ispersonal=False, usertype='collectionmanager',
+        )
+        usertype_resource, _ = make_resource(usertype_directory)
+        other_usertype_directory = Spappresourcedir.objects.create(
+            collection=other_collection, discipline=self.discipline,
+            ispersonal=False, usertype='guest',
+        )
+        other_usertype_resource, _ = make_resource(other_usertype_directory)
+
+        visible_ids = set(filter_publishing_resources(
+            Spappresource.objects.filter(pk__in=[
+                ordinary.pk, relevant.pk, discipline_resource.pk,
+                common_resource.pk, personal_resource.pk, feed_personal_resource.pk,
+                usertype_resource.pk, other_usertype_resource.pk,
+            ]), self.specifyuser,
+        ).values_list('pk', flat=True))
+        self.assertEqual(visible_ids, {
+            ordinary.pk, personal_resource.pk, other_usertype_resource.pk,
+        })
+        response = self.client.get('/api/specify/spappresource/', {'domainfilter': 'false'})
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertIn(ordinary.pk, {item['id'] for item in response.json()['objects']})
+        for resource, data, status in (
+            (ordinary, ordinary_data, 200),
+            (relevant, relevant_data, 403),
+        ):
+            for url in (
+                f'/api/specify/spappresource/{resource.id}/',
+                f'/api/specify/spappresourcedata/{data.id}/',
+            ):
+                response = self.client.get(url)
+                self.assertEqual(response.status_code, status, response.content)
+        response = self.client.get('/context/app.resource', {'name': 'SharedName'})
+        self.assertEqual(response.status_code, 200, response.content)
+        response = self.client.get(
+            '/specify/resources/app-resource/new/',
+            {'name': 'SharedName', 'mimetype': 'text/xml'},
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        response = self.client.put(
+            f'/context/collection_resource/{ordinary.id}/',
+            data={'name': 'SharedName', 'mimetype': 'text/xml', 'metadata': '', 'data': '<updated/>'},
+            content_type='application/json',
+        )
+        self.assertEqual(response.status_code, 204, response.content)
+        response = self.client.post(
+            '/context/collection_resource/',
+            data={'name': 'OtherMetadata', 'mimetype': 'text/xml', 'metadata': '', 'data': '<xml/>'},
+            content_type='application/json',
+        )
+        self.assertEqual(response.status_code, 201, response.content)
+        response = self.client.put(
+            f'/api/specify/spappresourcedir/{self.directory.id}/',
+            data={'version': self.directory.version, 'collection': f'/api/specify/collection/{other_collection.id}/'},
+            content_type='application/json',
+        )
+        self.assertEqual(response.status_code, 403, response.content)
+
+
     def test_export_feed_references_are_protected_from_shadow_resources(self):
         names = ('ReferencedDwcaDefinition', 'ReferencedMetadata')
         feed_directory = Spappresourcedir.objects.create(
@@ -323,7 +435,8 @@ class PublishingResourceAccessTests(ApiTests):
         Spappresourcedata.objects.create(
             spappresource=feed,
             data=(
-                '<feed><item definition="ReferencedDwcaDefinition" '
+                f'<feed><item filename="test.zip" days="1" collectionid="{self.collection.id}" '
+                f'userid="{self.specifyuser.id}" definition="ReferencedDwcaDefinition" '
                 'metadata="ReferencedMetadata"/></feed>'
             ).encode(),
         )

@@ -14,7 +14,7 @@ from django.core.exceptions import FieldError
 from specifyweb.backend.businessrules.exceptions import BusinessRuleException
 from specifyweb.backend.context.publishing_permissions import (
     ensure_publishing_access,
-    export_feed_resource_names,
+    export_feed_resource_contexts,
     filter_publishing_resources,
 )
 from specifyweb.backend.permissions.permissions import enforce, table_permissions_checker
@@ -66,8 +66,8 @@ def resource_dispatch(request, model, id) -> HttpResponse:
         return request.specify_user.is_admin()
 
     @cache
-    def feed_resource_names():
-        return export_feed_resource_names()
+    def feed_resource_contexts():
+        return export_feed_resource_contexts()
 
     table_checker = table_permissions_checker(request.specify_collection, request.specify_user_agent, "read")
     def checker(obj):
@@ -76,8 +76,8 @@ def resource_dispatch(request, model, id) -> HttpResponse:
             request.specify_user,
             obj,
             is_admin=is_admin,
-            feed_resource_names=(
-                feed_resource_names()
+            feed_resource_contexts=(
+                feed_resource_contexts()
                 if isinstance(obj, (Spappresource, Spappresourcedata)) and not is_admin()
                 else None
             ),
@@ -168,8 +168,8 @@ def collection_dispatch(request, model) -> HttpResponse:
         return request.specify_user.is_admin()
 
     @cache
-    def feed_resource_names():
-        return export_feed_resource_names()
+    def feed_resource_contexts():
+        return export_feed_resource_contexts()
 
     table_checker = table_permissions_checker(request.specify_collection, request.specify_user_agent, "read")
     def checker(obj):
@@ -178,8 +178,8 @@ def collection_dispatch(request, model) -> HttpResponse:
             request.specify_user,
             obj,
             is_admin=is_admin,
-            feed_resource_names=(
-                feed_resource_names()
+            feed_resource_contexts=(
+                feed_resource_contexts()
                 if isinstance(obj, (Spappresource, Spappresourcedata)) and not is_admin()
                 else None
             ),
