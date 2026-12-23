@@ -176,6 +176,7 @@ class UploadResultsTests(unittest.TestCase):
         j = json.dumps(matchedAndChanged.to_json())
         self.assertEqual(matchedAndChanged, MatchedAndChanged.from_json(json.loads(j)))
 
+    @settings(suppress_health_check=[HealthCheck.too_slow])
     @given(attachmentFailure=infer)
     def testAttachmentFailure(self, attachmentFailure: AttachmentFailure):
         j = json.dumps(attachmentFailure.to_json())

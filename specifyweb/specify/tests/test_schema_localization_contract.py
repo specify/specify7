@@ -25,6 +25,7 @@ ALLOWLISTED_JSON_ONLY_TABLES = {
     'spmerging',
     'spprincipal_sppermission',
     'spuserexternalid',
+    'treatmentevent_collectionobject',  # Internal join table
     'uniquenessrule',
     'uniquenessrulefield',
     'userpolicy',

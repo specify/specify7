@@ -65,6 +65,37 @@ def make_defer(match, null) -> AuditorProps:
 
 class UpdateTests(UploadTestsBase):
 
+    def test_new_project_link_matches_existing_project(self):
+        specimen = self.collectionobjects[0]
+        projects = get_table('Project').objects
+        project = projects.create(
+            collectionmemberid=self.collection.pk, projectname='Shared Project',
+        )
+        plan = parse_plan({
+            'baseTableName': 'collectionobject',
+            'uploadable': {'uploadTable': {
+                'wbcols': {'remarks': 'Remarks'},
+                'static': {}, 'toOne': {},
+                'toMany': {'projects': [{
+                    'wbcols': {'projectname': 'Project'},
+                    'static': {}, 'toOne': {},
+                }]},
+            }},
+        })
+
+        result, = do_upload(
+            self.collection, [{'Remarks': 'Edited', 'Project': project.projectname}],
+            plan, self.agent.id,
+            batch_edit_packs=[{'self': {
+                'id': specimen.pk, 'version': specimen.version, 'ordernumber': None,
+            }}],
+        )
+
+        self.assertFalse(result.contains_failure(), result)
+        self.assertIsInstance(result.toMany['projects'][0].record_result, Matched)
+        self.assertEqual(projects.count(), 1)
+        self.assertEqual(list(specimen.projects.all()), [project])
+
     def test_basic_save(self):
         plan_json = {
             "baseTableName": "collectionobject",

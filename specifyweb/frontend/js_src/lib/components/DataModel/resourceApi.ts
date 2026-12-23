@@ -531,6 +531,12 @@ export const ResourceBase = Backbone.Model.extend({
     // BUG: don't do anything for virtual fields
 
     switch (field.type) {
+      case 'many-to-many':
+        if (Array.isArray(value))
+          throw new Error(
+            `Cannot set ${fieldName} to an inline array. Use the relationship collection to manage links.`
+          );
+        return value;
       case 'one-to-many': {
         /*
          * Should we handle preserving collection events when a
@@ -662,7 +668,11 @@ export const ResourceBase = Backbone.Model.extend({
       });
     }
     if (oldRelated && relationshipIsToMany(field)) {
-      console.warn('Setting uri on to-many relationship', { fieldName, value });
+      if (field.type !== 'many-to-many')
+        console.warn('Setting uri on to-many relationship', {
+          fieldName,
+          value,
+        });
     } else if (oldRelated && !relationshipIsToMany(field)) {
       if (field.isDependent()) console.warn('unexpected condition');
       if (oldRelated.url() !== value) {
@@ -811,6 +821,11 @@ export const ResourceBase = Backbone.Model.extend({
         return field.isDependent()
           ? this.getDependentToMany(field, options)
           : this.getIndependentToMany(field, options);
+      }
+      case 'many-to-many': {
+        if (path.length !== 1)
+          throw new Error(`Unsupported many-to-many path: ${field.name}`);
+        return this.getIndependentToMany(field, options);
       }
       case 'zero-to-one': {
         /*

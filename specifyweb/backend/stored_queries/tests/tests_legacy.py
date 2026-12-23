@@ -826,16 +826,8 @@ expected_errors = {
       ]
     }
   },
-  "AutoNumberingScheme": {
-    "not_found": [
-      "collections",
-      "disciplines",
-      "divisions"
-    ]
-  },
   "Collection": {
     "not_found": [
-      "numberingSchemes",
       "userGroups"
     ]
   },
@@ -857,13 +849,11 @@ expected_errors = {
   },
   "Discipline": {
     "not_found": [
-      "numberingSchemes",
       "userGroups"
     ]
   },
   "Division": {
     "not_found": [
-      "numberingSchemes",
       "userGroups"
     ]
   },
@@ -890,26 +880,9 @@ expected_errors = {
       ]
     }
   },
-  "SpExportSchema": {
-    "not_found": [
-      "spExportSchemaMappings"
-    ]
-  },
-  "SpExportSchemaMapping": {
-    "not_found": [
-      "spExportSchemas"
-    ]
-  },
-  "SpPermission": {
-    "not_found": [
-      "principals"
-    ]
-  },
   "SpPrincipal": {
     "not_found": [
-      "permissions",
-      "scope",
-      "specifyUsers"
+      "scope"
     ]
   },
   "SpReport": {
@@ -919,11 +892,6 @@ expected_errors = {
         "onetoone"
       ]
     }
-  },
-  "SpecifyUser": {
-    "not_found": [
-      "spPrincipals"
-    ]
   },
   "TaxonTreeDef": {
     "incorrect_direction": {
