@@ -36,8 +36,13 @@ def format_conflict(patterns: tuple[str, ...]) -> tuple[int, int] | None:
     return None
 
 
-if __name__ == '__main__':
-    # Bound memory independently of the parent process's wall-clock deadline.
-    limit = 256 * 1024 * 1024
-    resource.setrlimit(resource.RLIMIT_AS, (limit, limit))
+def main() -> None:
+    # macOS rejects limits below the virtual address space already mapped at startup.
+    if sys.platform != 'darwin':
+        limit = 256 * 1024 * 1024
+        resource.setrlimit(resource.RLIMIT_AS, (limit, limit))
     json.dump(format_conflict(json.load(sys.stdin)), sys.stdout)
+
+
+if __name__ == '__main__':
+    main()
