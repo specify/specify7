@@ -558,6 +558,79 @@ class StatisticsIntegrationTests(ApiTransactionTests):
         resource.save(update_fields=["mimetype"])
         self.assertNotIn("changing statistics value", self.post_ephemeral(query).content.decode())
 
+    def test_invalid_stored_feed_does_not_block_ordinary_resource_reads(self):
+        self.allow_only("/table/spappresource", "/table/spappresourcedata")
+        common = models.Spappresourcedir.objects.create(ispersonal=False)
+        feed = models.Spappresource.objects.create(
+            spappresourcedir=common, specifyuser=self.specifyuser,
+            level=0, name="ExportFeed", mimetype="text/xml",
+        )
+        feed_data = models.Spappresourcedata.objects.create(
+            spappresource=feed, data=b"<feed/>",
+        )
+        directory = models.Spappresourcedir.objects.create(
+            collection=self.collection, discipline=self.discipline, ispersonal=False,
+        )
+        ordinary = models.Spappresource.objects.create(
+            spappresourcedir=directory, specifyuser=self.specifyuser,
+            level=0, name="DataObjFormatters", mimetype="text/xml",
+        )
+        ordinary_data = models.Spappresourcedata.objects.create(
+            spappresource=ordinary,
+            data=b'<formatters><format class="Test" name="Custom"/></formatters>',
+        )
+        protected = models.Spappresource.objects.create(
+            spappresourcedir=directory, specifyuser=self.specifyuser,
+            level=0, name="Protected", mimetype="application/vnd.specify.dwca+xml",
+        )
+        models.Spappresourcedata.objects.create(
+            spappresource=protected, data=b"protected statistics value",
+        )
+        table = models.Spappresourcedata.specify_model
+        query = self.ephemeral_query(count_only=False)
+        query.update(contextname=table.name, contexttableid=table.tableId)
+        query["fields"][0].update(stringid=f"{table.tableId}.spappresourcedata.data")
+        resource_table = models.Spappresource.specify_model
+        resource_query = self.ephemeral_query(count_only=False)
+        resource_query.update(
+            contextname=resource_table.name, contexttableid=resource_table.tableId
+        )
+        resource_query["fields"][0].update(
+            stringid=f"{resource_table.tableId}.spappresource.name"
+        )
+
+        for invalid_feed in (
+            b"<feed>",
+            b"<feed/>",
+            b'<?xml version="1.0" encoding="invalid-codec"?><feed/>',
+            b'<?xml version="1.0" encoding="utf-32"?><feed/>',
+        ):
+            with self.subTest(feed=invalid_feed):
+                feed_data.data = invalid_feed
+                feed_data.save(update_fields=["data"])
+                with self.assertLogs(
+                    "specifyweb.backend.context.publishing_permissions", level="WARNING"
+                ):
+                    response = self.client.get(
+                        "/context/app.resource", {"name": "DataObjFormatters"}
+                    )
+                    self._assertStatusCodeEqual(response, 200)
+                    self.assertIn(b'name="Custom"', response.content)
+                    response = self.post_ephemeral(resource_query, statistics=False)
+                    self._assertStatusCodeEqual(response, 200)
+                    resource_ids = {row[0] for row in response.json()["results"]}
+                    self.assertIn(ordinary.id, resource_ids)
+                    self.assertNotIn(feed.id, resource_ids)
+                    self.assertNotIn(protected.id, resource_ids)
+                    response = self.post_ephemeral(query, statistics=False)
+                    self._assertStatusCodeEqual(response, 200)
+                    self.assertIn(ordinary_data.id, [row[0] for row in response.json()["results"]])
+                    self.assertNotIn(b"protected statistics value", response.content)
+                    response = self.post_ephemeral(query)
+                    self._assertStatusCodeEqual(response, 200)
+                    self.assertIn(ordinary_data.id, [row[0] for row in response.json()["results"]])
+                    self.assertNotIn(b"protected statistics value", response.content)
+
     def test_ephemeral_query_results_respect_revoked_shares(self):
         owner = models.Specifyuser.objects.create(name="statistics query owner")
         shared = models.Spquery.objects.create(

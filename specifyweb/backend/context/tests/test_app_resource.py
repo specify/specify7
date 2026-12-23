@@ -414,6 +414,8 @@ class PublishingResourceAccessTests(ApiTests):
             '<feed>',
             '<feed/>',
             '<!DOCTYPE feed [<!ENTITY name "blocked">]><feed><item definition="&name;"/></feed>',
+            '<?xml version="1.0" encoding="invalid-codec"?><feed><item/></feed>',
+            '<?xml version="1.0" encoding="utf-32"?><feed><item/></feed>',
         )
         for invalid_data in invalid_data_values:
             with self.subTest(data=invalid_data):
