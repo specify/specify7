@@ -60,10 +60,13 @@ def publishing_resource_editor(request, id):
             collection=request.specify_collection,
             discipline=request.specify_collection.discipline,
         )
-        if re.fullmatch(r'collection_[0-9]+_user_[0-9]+', params.get('directorykey', '')):
+        directory_key = params.get('directorykey', '')
+        if re.fullmatch(r'collection_[0-9]+_user_[0-9]+', directory_key):
             directory.ispersonal = True
             directory.specifyuser = request.specify_user
             directory.usertype = get_usertype(request.specify_user)
+        elif match := re.fullmatch(r'collection_[0-9]+_userType_(.+)', directory_key):
+            directory.usertype = match.group(1).lower()
         ensure_publishing_values(
             request.specify_user, params.get('name'), params.get('mimetype'),
             directory=directory,
