@@ -24,6 +24,7 @@ import { COJODialog } from '../FormCells/COJODialog';
 import { FormTableCollection } from '../FormCells/FormTableCollection';
 import type { FormType } from '../FormParse';
 import type { SubViewSortField } from '../FormParse/cells';
+import { attachmentView } from '../FormParse/webOnlyViews';
 import { DeleteButtonWrapped } from '../Forms/DeleteButton';
 import { augmentMode, ResourceView } from '../Forms/ResourceView';
 import { useFirstFocus } from '../Forms/SpecifyForm';
@@ -138,6 +139,15 @@ export function IntegratedRecordSelector({
 
   const isAttachmentTable =
     collection.table.specifyTable.name.includes('Attachment');
+  const isInlineAttachment =
+    dialog === false &&
+    (viewName ?? relationship.relatedTable.view) === attachmentView;
+  const attachmentBody = React.useRef<HTMLDivElement>(null);
+  const releaseSpace = React.useRef<() => void>(f.void);
+  React.useLayoutEffect(
+    () => () => releaseSpace.current(),
+    [collection, formType, isCollapsed, isInlineAttachment]
+  );
 
   const isTreeTable = collection.table.specifyTable.name.includes('Tree');
 
@@ -202,7 +212,14 @@ export function IntegratedRecordSelector({
           handleDelete?.(...args);
         }}
         onFetch={handleFetch}
-        onSlide={(index): void => {
+        onSlide={(index, replace): void => {
+          const body = attachmentBody.current;
+          if (body !== null) {
+            const height = replace ? 0 : attachmentHeightToKeep(body);
+            releaseSpace.current();
+            if (height > 0)
+              releaseSpace.current = reserveAttachmentSpace(body, height);
+          }
           handleExpand();
           if (typeof urlParameter === 'string') setIndex(index.toString());
         }}
@@ -389,9 +406,13 @@ export function IntegratedRecordSelector({
                   isDependent={isDependent}
                   isLoading={isLoading}
                   isSubForm={dialog === false}
-                  key={resource?.cid}
+                  // Keep the paginator mounted while replacing the attachment.
+                  key={
+                    isInlineAttachment ? collection.related?.cid : resource?.cid
+                  }
                   preHeaderButtons={collapsibleButton}
                   resource={resource}
+                  subFormRef={isInlineAttachment ? attachmentBody : undefined}
                   title={relationship.label}
                   onAdd={undefined}
                   onDeleted={
@@ -474,4 +495,39 @@ export function IntegratedRecordSelector({
       </RecordSelectorFromCollection>
     </ReadOnlyContext.Provider>
   );
+}
+
+// A shorter loading placeholder can clamp the enclosing form's scrollTop.
+// Reserve only the space necessary to keep its current scroll position.
+function attachmentHeightToKeep(body: HTMLDivElement): number {
+  let height = 0;
+  for (
+    let parent = body.parentElement;
+    parent !== null;
+    parent = parent.parentElement
+  ) {
+    if (parent.scrollTop <= 0) continue;
+    const remaining =
+      parent.scrollHeight - parent.clientHeight - parent.scrollTop;
+    height = Math.max(height, body.offsetHeight - remaining);
+  }
+  return height;
+}
+
+function reserveAttachmentSpace(
+  body: HTMLDivElement,
+  height: number
+): () => void {
+  body.style.minHeight = `${height}px`;
+  const release = (): void => {
+    body.style.minHeight = '';
+    window.removeEventListener('resize', release);
+    window.removeEventListener('scroll', handleScroll, true);
+  };
+  const handleScroll = ({ target }: Event): void => {
+    if (target instanceof Node && target.contains(body)) release();
+  };
+  window.addEventListener('resize', release);
+  window.addEventListener('scroll', handleScroll, true);
+  return release;
 }

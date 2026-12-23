@@ -45,6 +45,7 @@ export function AttachmentsPlugin(props: {
       <ProtectedAttachmentsPlugin
         {...props}
         attachmentServerAvailable={available}
+        key={props.resource?.cid}
       />
     </ProtectedTable>
   );

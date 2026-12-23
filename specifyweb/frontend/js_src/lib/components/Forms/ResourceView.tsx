@@ -121,6 +121,7 @@ export function ResourceView<SCHEMA extends AnySchema>({
   isCollapsed,
   preHeaderButtons,
   containerRef,
+  subFormRef,
   isInRecordSet,
 }: {
   readonly isLoading?: boolean;
@@ -151,6 +152,7 @@ export function ResourceView<SCHEMA extends AnySchema>({
   readonly isCollapsed?: boolean;
   readonly preHeaderButtons?: JSX.Element | undefined;
   readonly containerRef?: React.RefObject<HTMLDivElement>;
+  readonly subFormRef?: React.RefObject<HTMLDivElement> | undefined;
   readonly isInRecordSet?: boolean;
 }): JSX.Element {
   const [isDeleted, setDeleted, setNotDeleted] = useBooleanState();
@@ -373,6 +375,7 @@ export function ResourceView<SCHEMA extends AnySchema>({
           {headerComponents}
         </DataEntry.SubFormHeader>
         <div
+          ref={subFormRef}
           className={
             isCollapsed
               ? 'hidden'
