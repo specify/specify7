@@ -121,8 +121,7 @@ export const batchEditText = createDictionary({
   },
   missingRanksInQuery: {
     'en-us': 'Query requires additional ranks for batch editing',
-    'de-ch':
-      'Für die Stapelbearbeitung sind zusätzliche Rangfolgen erforderlich.',
+    'de-ch': 'Für die Stapelbearbeitung sind zusätzliche Ränge erforderlich.',
     'es-es':
       'La consulta requiere rangos adicionales para la edición por lotes.',
     'fr-fr':
@@ -173,7 +172,7 @@ export const batchEditText = createDictionary({
     'fr-fr':
       'La fonction « Annuler » dans l’édition par lots est expérimentale. Cette préférence masquera le bouton',
     'pt-br':
-      'A reversão na edição em lote é um recurso experimental. Esta preferência ocultará o botão.',
+      'A opção "Reverter" na edição em lote é um recurso experimental. Esta preferência ocultará o botão.',
     'ru-ru':
       'Функция отката в пакетном редактировании является экспериментальной. Эта настройка скроет кнопку.',
     'uk-ua':
@@ -207,7 +206,7 @@ export const batchEditText = createDictionary({
     'ru-ru':
       'При сохранении набора данных будут обновляться, добавляться и удаляться данные из электронной таблицы в указанную базу данных.',
     'uk-ua':
-      'Запис набору даних оновить, додасть та видалить дані з електронної таблиці до бази даних Specify.',
+      'Запис набору даних призведе до оновлення, додавання та видалення даних з електронної таблиці до бази даних Specify.',
     'hr-hr':
       'Potvrdom skupa podataka ažurirat će se, dodavati i brisati podaci iz proračunske tablice u bazu podataka Specify.',
     nb: 'Når datasettet sendt, vil data oppdateres, legges til og slettes i Specify-databasen, basert på dataene i regnearket.',
@@ -275,7 +274,7 @@ export const batchEditText = createDictionary({
     'es-es': 'Comprometerse',
     'fr-fr': 'Téléverser',
     'pt-br': 'Comprometer-se',
-    'ru-ru': 'Совершение',
+    'ru-ru': 'Пожертвование',
     'uk-ua': 'Здійснення',
     'hr-hr': 'Počinjanje',
     nb: 'Utfører',
@@ -304,7 +303,7 @@ export const batchEditText = createDictionary({
   },
   commitErrors: {
     'en-us': 'Commit Failed due to Error Cells',
-    'de-ch': 'Commit fehlgeschlagen aufgrund von Fehlerzellen',
+    'de-ch': 'Commit fehlgeschlagen aufgrund fehlerhafter Zellen',
     'es-es': 'Error al confirmar la transacción debido a celdas con errores.',
     'fr-fr': 'Échec de la validation en raison de cellules en erreur',
     'pt-br': 'Falha na confirmação devido a células com erro.',
@@ -349,7 +348,7 @@ export const batchEditText = createDictionary({
     'fr-fr': "Description de l'annulation du versement",
     'pt-br': 'Descrição do Compromisso Cancelado',
     'ru-ru': 'Подтверждение отменено Описание',
-    'uk-ua': 'Опис скасованого підтвердження',
+    'uk-ua': 'Опис скасування фіксації',
     'hr-hr': 'Opis otkazanog potvrđivanja',
     nb: 'Beskrivelse av avbrutt prosessering',
   },
