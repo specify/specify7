@@ -14,6 +14,7 @@ import type { SerializedResource } from '../../DataModel/helperTypes';
 import { tables } from '../../DataModel/tables';
 import type { Attachment } from '../../DataModel/types';
 import * as Copy from '../../Molecules/Copy';
+import { UnloadProtectsContext } from '../../Router/UnloadProtect';
 import type { ExternalPagePreview } from '../attachments';
 import {
   attachmentSettingsPromise,
@@ -101,13 +102,15 @@ function mountViewer(
   const attachment = new tables.Attachment.Resource(data);
   const { user } = mount(
     <LoadingContext.Provider value={f.void}>
-      <AttachmentViewer
-        attachment={attachment}
-        related={[undefined, jest.fn()]}
-        showMeta={false}
-        onViewRecord={undefined}
-        {...props}
-      />
+      <UnloadProtectsContext.Provider value={[]}>
+        <AttachmentViewer
+          attachment={attachment}
+          related={[undefined, jest.fn()]}
+          showMeta={false}
+          onViewRecord={undefined}
+          {...props}
+        />
+      </UnloadProtectsContext.Provider>
     </LoadingContext.Provider>
   );
   return { user, attachment };
@@ -294,18 +297,18 @@ describe('Thumbnail', () => {
     }
   );
 
-  test('keeps the viewer link and media preview in sync when the URL changes', async () => {
-    const url = 'https://museum.example/models/7727';
-    const page = {
-      thumbnail: resolvedThumbnail,
-      title: 'Specimen 7727',
-      description: '3D scan of a fossil skull.',
-      favicon: 'data:image/png;base64,aWNvbg==',
-    };
+  const page = {
+    thumbnail: resolvedThumbnail,
+    title: 'Specimen 7727',
+    description: '3D scan of a fossil skull.',
+    favicon: 'data:image/png;base64,aWNvbg==',
+  };
+
+  test('shows rich page details without exposing editing in a read-only viewer', async () => {
     thumbnailResponse.mockReturnValueOnce(page);
-    const { attachment } = mountViewer(linkedMedia(url, 'museum.example'), {
-      showMeta: true,
-    });
+    const { attachment } = mountViewer(
+      linkedMedia('https://museum.example/records/7727', 'museum.example')
+    );
     fireEvent.error(screen.getByRole('img'));
     const preview = await screen.findByRole('img', { name: page.title });
     expect(preview).toHaveAttribute('src', resolvedThumbnail);
@@ -317,15 +320,69 @@ describe('Thumbnail', () => {
       page.favicon
     );
     expect(attachment.get('title')).toBe('museum.example');
+    expect(
+      screen.queryByRole('button', { name: attachmentsText.editMediaUrl() })
+    ).not.toBeInTheDocument();
+  });
 
-    const newUrl = 'https://external.example/image/42';
-    await act(() => attachment.set('resourceURL', newUrl));
+  test('keeps the viewer link and media preview in sync when the URL changes', async () => {
+    const url = 'https://museum.example/models/7727';
+    thumbnailResponse.mockReturnValueOnce(page);
+    const { attachment, user } = mountViewer(
+      { ...linkedMedia(url, 'museum.example'), origFilename: url },
+      { editable: true }
+    );
+    fireEvent.error(screen.getByRole('img'));
+    await screen.findByText(page.title);
+    const address = 'external.example/image/fossil.jpg?view=1#top';
+    await user.click(
+      screen.getByRole('button', { name: attachmentsText.editMediaUrl() })
+    );
+    const input = screen.getByRole('textbox', {
+      name: attachmentsText.externalResourceUrl(),
+    });
+    expect(input).toHaveValue(url);
+    await user.clear(input);
+    await user.paste(address);
+    await user.click(screen.getByRole('button', { name: commonText.apply() }));
+    expect(attachment.get('title')).toBe('external.example');
+    expect(attachment.get('origFilename')).toBe('fossil.jpg');
     expect(screen.queryByText(url)).not.toBeInTheDocument();
     expect(screen.queryByText(page.title)).not.toBeInTheDocument();
     expect(screen.queryByText(page.description)).not.toBeInTheDocument();
-    expect(screen.getByRole('img')).toHaveAttribute('src', newUrl);
-    expect(screen.getByRole('link')).toHaveAttribute('href', newUrl);
+    expect(screen.getByRole('img')).toHaveAttribute(
+      'src',
+      `https://${address}`
+    );
+    expect(screen.getByRole('link')).toHaveAttribute(
+      'href',
+      `https://${address}`
+    );
     expect(thumbnailResponse).toHaveBeenCalledTimes(1);
+  });
+
+  test('keeps the original URL and preview when an invalid edit is canceled', async () => {
+    const url = 'https://museum.example/image.jpg';
+    const { attachment, user } = mountViewer(linkedMedia(url), {
+      editable: true,
+    });
+    const image = screen.getByRole('img');
+    const [edit, copy] = screen.getAllByRole('button');
+    expect(edit).toHaveAccessibleName(attachmentsText.editMediaUrl());
+    expect(copy).toHaveAccessibleName(commonText.copyToClipboard());
+    await user.click(edit);
+    const input = screen.getByRole('textbox', {
+      name: attachmentsText.externalResourceUrl(),
+    });
+    await user.clear(input);
+    await user.type(input, 'ftp://example.org/file{Enter}');
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      attachmentsText.invalidExternalResourceUrl()
+    );
+    await user.click(screen.getByRole('button', { name: commonText.cancel() }));
+    expect(attachment.get('resourceURL')).toBe(url);
+    expect(attachment.needsSaved).toBe(false);
+    expect(screen.getByRole('img')).toBe(image);
   });
 
   test('keeps the same toolbar when only page text is available', async () => {

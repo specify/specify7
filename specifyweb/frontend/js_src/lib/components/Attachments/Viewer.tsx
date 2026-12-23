@@ -38,6 +38,7 @@ import {
 } from './attachments';
 import { AttachmentRecordLink, getAttachmentTable } from './Cell';
 import { AttachmentServerUnavailable, ImagePreview } from './ImagePreview';
+import { EditMediaUrl } from './MediaUrl';
 import {
   handleVideoMetadata,
   Thumbnail,
@@ -81,12 +82,15 @@ export function useAttachmentForm(): readonly [
 
 export function AttachmentViewer({
   attachment,
+  editable = false,
   related: [related, setRelated],
   showMeta,
   onToggleSidebar,
   onViewRecord: handleViewRecord,
 }: {
   readonly attachment: SpecifyResource<Attachment>;
+  /** Only the form plugin and gallery dialog have a way to save edits. */
+  readonly editable?: boolean;
   readonly related: GetSet<SpecifyResource<AnySchema> | undefined>;
   readonly showMeta: boolean;
   readonly onToggleSidebar?: (() => void) | undefined;
@@ -163,7 +167,13 @@ export function AttachmentViewer({
       role="group"
     >
       {typeof externalUrl === 'string' ? (
-        <ExternalPreview key={externalUrl} title={title} url={externalUrl}>
+        <ExternalPreview
+          attachment={attachment}
+          editable={editable}
+          key={externalUrl}
+          title={title}
+          url={externalUrl}
+        >
           {actions}
         </ExternalPreview>
       ) : (
@@ -468,10 +478,14 @@ function FileActions({ url }: { readonly url: string }): JSX.Element {
 }
 
 function ExternalPreview({
+  attachment,
+  editable,
   title,
   url,
   children,
 }: {
+  readonly attachment: SpecifyResource<Attachment>;
+  readonly editable: boolean;
   readonly title: string;
   readonly url: string;
   readonly children: JSX.Element;
@@ -493,6 +507,13 @@ function ExternalPreview({
   return (
     <>
       <AttachmentToolbar icon={icon} source={url} title={title}>
+        {editable && (
+          <EditMediaUrl
+            attachment={attachment}
+            key={attachment.cid}
+            url={url}
+          />
+        )}
         <CopyUrl url={url} />
         <Link.Icon
           className={className.neutralIcon}

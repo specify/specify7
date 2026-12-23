@@ -103,6 +103,7 @@ function ProtectedAttachmentsPlugin({
       {typeof attachment === 'object' ? (
         <AttachmentViewer
           attachment={attachment}
+          editable
           related={related}
           showMeta={showMeta}
           onToggleSidebar={onToggleSidebar}

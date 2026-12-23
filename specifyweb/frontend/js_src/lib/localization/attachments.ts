@@ -53,6 +53,17 @@ export const attachmentsText = createDictionary({
     'hr-hr': 'Poveži medij',
     nb: 'Koble til mediefil',
   },
+  editMediaUrl: {
+    'en-us': 'Edit Media URL',
+    'ru-ru': 'Изменить URL-адрес медиафайла',
+    'es-es': 'Editar URL del contenido multimedia',
+    'fr-fr': 'Modifier l’URL du média',
+    'uk-ua': 'Змінити URL-адресу медіафайлу',
+    'de-ch': 'Medien-URL bearbeiten',
+    'pt-br': 'Editar URL da mídia',
+    'hr-hr': 'Uredi URL medija',
+    nb: 'Rediger nettadresse til mediefil',
+  },
   linkedMedia: {
     'en-us': 'Linked Media',
     'ru-ru': 'Связанный медиафайл',

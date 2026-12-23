@@ -80,6 +80,7 @@ function mountMetadata(filename: string) {
           <form>
             <AttachmentViewer
               attachment={attachment}
+              editable
               related={[related, jest.fn()]}
               showMeta
               onViewRecord={undefined}
@@ -89,7 +90,7 @@ function mountMetadata(filename: string) {
       </MemoryRouter>
     </LoadingContext.Provider>
   );
-  return { ...result, attachment };
+  return { ...result, attachment, related };
 }
 
 test('shows the link without repeating a legacy URL as a filename', async () => {
@@ -112,8 +113,23 @@ test('shows the link without repeating a legacy URL as a filename', async () => 
 });
 
 test('retains a distinct filename on a linked attachment', async () => {
-  const { findByRole } = mountMetadata('catalogue.pdf');
+  const { attachment, related, findByRole, user } =
+    mountMetadata('catalogue.pdf');
   expect(await findByRole('textbox', { name: /filename/iu })).toHaveValue(
     'catalogue.pdf'
   );
+  await user.click(
+    await findByRole('button', { name: attachmentsText.editMediaUrl() })
+  );
+  const input = await findByRole('textbox', {
+    name: attachmentsText.externalResourceUrl(),
+  });
+  await user.clear(input);
+  await user.type(input, 'http://archive.example/revised.pdf{Enter}');
+  expect(attachment.get('resourceURL')).toBe(
+    'http://archive.example/revised.pdf'
+  );
+  expect(attachment.get('origFilename')).toBe('catalogue.pdf');
+  expect(attachment.get('title')).toBe('Field guide');
+  expect(related.needsSaved).toBe(true);
 });
