@@ -8,6 +8,7 @@ import { Button } from '../Atoms/Button';
 import { className } from '../Atoms/className';
 import { Form } from '../Atoms/Form';
 import { icons } from '../Atoms/Icons';
+import { toTable } from '../DataModel/helpers';
 import type { AnySchema, SerializedResource } from '../DataModel/helperTypes';
 import type { SpecifyResource } from '../DataModel/legacyTypes';
 import {
@@ -18,11 +19,12 @@ import type { SpecifyTable } from '../DataModel/specifyTable';
 import type { Attachment } from '../DataModel/types';
 import { SaveButton } from '../Forms/Save';
 import { Dialog, dialogClassNames } from '../Molecules/Dialog';
+import { hasTablePermission } from '../Permissions/helpers';
 import { AttachmentViewer, useAttachmentForm } from './Viewer';
 
 export function AttachmentDialog({
   attachment,
-  related,
+  related: [related, setRelated],
   onClose: handleClose,
   onChange: handleChange,
   onPrevious: handlePrevious,
@@ -41,6 +43,18 @@ export function AttachmentDialog({
     () => deserializeResource(attachment),
     [attachment]
   );
+  // Share the editable child with Save without mutating the gallery's cached parent.
+  const parent = React.useMemo(() => {
+    if (
+      related === undefined ||
+      related.getDependentResource('attachment')?.id !== resource.id
+    )
+      return undefined;
+    return new related.specifyTable.Resource({
+      ...related.toJSON(),
+      attachment: resource as never,
+    });
+  }, [related, resource]);
 
   const [form, setForm] = React.useState<HTMLFormElement | null>(null);
 
@@ -64,10 +78,16 @@ export function AttachmentDialog({
           {form !== null && (
             <SaveButton
               form={form}
-              resource={related[0] ?? resource}
+              resource={parent ?? resource}
+              saveRequired={isModified}
               onAdd={undefined}
               onSaved={(): void => {
-                handleChange(serializeResource(resource));
+                if (parent !== undefined) setRelated(parent);
+                const saved =
+                  parent?.getDependentResource('attachment') ?? resource;
+                handleChange(
+                  serializeResource(toTable(saved, 'Attachment') ?? resource)
+                );
                 handleClose();
               }}
             />
@@ -91,7 +111,11 @@ export function AttachmentDialog({
         <Form className="min-w-0 flex-1" forwardRef={setForm}>
           <AttachmentViewer
             attachment={resource}
-            related={related}
+            editable={
+              parent === undefined ||
+              hasTablePermission(parent.specifyTable.name, 'update')
+            }
+            related={[parent, setRelated]}
             showMeta={showMeta}
             onToggleSidebar={toggleShowMeta}
             onViewRecord={handleViewRecord}

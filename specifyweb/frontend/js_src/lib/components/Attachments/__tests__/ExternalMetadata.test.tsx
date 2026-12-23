@@ -3,6 +3,7 @@ import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 
 import { attachmentsText } from '../../../localization/attachments';
+import { commonText } from '../../../localization/common';
 import { overrideAjax } from '../../../tests/ajax';
 import { requireContext } from '../../../tests/helpers';
 import { mount } from '../../../tests/reactUtils';
@@ -13,13 +14,18 @@ import { LoadingContext } from '../../Core/Contexts';
 import { tables } from '../../DataModel/tables';
 import { parseFormDefinition } from '../../FormParse';
 import * as view from '../../Forms/useViewDefinition';
-import { UnloadProtectsContext } from '../../Router/UnloadProtect';
+import {
+  SetUnloadProtectsContext,
+  UnloadProtectsContext,
+} from '../../Router/UnloadProtect';
 import { toSimpleXmlNode, xmlToJson } from '../../Syncer/xmlToJson';
 import {
   attachmentSettingsPromise,
   overrideAttachmentServerStatus,
 } from '../attachments';
+import { AttachmentDialog } from '../Dialog';
 import { AttachmentViewer } from '../Viewer';
+import { testAttachment, testCollectionObjectAttachment } from './utils';
 
 requireContext();
 overrideAjax('/attachment_gw/health/', '', { responseCode: Http.NO_CONTENT });
@@ -132,4 +138,64 @@ test('retains a distinct filename on a linked attachment', async () => {
   expect(attachment.get('origFilename')).toBe('catalogue.pdf');
   expect(attachment.get('title')).toBe('Field guide');
   expect(related.needsSaved).toBe(true);
+});
+
+const nextUrl = 'https://museum.example/scan.jpg';
+overrideAjax(
+  testCollectionObjectAttachment.resource_uri,
+  {
+    ...testCollectionObjectAttachment,
+    attachment: {
+      ...testAttachment,
+      resourceURL: nextUrl,
+      attachmentLocation: null,
+      version: 1,
+    },
+  },
+  { method: 'PUT', body: expect.stringContaining(`"resourceurl":"${nextUrl}"`) }
+);
+
+test('saves the edited URL through the gallery relationship without changing its cached copy', async () => {
+  const attachment = {
+    ...testAttachment,
+    resourceURL: url,
+    attachmentLocation: null,
+  };
+  const data = { ...testCollectionObjectAttachment, attachment };
+  const related = new tables.CollectionObjectAttachment.Resource(data);
+  const handleChange = jest.fn();
+  const { user, findByRole, getByRole } = mount(
+    <LoadingContext.Provider value={f.void}>
+      <MemoryRouter>
+        <UnloadProtectsContext.Provider value={[]}>
+          <SetUnloadProtectsContext.Provider value={f.void}>
+            <AttachmentDialog
+              attachment={attachment}
+              related={[related, jest.fn()]}
+              onChange={handleChange}
+              onClose={jest.fn()}
+              onNext={undefined}
+              onPrevious={undefined}
+              onViewRecord={jest.fn()}
+            />
+          </SetUnloadProtectsContext.Provider>
+        </UnloadProtectsContext.Provider>
+      </MemoryRouter>
+    </LoadingContext.Provider>
+  );
+  await user.click(
+    await findByRole('button', { name: attachmentsText.editMediaUrl() })
+  );
+  const input = getByRole('textbox', {
+    name: attachmentsText.externalResourceUrl(),
+  });
+  await user.clear(input);
+  await user.type(input, `${nextUrl}{Enter}`);
+  expect(related.getDependentResource('attachment')?.get('resourceURL')).toBe(
+    url
+  );
+  await user.click(getByRole('button', { name: commonText.save() }));
+  expect(handleChange).toHaveBeenCalledWith(
+    expect.objectContaining({ resourceURL: nextUrl, version: 1 })
+  );
 });
