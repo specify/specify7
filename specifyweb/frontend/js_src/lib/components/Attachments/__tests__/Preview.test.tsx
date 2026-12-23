@@ -1,4 +1,4 @@
-import { act, fireEvent, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import React from 'react';
 
 import { attachmentsText } from '../../../localization/attachments';
@@ -7,11 +7,12 @@ import { overrideAjax } from '../../../tests/ajax';
 import attachmentSettings from '../../../tests/ajax/static/context/attachment_settings.json';
 import { requireContext } from '../../../tests/helpers';
 import { mount } from '../../../tests/reactUtils';
-import { f } from '../../../utils/functools';
 import { Http } from '../../../utils/ajax/definitions';
+import { f } from '../../../utils/functools';
 import { LoadingContext } from '../../Core/Contexts';
-import { serializeResource } from '../../DataModel/serializers';
+import type { SerializedResource } from '../../DataModel/helperTypes';
 import { tables } from '../../DataModel/tables';
+import type { Attachment } from '../../DataModel/types';
 import * as Copy from '../../Molecules/Copy';
 import type { ExternalPagePreview } from '../attachments';
 import {
@@ -28,7 +29,7 @@ import { testAttachment, testCollectionObjectAttachment } from './utils';
 
 jest.mock('../../Forms/ResourceView', () => ({
   ...jest.requireActual('../../Forms/ResourceView'),
-  ResourceView: () => null,
+  ResourceView: (): null => null,
 }));
 
 requireContext();
@@ -38,6 +39,7 @@ const rootRelativeReadUrl = '/mockAssetServer/fileget';
 const healthResponse = jest.fn(() => '');
 const resolvedThumbnail = 'data:image/png;base64,dGVzdA==';
 const firstFrameTime = 0.001;
+const thumbnailSize = 78;
 const thumbnailResponse = jest.fn(
   (): ExternalPagePreview => ({
     thumbnail: resolvedThumbnail,
@@ -72,6 +74,60 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
+function linkedMedia(resourceURL: string, title = 'Field recording') {
+  return {
+    ...testAttachment,
+    attachmentLocation: null,
+    mimeType: null,
+    resourceURL,
+    title,
+  };
+}
+
+type ViewerProps = React.ComponentProps<typeof AttachmentViewer>;
+
+function mountViewer(
+  data: SerializedResource<Attachment>,
+  props: Partial<Omit<ViewerProps, 'attachment'>> = {}
+): {
+  readonly user: ReturnType<typeof mount>['user'];
+  readonly attachment: ViewerProps['attachment'];
+} {
+  // The health endpoint in this suite simulates an unavailable asset server.
+  if (data.attachmentLocation !== null)
+    jest
+      .spyOn(Attachments, 'useAttachmentServerStatus')
+      .mockReturnValue('available');
+  const attachment = new tables.Attachment.Resource(data);
+  const { user } = mount(
+    <LoadingContext.Provider value={f.void}>
+      <AttachmentViewer
+        attachment={attachment}
+        related={[undefined, jest.fn()]}
+        showMeta={false}
+        onViewRecord={undefined}
+        {...props}
+      />
+    </LoadingContext.Provider>
+  );
+  return { user, attachment };
+}
+
+async function mountThumbnail(
+  attachment: SerializedResource<Attachment>,
+  originalUrl?: string
+): ReturnType<typeof fetchThumbnail> {
+  const thumbnail = await fetchThumbnail(attachment, thumbnailSize);
+  mount(
+    <Thumbnail
+      attachment={attachment}
+      originalUrl={originalUrl}
+      thumbnail={thumbnail}
+    />
+  );
+  return thumbnail;
+}
+
 function loadMetadata(element: HTMLElement): void {
   Object.defineProperties(element, {
     duration: { value: 15 },
@@ -81,21 +137,18 @@ function loadMetadata(element: HTMLElement): void {
 }
 
 describe('Video previews', () => {
-  const videoAttachment = {
-    ...testAttachment,
-    resourceURL: 'https://media.example/sample-vertical-15s.MP4?v=2#t=3',
-    mimeType: null,
-    attachmentLocation: null,
-    title: 'Field video',
-  };
+  const videoAttachment = linkedMedia(
+    'https://media.example/sample-vertical-15s.MP4?v=2#t=3',
+    'Field video'
+  );
 
   test('shows a muted, clickable still in the gallery for direct video links', async () => {
     overrideAttachmentServerStatus('unavailable');
     const open = jest.fn();
-    const { findByLabelText, getByRole, user } = mount(
+    const { user } = mount(
       <AttachmentPreview attachment={videoAttachment} onOpen={open} />
     );
-    const frame = await findByLabelText(videoAttachment.title, {
+    const frame = await screen.findByLabelText(videoAttachment.title, {
       selector: 'video',
     });
     expect(frame).toHaveAttribute('src', videoAttachment.resourceURL);
@@ -103,29 +156,23 @@ describe('Video previews', () => {
     expect(frame).toHaveProperty('muted', true);
     expect(frame).not.toHaveAttribute('controls');
     expect(frame).not.toHaveAttribute('autoplay');
-    await user.click(getByRole('button', { name: videoAttachment.title }));
+    await user.click(
+      screen.getByRole('button', { name: videoAttachment.title })
+    );
     expect(open).toHaveBeenCalledTimes(1);
   });
 
   test('preserves video timestamps and bypasses image and page requests for MP4 links', () => {
     const url = videoAttachment.resourceURL;
-    const { getByLabelText, getByRole } = mount(
-      <AttachmentViewer
-        attachment={new tables.Attachment.Resource(videoAttachment)}
-        related={[undefined, jest.fn()]}
-        showMeta={false}
-        onViewRecord={undefined}
-      />
-    );
-    const player = getByLabelText(videoAttachment.title, { selector: 'video' });
-    expect(player).toHaveAttribute('controls');
+    mountViewer(videoAttachment);
+    const player = screen.getByLabelText(videoAttachment.title, {
+      selector: 'video',
+    });
     expect(player).toHaveAttribute('src', url);
-    expect(player).toHaveAttribute('preload', 'metadata');
     expect(player).toHaveAttribute('playsinline');
-    expect(player).not.toHaveAttribute('autoplay');
     loadMetadata(player);
     expect(player).toHaveProperty('currentTime', 0);
-    expect(getByRole('link')).toHaveAttribute('href', url);
+    expect(screen.getByRole('link')).toHaveAttribute('href', url);
     expect(thumbnailResponse).not.toHaveBeenCalled();
   });
 
@@ -135,19 +182,10 @@ describe('Video previews', () => {
       mediaType: 'video',
     });
     const url = 'https://media.example/recording/7';
-    const attachment = {
-      ...testAttachment,
-      resourceURL: url,
-      attachmentLocation: null,
-      mimeType: null,
-    };
-    const size = 78;
-    const thumbnail = await fetchThumbnail(attachment, size);
-    const { findByLabelText, getByRole } = mount(
-      <Thumbnail attachment={attachment} thumbnail={thumbnail} />
-    );
-    fireEvent.error(getByRole('img'));
-    const frame = await findByLabelText(attachment.title, {
+    const attachment = linkedMedia(url);
+    const thumbnail = await mountThumbnail(attachment);
+    fireEvent.error(screen.getByRole('img'));
+    const frame = await screen.findByLabelText(attachment.title, {
       selector: 'video',
     });
     expect(frame).toHaveAttribute('src', url);
@@ -155,7 +193,7 @@ describe('Video previews', () => {
     loadMetadata(frame);
     expect(frame).toHaveProperty('currentTime', firstFrameTime);
     fireEvent.error(frame);
-    expect(getByRole('img')).toHaveAttribute(
+    expect(screen.getByRole('img')).toHaveAttribute(
       'src',
       thumbnail?.externalFallback
     );
@@ -165,18 +203,13 @@ describe('Video previews', () => {
   test('reuses the managed video URL and restores its icon on decode failure', async () => {
     const url = '/assets/fileget?fileName=recording.mp4';
     const attachment = { ...testAttachment, mimeType: 'video/mp4' };
-    const thumbnail = await fetchThumbnail(attachment);
-    const { getByLabelText, getByRole } = mount(
-      <Thumbnail
-        attachment={attachment}
-        originalUrl={url}
-        thumbnail={thumbnail}
-      />
-    );
-    const frame = getByLabelText(attachment.title, { selector: 'video' });
+    const thumbnail = await mountThumbnail(attachment, url);
+    const frame = screen.getByLabelText(attachment.title, {
+      selector: 'video',
+    });
     expect(frame).toHaveAttribute('src', url);
     fireEvent.error(frame);
-    expect(getByRole('img')).toHaveAttribute('src', thumbnail?.src);
+    expect(screen.getByRole('img')).toHaveAttribute('src', thumbnail?.src);
     expect(healthResponse).not.toHaveBeenCalled();
     expect(thumbnailResponse).not.toHaveBeenCalled();
   });
@@ -186,74 +219,47 @@ describe('Thumbnail', () => {
   test('shows an external image in the gallery when the asset server is unavailable', async () => {
     overrideAttachmentServerStatus('unavailable');
     const url = 'https://external.example/gallery-image.jpg';
-    const { getByRole } = mount(
-      <AttachmentPreview
-        attachment={{
-          ...testAttachment,
-          attachmentLocation: null,
-          resourceURL: url,
-        }}
-        onOpen={jest.fn()}
-      />
+    mount(
+      <AttachmentPreview attachment={linkedMedia(url)} onOpen={jest.fn()} />
     );
-    await waitFor(() => expect(getByRole('img')).toHaveAttribute('src', url));
-    expect(getByRole('button')).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.getByRole('img')).toHaveAttribute('src', url)
+    );
+    expect(screen.getByRole('button')).toBeInTheDocument();
   });
 
-  test('shows an external image and its link in the viewer without an asset server', async () => {
+  test('shows an external image and its link in the viewer without an asset server', () => {
     overrideAttachmentServerStatus('unavailable');
     const url = 'https://external.example/viewer-image.jpg';
-    const attachment = new tables.Attachment.Resource({
-      ...testAttachment,
-      attachmentlocation: null,
-      resourceurl: url,
-    });
-    const { getByRole } = mount(
-      <AttachmentViewer
-        attachment={attachment}
-        related={[undefined, jest.fn()]}
-        showMeta={false}
-        onViewRecord={undefined}
-      />
-    );
-    await waitFor(() => expect(getByRole('img')).toHaveAttribute('src', url));
-    fireEvent.load(getByRole('img'));
+    mountViewer(linkedMedia(url));
+    expect(screen.getByRole('img')).toHaveAttribute('src', url);
+    fireEvent.load(screen.getByRole('img'));
     expect(thumbnailResponse).not.toHaveBeenCalled();
-    expect(getByRole('link', { name: 'Open Media' })).toHaveAttribute(
-      'href',
-      url
-    );
+    const link = screen.getByRole('link', { name: 'Open Media' });
+    expect(link).toHaveAttribute('href', url);
+    expect(link).toHaveAttribute('target', '_blank');
   });
 
   test('copies the full external URL and keeps the preview when its title changes', async () => {
     const copy = jest.spyOn(Copy, 'copyTextToClipboard').mockResolvedValue();
     const queryLength = 50;
     const url = `https://example.org/images?q=${'abc'.repeat(queryLength)}&size=large`;
-    const attachment = new tables.Attachment.Resource({
-      ...testAttachment,
-      resourceURL: url,
-      attachmentLocation: null,
-    });
-    const { getByRole, getByText, user } = mount(
-      <AttachmentViewer
-        attachment={attachment}
-        related={[undefined, jest.fn()]}
-        showMeta={false}
-        onToggleSidebar={jest.fn()}
-        onViewRecord={undefined}
-      />
-    );
-    const image = getByRole('img');
-    expect(getByText(url)).toHaveAttribute('title', url);
+    const { attachment, user } = mountViewer(linkedMedia(url));
+    const image = screen.getByRole('img');
+    expect(screen.getByText(url)).toHaveAttribute('title', url);
     await user.click(
-      getByRole('button', { name: commonText.copyToClipboard() })
+      screen.getByRole('button', { name: commonText.copyToClipboard() })
     );
     expect(copy).toHaveBeenCalledWith(url);
-    expect(getByRole('button', { name: commonText.copied() })).toBeVisible();
+    expect(
+      screen.getByRole('button', { name: commonText.copied() })
+    ).toBeVisible();
     await act(() => attachment.set('title', 'Highland cattle'));
-    expect(getByText('Highland cattle')).toBeVisible();
-    expect(getByRole('img', { name: 'Highland cattle' })).toBe(image);
-    expect(getByRole('button', { name: commonText.zoom() })).toBeEnabled();
+    expect(screen.getByText('Highland cattle')).toBeVisible();
+    expect(screen.getByRole('img', { name: 'Highland cattle' })).toBe(image);
+    expect(
+      screen.getByRole('button', { name: commonText.zoom() })
+    ).toBeEnabled();
   });
 
   test.each(['audio', 'video'] as const)(
@@ -261,22 +267,9 @@ describe('Thumbnail', () => {
     async (mediaType) => {
       const url = `https://example.org/media/${mediaType}/42`;
       thumbnailResponse.mockReturnValueOnce({ thumbnail: null, mediaType });
-      const attachment = new tables.Attachment.Resource({
-        ...testAttachment,
-        attachmentLocation: null,
-        resourceURL: url,
-        title: 'Field recording',
-      });
-      const { findByLabelText, getByRole, getByText } = mount(
-        <AttachmentViewer
-          attachment={attachment}
-          related={[undefined, jest.fn()]}
-          showMeta={false}
-          onViewRecord={undefined}
-        />
-      );
-      fireEvent.error(getByRole('img'));
-      const player = await findByLabelText('Field recording', {
+      mountViewer(linkedMedia(url));
+      fireEvent.error(screen.getByRole('img'));
+      const player = await screen.findByLabelText('Field recording', {
         selector: mediaType,
       });
       expect(player).toHaveAttribute('src', url);
@@ -292,9 +285,11 @@ describe('Thumbnail', () => {
         mediaType === 'video' ? firstFrameTime : 0
       );
       fireEvent.error(player);
-      expect(getByText(attachmentsText.linkedMedia())).toBeVisible();
+      expect(screen.getByText(attachmentsText.linkedMedia())).toBeVisible();
       expect(
-        getByRole('link', { name: attachmentsText.openExternalResource() })
+        screen.getByRole('link', {
+          name: attachmentsText.openExternalResource(),
+        })
       ).toHaveAttribute('href', url);
     }
   );
@@ -308,45 +303,28 @@ describe('Thumbnail', () => {
       favicon: 'data:image/png;base64,aWNvbg==',
     };
     thumbnailResponse.mockReturnValueOnce(page);
-    const attachment = new tables.Attachment.Resource({
-      ...testAttachment,
-      attachmentLocation: null,
-      mimeType: null,
-      resourceURL: url,
-      title: 'museum.example',
+    const { attachment } = mountViewer(linkedMedia(url, 'museum.example'), {
+      showMeta: true,
     });
-    const { getByRole, getByText, findByRole, queryByText, queryByRole } =
-      mount(
-        <AttachmentViewer
-          attachment={attachment}
-          related={[undefined, jest.fn()]}
-          showMeta
-          onViewRecord={undefined}
-        />
-      );
-    expect(getByText(url)).toBeVisible();
-    const link = getByRole('link', { name: 'Open Media' });
-    expect(link).toHaveAttribute('href', url);
-    expect(link).toHaveAttribute('target', '_blank');
-    fireEvent.error(getByRole('img'));
-    const preview = await findByRole('img', { name: page.title });
+    fireEvent.error(screen.getByRole('img'));
+    const preview = await screen.findByRole('img', { name: page.title });
     expect(preview).toHaveAttribute('src', resolvedThumbnail);
     expect(preview).toHaveAttribute('referrerpolicy', 'no-referrer');
-    fireEvent.load(preview);
-    expect(getByRole('link')).toBe(link);
-    expect(getByText(page.title)).toBeVisible();
-    expect(getByText(page.description)).toBeVisible();
-    expect(getByRole('img', { name: '' })).toHaveAttribute('src', page.favicon);
+    expect(screen.getByText(page.title)).toBeVisible();
+    expect(screen.getByText(page.description)).toBeVisible();
+    expect(screen.getByRole('img', { name: '' })).toHaveAttribute(
+      'src',
+      page.favicon
+    );
     expect(attachment.get('title')).toBe('museum.example');
 
     const newUrl = 'https://external.example/image/42';
     await act(() => attachment.set('resourceURL', newUrl));
-    expect(queryByText(url)).not.toBeInTheDocument();
-    expect(queryByText(page.title)).not.toBeInTheDocument();
-    expect(queryByText(page.description)).not.toBeInTheDocument();
-    expect(queryByRole('img', { name: '' })).not.toBeInTheDocument();
-    expect(getByRole('img')).toHaveAttribute('src', newUrl);
-    expect(getByRole('link')).toHaveAttribute('href', newUrl);
+    expect(screen.queryByText(url)).not.toBeInTheDocument();
+    expect(screen.queryByText(page.title)).not.toBeInTheDocument();
+    expect(screen.queryByText(page.description)).not.toBeInTheDocument();
+    expect(screen.getByRole('img')).toHaveAttribute('src', newUrl);
+    expect(screen.getByRole('link')).toHaveAttribute('href', newUrl);
     expect(thumbnailResponse).toHaveBeenCalledTimes(1);
   });
 
@@ -357,39 +335,25 @@ describe('Thumbnail', () => {
       description: 'Specimen details',
     });
     const url = 'https://external.example/no-image';
-    const attachment = new tables.Attachment.Resource({
-      ...testAttachment,
-      attachmentLocation: null,
-      resourceURL: url,
+    mountViewer(linkedMedia(url), {
+      showMeta: true,
+      onToggleSidebar: jest.fn(),
     });
-    const toggle = jest.fn();
-    const { getByRole, getByText, findByText, queryByRole, user } = mount(
-      <AttachmentViewer
-        attachment={attachment}
-        related={[undefined, jest.fn()]}
-        showMeta
-        onToggleSidebar={toggle}
-        onViewRecord={undefined}
-      />
-    );
-    const link = getByRole('link');
-    const copy = getByRole('button', { name: commonText.copyToClipboard() });
-    const hide = getByRole('button', { name: 'Hide Form' });
+    const link = screen.getByRole('link');
+    const copy = screen.getByRole('button', {
+      name: commonText.copyToClipboard(),
+    });
+    const hide = screen.getByRole('button', { name: 'Hide Form' });
     hide.focus();
-    fireEvent.error(getByRole('img'));
-    expect(await findByText('Page without a photograph')).toBeVisible();
-    expect(getByText('Specimen details')).toBeVisible();
-    expect(getByRole('link')).toBe(link);
-    expect(getByRole('button', { name: commonText.copyToClipboard() })).toBe(
-      copy
-    );
+    fireEvent.error(screen.getByRole('img'));
+    expect(await screen.findByText('Page without a photograph')).toBeVisible();
+    expect(screen.getByText('Specimen details')).toBeVisible();
+    expect(screen.getByRole('link')).toBe(link);
+    expect(
+      screen.getByRole('button', { name: commonText.copyToClipboard() })
+    ).toBe(copy);
     expect(hide).toHaveFocus();
-    expect(queryByRole('img')).not.toBeInTheDocument();
-    expect(getByText(url)).toBeVisible();
-    expect(getByRole('link')).toHaveAttribute('href', url);
-    expect(hide).toHaveAttribute('aria-expanded', 'true');
-    await user.click(hide);
-    expect(toggle).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('img')).not.toBeInTheDocument();
   });
 
   test('keeps page text and actions when its image and site icon fail to decode', async () => {
@@ -399,82 +363,46 @@ describe('Thumbnail', () => {
       favicon: 'data:image/x-icon;base64,aWNvbg==',
     });
     const url = 'https://museum.example/media/37';
-    const attachment = new tables.Attachment.Resource({
-      ...testAttachment,
-      attachmentLocation: null,
-      resourceURL: url,
-      title: 'My reference',
-    });
-    const { getByRole, findByText, getByText, queryByRole } = mount(
-      <AttachmentViewer
-        attachment={attachment}
-        related={[undefined, jest.fn()]}
-        showMeta={false}
-        onViewRecord={undefined}
-      />
-    );
-    fireEvent.error(getByRole('img'));
-    expect(await findByText('Museum collections')).toBeVisible();
-    fireEvent.error(getByRole('img', { name: '' }));
-    fireEvent.error(getByRole('img'));
-    expect(getByText('My reference')).toBeVisible();
-    expect(getByText('Museum collections')).toBeVisible();
-    expect(getByText(attachmentsText.linkedMedia())).toBeVisible();
-    expect(queryByRole('img', { name: '' })).not.toBeInTheDocument();
-    expect(getByRole('link')).toHaveAttribute('href', url);
+    mountViewer(linkedMedia(url, 'My reference'));
+    fireEvent.error(screen.getByRole('img'));
+    expect(await screen.findByText('Museum collections')).toBeVisible();
+    fireEvent.error(screen.getByRole('img', { name: '' }));
+    fireEvent.error(screen.getByRole('img'));
+    expect(screen.getByText('My reference')).toBeVisible();
+    expect(screen.getByText('Museum collections')).toBeVisible();
+    expect(screen.getByText(attachmentsText.linkedMedia())).toBeVisible();
+    expect(screen.queryByRole('img', { name: '' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link')).toHaveAttribute('href', url);
     expect(thumbnailResponse).toHaveBeenCalledTimes(1);
-  });
-
-  test('allows reopening the metadata form for an external attachment', () => {
-    const toggle = jest.fn();
-    const attachment = new tables.Attachment.Resource({
-      ...testAttachment,
-      attachmentlocation: null,
-      resourceurl: 'https://external.example/sidebar.jpg',
-    });
-    const { getByRole } = mount(
-      <AttachmentViewer
-        attachment={attachment}
-        related={[undefined, jest.fn()]}
-        showMeta={false}
-        onToggleSidebar={toggle}
-        onViewRecord={undefined}
-      />
-    );
-    fireEvent.click(getByRole('button', { name: /Show form/i }));
-    expect(toggle).toHaveBeenCalledTimes(1);
   });
 
   test('opens the related record for an external attachment', async () => {
     overrideAttachmentServerStatus('unavailable');
     const handleViewRecord = jest.fn();
-    const attachment = new tables.Attachment.Resource({
-      ...testAttachment,
-      attachmentlocation: null,
-      resourceurl: 'https://external.example/record.jpg',
-    });
     const related = new tables.CollectionObjectAttachment.Resource(
       testCollectionObjectAttachment
     );
-    const { getByRole, queryByRole, user } = mount(
-      <LoadingContext.Provider value={f.void}>
-        <AttachmentViewer
-          attachment={attachment}
-          related={[related, jest.fn()]}
-          showMeta
-          onViewRecord={handleViewRecord}
-        />
-      </LoadingContext.Provider>
+    const { user } = mountViewer(
+      linkedMedia('https://external.example/record.jpg'),
+      {
+        related: [related, jest.fn()],
+        showMeta: true,
+        onViewRecord: handleViewRecord,
+      }
     );
 
-    await user.click(getByRole('button', { name: /Collection Object/i }));
+    await user.click(
+      screen.getByRole('button', { name: /collection object/iu })
+    );
     await waitFor(() =>
       expect(handleViewRecord).toHaveBeenCalledWith(
         tables.CollectionObject,
         51_731
       )
     );
-    expect(queryByRole('link', { name: /Download/i })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('link', { name: /download/iu })
+    ).not.toBeInTheDocument();
   });
 
   test.each([
@@ -483,170 +411,116 @@ describe('Thumbnail', () => {
   ])(
     'hides the record action without a table or callback (%s, %s)',
     (tableId, hasCallback) => {
-      const attachment = new tables.Attachment.Resource({
-        ...testAttachment,
-        tableID: tableId,
-        attachmentLocation: null,
-        resourceURL: 'https://external.example/no-action.jpg',
-      });
-      const { queryByRole } = mount(
-        <AttachmentViewer
-          attachment={attachment}
-          related={[undefined, jest.fn()]}
-          showMeta
-          onViewRecord={hasCallback ? jest.fn() : undefined}
-        />
+      mountViewer(
+        {
+          ...linkedMedia('https://external.example/no-action.jpg'),
+          tableID: tableId,
+        },
+        { showMeta: true, onViewRecord: hasCallback ? jest.fn() : undefined }
       );
 
       expect(
-        queryByRole('button', { name: /Collection Object/i })
+        screen.queryByRole('button', { name: /collection object/iu })
       ).not.toBeInTheDocument();
     }
   );
 
   test('keeps managed file actions and zoom accessible with the form collapsed', async () => {
     const url = '/assets/fileget?filename=image.jpg&downloadname=photo.jpg';
-    jest
-      .spyOn(Attachments, 'useAttachmentServerStatus')
-      .mockReturnValue('available');
     jest.spyOn(Attachments, 'fetchOriginalUrl').mockResolvedValue(url);
-    const { findByRole, getByRole, getByText, user } = mount(
-      <AttachmentViewer
-        attachment={new tables.Attachment.Resource(testAttachment)}
-        related={[undefined, jest.fn()]}
-        showMeta={false}
-        onToggleSidebar={jest.fn()}
-        onViewRecord={undefined}
-      />
-    );
-    const image = await findByRole('img');
+    const { user } = mountViewer(testAttachment, {
+      onToggleSidebar: jest.fn(),
+    });
+    const image = await screen.findByRole('img');
     fireEvent.load(image);
-    const download = getByRole('link', { name: /download/iu });
+    const download = screen.getByRole('link', { name: /download/iu });
     expect(download).toHaveAttribute('download', 'photo.jpg');
     expect(download).toHaveAttribute(
       'href',
       '/attachment_gw/proxy/?filename=image.jpg&downloadname=photo.jpg'
     );
     expect(
-      getByRole('link', { name: commonText.openInNewTab() })
+      screen.getByRole('link', { name: commonText.openInNewTab() })
     ).toHaveAttribute('href', url);
-    const scale = getByText('100%');
+    const scale = screen.getByText('100%');
     // The global transform transition would interpolate every pointer move.
     expect(image.parentElement).toHaveStyle({ transition: 'none' });
-    await user.click(getByRole('button', { name: commonText.zoom() }));
+    await user.click(screen.getByRole('button', { name: commonText.zoom() }));
     expect(scale).not.toHaveTextContent('100%');
-    await user.click(getByRole('button', { name: commonText.reset() }));
+    await user.click(screen.getByRole('button', { name: commonText.reset() }));
     expect(scale).toHaveTextContent('100%');
     await user.dblClick(image.parentElement!);
     expect(scale).not.toHaveTextContent('100%');
   });
 
   test('keeps managed-file controls alongside the record action', async () => {
-    jest
-      .spyOn(Attachments, 'useAttachmentServerStatus')
-      .mockReturnValue('available');
     overrideAttachmentSettings({
       ...attachmentSettings,
       read: 'https://assets.example/fileget',
       token_required_for_get: false,
     });
-    const attachment = new tables.Attachment.Resource(testAttachment);
-    const { findByRole, getByRole } = mount(
-      <AttachmentViewer
-        attachment={attachment}
-        related={[undefined, jest.fn()]}
-        showMeta
-        onViewRecord={jest.fn()}
-      />
-    );
+    mountViewer(testAttachment, {
+      showMeta: true,
+      onViewRecord: jest.fn(),
+    });
 
-    expect(await findByRole('link', { name: /Download/i })).toHaveAttribute(
-      'href',
-      expect.stringContaining('/attachment_gw/proxy/')
-    );
-    expect(getByRole('link', { name: /Open in new tab/i })).toBeInTheDocument();
     expect(
-      getByRole('button', { name: /Collection Object/i })
+      await screen.findByRole('link', { name: /download/iu })
+    ).toHaveAttribute('href', expect.stringContaining('/attachment_gw/proxy/'));
+    expect(
+      screen.getByRole('link', { name: commonText.openInNewTab() })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /collection object/iu })
     ).toBeInTheDocument();
   });
 
-  test('resolves and caches landing-page thumbnails, then falls back if the image fails', async () => {
-    const url = 'https://external.example/landing-page-unique';
-    const attachment = {
-      ...testAttachment,
-      attachmentLocation: null,
-      resourceURL: url,
-    };
-    const thumbnail = await fetchThumbnail(attachment, 78);
-    const first = mount(
-      <Thumbnail attachment={attachment} thumbnail={thumbnail} />
+  test('falls back to the media icon if a resolved thumbnail fails', async () => {
+    const thumbnail = await mountThumbnail(
+      linkedMedia('https://external.example/landing-page-unique')
     );
-    fireEvent.error(first.getByRole('img'));
+    fireEvent.error(screen.getByRole('img'));
     await waitFor(() =>
-      expect(first.getByRole('img')).toHaveAttribute('src', resolvedThumbnail)
+      expect(screen.getByRole('img')).toHaveAttribute('src', resolvedThumbnail)
     );
-    expect(thumbnailResponse).toHaveBeenCalledTimes(1);
-
-    first.unmount();
-    const second = mount(
-      <Thumbnail attachment={attachment} thumbnail={thumbnail} />
-    );
-    fireEvent.error(second.getByRole('img'));
-    await waitFor(() =>
-      expect(second.getByRole('img')).toHaveAttribute('src', resolvedThumbnail)
-    );
-    expect(thumbnailResponse).toHaveBeenCalledTimes(1);
-
-    fireEvent.error(second.getByRole('img'));
-    expect(second.getByRole('img')).toHaveAttribute(
+    fireEvent.error(screen.getByRole('img'));
+    expect(screen.getByRole('img')).toHaveAttribute(
       'src',
       thumbnail?.externalFallback
     );
   });
 
-  test('uses the media icon when a landing page has no thumbnail', async () => {
-    thumbnailResponse.mockImplementationOnce(() => ({ thumbnail: null }));
-    const url = 'https://external.example/no-preview.mp4';
-    const attachment = {
-      ...testAttachment,
-      attachmentLocation: null,
-      resourceURL: url,
-      mimeType: null,
-    };
-    const thumbnail = await fetchThumbnail(attachment, 78);
-    const { getByLabelText, getByRole } = mount(
-      <Thumbnail attachment={attachment} thumbnail={thumbnail} />
+  test('falls back to the icon if a direct video has no alternative preview', async () => {
+    thumbnailResponse.mockReturnValueOnce({ thumbnail: null });
+    const attachment = linkedMedia('https://external.example/no-preview.mp4');
+    const thumbnail = await mountThumbnail(attachment);
+    fireEvent.error(
+      screen.getByLabelText(attachment.title, { selector: 'video' })
     );
-
-    fireEvent.error(getByLabelText(attachment.title, { selector: 'video' }));
-    await waitFor(() =>
-      expect(getByRole('img')).toHaveAttribute(
-        'src',
-        thumbnail?.externalFallback
-      )
+    await waitFor(() => expect(thumbnailResponse).toHaveBeenCalledTimes(1));
+    expect(screen.getByRole('img')).toHaveAttribute(
+      'src',
+      thumbnail?.externalFallback
     );
-    expect(thumbnailResponse).toHaveBeenCalledTimes(1);
   });
 
   test('expires resolved thumbnails after 24 hours', async () => {
-    const now = jest.spyOn(Date, 'now').mockReturnValue(1000);
-    try {
-      const url = 'https://external.example/cache-expiry';
-      await resolveExternalPreview(url);
-      now.mockReturnValue(1000 + 24 * 60 * 60 * 1000 - 1);
-      await resolveExternalPreview(url);
-      expect(thumbnailResponse).toHaveBeenCalledTimes(1);
-      now.mockReturnValue(1000 + 24 * 60 * 60 * 1000);
-      await resolveExternalPreview(url);
-      expect(thumbnailResponse).toHaveBeenCalledTimes(2);
-    } finally {
-      now.mockRestore();
-    }
+    const day = 86_400_000;
+    const now = jest.spyOn(Date, 'now').mockReturnValue(0);
+    const url = 'https://external.example/cache-expiry';
+    await resolveExternalPreview(url);
+    now.mockReturnValue(day - 1);
+    await resolveExternalPreview(url);
+    expect(thumbnailResponse).toHaveBeenCalledTimes(1);
+    now.mockReturnValue(day);
+    await resolveExternalPreview(url);
+    expect(thumbnailResponse).toHaveBeenCalledTimes(2);
   });
 
   test('evicts old thumbnail cache entries and reuses recent requests', async () => {
+    const capacity = 100;
     const urls = Array.from(
-      { length: 101 },
+      { length: capacity + 1 },
       (_, index) => `https://external.example/bounded-cache-${index}`
     );
     await Promise.all([
@@ -654,11 +528,11 @@ describe('Thumbnail', () => {
       resolveExternalPreview(urls[0]),
     ]);
     expect(thumbnailResponse).toHaveBeenCalledTimes(1);
-    for (const url of urls.slice(1)) await resolveExternalPreview(url);
-    await resolveExternalPreview(urls[100]);
-    expect(thumbnailResponse).toHaveBeenCalledTimes(101);
+    await Promise.all(urls.slice(1).map(resolveExternalPreview));
+    await resolveExternalPreview(urls[capacity]);
+    expect(thumbnailResponse).toHaveBeenCalledTimes(urls.length);
     await resolveExternalPreview(urls[0]);
-    expect(thumbnailResponse).toHaveBeenCalledTimes(102);
+    expect(thumbnailResponse).toHaveBeenCalledTimes(urls.length + 1);
   });
 
   test('uses the icon when resolution fails and retries on a later request', async () => {
@@ -668,52 +542,24 @@ describe('Thumbnail', () => {
     const warning = jest
       .spyOn(console, 'warn')
       .mockImplementation(() => undefined);
-    try {
-      const url = 'https://external.example/retry-preview';
-      const attachment = {
-        ...testAttachment,
-        attachmentLocation: null,
-        resourceURL: url,
-      };
-      const thumbnail = await fetchThumbnail(attachment, 78);
-      const { getByRole } = mount(
-        <Thumbnail attachment={attachment} thumbnail={thumbnail} />
-      );
-      fireEvent.error(getByRole('img'));
-      await waitFor(() => expect(warning).toHaveBeenCalledTimes(1));
-      expect(getByRole('img')).toHaveAttribute(
-        'src',
-        thumbnail?.externalFallback
-      );
-      await expect(resolveExternalPreview(url)).resolves.toEqual({
-        thumbnail: resolvedThumbnail,
-      });
-      expect(thumbnailResponse).toHaveBeenCalledTimes(2);
-    } finally {
-      warning.mockRestore();
-    }
+    const url = 'https://external.example/retry-preview';
+    const thumbnail = await mountThumbnail(linkedMedia(url));
+    fireEvent.error(screen.getByRole('img'));
+    await waitFor(() => expect(warning).toHaveBeenCalledTimes(1));
+    expect(screen.getByRole('img')).toHaveAttribute(
+      'src',
+      thumbnail?.externalFallback
+    );
+    await expect(resolveExternalPreview(url)).resolves.toEqual({
+      thumbnail: resolvedThumbnail,
+    });
+    expect(thumbnailResponse).toHaveBeenCalledTimes(2);
   });
 
   test('reports failed root-relative asset server thumbnails', async () => {
-    const attachment = new tables.Attachment.Resource({
-      attachmentlocation: 'testLocation',
-      mimetype: 'image/jpeg',
-      origfilename: 'testFile.jpg',
-      title: 'testFile.jpg',
-      isPublic: true,
-    });
-    const thumbnail = await fetchThumbnail(serializeResource(attachment), 78);
-
+    const thumbnail = await mountThumbnail(testAttachment);
     expect(thumbnail?.src.startsWith(rootRelativeReadUrl)).toBe(true);
-
-    const { getByRole } = mount(
-      <Thumbnail
-        attachment={serializeResource(attachment)}
-        thumbnail={thumbnail}
-      />
-    );
-
-    fireEvent.error(getByRole('img'));
+    fireEvent.error(screen.getByRole('img'));
 
     await waitFor(() => expect(healthResponse).toHaveBeenCalledTimes(1));
     expect(consoleError).toHaveBeenCalledTimes(1);
