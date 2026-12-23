@@ -271,8 +271,8 @@ class ExternalThumbnailTests(SimpleTestCase):
                 kwargs['timeout'] = 0.5
                 return run(
                     [sys.executable, '-c',
-                     'import os, pathlib, sys, time; '
-                     'pathlib.Path(sys.argv[1]).write_text(str(os.getpid())); '
+                     'import os, pathlib, sys, time; ' +
+                     'pathlib.Path(sys.argv[1]).write_text(str(os.getpid())); ' +
                      'time.sleep(30)', str(pid_path)],
                     **kwargs,
                 )
