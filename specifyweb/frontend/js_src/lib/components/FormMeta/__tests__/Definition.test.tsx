@@ -149,3 +149,19 @@ test('warns before reloading unsaved changes', async () => {
   expect(labels).toBeVisible();
   expect(labels).not.toBeChecked();
 });
+
+// [FormMeta] Close without a warning after undoing the label change
+test('closes normally after restoring the label setting', async () => {
+  const { user } = await openDefinition({ unloadProtects: ['Unsaved record'] });
+  const labels = screen.getByRole('checkbox', {
+    name: formsText.useFieldLabels(),
+  });
+  await user.click(labels);
+  expect(labels).not.toBeChecked();
+  await user.click(labels);
+  await user.click(screen.getByRole('button', { name: commonText.close() }));
+  expect(
+    screen.queryByRole('dialog', { name: mainText.leavePageConfirmation() })
+  ).not.toBeInTheDocument();
+  expect(labels).not.toBeInTheDocument();
+});
