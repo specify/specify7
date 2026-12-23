@@ -94,7 +94,7 @@ class FormatterAggregatorTests(SQLAlchemySetup):
                 ['User - role1', 'User, Test MiddleInitial - role2']
             )
             query, expr = object_formatter.objformat(query, models.AccessionAgent, None)
-            query = query.query.add_column(expr)
+            query = query.query.add_columns(expr)
             self.assertCountEqual(list(query), [('User - role1',), ('User, Test MiddleInitial - role2',)])
 
     def test_default_agent_id_aggregators(self):
@@ -513,7 +513,7 @@ class FormatterAggregatorTests(SQLAlchemySetup):
                 base_table=self.query_table
             )
             query, expr = object_formatter.objformat(query, models.Accession, None)
-            query = query.query.add_column(expr)
+            query = query.query.add_columns(expr)
             self.assertCountEqual(list(query),
                                   [(
                                    "roleASome_number",)]

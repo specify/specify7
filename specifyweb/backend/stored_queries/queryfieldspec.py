@@ -1,22 +1,23 @@
-
 import logging
-from datetime import datetime, timedelta
 import re
+
+from datetime import datetime, timedelta
 from collections import namedtuple, deque
-from typing import TypedDict, Iterable
+from typing import TypedDict, Iterable, Callable, Any
+from functools import reduce
 
 from django.db.models import Q
-
-from specifyweb.backend.inheritance.utils import get_cat_num_inheritance_setting, get_parent_cat_num_inheritance_setting
-from specifyweb.specify.utils.uiformatters import get_uiformatter
-from sqlalchemy import sql, Table as SQLTable
+from sqlalchemy import sql, Table as SQLTable, or_, and_, literal, select
+from sqlalchemy.orm import aliased
 from sqlalchemy.orm.query import Query
 
+from specifyweb.backend.inheritance.utils import get_cat_num_inheritance_setting, get_parent_cat_num_inheritance_setting
+from specifyweb.backend.stored_queries.utils import QueryfieldOperation
+from specifyweb.specify.utils.uiformatters import get_uiformatter
 from specifyweb.specify.datamodel import datamodel, is_tree_table
 from specifyweb.specify.models_utils.load_datamodel import Field, Relationship, Table
 from specifyweb.specify.models import Collectionobject, Collectionobjectgroupjoin, Component
-from specifyweb.backend.stored_queries.models import CollectionObject as sq_CollectionObject
-from specifyweb.backend.stored_queries.models import Component as sq_Component
+from specifyweb.backend.stored_queries.models import models_by_tableid, CollectionObject as sq_CollectionObject, Component as sq_Component
 
 from . import models
 from .query_ops import QueryOps
@@ -33,15 +34,6 @@ STRINGID_RE = re.compile(r"^([^\.]*)\.([^\.]*)\.(.*)$")
 # A date field name can be suffixed with 'numericday', 'numericmonth' or 'numericyear'
 # to request a filter on that subportion of the date.
 DATE_PART_RE = re.compile(r"(.*)((NumericDay)|(NumericMonth)|(NumericYear))$")
-
-# Pull out author or groupnumber field from taxon query fields.
-TAXON_FIELD_RE = re.compile(r"(.*) ((Author)|(groupNumber))$")
-
-# Pull out geographyCode field from geography query fields.
-GEOGRAPHY_FIELD_RE = re.compile(r"(.*) ((geographyCode))$")
-
-# Look to see if we are dealing with a tree node ID.
-TREE_ID_FIELD_RE = re.compile(r"(.*) (ID)$")
 
 # Precalculated fields that are not in the database. Map from table name to field name.
 PRECALCULATED_FIELDS = {
@@ -153,7 +145,7 @@ def null_safe_not(field_expr, predicate):
 
 
 QueryNode = Field | Relationship | TreeRankQuery
-FieldSpecJoinPath = tuple[QueryNode]
+FieldSpecJoinPath = tuple[QueryNode, ...]
 
 
 class QueryFieldSpec(
@@ -343,14 +335,103 @@ class QueryFieldSpec(
     def __init__(self, *args, **kwargs):
         self.validate()
 
+    @property
+    def sql_table(self):
+        specify_table_id = self.table.tableId
+        return models_by_tableid[specify_table_id]
+
+
     def get_first_tree_rank(self):
         for node in list(self.join_path):
             if isinstance(node, TreeRankQuery):
                 return node
         return None
 
+
+    def is_any_rank(self):
+        """
+        This helper functions returns whether the QueryFieldSpec maps to a tree
+        table, but does not map to a specific rank.
+        In other words, this checks whether the QueryFieldSpec maps to the tree
+        through a direct relationship.
+        In the frontend application, this is the equivalent of checking if the
+        field maps to some (any rank).
+        """
+        return is_tree_table(self.table) and not self.contains_tree_rank()
+
     def contains_tree_rank(self):
         return self.get_first_tree_rank() is not None
+
+    def search_synonym_candidate_filters(self, original_field, operation_function: Callable[[Any, Any], Any], filter_value):
+        """
+        Given some SQLAlchemy InstrumentedAttribute called original_field, a
+        callable that accepts an InstrumentedAttribute and filter value (see
+        the QueryOps class in stored_queries/query_ops.py) called
+        operation_function, and some given value for a filter called
+        filter_value, this function returns the filters that can be added to a
+        SQLAlchemy query to fufill a Search Synonyms request.
+
+        This function assumes the current QueryFieldSpec points to a tree
+        table, is not a specific rank, and that original_field is a field on
+        the target tree table.
+
+        When Search Synonyms is enabled on a Query, and some direct
+        relationship to a tree that is not a specific rank contains a filter,
+        alongside searching the requested node we also search:
+            - Nodes that are synonyms of the current node
+            - The node the current node is a synonym of
+        We return the current node if any four of the provided filters return a
+        match.
+
+        For more informaiton on Search Synonyms, see:
+            https://github.com/specify/specify7/issues/8847
+        """
+        field_name = original_field.key
+        # original_table is a reference to the alias of the tree table for the
+        # "current node"
+        original_table = original_field.class_
+        synonym_table = aliased(self.sql_table)
+        synonym_field = getattr(synonym_table, field_name)
+        synonym_filter = (
+            select(literal("1"))
+            .select_from(synonym_table)
+            .where(
+                and_(
+                    synonym_table.AcceptedID == original_table._id,
+                    operation_function(synonym_field, filter_value)
+                )
+            )
+            .exists()
+        )
+        accepted_table = aliased(self.sql_table)
+        accepted_field = getattr(accepted_table, field_name)
+        accepted_filter = (
+            select(literal("1"))
+            .select_from(accepted_table)
+            .where(
+                and_(
+                    accepted_table._id == original_table.AcceptedID,
+                    operation_function(accepted_field, filter_value)
+                )
+            )
+            .exists()
+        )
+        # FEAT: Uncomment the following to allow Search Synonyms to also check nodes that are synonyms of the current node's synonym.
+        # See #8847
+        # accepted_siblings = aliased(self.sql_table)
+        # accepted_siblings_field = getattr(accepted_siblings, original_field.key)
+        # accepted_siblings_filter = (
+        #     select(literal("1"))
+        #     .select_from(accepted_siblings)
+        #     .where(
+        #         and_(
+        #             accepted_siblings.AcceptedID == original_field.class_.AcceptedID,
+        #             operation_function(accepted_siblings_field, filter_value)
+        #         )
+        #     )
+        #     .exists()
+        # )
+        return [synonym_filter, accepted_filter]
 
     def validate(self):
         valid_date_parts = ("Full Date", "Day", "Month", "Year", None)
@@ -431,61 +512,85 @@ class QueryFieldSpec(
         strict=False,
         formatter=None,
         collection=None,
-        user=None
+        user=None,
+        search_synonyms=False
     ):
         no_filter = op_num is None or (
             self.tree_rank is None and self.get_field() is None
         )
-        if not no_filter:
-            if isinstance(value, QueryFieldSpec):
-                _, other_field, _ = value.add_to_query(query.reset_joinpoint())
-                uiformatter = None
-                value = other_field
-            else:
-                uiformatter = field and get_uiformatter(
-                    query.collection, table.name, field.name, formatter, user
-                )
-                value = value
+        if no_filter == True:
+            return query, orm_field, None
 
-            query_op = QueryOps(uiformatter)
-            op = query_op.by_op_num(op_num)
-            mod_orm_field = orm_field
-            if query_op.is_precalculated(op_num):
-                f = op(
-                    orm_field, value, query, is_strict=strict
-                )  # Needed if using op_age_range_simple
-                if isinstance(f, Query):
-                    original_columns = query.query.column_descriptions
-                    added_columns = f.column_descriptions[len(original_columns):]
-                    orm_field = None
-                    if added_columns:
-                        # Let add_fields_to_query handle display, position and sorting.
-                        [computed_column] = added_columns
-                        orm_field = computed_column["expr"]
-                        f = f.with_entities(*(
-                            column["expr"] for column in original_columns
-                        ))
-                    query = query._replace(query=f)
-                    query = query.reset_joinpoint()
-                    return query, orm_field, None
-            else:
-                op, mod_orm_field, value = apply_special_filter_cases(orm_field, field, table, value, op, op_num, uiformatter, collection, user)
-                f = op(mod_orm_field, value)
-
-            NULL_SAFE_NEGATE_OPS = {1, 10, 11}
-
-            if negate:
-                if op_num in NULL_SAFE_NEGATE_OPS:
-                    field_expr = mod_orm_field if mod_orm_field is not None else orm_field
-                    predicate = null_safe_not(field_expr, f)
-                else:
-                    predicate = sql.not_(f)
-            else:
-                predicate = f
+        if isinstance(value, QueryFieldSpec):
+            _, other_field, _ = value.add_to_query(query, search_synonyms=search_synonyms)
+            uiformatter = None
+            value = other_field
         else:
-            predicate = None
+            uiformatter = field and get_uiformatter(
+                query.collection, table.name, field.name, formatter, user
+            )
 
-        query = query.reset_joinpoint()
+        query_op = QueryOps(uiformatter)
+        op = query_op.by_op_num(op_num)
+        mod_orm_field = orm_field
+        if query_op.is_precalculated(op_num):
+            f = op(
+                orm_field, value, query, is_strict=strict
+            )
+            # Needed if using op_age_range_simple
+            # REFACTOR: check if this is needed anymore. If this can ever
+            # be a Query, rather than a Select construct
+            if isinstance(f, Query):
+                original_columns = query.query.column_descriptions
+                added_columns = f.column_descriptions[len(original_columns):]
+                orm_field = None
+                if added_columns:
+                    # Let add_fields_to_query handle display, position and sorting.
+                    [computed_column] = added_columns
+                    orm_field = computed_column["expr"]
+
+                    f = f.with_only_columns(*(
+                        column["expr"] for column in original_columns
+                    ))
+                query = query._replace(query=f)
+                return query, orm_field, None
+        else:
+            op, mod_orm_field, value = apply_special_filter_cases(
+                orm_field,
+                field,
+                table,
+                value,
+                op,
+                op_num,
+                uiformatter,
+                collection,
+                user
+            )
+            f = op(mod_orm_field, value)
+
+        if search_synonyms and self.is_any_rank():
+            search_synonym_candidates = self.search_synonym_candidate_filters(
+                original_field=orm_field,
+                operation_function=op,
+                filter_value=value
+            )
+            f = reduce(or_, [f, *search_synonym_candidates])
+
+        NULL_SAFE_NEGATE_OPS = {
+            QueryfieldOperation.EQUALS.value,
+            QueryfieldOperation.IN.value,
+            QueryfieldOperation.CONTAINS.value
+        }
+
+        if negate:
+            if op_num in NULL_SAFE_NEGATE_OPS:
+                field_expr = mod_orm_field if mod_orm_field is not None else orm_field
+                predicate = null_safe_not(field_expr, f)
+            else:
+                predicate = sql.not_(f)
+        else:
+            predicate = f
+
         return query, orm_field, predicate
 
     def add_to_query(
@@ -499,6 +604,7 @@ class QueryFieldSpec(
         strict=False,
         collection=None,
         user=None,
+        search_synonyms=False
     ):
         # print "############################################################################"
         # print "formatauditobjs " + str(formatauditobjs)
@@ -521,6 +627,7 @@ class QueryFieldSpec(
             formatter=formatter,
             collection=collection,
             user=user,
+            search_synonyms=search_synonyms
         )
 
     def add_spec_to_query(
@@ -552,50 +659,51 @@ class QueryFieldSpec(
                     aggregator or formatter,
                     cycle_detector,
                 )
+            return query, orm_field, field, table
+
+        query, orm_model, table, field = self.build_join(query, self.join_path)
+        # We'll handle specific tree ranks after the primary query is
+        # constructed
+        # See handle_tree_ranks in the QueryConstruct class (in
+        # query_construct_model.py)
+        if isinstance(field, TreeRankQuery):
+            return query, orm_model, table, field
+        try:
+            field_name = self.get_field().name
+            orm_field = getattr(orm_model, field_name)
+        except AttributeError:
+            if table.name in PRECALCULATED_FIELDS:
+                # Replace with recordId, future just remove column from results
+                orm_field = orm_model._id
+            else:
+                raise
+
+        if (not field.is_temporal()) or (self.date_part == "Full Date"):
+            return query, orm_field, field, table
+
+        # We need to do some special handling when the field is temporal and
+        # the date part is not Full Date
+        precision_field_name = field.name + "Precision"
+        precision_field = getattr(orm_model, precision_field_name, None)
+
+        if precision_field is None:
+            orm_field = sql.extract(self.date_part, orm_field)
         else:
-            query, orm_model, table, field = self.build_join(query, self.join_path)
-            if isinstance(field, TreeRankQuery):
-                tree_rank_idx = self.join_path.index(field)
-                query, orm_field, field, table = query.handle_tree_field(
-                    orm_model,
-                    table,
-                    field,
-                    self.join_path[tree_rank_idx + 1 :],
-                    self,
+            if self.date_part == "Day":
+                # only return day if precision is 1 (full date)
+                orm_field = sql.case(
+                    [(precision_field == 1, sql.extract(self.date_part, orm_field))],
+                    else_=None
+                )
+            elif self.date_part == "Month":
+                # return month only if precision is 1 (full date) or 2 (month precision)
+                orm_field = sql.case(
+                    [(precision_field.in_([1, 2]), sql.extract(self.date_part, orm_field))],
+                    else_=None
                 )
             else:
-                try:
-                    field_name = self.get_field().name
-                    orm_field = getattr(orm_model, field_name)
-                except AttributeError:
-                    if table.name in PRECALCULATED_FIELDS:
-                        field_name = PRECALCULATED_FIELDS[table.name]
-                        # Replace with recordId, future just remove column from results
-                        orm_field = orm_model._id
-                    else:
-                        raise
-
-                if field.is_temporal() and self.date_part != "Full Date":
-                    precision_field_name = field.name + "Precision"
-                    precision_field = getattr(orm_model, precision_field_name, None)
-                    if precision_field is not None:
-                        if self.date_part == "Day":
-                            # only return day if precision is 1 (full date)
-                            orm_field = sql.case(
-                                [(precision_field == 1, sql.extract(self.date_part, orm_field))],
-                                else_=None
-                            )
-                        elif self.date_part == "Month":
-                            # return month only if precision is 1 (full date) or 2 (month precision)
-                            orm_field = sql.case(
-                                [(precision_field.in_([1, 2]), sql.extract(self.date_part, orm_field))],
-                                else_=None
-                            )
-                        else:
-                            # always return year as it's valid for all precision levels
-                            orm_field = sql.extract(self.date_part, orm_field)
-                    else:
-                        orm_field = sql.extract(self.date_part, orm_field)
+                # always return year as it's valid for all precision levels
+                orm_field = sql.extract(self.date_part, orm_field)
 
         return query, orm_field, field, table
 
@@ -629,19 +737,30 @@ def apply_special_filter_cases(orm_field, field, table, value, op, op_num, uifor
 
     # Skip this block unless it's a timestamp field, a supported operator,
     # and the provided value is a string.
-    if not (op_num in {1, 2, 5, 9} and is_timestamp_field and isinstance(value, str)):
+    supported_operations = {
+        QueryfieldOperation.EQUALS.value,
+        QueryfieldOperation.GREATER_THAN.value,
+        QueryfieldOperation.LESS_THAN_OR_EQUALS.value,
+        QueryfieldOperation.BETWEEN.value
+    }
+    if not (op_num in supported_operations and is_timestamp_field and isinstance(value, str)):
         return op, orm_field, value
 
     v = value.strip()
 
     # Operators that use a single date value: Equal, GreaterThan, LessThanOrEqual
-    if op_num in {1, 2, 5}:
+    single_date_operators = {
+        QueryfieldOperation.EQUALS.value,
+        QueryfieldOperation.GREATER_THAN.value,
+        QueryfieldOperation.LESS_THAN_OR_EQUALS.value
+    }
+    if op_num in single_date_operators:
         # Parse the date once and quit if it's not a strict YYYY-MM-DD
         start_date = parse_dates(v)
         if not start_date:
             return op, orm_field, value
 
-        if op_num == 1:
+        if op_num == QueryfieldOperation.EQUALS.value:
             # Equal: rewrite to a half-open range that covers the full day.
             # This is equivalent to: date >= 'YYYY-MM-DD 00:00:00' AND
             # date <  'YYYY-MM-DD 00:00:00' + 1 day
@@ -654,7 +773,12 @@ def apply_special_filter_cases(orm_field, field, table, value, op, op_num, uifor
             #   <= 2025-08-21 -> <  2025-08-22
             next_day = start_date + timedelta(days=1)
             value = next_day.strftime("%Y-%m-%d")
-            op = QueryOps(uiformatter).by_op_num(4 if op_num == 2 else 3)
+            resolved_op_num = (
+                QueryfieldOperation.GREATER_THAN_OR_EQUALS.value
+                if op_num == QueryfieldOperation.GREATER_THAN
+                else QueryfieldOperation.LESS_THAN.value
+            )
+            op = QueryOps(uiformatter).by_op_num(resolved_op_num)
 
     else:  # Between operator (op_num == 9)
         # Expect two comma-separated dates: "YYYY-MM-DD, YYYY-MM-DD".

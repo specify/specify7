@@ -6,7 +6,7 @@ from specifyweb.specify.models import datamodel
 from specifyweb.specify.utils.func import Func
 from specifyweb.specify.models_utils.load_datamodel import Table
 from specifyweb.backend.trees.views import TREE_INFORMATION
-from specifyweb.backend.stored_queries.execution import QuerySort
+from specifyweb.backend.stored_queries.utils import QuerySort
 from specifyweb.backend.stored_queries.queryfieldspec import QueryFieldSpec, TreeRankQuery
 from .batch_edit import BatchEditFieldPack, BatchEditPack, RowPlanMap
 

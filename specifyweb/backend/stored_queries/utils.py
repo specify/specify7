@@ -1,10 +1,11 @@
 import logging
-from typing import Any, Optional
+from enum import IntEnum, unique
+from typing import Any, Literal, Optional
 
 from sqlalchemy import type_coerce, types
 from sqlalchemy.dialects import mysql as mysql_dialect
 from sqlalchemy.sql.elements import ClauseElement
-from sqlalchemy.sql.selectable import Select
+from sqlalchemy.sql.expression import asc, desc
 from sqlalchemy.sql.sqltypes import NullType
 
 from django.conf import settings
@@ -94,3 +95,45 @@ def log_sqlalchemy_query(
 def ensure_string_type_if_null(expr):
     t = getattr(expr, "type", None)
     return type_coerce(expr, types.String()) if t is None or isinstance(t, NullType) else expr
+
+
+QUREYFIELD_SORT_T = Literal[
+    0,  # NONE
+    1,  # Ascending
+    2  # Descending
+]
+
+
+class QuerySort:
+    SORT_TYPES = [None, asc, desc]
+
+    NONE: Literal[0] = 0
+    ASC: Literal[1] = 1
+    DESC: Literal[2] = 2
+
+    @staticmethod
+    def by_id(sort_id: QUREYFIELD_SORT_T):
+        return QuerySort.SORT_TYPES[sort_id]
+
+
+@unique
+class QueryfieldOperation(IntEnum):
+    LIKE = 0
+    EQUALS = 1
+    GREATER_THAN = 2
+    LESS_THAN = 3
+    GREATER_THAN_OR_EQUALS = 4
+    LESS_THAN_OR_EQUALS = 5
+    TRUE = 6
+    FALSE = 7
+    ANY = 8 # aka Don't Care
+    BETWEEN = 9
+    IN = 10
+    CONTAINS = 11
+    EMPTY = 12 # aka Null
+    TRUE_OR_EMPTY = 13
+    FALSE_OR_EMPTY = 14
+    STARTS_WITH = 15
+    AGE_RANGE = 16
+    AGE_PERIOD = 17
+    ENDS_WITH = 18

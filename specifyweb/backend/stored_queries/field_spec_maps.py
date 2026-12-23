@@ -4,11 +4,11 @@ from specifyweb.backend.stored_queries.queryfield import QueryField
 from specifyweb.backend.stored_queries.relative_date_utils import relative_to_absolute_date
 
 def transform_field_specs(query_fields: Iterable[QueryField], user):
-    transform = query_field_transformer(user)
+    transform = transform_field_spec(user)
     for query_field in query_fields:
         yield transform(query_field)
 
-def query_field_transformer(user) -> Callable[[QueryField], QueryField]:
+def transform_field_spec(user) -> Callable[[QueryField], QueryField]:
     transforms = [
         apply_absolute_date,
         lambda qf: apply_specify_user_name(qf, user)
