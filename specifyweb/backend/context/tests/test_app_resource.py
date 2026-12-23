@@ -1128,6 +1128,101 @@ class PublishingResourceAccessTests(ApiTests):
                     else:
                         self.assertEqual(bytes(protected.data), b'<xml/>')
 
+    def test_directory_writes_reject_assigned_or_conflicting_ids(self):
+        ordinary = Spappresourcedir.objects.create(
+            collection=self.collection, discipline=self.discipline, ispersonal=False,
+        )
+        child = Spappresource.objects.create(
+            spappresourcedir=ordinary, specifyuser=self.specifyuser,
+            level=0, name='Ordinary', mimetype='text/xml',
+        )
+        for admin in (False, True):
+            if admin:
+                UserPolicy.objects.create(
+                    specifyuser=self.specifyuser, collection=None, resource='%', action='%',
+                )
+            for ids in (
+                {'id': self.directory.id}, {'ID': 1000000000},
+                {'id': None, 'ID': self.directory.id},
+            ):
+                with self.subTest(admin=admin, method='post', ids=ids), transaction.atomic():
+                    directory_count = Spappresourcedir.objects.count()
+                    response = self.client.post(
+                        '/api/specify/spappresourcedir/',
+                        data={'ispersonal': False, **ids}, content_type='application/json',
+                    )
+                    self.assertEqual(response.status_code, 400, response.content)
+                    self.assertEqual(Spappresourcedir.objects.count(), directory_count)
+            for ids in (
+                {'id': self.directory.id}, {'ID': None},
+                {'id': ordinary.id, 'ID': self.directory.id},
+                {'id': 'invalid'}, {'id': True}, {'id': 1.5},
+            ):
+                with self.subTest(admin=admin, method='put', ids=ids), transaction.atomic():
+                    response = self.client.put(
+                        f'/api/specify/spappresourcedir/{ordinary.id}/',
+                        data={'version': ordinary.version, 'usertype': 'Changed', **ids},
+                        content_type='application/json',
+                    )
+                    self.assertEqual(response.status_code, 400, response.content)
+                    ordinary.refresh_from_db()
+                    child.refresh_from_db()
+                    self.resources[0][0].refresh_from_db()
+                    self.assertIsNone(ordinary.usertype)
+                    self.assertEqual(child.spappresourcedir_id, ordinary.id)
+                    self.assertEqual(
+                        self.resources[0][0].spappresourcedir_id, self.directory.id,
+                    )
+            if admin:
+                response = self.client.put(
+                    f'/api/specify/spappresourcedir/{self.directory.id}/',
+                    data={'version': self.directory.version, 'id': self.directory.id},
+                    content_type='application/json',
+                )
+                self.assertEqual(response.status_code, 200, response.content)
+
+    def test_directory_writes_accept_generated_and_matching_ids(self):
+        for payload in ({'ispersonal': False}, {'id': None, 'ispersonal': False}):
+            with self.subTest(payload=payload):
+                response = self.client.post(
+                    '/api/specify/spappresourcedir/',
+                    data=payload, content_type='application/json',
+                )
+                self.assertEqual(response.status_code, 201, response.content)
+                directory = Spappresourcedir.objects.get(pk=response.json()['id'])
+                Spappresource.objects.create(
+                    spappresourcedir=directory, specifyuser=self.specifyuser,
+                    level=0, name='Ordinary', mimetype='text/xml',
+                )
+                for id_field in ({'id': str(directory.id)}, {}):
+                    response = self.client.put(
+                        f'/api/specify/spappresourcedir/{directory.id}/',
+                        data={'version': directory.version, **id_field},
+                        content_type='application/json',
+                    )
+                    self.assertEqual(response.status_code, 200, response.content)
+                    directory.refresh_from_db()
+
+    def test_directory_id_validation_precedes_field_and_publishing_checks(self):
+        ordinary = Spappresourcedir.objects.create(
+            collection=self.collection, discipline=self.discipline, ispersonal=False,
+        )
+        with patch('specifyweb.specify.api.crud.handle_fk_fields') as handle_fields, \
+             patch('specifyweb.specify.api.crud.ensure_publishing_access') as check_access:
+            response = self.client.post(
+                '/api/specify/spappresourcedir/', data={'id': self.directory.id},
+                content_type='application/json',
+            )
+            self.assertEqual(response.status_code, 400, response.content)
+            response = self.client.put(
+                f'/api/specify/spappresourcedir/{ordinary.id}/',
+                data={'id': self.directory.id, 'version': ordinary.version},
+                content_type='application/json',
+            )
+            self.assertEqual(response.status_code, 400, response.content)
+            handle_fields.assert_not_called()
+            check_access.assert_not_called()
+
     def test_resource_updates_reject_conflicting_ids(self):
         for model, index, change in (
             ('spappresource', 0, {'name': 'Changed'}),

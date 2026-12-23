@@ -35,7 +35,7 @@ ReadPermChecker = Callable[[Any], None]
 
 
 def validate_app_resource_id(model, data, expected_id=None):
-    if model not in (models.Spappresource, models.Spappresourcedata):
+    if model not in (models.Spappresource, models.Spappresourcedata, models.Spappresourcedir):
         return
     for name, value in data.items():
         if name.lower() != model._meta.pk.name:
