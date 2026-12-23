@@ -7,35 +7,47 @@ import {
 } from '@testing-library/react';
 import React from 'react';
 
-import { requireContext } from '../../../tests/helpers';
 import { commonText } from '../../../localization/common';
 import { localityText } from '../../../localization/locality';
 import { queryText } from '../../../localization/query';
+import { requireContext } from '../../../tests/helpers';
 import * as ajaxModule from '../../../utils/ajax';
 import { Http } from '../../../utils/ajax/definitions';
 import { LoadingContext } from '../../Core/Contexts';
-import { UnloadProtectsContext } from '../../Router/UnloadProtect';
-import { tables } from '../../DataModel/tables';
 import { serializeResource } from '../../DataModel/serializers';
+import { tables } from '../../DataModel/tables';
 import {
   defaultDataViewQuery,
   makeDataViewQuery,
 } from '../../DataViews/queries';
+import * as localityExtractor from '../../Leaflet/localityRecordDataExtractor';
+import { UnloadProtectsContext } from '../../Router/UnloadProtect';
 import { QueryFieldSpec } from '../fieldSpec';
-import { fieldSpecsToLocalityMappings, QueryToMap } from '../ToMap';
+import type { QueryResultRow } from '../Results';
 import type { QuerySelection } from '../selection';
 import { allSelection, maxMapSelectionRows } from '../selection';
+import { fieldSpecsToLocalityMappings, QueryToMap } from '../ToMap';
 import { useSelectedQueryCount } from '../useSelectedQuery';
 
 requireContext();
 
 const mockAddMarkers = jest.fn();
+const mockPopup = { setContent: jest.fn((html: string): string => html) };
+const mockMarkerEvent = {
+  target: { getPopup: (): typeof mockPopup => mockPopup },
+};
+type MarkerClick = (
+  index: number,
+  event: typeof mockMarkerEvent
+) => Promise<void>;
+let mockMarkerClick: MarkerClick;
 jest.mock('../../Leaflet/Map', () => ({
   LeafletMap: ({
     forwardRef,
     header,
     localityPoints,
     onClose,
+    onMarkerClick,
   }: {
     readonly forwardRef: (map: {
       readonly sp7MarkerCount: number;
@@ -44,9 +56,11 @@ jest.mock('../../Leaflet/Map', () => ({
     readonly header: string;
     readonly localityPoints: readonly unknown[];
     readonly onClose: () => void;
+    readonly onMarkerClick: MarkerClick;
   }) => {
     const { useEffect } = jest.requireActual<typeof React>('react');
     useEffect(() => {
+      mockMarkerClick = onMarkerClick;
       let count = localityPoints.length;
       forwardRef({
         get sp7MarkerCount() {
@@ -57,7 +71,7 @@ jest.mock('../../Leaflet/Map', () => ({
           mockAddMarkers(markers.length);
         },
       });
-    }, [forwardRef, localityPoints]);
+    }, [forwardRef, localityPoints, onMarkerClick]);
     return (
       <>
         <span>{header}</span>
@@ -148,6 +162,127 @@ const openMap = () =>
   fireEvent.click(screen.getByRole('button', { name: localityText.geoMap() }));
 const closeMap = () =>
   fireEvent.click(screen.getByRole('button', { name: 'Close map' }));
+
+const recordId = 17;
+const localityId = 108;
+const latitude = 40;
+const longitude = -80;
+const distinctRow = ['17,91', latitude, longitude] as const;
+
+function openSinglePoint(
+  table: 'CollectingTrip' | 'CollectionObject' | 'Locality',
+  row: QueryResultRow,
+  matches = [[localityId]]
+): {
+  readonly ajax: jest.SpiedFunction<typeof ajaxModule.ajax>;
+  readonly fetchLocality: jest.SpiedFunction<
+    typeof localityExtractor.fetchLocalityDataFromResource
+  >;
+} {
+  const ajax = jest.spyOn(ajaxModule, 'ajax').mockResolvedValue({
+    data: matches,
+    status: Http.OK,
+    response: new Response('', { status: Http.OK }),
+  });
+  const fetchLocality = jest
+    .spyOn(localityExtractor, 'fetchLocalityDataFromResource')
+    .mockResolvedValue({
+      'locality.localityname': { headerName: 'Locality', value: 'Lawrence' },
+    });
+  const path = {
+    CollectionObject: ['collectingEvent', 'locality'],
+    CollectingTrip: ['collectingEvents', '#1', 'locality'],
+    Locality: [],
+  }[table];
+  const fieldSpecs = ['latitude1', 'longitude1', 'localityId']
+    .slice(0, row.length - 1)
+    .map((field) => QueryFieldSpec.fromPath(table, [...path, field]));
+  render(
+    <QueryToMap
+      fields={[]}
+      fieldSpecs={fieldSpecs}
+      results={[row]}
+      selectedRows={new Set()}
+      table={tables[table]}
+      totalCount={1}
+      onFetchMore={undefined}
+    />
+  );
+  openMap();
+  return { ajax, fetchLocality };
+}
+
+async function clickMarker(): Promise<string> {
+  mockPopup.setContent.mockClear();
+  await act(async () => {
+    await mockMarkerClick(0, mockMarkerEvent);
+  });
+  return mockPopup.setContent.mock.calls[0][0];
+}
+
+test.each([
+  ['CollectionObject', 'collectingevent'],
+  ['CollectingTrip', 'collectingevents'],
+] as const)(
+  'resolves a grouped %s row through the coordinate path',
+  async (table, relation) => {
+    const { ajax, fetchLocality } = openSinglePoint(table, distinctRow);
+    const popup = await clickMarker();
+    expect(fetchLocality.mock.calls[0][0].id).toBe(localityId);
+    const url = new URL(ajax.mock.calls[0][0], globalThis.location.href);
+    expect(url.pathname).toBe(
+      `/table_rows/specify_rows/${table.toLowerCase()}/`
+    );
+    expect(Object.fromEntries(url.searchParams)).toMatchObject({
+      id: '17',
+      [`${relation}__locality__latitude1`]: '40',
+      [`${relation}__locality__longitude1`]: '-80',
+      fields: `${relation}__locality__id`,
+      distinct: 'true',
+      limit: '2',
+    });
+    expect(popup).toContain('Lawrence');
+    expect(popup).toContain(`/specify/view/${table.toLowerCase()}/17/`);
+  }
+);
+
+test('looks up the locality only on the first marker click', async () => {
+  const { ajax, fetchLocality } = openSinglePoint(
+    'CollectionObject',
+    distinctRow
+  );
+  expect(ajax).not.toHaveBeenCalled();
+  expect(fetchLocality).not.toHaveBeenCalled();
+  const popup = await clickMarker();
+  await expect(clickMarker()).resolves.toBe(popup);
+  expect(ajax).toHaveBeenCalledTimes(1);
+  expect(fetchLocality).toHaveBeenCalledTimes(1);
+});
+
+test.each([
+  ['CollectionObject', [recordId, latitude, longitude, localityId], localityId],
+  ['Locality', distinctRow, recordId],
+] as const)('uses the available locality ID for %s', async (table, row, id) => {
+  const { ajax, fetchLocality } = openSinglePoint(table, row);
+  await clickMarker();
+  expect(ajax).not.toHaveBeenCalled();
+  expect(fetchLocality.mock.calls[0][0].id).toBe(id);
+});
+
+test.each([{ matches: [] }, { matches: [[localityId], [localityId + 1]] }])(
+  'keeps the record link when locality lookup returns $matches',
+  async ({ matches }) => {
+    const { fetchLocality } = openSinglePoint(
+      'CollectionObject',
+      distinctRow,
+      matches
+    );
+    await expect(clickMarker()).resolves.toContain(
+      '/specify/view/collectionobject/17/'
+    );
+    expect(fetchLocality).not.toHaveBeenCalled();
+  }
+);
 
 // [QueryBuilder] Count all selected rows before loading GeoMap pages
 test('maps joined rows past the table count', async () => {
