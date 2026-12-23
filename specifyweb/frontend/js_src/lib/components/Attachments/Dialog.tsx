@@ -5,6 +5,7 @@ import { attachmentsText } from '../../localization/attachments';
 import { commonText } from '../../localization/common';
 import type { GetSet } from '../../utils/types';
 import { Button } from '../Atoms/Button';
+import { className } from '../Atoms/className';
 import { Form } from '../Atoms/Form';
 import { icons } from '../Atoms/Icons';
 import type { AnySchema, SerializedResource } from '../DataModel/helperTypes';
@@ -73,9 +74,7 @@ export function AttachmentDialog({
           )}
         </>
       }
-      className={{
-        container: `${dialogClassNames.freeContainer} w-[min(64rem,90%)]`,
-      }}
+      className={{ container: dialogClassNames.wideContainer }}
       dimensionsKey="AttachmentViewer"
       header={attachmentsText.attachments()}
       icon={icons.photos}
@@ -84,12 +83,12 @@ export function AttachmentDialog({
       <div className="flex flex-1 gap-1 overflow-auto">
         {/* FEATURE: keyboard navigation support */}
         <Button.Icon
-          className="px-1"
+          className={className.neutralIcon}
           icon="chevronLeft"
           title={commonText.previous()}
           onClick={handlePrevious}
         />
-        <Form className="flex min-w-0 flex-1 !flex-row" forwardRef={setForm}>
+        <Form className="min-w-0 flex-1" forwardRef={setForm}>
           <AttachmentViewer
             attachment={resource}
             related={related}
@@ -99,7 +98,7 @@ export function AttachmentDialog({
           />
         </Form>
         <Button.Icon
-          className="px-1"
+          className={className.neutralIcon}
           icon="chevronRight"
           title={commonText.next()}
           onClick={handleNext}

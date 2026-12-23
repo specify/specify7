@@ -10,6 +10,7 @@ import {
 import { attachmentsText } from '../../localization/attachments';
 import { commonText } from '../../localization/common';
 import { Button } from '../Atoms/Button';
+import { className } from '../Atoms/className';
 import { loadingGif } from '../Molecules';
 import { userPreferences } from '../Preferences/userPreferences';
 import { reportAttachmentServerFailure } from './attachments';
@@ -45,7 +46,7 @@ export function ImagePreview({
       minScale={0.5}
       panning={{ velocityDisabled: true }}
     >
-      <div className="absolute inset-0 flex flex-col bg-slate-900 dark:bg-neutral-950">
+      <div className="absolute inset-0 flex flex-col">
         <div className="relative min-h-0 flex-1">
           {dimensions === undefined && (
             <div className="absolute inset-0 flex items-center justify-center">
@@ -109,23 +110,25 @@ function ZoomControls({
 }): JSX.Element {
   const { zoomIn, zoomOut, resetTransform } = useControls();
   return (
-    <div className="attachment-actions flex flex-wrap items-center justify-end gap-1 border-t border-white/10 bg-slate-800 px-2 py-1 text-xs tabular-nums text-slate-100 dark:bg-neutral-800">
-      <span className="me-auto px-1 text-slate-300" dir="ltr">
+    <div className="flex flex-wrap items-center justify-end gap-1 p-1 text-sm tabular-nums">
+      <span className="me-auto px-1" dir="ltr">
         {dimensions}
       </span>
       <Button.Icon
+        className={className.neutralIcon}
         icon="minus"
         title={commonText.unzoom()}
         onClick={(): void => zoomOut(undefined, 0)}
       />
       <ZoomPercentage />
       <Button.Icon
+        className={className.neutralIcon}
         icon="plus"
         title={commonText.zoom()}
         onClick={(): void => zoomIn(undefined, 0)}
       />
-      <span className="mx-1 h-4 border-s border-white/20" />
       <Button.Icon
+        className={className.neutralIcon}
         icon="arrowPath"
         title={commonText.reset()}
         onClick={(): void => resetTransform(0)}

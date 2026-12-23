@@ -9,6 +9,7 @@ import { wbText } from '../../localization/workbench';
 import { f } from '../../utils/functools';
 import type { GetSet } from '../../utils/types';
 import { Button } from '../Atoms/Button';
+import { className } from '../Atoms/className';
 import { icons } from '../Atoms/Icons';
 import { Link } from '../Atoms/Link';
 import { ReadOnlyContext, SearchDialogContext } from '../Core/Contexts';
@@ -39,6 +40,11 @@ import {
 import { AttachmentRecordLink, getAttachmentTable } from './Cell';
 import { AttachmentServerUnavailable, ImagePreview } from './ImagePreview';
 import { Thumbnail, useExternalImage } from './Preview';
+
+// Wrap the panels based on the space in the subform, including in a dialog.
+const mediaClassName =
+  'relative flex min-w-0 grow basis-80 flex-col items-center justify-center overflow-hidden rounded bg-gray-100 last:basis-auto dark:bg-neutral-900';
+const visualMediaClassName = `${mediaClassName} min-h-64 last:min-h-96 only:min-h-60`;
 
 export function useAttachmentForm(): readonly [
   boolean,
@@ -110,7 +116,7 @@ export function AttachmentViewer({
       {table && handleViewRecord && (
         <AttachmentRecordLink
           attachment={serialized}
-          className="h-8 w-8 justify-center rounded hover:bg-gray-100 dark:hover:bg-neutral-700"
+          className={className.neutralIcon}
           related={[related, setRelated]}
           table={table}
           variant="icon"
@@ -130,49 +136,51 @@ export function AttachmentViewer({
     </>
   );
   return (
-    <div className="attachment-viewer flex min-w-0 flex-1 flex-col">
-      <div className="attachment-body flex min-w-0 flex-1 flex-col gap-x-3">
-        {typeof externalUrl === 'string' ? (
-          <ExternalPreview key={externalUrl} title={title} url={externalUrl}>
-            {actions}
-          </ExternalPreview>
-        ) : (
-          <>
-            {/* Form tables and the workbench embed managed media without a toolbar. */}
-            {(expanded || canToggle) && (
-              <AttachmentToolbar
-                icon={
-                  serialized.mimeType?.startsWith('image/') === true
-                    ? icons.photos
-                    : icons.document
-                }
-                source={filename}
-                title={title}
-              >
-                {!unavailable && originalUrl !== undefined && (
-                  <FileActions url={originalUrl} />
-                )}
-                {actions}
-              </AttachmentToolbar>
-            )}
-            <div className="attachment-media">
-              <ManagedPreview
-                attachment={serialized}
-                title={title}
-                originalUrl={originalUrl}
-                unavailable={unavailable}
-              />
-            </div>
-          </>
-        )}
-        {expanded && (
-          <AttachmentMetadata
-            attachment={attachment}
-            externalUrl={externalUrl}
-            related={related}
-          />
-        )}
-      </div>
+    <div
+      aria-label={title}
+      className={`flex min-w-0 flex-1 gap-2 ${expanded ? 'flex-wrap content-start' : 'flex-col'}`}
+      role="group"
+    >
+      {typeof externalUrl === 'string' ? (
+        <ExternalPreview key={externalUrl} title={title} url={externalUrl}>
+          {actions}
+        </ExternalPreview>
+      ) : (
+        <>
+          {/* Form tables and the workbench embed managed media without a toolbar. */}
+          {(expanded || canToggle) && (
+            <AttachmentToolbar
+              icon={
+                serialized.mimeType?.startsWith('image/') === true
+                  ? icons.photos
+                  : icons.document
+              }
+              source={filename}
+              title={title}
+            >
+              {!unavailable && originalUrl !== undefined && (
+                <FileActions url={originalUrl} />
+              )}
+              {actions}
+            </AttachmentToolbar>
+          )}
+          <div className={visualMediaClassName}>
+            <ManagedPreview
+              attachment={serialized}
+              title={title}
+              originalUrl={originalUrl}
+              unavailable={unavailable}
+            />
+          </div>
+        </>
+      )}
+      {expanded && (
+        <AttachmentMetadata
+          attachment={attachment}
+          externalUrl={externalUrl}
+          related={related}
+        />
+      )}
     </div>
   );
 }
@@ -205,9 +213,9 @@ function AttachmentToolbar({
   readonly children: React.ReactNode;
 }): JSX.Element {
   return (
-    <div className="attachment-toolbar col-span-full flex flex-wrap items-center gap-x-3 gap-y-1 p-2">
-      <div className="flex min-w-0 flex-[1_1_10rem] items-center gap-2">
-        <span className="text-brand-400 dark:text-brand-200">{icon}</span>
+    <div className="flex w-full min-w-0 shrink-0 flex-wrap items-center gap-2">
+      <div className="flex min-w-0 grow basis-40 items-center gap-2">
+        {icon}
         <div className="min-w-0">
           <div
             className="truncate text-sm font-semibold"
@@ -218,7 +226,7 @@ function AttachmentToolbar({
           </div>
           {source !== undefined && source !== title && (
             <div
-              className="select-all truncate text-xs text-gray-600 dark:text-gray-300"
+              className={`select-all truncate text-xs ${className.headerGray}`}
               dir="ltr"
               title={source}
             >
@@ -227,9 +235,7 @@ function AttachmentToolbar({
           )}
         </div>
       </div>
-      <div className="attachment-actions flex flex-wrap items-center gap-1 text-gray-700 dark:text-gray-200">
-        {children}
-      </div>
+      <div className="flex flex-wrap items-center gap-1">{children}</div>
     </div>
   );
 }
@@ -375,7 +381,7 @@ function AttachmentMetadata({
   }, [attachment, externalUrl]);
 
   return (
-    <div className="attachment-metadata flex min-w-0 flex-col text-sm">
+    <div className="flex min-w-0 grow basis-80 flex-col">
       <ResourceView
         dialog={false}
         filterRow={filterRow}
@@ -429,6 +435,7 @@ function CopyUrl({ url }: { readonly url: string }): JSX.Element {
   }, [copied]);
   return (
     <Button.Icon
+      className={className.neutralIcon}
       icon={copied ? 'check' : 'clipboardCopy'}
       title={copied ? commonText.copied() : commonText.copyToClipboard()}
       onClick={(): void =>
@@ -443,12 +450,14 @@ function FileActions({ url }: { readonly url: string }): JSX.Element {
   return (
     <>
       <Link.Icon
+        className={className.neutralIcon}
         download={original.searchParams.get('downloadname') ?? true}
         href={`/attachment_gw/proxy/${original.search}`}
         icon="download"
         title={notificationsText.download()}
       />
       <Link.Icon
+        className={className.neutralIcon}
         href={url}
         icon="externalLink"
         rel="noopener noreferrer"
@@ -471,7 +480,7 @@ function ExternalPreview({
   const { src, page, handleError } = useExternalImage(url);
   const [iconFailed, setIconFailed] = React.useState(false);
   const icon =
-    page?.favicon && !iconFailed ? (
+    page?.favicon !== undefined && !iconFailed ? (
       <img
         alt=""
         className="h-6 w-6 rounded object-contain dark:bg-white"
@@ -487,6 +496,7 @@ function ExternalPreview({
       <AttachmentToolbar icon={icon} source={url} title={title}>
         <CopyUrl url={url} />
         <Link.Icon
+          className={className.neutralIcon}
           href={url}
           icon="externalLink"
           rel="noopener noreferrer"
@@ -495,7 +505,13 @@ function ExternalPreview({
         />
         {children}
       </AttachmentToolbar>
-      <div className="attachment-media flex-col">
+      <div
+        className={
+          src !== undefined || page === undefined
+            ? visualMediaClassName
+            : `${mediaClassName} min-h-20`
+        }
+      >
         {src !== undefined && (
           <div className="relative min-h-52 w-full flex-1">
             <ImagePreview
@@ -508,18 +524,18 @@ function ExternalPreview({
         )}
         {src === undefined && page === undefined && loadingGif}
         {page !== undefined &&
-          (src === undefined || page.title || page.description) && (
+          (src === undefined ||
+            page.title !== undefined ||
+            page.description !== undefined) && (
             <div
-              className={`w-full space-y-1 px-4 py-3 text-sm [overflow-wrap:anywhere] ${
+              className={`w-full space-y-1 break-words p-3 text-sm ${
                 src === undefined ? 'max-w-md text-center' : ''
               }`}
             >
               {src === undefined && (
-                <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-white text-brand-400 dark:bg-neutral-800 dark:text-brand-200 [&>svg]:h-8 [&>svg]:w-8">
-                  {icons.globe}
-                </div>
+                <div className="flex justify-center">{icons.globe}</div>
               )}
-              {(page.title || src === undefined) && (
+              {(page.title !== undefined || src === undefined) && (
                 <div
                   className="line-clamp-2 font-semibold"
                   dir="auto"
@@ -528,9 +544,9 @@ function ExternalPreview({
                   {page.title ?? attachmentsText.linkedMedia()}
                 </div>
               )}
-              {page.description && (
+              {page.description !== undefined && (
                 <div
-                  className="line-clamp-3 text-gray-600 dark:text-gray-300"
+                  className={`line-clamp-3 ${className.headerGray}`}
                   dir="auto"
                   title={page.description}
                 >
