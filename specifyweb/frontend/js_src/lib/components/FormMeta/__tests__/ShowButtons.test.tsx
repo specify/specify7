@@ -2,6 +2,7 @@ import { screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 
+import { commonText } from '../../../localization/common';
 import { formsText } from '../../../localization/forms';
 import { requireContext } from '../../../tests/helpers';
 import { mount } from '../../../tests/reactUtils';
@@ -81,4 +82,19 @@ test('toggles the Carry Forward button', async () => {
   await user.click(setting);
   expect(screen.queryByRole('button', carry)).not.toBeInTheDocument();
   expect(screen.queryByRole('checkbox', bulk)).not.toBeInTheDocument();
+});
+
+// [FormMeta] Toggle Add without hiding Clone
+test('toggles the Add button', async () => {
+  const user = await openFormMeta();
+  const setting = screen.getByRole('checkbox', {
+    name: formsText.addButtonEnabled(),
+  });
+  const add = { name: commonText.add() };
+  expect(screen.getByRole('button', add)).toBeVisible();
+  await user.click(setting);
+  expect(screen.queryByRole('button', add)).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: formsText.clone() })).toBeVisible();
+  await user.click(setting);
+  expect(screen.getByRole('button', add)).toBeVisible();
 });
