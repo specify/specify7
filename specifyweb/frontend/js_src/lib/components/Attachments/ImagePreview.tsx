@@ -35,7 +35,16 @@ export function ImagePreview({
   if (source === undefined) return <AttachmentServerUnavailable />;
 
   return (
-    <TransformWrapper centerOnInit centerZoomedOut maxScale={8} minScale={0.5}>
+    <TransformWrapper
+      alignmentAnimation={{ disabled: true }}
+      centerOnInit
+      centerZoomedOut
+      disablePadding
+      doubleClick={{ animationTime: 0 }}
+      maxScale={8}
+      minScale={0.5}
+      panning={{ velocityDisabled: true }}
+    >
       <div className="absolute inset-0 flex flex-col bg-slate-900 dark:bg-neutral-950">
         <div className="relative min-h-0 flex-1">
           {dimensions === undefined && (
@@ -44,9 +53,12 @@ export function ImagePreview({
             </div>
           )}
           <TransformComponent
+            // A CSS transition here would delay every pointer move.
             contentStyle={{
               width: '100%',
               height: '100%',
+              transition: 'none',
+              willChange: 'transform',
             }}
             wrapperClass="cursor-grab active:cursor-grabbing"
             wrapperStyle={{ width: '100%', height: '100%' }}
@@ -104,13 +116,13 @@ function ZoomControls({
       <Button.Icon
         icon="minus"
         title={commonText.unzoom()}
-        onClick={(): void => zoomOut()}
+        onClick={(): void => zoomOut(undefined, 0)}
       />
       <ZoomPercentage />
       <Button.Icon
         icon="plus"
         title={commonText.zoom()}
-        onClick={(): void => zoomIn()}
+        onClick={(): void => zoomIn(undefined, 0)}
       />
       <span className="mx-1 h-4 border-s border-white/20" />
       <Button.Icon

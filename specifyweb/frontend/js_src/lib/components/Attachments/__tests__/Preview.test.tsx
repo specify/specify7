@@ -289,7 +289,7 @@ describe('Thumbnail', () => {
       .spyOn(Attachments, 'useAttachmentServerStatus')
       .mockReturnValue('available');
     jest.spyOn(Attachments, 'fetchOriginalUrl').mockResolvedValue(url);
-    const { findByRole, getByRole, getByText } = mount(
+    const { findByRole, getByRole, getByText, user } = mount(
       <AttachmentViewer
         attachment={new tables.Attachment.Resource(testAttachment)}
         related={[undefined, jest.fn()]}
@@ -309,7 +309,15 @@ describe('Thumbnail', () => {
     expect(
       getByRole('link', { name: commonText.openInNewTab() })
     ).toHaveAttribute('href', url);
-    expect(getByText('100%')).toBeVisible();
+    const scale = getByText('100%');
+    // The global transform transition would interpolate every pointer move.
+    expect(image.parentElement).toHaveStyle({ transition: 'none' });
+    await user.click(getByRole('button', { name: commonText.zoom() }));
+    expect(scale).not.toHaveTextContent('100%');
+    await user.click(getByRole('button', { name: commonText.reset() }));
+    expect(scale).toHaveTextContent('100%');
+    await user.dblClick(image.parentElement!);
+    expect(scale).not.toHaveTextContent('100%');
   });
 
   test('keeps managed-file controls alongside the record action', async () => {
