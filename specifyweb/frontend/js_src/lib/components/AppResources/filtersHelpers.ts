@@ -5,6 +5,7 @@ import { toResource } from '../DataModel/helpers';
 import type { SerializedResource } from '../DataModel/helperTypes';
 import type { SpAppResource, SpViewSetObj } from '../DataModel/types';
 import { hasPermission } from '../Permissions/helpers';
+import { userInformation } from '../InitialContext/userInformation';
 import type { AppResources } from './hooks';
 import { appResourceSubTypes } from './types';
 
@@ -58,6 +59,8 @@ export const filterAppResources = (
   );
 
   const finalAppResources = baseAppResources.filter((resource) => {
+    if (!userInformation.isadmin && isPublishingResource(resource))
+      return false;
     if (resource.name === 'CollectionPreferences') {
       return hasEditPermission;
     }
@@ -70,6 +73,20 @@ export const filterAppResources = (
     appResources: finalAppResources,
   };
 };
+
+export const isPublishingResource = (
+  resource: SerializedResource<SpAppResource | SpViewSetObj>
+): boolean => {
+  const appResource = toResource(resource, 'SpAppResource');
+  return (
+    appResource?.name.toLowerCase() === 'exportfeed' ||
+    appResource?.mimeType?.toLowerCase() === 'application/vnd.specify.dwca+xml'
+  );
+};
+
+export const canAccessAppResourceType = (type: string): boolean =>
+  userInformation.isadmin ||
+  (type !== 'dwcaDefinition' && type !== 'rssExportFeed');
 
 export const getResourceType = (
   resource: SerializedResource<SpAppResource | SpViewSetObj>
