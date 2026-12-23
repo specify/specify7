@@ -76,14 +76,18 @@ def export_feed_resource_contexts(*, for_write=False):
     for item in root.iter('item'):
         collection_id = item.get('collectionid', item.get('collectionId'))
         user_id = item.get('userid', item.get('userId'))
+        if collection_id:
+            collection_id = collection_id.lstrip('0') or '0'
+        if user_id:
+            user_id = user_id.lstrip('0') or '0'
         collection = (
             Collection.objects.filter(pk=collection_id).first()
-            if collection_id and collection_id.isdecimal() and len(collection_id.lstrip('0')) <= 10
+            if collection_id and collection_id.isdecimal() and len(collection_id) <= 10
             else None
         )
         user = (
             Specifyuser.objects.filter(pk=user_id).first()
-            if user_id and user_id.isdecimal() and len(user_id.lstrip('0')) <= 10
+            if user_id and user_id.isdecimal() and len(user_id) <= 10
             else None
         )
         context = (

@@ -16,6 +16,7 @@ from specifyweb.backend.context.app_resource import (
 from specifyweb.backend.context.publishing_permissions import (
     PublishingAccessDenied,
     ensure_publishing_values,
+    export_feed_resource_contexts,
     export_feed_resource_names,
     filter_publishing_resources,
     is_publishing_resource,
@@ -312,6 +313,65 @@ class PublishingResourceAccessTests(ApiTests):
         )
         self.assertFalse(self.specifyuser.is_admin())
         self.client.force_login(self.specifyuser)
+
+    def test_feed_context_ids_accept_extensive_leading_zeroes(self):
+        feed_directory = Spappresourcedir.objects.create(ispersonal=False)
+        feed = Spappresource.objects.create(
+            spappresourcedir=feed_directory, specifyuser=self.specifyuser,
+            level=0, name='ExportFeed', mimetype='text/xml',
+        )
+        feed_data = Spappresourcedata.objects.create(spappresource=feed, data=b'<feed/>')
+        referenced = Spappresource.objects.create(
+            spappresourcedir=self.directory, specifyuser=self.specifyuser,
+            level=0, name='Referenced', mimetype='text/xml',
+        )
+        Spappresourcedata.objects.create(spappresource=referenced, data=b'<xml/>')
+        padded = '0' * 4400
+        for collection_id, user_id in (
+            (padded + str(self.collection.id), str(self.specifyuser.id)),
+            (str(self.collection.id), padded + str(self.specifyuser.id)),
+            (padded + str(self.collection.id), padded + str(self.specifyuser.id)),
+        ):
+            with self.subTest(padded_collection=len(collection_id) > 10, padded_user=len(user_id) > 10):
+                feed_data.data = (
+                    f'<feed><item collectionId="{collection_id}" userId="{user_id}" '
+                    'definition="Referenced"/></feed>'
+                ).encode()
+                feed_data.save()
+                contexts = export_feed_resource_contexts()
+                self.assertEqual(
+                    contexts['referenced'][0][:3],
+                    (self.collection.id, self.discipline.id, self.specifyuser.id),
+                )
+                ordinary = self.resources[2][0]
+                response = self.client.get(f'/api/specify/spappresource/{ordinary.id}/')
+                self.assertEqual(response.status_code, 200, response.content)
+                response = self.client.get('/api/specify/spappresource/', {'domainfilter': 'false'})
+                self.assertEqual(response.status_code, 200, response.content)
+                ids = {item['id'] for item in response.json()['objects']}
+                self.assertIn(ordinary.id, ids)
+                self.assertNotIn(referenced.id, ids)
+
+    def test_all_zero_feed_context_ids_remain_unresolved(self):
+        feed_directory = Spappresourcedir.objects.create(ispersonal=False)
+        feed = Spappresource.objects.create(
+            spappresourcedir=feed_directory, specifyuser=self.specifyuser,
+            level=0, name='ExportFeed', mimetype='text/xml',
+        )
+        feed_data = Spappresourcedata.objects.create(spappresource=feed, data=b'<feed/>')
+        zeroes = '0' * 4400
+        for collection_id, user_id in (
+            (zeroes, str(self.specifyuser.id)),
+            (str(self.collection.id), zeroes),
+        ):
+            with self.subTest(zero_collection=collection_id == zeroes):
+                feed_data.data = (
+                    f'<feed><item collectionid="{collection_id}" userid="{user_id}" '
+                    'definition="Referenced"/></feed>'
+                ).encode()
+                feed_data.save()
+                with self.assertLogs('specifyweb.backend.context.publishing_permissions', level='WARNING'):
+                    self.assertEqual(export_feed_resource_contexts()['referenced'], [None])
 
     def test_feed_references_only_protect_resources_in_item_lookup_contexts(self):
         other_collection = Collection.objects.create(
