@@ -284,7 +284,7 @@ export const commonText = createDictionary({
     'pt-br':
       'Para pesquisar um termo com espaços, coloque a frase entre aspas, por exemplo, "Lago Clinton".',
     'ru-ru':
-      'Для поиска термина, содержащего пробелы, заключите фразу в кавычки, например, "Clinton Lake".',
+      'Для поиска по термину, содержащему пробелы, заключите фразу в кавычки, например, "Clinton Lake".',
     'uk-ua':
       'Щоб знайти термін із пробілами, візьміть фразу в лапки, наприклад, «Клінтон-Лейк».',
   },
@@ -1184,7 +1184,7 @@ export const commonText = createDictionary({
     'es-es': 'Selección masiva',
     'de-ch': 'Massenauswahl',
     'fr-fr': 'Sélection en masse',
-    'ru-ru': 'Выбор группы',
+    'ru-ru': 'Выбор партии',
     'uk-ua': 'Масовий вибір',
     'pt-br': 'Seleção em massa',
     'hr-hr': 'Skupni odabir',
@@ -1195,7 +1195,7 @@ export const commonText = createDictionary({
     'de-ch': 'Massenrückgabe',
     'es-es': 'Devolución masiva',
     'fr-fr': 'Retour en masse',
-    'ru-ru': 'Возврат большого количества товаров',
+    'ru-ru': 'Возврат оптом',
     'uk-ua': 'Масове повернення',
     'pt-br': 'Devolução em massa',
     'hr-hr': 'Povrat robe u skupnom stanju',
