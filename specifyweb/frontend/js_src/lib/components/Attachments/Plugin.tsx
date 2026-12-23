@@ -7,16 +7,12 @@ import React from 'react';
 import { useAsyncState, usePromise } from '../../hooks/useAsyncState';
 import { useBooleanState } from '../../hooks/useBooleanState';
 import { useErrorContext } from '../../hooks/useErrorContext';
-import { useId } from '../../hooks/useId';
 import { useTriggerState } from '../../hooks/useTriggerState';
 import { attachmentsText } from '../../localization/attachments';
 import { formsText } from '../../localization/forms';
 import { f } from '../../utils/functools';
 import type { GetOrSet } from '../../utils/types';
 import { Progress } from '../Atoms';
-import { Button } from '../Atoms/Button';
-import { className } from '../Atoms/className';
-import { Input, Label } from '../Atoms/Form';
 import { icons } from '../Atoms/Icons';
 import { LoadingContext, ReadOnlyContext } from '../Core/Contexts';
 import { toTable } from '../DataModel/helpers';
@@ -35,8 +31,9 @@ import {
   attachmentSettingsPromise,
   externalFileName,
   uploadFile,
-  validateExternalResourceURL,
 } from './attachments';
+import type { MediaUrlState } from './MediaUrl';
+import { MediaUrlInput } from './MediaUrl';
 import { AttachmentViewer, useAttachmentForm } from './Viewer';
 
 export function AttachmentsPlugin(props: {
@@ -142,17 +139,6 @@ function ProtectedAttachmentsPlugin({
   );
 }
 
-/** Complete bare web addresses without turning a path, email, or other scheme into a link. */
-function withDefaultHttps(value: string): string {
-  const trimmed = value.trim();
-  const address = trimmed.replace(/^\/\//u, '');
-  const startsWithHost =
-    /^(?:(?:[\p{L}\d-]+\.)+[\p{L}\d-]+|localhost|\[[\da-f:]+\])(?::\d+)?(?:[/?#]|$)/iu.test(
-      address
-    );
-  return startsWithHost ? `https://${address}` : trimmed;
-}
-
 export function UploadAttachment({
   onUploaded: handleUploaded,
   attachmentServerAvailable,
@@ -160,11 +146,7 @@ export function UploadAttachment({
   readonly onUploaded: (attachment: SpecifyResource<Attachment>) => void;
   readonly attachmentServerAvailable?: boolean;
 }): JSX.Element {
-  const id = useId('upload-attachment');
-  const [externalUrl, setExternalUrl] = React.useState('');
-  const [urlError, setUrlError] = React.useState<
-    'invalid' | 'tooLong' | 'fileConflict' | undefined
-  >(undefined);
+  const [mediaUrl, setMediaUrl] = React.useState<MediaUrlState>({ value: '' });
   const [uploadProgress, setUploadProgress] = React.useState<
     number | true | undefined
   >(undefined);
@@ -178,17 +160,9 @@ export function UploadAttachment({
   );
   const canUploadFile = attachmentServerAvailable ?? true;
 
-  const addExternalAttachment = (): void => {
-    const result = validateExternalResourceURL(withDefaultHttps(externalUrl));
-    if ('error' in result) {
-      setUrlError(result.error);
-      return;
-    }
-    setUrlError(undefined);
-    const { normalizedUrl } = result;
-    const url = new URL(normalizedUrl);
+  const addExternalAttachment = (url: URL): void => {
     const attachment = new tables.Attachment.Resource({
-      resourceurl: normalizedUrl,
+      resourceurl: url.href,
       origfilename: externalFileName(url),
       title: url.hostname,
       isPublic: attachmentIsPublicDefault,
@@ -223,11 +197,10 @@ export function UploadAttachment({
           acceptedFormats={undefined}
           containerClassName="min-h-20 min-w-0 grow basis-72 self-stretch"
           onFileSelected={(file): void | false => {
-            if (externalUrl.trim().length > 0) {
-              setUrlError('fileConflict');
+            if (mediaUrl.value.trim().length > 0) {
+              setMediaUrl({ ...mediaUrl, error: 'fileConflict' });
               return false;
             }
-            setUrlError(undefined);
             setUploadProgress(true);
             loading(
               uploadFile({
@@ -249,65 +222,11 @@ export function UploadAttachment({
           }}
         />
       )}
-      <div className="flex min-w-0 grow basis-96 flex-col gap-2">
-        <Label.Inline htmlFor={id('url')}>
-          {icons.globe}
-          {attachmentsText.externalResourceUrl()}
-        </Label.Inline>
-        <div className="flex flex-wrap items-stretch gap-2">
-          <Input.Generic
-            aria-describedby={
-              urlError
-                ? `${id('url-error')} ${id('url-description')}`
-                : id('url-description')
-            }
-            aria-invalid={urlError !== undefined}
-            autoComplete="url"
-            className="min-w-0 grow basis-48"
-            dir="ltr"
-            id={id('url')}
-            placeholder="https://…"
-            type="url"
-            value={externalUrl}
-            onBlur={(): void => setExternalUrl(withDefaultHttps)}
-            onKeyDown={(event): void => {
-              if (event.key === 'Enter') {
-                event.preventDefault();
-                addExternalAttachment();
-              }
-            }}
-            onValueChange={(value): void => {
-              setExternalUrl(value);
-              setUrlError(undefined);
-            }}
-          />
-          <Button.Small
-            variant={className.infoButton}
-            onClick={addExternalAttachment}
-          >
-            {attachmentsText.addExternalResource()}
-          </Button.Small>
-        </div>
-        <p
-          className={`text-pretty text-sm ${className.headerGray}`}
-          id={id('url-description')}
-        >
-          {attachmentsText.mediaUrlDescription()}
-        </p>
-        {urlError && (
-          <p
-            className="text-sm text-red-700 dark:text-red-300"
-            id={id('url-error')}
-            role="alert"
-          >
-            {urlError === 'tooLong'
-              ? attachmentsText.externalResourceUrlTooLong()
-              : urlError === 'fileConflict'
-                ? attachmentsText.clearExternalUrlBeforeUpload()
-                : attachmentsText.invalidExternalResourceUrl()}
-          </p>
-        )}
-      </div>
+      <MediaUrlInput
+        state={mediaUrl}
+        onApply={addExternalAttachment}
+        onChange={setMediaUrl}
+      />
     </div>
   );
 }
