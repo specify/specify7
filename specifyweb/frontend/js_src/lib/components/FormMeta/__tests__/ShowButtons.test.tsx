@@ -252,7 +252,8 @@ overrideAjax('/delete_blockers/count/collectionobject/11/', {
   results: [],
   total_count: 0,
 });
-overrideAjax('/bulk_copy/bulk/collectionobject/', bulkCopies, {
+const bulkCopy = jest.fn(() => bulkCopies);
+overrideAjax('/bulk_copy/bulk/collectionobject/', bulkCopy, {
   method: 'POST',
 });
 const createSet = jest.fn(() => savedSet);
@@ -271,11 +272,12 @@ function Destination(): JSX.Element {
 async function openBulkSettings(): Promise<{
   readonly user: User;
   readonly setting: HTMLElement;
-  readonly carry: () => Promise<void>;
+  readonly carry: (amount?: '1' | '2') => Promise<void>;
   readonly create: jest.SpyInstance;
 }> {
   const recordSet = new tables.RecordSet.Resource();
   const resource = new tables.CollectionObject.Resource({ id: original.id });
+  bulkCopy.mockClear();
   createSet.mockClear();
   const create = jest.spyOn(resources, 'createResource');
   jest
@@ -312,16 +314,17 @@ async function openBulkSettings(): Promise<{
   const setting = screen.getByRole('checkbox', {
     name: formsText.createRecordSetOnBulkCarryForward(),
   });
-  const carry = async (): Promise<void> => {
+  const carry = async (amount: '1' | '2' = '2'): Promise<void> => {
     await user.click(screen.getByRole('button', { name: commonText.close() }));
     const count = screen.getByRole('spinbutton', {
       name: formsText.bulkCarryForwardCount(),
     });
-    await user.type(count, '2', {
-      initialSelectionStart: 0,
-      initialSelectionEnd: 1,
-    });
-    expect(count).toHaveDisplayValue('2');
+    if (amount === '2')
+      await user.type(count, amount, {
+        initialSelectionStart: 0,
+        initialSelectionEnd: 1,
+      });
+    expect(count).toHaveDisplayValue(amount);
     await user.click(
       screen.getByRole('button', { name: formsText.carryForward() })
     );
@@ -360,6 +363,20 @@ test('skips the record set when unchecked', async () => {
       '/specify/view/collectionobject/12/'
     )
   );
+  expect(createSet).not.toHaveBeenCalled();
+  expect(create).not.toHaveBeenCalled();
+});
+
+// [FormMeta] Keep a single copy out of a record set even when checked
+test('opens a single copy as a new record', async () => {
+  const { user, setting, carry, create } = await openBulkSettings();
+  await user.click(setting);
+  expect(setting).toBeChecked();
+  await carry('1');
+  await expect(screen.findByRole('status')).resolves.toHaveTextContent(
+    '/specify/view/collectionobject/new/'
+  );
+  expect(bulkCopy).not.toHaveBeenCalled();
   expect(createSet).not.toHaveBeenCalled();
   expect(create).not.toHaveBeenCalled();
 });
