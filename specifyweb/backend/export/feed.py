@@ -9,8 +9,9 @@ from django.conf import settings
 
 from .dwca import make_dwca
 from specifyweb.backend.context.app_resource import get_app_resource, get_app_resource_from_db
+from specifyweb.backend.context.publishing_permissions import PublishingAccessDenied
 from specifyweb.backend.notifications.models import Message
-from specifyweb.specify.models import Collection, Specifyuser
+from specifyweb.specify.models import Collection, Specifyuser, Spappresource
 
 logger = logging.getLogger(__name__)
 
@@ -24,6 +25,20 @@ class MissingFeedResource(Exception):
 def get_feed_resource():
     from_db = get_app_resource_from_db(None, None, 'Common', 'ExportFeed')
     return None if from_db is None else from_db[0]
+
+
+def get_feed_app_resource(collection, user, resource_name):
+    resource_data = get_app_resource(collection, user, resource_name)
+    if resource_data is None or resource_data[2] is None:
+        return resource_data
+
+    resource = Spappresource.objects.select_related(
+        'specifyuser', 'spappresourcedir__specifyuser'
+    ).get(pk=resource_data[2])
+    owners = (resource.specifyuser, resource.spappresourcedir.specifyuser)
+    if any(owner is not None and not owner.is_admin() for owner in owners):
+        raise PublishingAccessDenied()
+    return resource_data
 
 
 def update_feed(force=False, notify_user: Specifyuser | None = None):
@@ -51,10 +66,17 @@ def update_feed(force=False, notify_user: Specifyuser | None = None):
             user_id = item_node.attrib.get(
                 'userid', item_node.attrib.get('userId'))
             user = Specifyuser.objects.get(id=user_id)
-            dwca_def, _, __ = get_app_resource(
-                collection, user, item_node.attrib['definition'])
-            eml, _, __ = get_app_resource(
-                collection, user, item_node.attrib['metadata'])
+            try:
+                dwca_def, _, __ = get_feed_app_resource(
+                    collection, user, item_node.attrib['definition'])
+                eml, _, __ = get_feed_app_resource(
+                    collection, user, item_node.attrib['metadata'])
+            except PublishingAccessDenied:
+                logger.warning(
+                    'Skipping feed item %s because its definition or metadata is not admin-owned',
+                    filename,
+                )
+                continue
             make_dwca(collection, user, dwca_def, temp_file, eml=eml)
             os.rename(temp_file, path)
 

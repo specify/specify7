@@ -17,6 +17,7 @@ from django.test import Client, RequestFactory, TestCase
 
 from specifyweb.backend.export.feed import update_feed
 from specifyweb.backend.notifications.models import Message
+from specifyweb.backend.permissions.models import UserPolicy
 from specifyweb.backend.stored_queries.execution import query_to_csv
 from specifyweb.backend.stored_queries.tests.tests import SQLAlchemySetup
 from specifyweb.specify.datamodel import datamodel
@@ -25,6 +26,7 @@ from specifyweb.specify.models import (
     Spappresourcedata,
     Spappresourcedir,
 )
+from specifyweb.specify.tests.test_api import ApiTests
 
 from .dwca import (
     DwCAException,
@@ -43,6 +45,36 @@ class SimpleTest(TestCase):
         Tests that 1 + 1 always equals 2.
         """
         self.assertEqual(1 + 1, 2)
+
+
+class ForceUpdateAccessTests(ApiTests):
+    def test_requires_institution_admin_even_with_feed_permission(self):
+        UserPolicy.objects.filter(specifyuser=self.specifyuser).delete()
+        UserPolicy.objects.create(
+            specifyuser=self.specifyuser, collection=None,
+            resource='/export/feed', action='force_update',
+        )
+        UserPolicy.objects.create(
+            specifyuser=self.specifyuser, collection=self.collection,
+            resource='/system/sp7/collection', action='access',
+        )
+        self.assertFalse(self.specifyuser.is_admin())
+        self.client.force_login(self.specifyuser)
+        with patch('specifyweb.backend.export.views.Thread') as thread:
+            self.assertEqual(self.client.post('/export/force_update/').status_code, 403)
+            thread.assert_not_called()
+        for url in ('/specify/overlay/force-update-feed', '/specify/overlay/force-update-feed/'):
+            with self.subTest(url=url):
+                self.assertEqual(self.client.get(url).status_code, 403)
+
+    def test_admin_can_access_page_and_update_feed(self):
+        self.assertTrue(self.specifyuser.is_admin())
+        self.client.force_login(self.specifyuser)
+        with patch('specifyweb.backend.export.views.Thread') as thread:
+            self.assertEqual(self.client.post('/export/force_update/').status_code, 200)
+            thread.return_value.start.assert_called_once()
+        self.assertEqual(self.client.get('/specify/overlay/force-update-feed/').status_code, 200)
+
 
 class DwcaValidationTest(TestCase):
     def test_validation_errors_include_a_localization_key(self):
@@ -392,6 +424,65 @@ class ExportFeedTests(SQLAlchemySetup):
                     content__contains='test_export.zip',
                 ).exists()
             )
+
+    def test_update_feed_skips_non_admin_owned_items_and_continues(self):
+        non_admin = type(self.specifyuser).objects.create(
+            name='non-admin-feed-owner', password='unused',
+        )
+        shadow_names = ('ResourceOwnerDefinition', 'DirectoryOwnerDefinition')
+        for index, name in enumerate(shadow_names):
+            directory = Spappresourcedir.objects.create(
+                collection=self.collection,
+                discipline=self.discipline,
+                ispersonal=False,
+                specifyuser=non_admin if index else self.specifyuser,
+            )
+            resource = Spappresource.objects.create(
+                spappresourcedir=directory,
+                specifyuser=non_admin if not index else self.specifyuser,
+                level=0,
+                name=name,
+                mimetype='text/xml',
+            )
+            Spappresourcedata.objects.create(
+                spappresource=resource, data=DWCA_DEFINITION.encode(),
+            )
+
+        feed_xml = FEED_XML.format(
+            collection_id=self.collection.id,
+            user_id=self.specifyuser.id,
+        ).replace(
+            'definition="DwCATestDefinition"',
+            f'definition="{shadow_names[0]}"',
+            1,
+        ).replace(
+            'definition="DwCATestDefinition"',
+            f'definition="{shadow_names[1]}"',
+            1,
+        )
+        generated = []
+
+        def fake_make_dwca(collection, user, definition, path, eml=None):
+            generated.append(definition)
+            with open(path, 'wb') as archive:
+                archive.write(b'archive')
+
+        with tempfile.TemporaryDirectory() as tmp:
+            with (
+                patch('specifyweb.backend.export.feed.FEED_DIR', tmp),
+                patch('specifyweb.backend.export.feed.get_feed_resource', return_value=feed_xml),
+                patch('specifyweb.backend.export.feed.make_dwca', side_effect=fake_make_dwca),
+                patch('specifyweb.backend.export.feed.create_notification'),
+            ):
+                with self.assertLogs('specifyweb.backend.export.feed', level='WARNING') as logs:
+                    update_feed(force=True)
+
+            self.assertEqual(len(generated), 1)
+            self.assertEqual(bytes(generated[0]).decode(), DWCA_DEFINITION)
+            self.assertFalse(os.path.exists(os.path.join(tmp, 'test_export.zip')))
+            self.assertFalse(os.path.exists(os.path.join(tmp, 'unpublished_export.zip')))
+            self.assertTrue(os.path.exists(os.path.join(tmp, 'missing_archive_export.zip')))
+            self.assertEqual(len(logs.records), 2)
 
     def test_legacy_definition_does_not_block_later_feed_items(self):
         definition_resource = Spappresource.objects.get(name='DwCATestDefinition')
