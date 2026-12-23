@@ -1,4 +1,5 @@
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest.mock import Mock, patch
 from xml.etree import ElementTree
 
@@ -21,7 +22,7 @@ from specifyweb.backend.context.publishing_permissions import (
     publishing_resources_q,
     validate_export_feed_data,
 )
-from specifyweb.backend.export.feed import get_feed_app_resource
+from specifyweb.backend.export.feed import get_feed_app_resource, update_feed
 from specifyweb.backend.permissions.models import UserPolicy
 from specifyweb.specify.api.exceptions import InvalidExportFeedException
 from specifyweb.specify.models import (
@@ -525,7 +526,6 @@ class PublishingResourceAccessTests(ApiTests):
         invalid_data_values = (
             '',
             '<feed>',
-            '<feed/>',
             '<!DOCTYPE feed [<!ENTITY name "blocked">]><feed><item definition="&name;"/></feed>',
             '<?xml version="1.0" encoding="invalid-codec"?><feed><item/></feed>',
             '<?xml version="1.0" encoding="utf-32"?><feed><item/></feed>',
@@ -589,6 +589,67 @@ class PublishingResourceAccessTests(ApiTests):
         Spappresourcedata.objects.create(spappresource=common_feed, data=b'<feed>')
         with self.assertLogs('specifyweb.backend.context.publishing_permissions', level='WARNING'):
             self.assertEqual(export_feed_resource_names(), frozenset())
+
+    def test_admin_can_save_empty_feed_without_disabling_rss(self):
+        admin_policy = UserPolicy.objects.create(
+            specifyuser=self.specifyuser, collection=None, resource='%', action='%',
+        )
+        common = Spappresourcedir.objects.create(ispersonal=False)
+        feed = Spappresource.objects.create(
+            spappresourcedir=common, specifyuser=self.specifyuser,
+            level=0, name='ExportFeed', mimetype='text/xml',
+        )
+        feed_data = Spappresourcedata.objects.create(
+            spappresource=feed,
+            data=b'<feed><item definition="Other" metadata="Metadata"/></feed>',
+        )
+        empty_feed = '<feed><title>Empty publication set</title><language>en</language></feed>'
+        response = self.client.put(
+            f'/api/specify/spappresourcedata/{feed_data.id}/',
+            data={'version': feed_data.version, 'data': empty_feed},
+            content_type='application/json',
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        feed_data.refresh_from_db()
+        self.assertEqual(bytes(feed_data.data), empty_feed.encode())
+        self.assertEqual(export_feed_resource_names(for_write=True), frozenset())
+
+        response = self.client.get('/export/rss/')
+        self.assertEqual(response.status_code, 200, response.content)
+        channel = ElementTree.fromstring(response.content).find('channel')
+        self.assertIsNotNone(channel)
+        self.assertEqual(channel.findtext('title'), 'Empty publication set')
+        self.assertEqual(channel.findall('item'), [])
+
+        with TemporaryDirectory() as directory, \
+             patch('specifyweb.backend.export.feed.FEED_DIR', directory), \
+             patch('specifyweb.backend.export.feed.make_dwca') as make_dwca:
+            update_feed(force=True)
+            make_dwca.assert_not_called()
+            self.assertEqual(list(Path(directory).iterdir()), [])
+
+        collection_feed, collection_data = self.resources[0]
+        payload = {'name': 'ExportFeed', 'mimetype': 'text/xml', 'metadata': '', 'data': '<feed/>'}
+        response = self.client.put(
+            f'/context/collection_resource/{collection_feed.id}/',
+            data=payload, content_type='application/json',
+        )
+        self.assertEqual(response.status_code, 204, response.content)
+        collection_data.refresh_from_db()
+        self.assertEqual(bytes(collection_data.data), b'<feed/>')
+        response = self.client.post(
+            '/context/collection_resource/', data=payload, content_type='application/json',
+        )
+        self.assertEqual(response.status_code, 201, response.content)
+
+        admin_policy.delete()
+        ordinary, _ = self.resources[2]
+        response = self.client.put(
+            f'/api/specify/spappresource/{ordinary.id}/',
+            data={'version': ordinary.version, 'name': 'Updated ordinary resource'},
+            content_type='application/json',
+        )
+        self.assertEqual(response.status_code, 200, response.content)
 
     def test_invalid_stored_feed_allows_reads_but_requires_admin_to_repair(self):
         feed_directory = Spappresourcedir.objects.create(ispersonal=False)

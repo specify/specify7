@@ -51,8 +51,6 @@ def parse_export_feed(data):
         root = ElementTree.fromstring(data.encode('utf-8') if isinstance(data, str) else data)
     except (ElementTree.ParseError, DefusedXmlException, LookupError, ValueError) as error:
         raise InvalidExportFeedException('ExportFeed must contain valid XML.') from error
-    if not root.findall('.//item'):
-        raise InvalidExportFeedException('ExportFeed must contain at least one item.')
     return root
 
 

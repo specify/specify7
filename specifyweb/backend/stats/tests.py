@@ -566,7 +566,7 @@ class StatisticsIntegrationTests(ApiTransactionTests):
             level=0, name="ExportFeed", mimetype="text/xml",
         )
         feed_data = models.Spappresourcedata.objects.create(
-            spappresource=feed, data=b"<feed/>",
+            spappresource=feed, data=b"<feed>",
         )
         directory = models.Spappresourcedir.objects.create(
             collection=self.collection, discipline=self.discipline, ispersonal=False,
@@ -601,7 +601,6 @@ class StatisticsIntegrationTests(ApiTransactionTests):
 
         for invalid_feed in (
             b"<feed>",
-            b"<feed/>",
             b'<?xml version="1.0" encoding="invalid-codec"?><feed/>',
             b'<?xml version="1.0" encoding="utf-32"?><feed/>',
         ):
