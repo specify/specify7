@@ -131,6 +131,12 @@ export async function ajax<RESPONSE_TYPE = string>(
       ...options,
     });
   }
+  /*
+   * Don't share a pre-save request with a forced refresh. Regular GETs may
+   * also expect a different response type from the refresh request.
+   */
+  const reload = method === 'GET' && options.cache === 'reload';
+  if (reload) pendingRequests.delete(url);
   const pending = pendingRequests.get(url);
   if (method === 'GET' && pending !== undefined) {
     if (!waitForPendingGet)
@@ -204,7 +210,7 @@ export async function ajax<RESPONSE_TYPE = string>(
       if (pendingRequests.get(url) === request) pendingRequests.delete(url);
     });
 
-  if (method === 'GET') pendingRequests.set(url, request);
+  if (method === 'GET' && !reload) pendingRequests.set(url, request);
   return request;
 }
 

@@ -269,14 +269,11 @@ function ChooseName({
         id={id}
         onSubmit={(): void => {
           const uniqueName = getUnique(name);
-          setViewSets(
-            {
-              ...createViewDefinition(viewSets, uniqueName, table, template),
-              name:
-                viewSets.name === '' ? appResource.get('name') : viewSets.name,
-            },
-            [uniqueName]
-          );
+          setViewSets({
+            ...createViewDefinition(viewSets, uniqueName, table, template),
+            name:
+              viewSets.name === '' ? appResource.get('name') : viewSets.name,
+          });
           navigate(resolveRelative(`./${uniqueName}`));
         }}
       >

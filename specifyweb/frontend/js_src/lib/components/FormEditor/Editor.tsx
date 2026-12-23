@@ -119,14 +119,11 @@ export function FormEditor(): JSX.Element {
                   updatedUsedViewDefinitions.has(viewDefinition.name)
               );
 
-              setViewSets(
-                {
-                  ...viewSets,
-                  views: newViews,
-                  viewDefs: newViewDefs,
-                },
-                [viewName]
-              );
+              setViewSets({
+                ...viewSets,
+                views: newViews,
+                viewDefs: newViewDefs,
+              });
               navigate(resolveRelative(`../`));
             }}
           >
@@ -161,24 +158,17 @@ export function FormEditor(): JSX.Element {
         viewDefinition={[
           viewDefinition.raw,
           (raw): void =>
-            setViewSets(
-              {
-                ...viewSets,
-                viewDefs: replaceItem(viewSets.viewDefs, viewDefinitionIndex, {
-                  ...viewDefinition,
-                  raw: {
-                    ...raw,
-                    /**
-                     * Don't allow editing view definition attributes (for
-                     * simplicity, but also because there aren't many use cases
-                     * for editing them - sp7 does not support most of them)
-                     */
-                    attributes: {},
-                  },
-                }),
-              },
-              [viewName]
-            ),
+            setViewSets({
+              ...viewSets,
+              viewDefs: replaceItem(viewSets.viewDefs, viewDefinitionIndex, {
+                ...viewDefinition,
+                raw: {
+                  ...raw,
+                  // The visual editor doesn't edit view definition attributes.
+                  attributes: {},
+                },
+              }),
+            }),
         ]}
       />
     </div>
