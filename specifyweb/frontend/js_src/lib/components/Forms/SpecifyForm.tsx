@@ -107,7 +107,9 @@ export function SpecifyForm<SCHEMA extends AnySchema>({
   const [language] = userPreferences.use('form', 'schema', 'language');
 
   return viewDefinition?.isAttachmentPlugin ? (
-    <AttachmentsPlugin resource={resource} />
+    <ReadOnlyContext.Provider value={isReadOnly || isInSearchDialog}>
+      <AttachmentsPlugin resource={resource} />
+    </ReadOnlyContext.Provider>
   ) : (
     <SpecifyFormContext.Provider value={newFormContext}>
       <div
