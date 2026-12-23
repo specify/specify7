@@ -77,7 +77,7 @@ export const attachmentsText = createDictionary({
   },
   mediaUrlDescription: {
     'en-us':
-      'Enter a URL to link an externally hosted image, audio recording, video, or 3D model.',
+      'Enter a URL to link to externally hosted media, such as an image, audio recording, video, or 3D model.',
     'ru-ru':
       'Укажите ссылку на изображение, аудиозапись, видео или 3D-модель на другом сайте.',
     'es-es':
