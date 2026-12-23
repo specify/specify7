@@ -40,6 +40,7 @@ import {
 import { AttachmentRecordLink, getAttachmentTable } from './Cell';
 import { AttachmentServerUnavailable, ImagePreview } from './ImagePreview';
 import { Thumbnail, useExternalImage } from './Preview';
+import { useAttachmentSpace } from './useAttachmentSpace';
 
 // Wrap the panels based on the space in the subform, including in a dialog.
 const mediaClassName =
@@ -110,6 +111,8 @@ export function AttachmentViewer({
   // The form initializes defaults and required fields for new attachments.
   const expanded = showMeta || attachment.isNew();
   const canToggle = onToggleSidebar !== undefined && !attachment.isNew();
+  const { body, reserveSpace, releaseSpace } = useAttachmentSpace();
+  React.useLayoutEffect(() => releaseSpace, [attachment, releaseSpace]);
   const unavailable = attachmentServerStatus === 'unavailable';
   const actions = (
     <>
@@ -124,14 +127,18 @@ export function AttachmentViewer({
         />
       )}
       {canToggle && (
-        <Button.LikeLink
+        <Button.Icon
           aria-expanded={expanded}
-          className="ms-1 rounded bg-gray-100 px-2 py-1.5 text-sm font-medium hover:bg-gray-200 dark:bg-neutral-800 dark:hover:bg-neutral-700"
-          onClick={onToggleSidebar}
-        >
-          {icons.viewList}
-          {expanded ? attachmentsText.hideForm() : attachmentsText.showForm()}
-        </Button.LikeLink>
+          className={className.neutralIcon}
+          icon={expanded ? 'chevronDoubleRight' : 'chevronDoubleLeft'}
+          title={
+            expanded ? attachmentsText.hideForm() : attachmentsText.showForm()
+          }
+          onClick={(): void => {
+            reserveSpace();
+            onToggleSidebar();
+          }}
+        />
       )}
     </>
   );
@@ -139,6 +146,7 @@ export function AttachmentViewer({
     <div
       aria-label={title}
       className={`flex min-w-0 flex-1 gap-2 ${expanded ? 'flex-wrap content-start' : 'flex-col'}`}
+      ref={body}
       role="group"
     >
       {typeof externalUrl === 'string' ? (

@@ -1,3 +1,4 @@
+import { fireEvent } from '@testing-library/react';
 import React from 'react';
 
 import { attachmentsText } from '../../../localization/attachments';
@@ -71,6 +72,47 @@ test.each([false, true])(
   }
 );
 
+test('keeps focus and the same preview when toggling metadata', async () => {
+  const { findByRole, getByRole, user } = mount(attachmentPage('image', 1));
+  const toggle = await findByRole('button', {
+    name: attachmentsText.hideForm(),
+  });
+  const image = getByRole('img');
+  expect(toggle).toHaveTextContent(/^$/u);
+  await user.click(toggle);
+  expect(
+    getByRole('button', { name: attachmentsText.showForm(), expanded: false })
+  ).toBe(toggle);
+  expect(toggle).toHaveFocus();
+  await user.keyboard('{Enter}');
+  expect(
+    getByRole('button', { name: attachmentsText.hideForm(), expanded: true })
+  ).toHaveFocus();
+  expect(getByRole('img')).toBe(image);
+});
+
+test('keeps the scroll position when hiding metadata near the end of a form', async () => {
+  const { findByRole, getByRole, user } = mount(
+    <form aria-label="Collection object">{attachmentPage('image', 1)}</form>
+  );
+  const toggle = await findByRole('button', {
+    name: attachmentsText.hideForm(),
+  });
+  const form = getByRole('form');
+  const viewer = getByRole('group', { name: 'image' });
+  Object.defineProperties(form, {
+    clientHeight: { value: 600 },
+    scrollHeight: { value: 1600 },
+  });
+  form.scrollTop = 950;
+  Object.defineProperty(viewer, 'offsetHeight', { value: 550 });
+  await user.click(toggle);
+  expect(viewer).toHaveStyle({ minHeight: '500px' });
+  form.scrollTop = 200;
+  fireEvent.scroll(form);
+  expect(viewer).toHaveStyle({ minHeight: '' });
+});
+
 test('keeps metadata accessible when viewer controls are disabled', async () => {
   userPreferences.setRaw({
     attachments: {
@@ -83,10 +125,10 @@ test('keeps metadata accessible when viewer controls are disabled', async () => 
   ).toBeVisible();
   expect(
     queryByRole('button', { name: attachmentsText.hideForm() })
-  ).toBeNull();
+  ).not.toBeInTheDocument();
   expect(
     queryByRole('button', { name: attachmentsText.showForm() })
-  ).toBeNull();
+  ).not.toBeInTheDocument();
 });
 
 test('shows metadata for a new attachment without changing the saved attachment choice', async () => {
