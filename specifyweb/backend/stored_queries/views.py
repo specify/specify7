@@ -16,6 +16,7 @@ from django.shortcuts import get_object_or_404
 from django.utils import timezone
 
 from specifyweb.middleware.general import require_GET
+from specifyweb.backend.context.publishing_permissions import publishing_resource_ids
 from specifyweb.backend.stats.coordination import (
     StatisticsBusy, busy_response, run_statistics_query, statistics_result,
 )
@@ -35,7 +36,7 @@ from .selection import parse_selection
 from specifyweb.backend.permissions.permissions import \
     check_permission_targets, check_table_permissions, query_pt
 from specifyweb.specify.models import Collection, Recordset, Recordsetitem, \
-    Loanreturnpreparation, Loanpreparation, Loan, Specifyuser, Spquery
+    Loanreturnpreparation, Loanpreparation, Loan, Specifyuser, Spquery, Spappresourcedata
 from specifyweb.specify.views import HttpResponseConflict, login_maybe_required
 from .execution import execute, run_ephemeral_query, do_export, recordset, \
     return_loan_preps as rlp, get_query_tables
@@ -855,11 +856,30 @@ def run_statistic_query(collection, user, spquery) -> HttpResponse:
                 pass
         else:
             # Keep metadata-bearing entries separate from older body-only cache entries.
+            query_key = ephemeral_statistics_to_str(spquery)
+            cache_is_current = None
+            if any(
+                table.name.lower() in {"spappresource", "spappresourcedata"}
+                for table in tables
+            ):
+                def publishing_classification():
+                    resource_ids = sorted(publishing_resource_ids())
+                    data_ids = sorted(
+                        Spappresourcedata.objects.filter(
+                            spappresource_id__in=resource_ids
+                        ).values_list("pk", flat=True)
+                    )
+                    return user.is_admin(), resource_ids, data_ids
+
+                classification = publishing_classification()
+                query_key = json.dumps([query_key, classification])
+                cache_is_current = lambda: publishing_classification() == classification
             content = statistics_result(
                 collection,
                 user,
-                ephemeral_statistics_to_str(spquery),
+                query_key,
                 calculate_statistics,
+                cache_is_current=cache_is_current,
             )
     except StatisticsBusy:
         return busy_response()

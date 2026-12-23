@@ -36,13 +36,16 @@ def statistics_result(
     user,
     query_key: str,
     calculate: Callable[[], str],
+    *,
+    cache_is_current: Callable[[], bool] | None = None,
 ) -> str:
     """Reuse cached statistics without handling query validity.
 
     Callers must enforce current permissions before returning the result to the
     user because a cache hit skips calculate. On a miss, calculate is responsible
     for normal query construction and execution; exceptions propagate and failed
-    calculations are not cached.
+    calculations are not cached. If supplied, cache_is_current prevents caching
+    a calculation whose visibility changed after its key was constructed.
     """
     try:
         redis_cache = RedisString(RedisConnection())
@@ -69,7 +72,7 @@ def statistics_result(
         return cast(str, cached_value)
 
     with run_statistics_query(calculate) as result:
-        if skip_caching:
+        if skip_caching or (cache_is_current is not None and not cache_is_current()):
             return result
         try:
             redis_cache.set(redis_cache_key, result, time_to_live=STATISTICS_CACHE_SECONDS)

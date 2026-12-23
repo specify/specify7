@@ -14,6 +14,7 @@ from specifyweb.backend.cache.redis.connect import RedisConnection
 from specifyweb.backend.permissions.models import SpqueryShare, UserPolicy
 from specifyweb.backend.permissions.permissions import NoMatchingRuleException
 from specifyweb.backend.stored_queries import models as query_models
+from specifyweb.backend.stored_queries import views as query_views
 from specifyweb.backend.stored_queries.execution import check_query_permissions
 from specifyweb.backend.stored_queries.queryfield import fields_from_json
 from specifyweb.backend.stored_queries.tests.test_views.raw_query import get_simple_query
@@ -416,6 +417,146 @@ class StatisticsIntegrationTests(ApiTransactionTests):
         )
         with self.hold_statistics_lock():
             self.assert_count_response(self.post_ephemeral(query), 1)
+
+    def test_ephemeral_cache_tracks_publishing_classification(self):
+        self.allow_only("/table/spappresourcedata", "/table/spappresource")
+        directory = models.Spappresourcedir.objects.create(ispersonal=False)
+        feed = models.Spappresource.objects.create(
+            spappresourcedir=directory, specifyuser=self.specifyuser,
+            level=0, name="ExportFeed", mimetype="text/xml",
+        )
+        feed_data = models.Spappresourcedata.objects.create(
+            spappresource=feed,
+            data=b'<feed><item definition="Other"/></feed>',
+        )
+        resource = models.Spappresource.objects.create(
+            spappresourcedir=directory, specifyuser=self.specifyuser,
+            level=0, name="StatisticsResource", mimetype="text/xml",
+        )
+        models.Spappresourcedata.objects.create(
+            spappresource=resource, data=b"private statistics value",
+        )
+        table = models.Spappresourcedata.specify_model
+        query = self.ephemeral_query(count_only=False)
+        query.update(contextname=table.name, contexttableid=table.tableId)
+        query["fields"][0].update(stringid=f"{table.tableId}.spappresourcedata.data")
+
+        response = self.post_ephemeral(query)
+        self._assertStatusCodeEqual(response, 200)
+        self.assertIn("private statistics value", response.content.decode())
+        with self.hold_statistics_lock():
+            self.assertEqual(self.post_ephemeral(query).content, response.content)
+
+        feed_data.data = b'<feed><item definition="StatisticsResource"/></feed>'
+        feed_data.save(update_fields=["data"])
+        response = self.post_ephemeral(query)
+        self._assertStatusCodeEqual(response, 200)
+        self.assertNotIn("private statistics value", response.content.decode())
+        self.assertEqual(response.json(), self.post_ephemeral(query, statistics=False).json())
+
+        feed_data.data = b'<feed><item definition="Other"/></feed>'
+        feed_data.save(update_fields=["data"])
+        self.assertIn("private statistics value", self.post_ephemeral(query).content.decode())
+        resource.mimetype = "application/vnd.specify.dwca+xml"
+        resource.save(update_fields=["mimetype"])
+        response = self.post_ephemeral(query)
+        self._assertStatusCodeEqual(response, 200)
+        self.assertNotIn("private statistics value", response.content.decode())
+        self.assertEqual(response.json(), self.post_ephemeral(query, statistics=False).json())
+
+    def test_ephemeral_cache_tracks_publishing_admin_status(self):
+        self.allow_only("/table/spappresource", "/table/spappresourcedata")
+        directory = models.Spappresourcedir.objects.create(ispersonal=False)
+        resource = models.Spappresource.objects.create(
+            spappresourcedir=directory, specifyuser=self.specifyuser,
+            level=0, name="StatisticsResource",
+            mimetype="application/vnd.specify.dwca+xml",
+        )
+        models.Spappresourcedata.objects.create(
+            spappresource=resource, data=b"admin statistics value",
+        )
+        admin_policy = UserPolicy.objects.create(
+            specifyuser=self.specifyuser, collection=None, resource="%", action="%",
+        )
+        resource_table = models.Spappresource.specify_model
+        data_table = models.Spappresourcedata.specify_model
+        query = self.ephemeral_query(count_only=False)
+        query.update(contextname=resource_table.name, contexttableid=resource_table.tableId)
+        query["fields"][0].update(
+            stringid=(
+                f"{resource_table.tableId},{data_table.tableId}-spAppResourceDatas."
+                "spappresourcedata.data"
+            ),
+        )
+        response = self.post_ephemeral(query)
+        self._assertStatusCodeEqual(response, 200)
+        self.assertIn("admin statistics value", response.content.decode())
+        admin_policy.delete()
+        response = self.post_ephemeral(query)
+        self._assertStatusCodeEqual(response, 200)
+        self.assertNotIn("admin statistics value", response.content.decode())
+        self.assertEqual(response.json(), self.post_ephemeral(query, statistics=False).json())
+
+    def test_ephemeral_cache_tracks_data_moved_to_publishing_resource(self):
+        self.allow_only("/table/spappresourcedata")
+        directory = models.Spappresourcedir.objects.create(ispersonal=False)
+        ordinary = models.Spappresource.objects.create(
+            spappresourcedir=directory, specifyuser=self.specifyuser,
+            level=0, name="Ordinary", mimetype="text/xml",
+        )
+        protected = models.Spappresource.objects.create(
+            spappresourcedir=directory, specifyuser=self.specifyuser,
+            level=0, name="Protected", mimetype="application/vnd.specify.dwca+xml",
+        )
+        data = models.Spappresourcedata.objects.create(
+            spappresource=ordinary, data=b"moved statistics value",
+        )
+        table = models.Spappresourcedata.specify_model
+        query = self.ephemeral_query(count_only=False)
+        query.update(contextname=table.name, contexttableid=table.tableId)
+        query["fields"][0].update(stringid=f"{table.tableId}.spappresourcedata.data")
+        self.assertIn("moved statistics value", self.post_ephemeral(query).content.decode())
+        data.spappresource = protected
+        data.save(update_fields=["spappresource"])
+        response = self.post_ephemeral(query)
+        self._assertStatusCodeEqual(response, 200)
+        self.assertNotIn("moved statistics value", response.content.decode())
+        self.assertEqual(response.json(), self.post_ephemeral(query, statistics=False).json())
+
+    def test_ephemeral_does_not_cache_when_publishing_changes_during_calculation(self):
+        self.allow_only("/table/spappresourcedata")
+        directory = models.Spappresourcedir.objects.create(ispersonal=False)
+        resource = models.Spappresource.objects.create(
+            spappresourcedir=directory, specifyuser=self.specifyuser,
+            level=0, name="StatisticsResource",
+            mimetype="application/vnd.specify.dwca+xml",
+        )
+        models.Spappresourcedata.objects.create(
+            spappresource=resource, data=b"changing statistics value",
+        )
+        table = models.Spappresourcedata.specify_model
+        query = self.ephemeral_query(count_only=False)
+        query.update(contextname=table.name, contexttableid=table.tableId)
+        query["fields"][0].update(stringid=f"{table.tableId}.spappresourcedata.data")
+
+        run_query = query_views.run_ephemeral_query
+
+        def reclassify_and_calculate(*args):
+            resource.mimetype = "text/xml"
+            resource.save(update_fields=["mimetype"])
+            return run_query(*args)
+
+        with patch(
+            "specifyweb.backend.stored_queries.views.run_ephemeral_query",
+            side_effect=reclassify_and_calculate,
+        ):
+            response = self.post_ephemeral(query)
+        self._assertStatusCodeEqual(response, 200)
+        self.assertIn("changing statistics value", response.content.decode())
+        self.assertEqual(self.cache_keys(), [])
+        resource.mimetype = "application/vnd.specify.dwca+xml"
+        resource.save(update_fields=["mimetype"])
+        self.assertNotIn("changing statistics value", self.post_ephemeral(query).content.decode())
 
     def test_ephemeral_query_results_respect_revoked_shares(self):
         owner = models.Specifyuser.objects.create(name="statistics query owner")
