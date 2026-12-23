@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: support@specifysoftware.org\n"
-"PO-Revision-Date: 2026-12-22 09:53+0000\n"
+"PO-Revision-Date: 2026-12-23 04:51+0000\n"
 "Last-Translator: Google Translate <noreply-mt-google-translate@weblate.org>\n"
 "Language-Team: Croatian <https://hosted.weblate.org/projects/specify-7/"
 "specifyNetwork/hr/>\n"
@@ -53,7 +53,7 @@ msgstr "Navedite mrežu koja nije dostupna"
 #, fuzzy
 msgid "brokerUnavailableDescription"
 msgstr ""
-"Navedite nije se moglo povezati s Navedite mrežom. Pokušajte ponovno kasnije."
+"Specify se nije uspio spojiti na Specify mrežu. Pokušajte ponovno kasnije."
 
 #. Used in: Components > Specify Network > Table
 #: components/SpecifyNetwork/Table.tsx:54
@@ -65,7 +65,7 @@ msgstr "Kvaliteta podataka"
 #: components/SpecifyNetwork/Table.tsx:67
 #, fuzzy
 msgid "reportedBy"
-msgstr "Prijavio {provider:string}"
+msgstr "Prijavio/la {provider:string}"
 
 #. Used in: Components > Specify Network > Field Mapper
 #: components/SpecifyNetwork/FieldMapper.tsx:109
@@ -132,7 +132,7 @@ msgstr ""
 #: components/Molecules/Range.tsx:23
 #, fuzzy
 msgid "startYear"
-msgstr "Početna godina"
+msgstr "Godina početka"
 
 #. Used in: Components > Molecules > Range
 #: components/Molecules/Range.tsx:44
