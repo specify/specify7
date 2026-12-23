@@ -307,7 +307,7 @@ class ExternalThumbnailTests(SimpleTestCase):
                         self.wfile.write(b'x')
                         self.wfile.flush()
                 except (BrokenPipeError, ConnectionResetError):
-                    pass
+                    return
 
             def log_message(self, *_args):
                 pass
