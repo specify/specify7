@@ -31,14 +31,16 @@ afterEach(() => {
 });
 
 type User = ReturnType<typeof mount>['user'];
-type Copies = RA<SpecifyResource<CollectionObject>>;
+type Copy = SpecifyResource<CollectionObject>;
+type Copies = RA<Copy>;
+const originalRemarks = 'Original remarks';
 
 async function openFormMeta(
   onAdd: (copies: Copies) => void = jest.fn()
 ): Promise<User> {
   const resource = new tables.CollectionObject.Resource({
     id: 1,
-    remarks: 'Original remarks',
+    remarks: originalRemarks,
     text1: 'Flowering',
   });
   const { user } = mount(
@@ -111,7 +113,7 @@ test('toggles the Add button', async () => {
 
 async function openCarryForward(): Promise<{
   readonly user: User;
-  readonly copy: () => Promise<SpecifyResource<CollectionObject>>;
+  readonly copy: (action?: string) => Promise<Copy>;
 }> {
   let copies: Copies = [];
   const user = await openFormMeta((records) => {
@@ -125,7 +127,9 @@ async function openCarryForward(): Promise<{
       name: formsText.carryForwardSettingsDescription(),
     })
   );
-  const copy = async (): Promise<SpecifyResource<CollectionObject>> => {
+  const copy = async (
+    action: string = formsText.carryForward()
+  ): Promise<Copy> => {
     const settings = screen.getByRole('dialog', {
       name: formsText.carryForwardTableSettingsDescription({
         tableName: tables.CollectionObject.label,
@@ -135,9 +139,7 @@ async function openCarryForward(): Promise<{
       within(settings).getByRole('button', { name: commonText.close() })
     );
     await user.click(screen.getByRole('button', { name: commonText.close() }));
-    await user.click(
-      screen.getByRole('button', { name: formsText.carryForward() })
-    );
+    await user.click(screen.getByRole('button', { name: action }));
     await waitFor(() => expect(copies).toHaveLength(1));
     return copies[0];
   };
@@ -171,7 +173,7 @@ test('honors the selection for a hidden field', async () => {
   await user.click(reveal);
   const record = await copy();
   expect(record.get('text1')).toBeUndefined();
-  expect(record.get('remarks')).toBe('Original remarks');
+  expect(record.get('remarks')).toBe(originalRemarks);
 });
 
 // [FormMeta] Carry forward a field selected again after Deselect All
@@ -190,4 +192,16 @@ test('copies a reselected field', async () => {
   const record = await copy();
   expect(record.get('text1')).toBe('Flowering');
   expect(record.get('remarks')).toBeUndefined();
+});
+
+// [FormMeta] Clone still copies fields excluded from Carry Forward
+test('keeps unchecked fields when cloning', async () => {
+  const { user, copy } = await openCarryForward();
+  const remarks = tables.CollectionObject.strictGetLiteralField('remarks');
+  const checkbox = screen.getByRole('checkbox', { name: remarks.label });
+  await user.click(checkbox);
+  expect(checkbox).not.toBeChecked();
+  const record = await copy(formsText.clone());
+  expect(record.isNew()).toBe(true);
+  expect(record.get('remarks')).toBe(originalRemarks);
 });
