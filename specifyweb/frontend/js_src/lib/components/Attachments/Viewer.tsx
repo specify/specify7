@@ -47,7 +47,10 @@ import {
 } from './Preview';
 import { useAttachmentSpace } from './useAttachmentSpace';
 
-// Wrap the panels based on the space in the subform, including in a dialog.
+// Two 20rem panels and their gap fit side by side in a wide gallery dialog.
+const expandedLayout = `flex-wrap content-start [@container_gallery_(min-width:40.5rem)]:grid
+  grid-cols-[minmax(0,1fr)_min(50%,24rem)] grid-rows-[auto_1fr]`;
+
 const mediaClassName =
   'relative flex min-w-0 grow basis-80 flex-col items-center justify-center overflow-hidden rounded bg-gray-100 last:basis-auto dark:bg-neutral-900';
 const visualMediaClassName = `${mediaClassName} min-h-64 last:min-h-96 only:min-h-60`;
@@ -162,7 +165,7 @@ export function AttachmentViewer({
   return (
     <div
       aria-label={title}
-      className={`flex min-w-0 flex-1 gap-2 ${expanded ? 'flex-wrap content-start' : 'flex-col'}`}
+      className={`flex min-h-0 min-w-0 flex-1 gap-2 ${expanded ? expandedLayout : 'flex-col'}`}
       ref={body}
       role="group"
     >
@@ -245,7 +248,7 @@ function AttachmentToolbar({
   readonly children: React.ReactNode;
 }): JSX.Element {
   return (
-    <div className="flex w-full min-w-0 shrink-0 flex-wrap items-center gap-2">
+    <div className="col-span-full flex w-full min-w-0 shrink-0 flex-wrap items-center gap-2">
       <div className="flex min-w-0 grow basis-40 items-center gap-2">
         {icon}
         <div className="min-w-0">
@@ -391,7 +394,7 @@ function AttachmentMetadata({
   }, [attachment, externalUrl]);
 
   return (
-    <div className="flex min-w-0 grow basis-80 flex-col">
+    <div className="flex min-w-0 grow basis-80 flex-col overflow-auto">
       <ResourceView
         dialog={false}
         filterRow={filterRow}

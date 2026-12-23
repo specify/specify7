@@ -108,7 +108,10 @@ export function AttachmentDialog({
           title={commonText.previous()}
           onClick={handlePrevious}
         />
-        <Form className="min-w-0 flex-1" forwardRef={setForm}>
+        <Form
+          className="min-w-0 flex-1 [container:gallery/inline-size]"
+          forwardRef={setForm}
+        >
           <AttachmentViewer
             attachment={resource}
             editable={
