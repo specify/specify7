@@ -1,6 +1,6 @@
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from unittest.mock import Mock, patch
+from unittest.mock import Mock, mock_open, patch
 from xml.etree import ElementTree
 
 from django.conf import settings
@@ -399,10 +399,14 @@ class PublishingResourceAccessTests(ApiTests):
                 self.assertEqual(response.status_code, status, response.content)
         response = self.client.get('/context/app.resource', {'name': 'SharedName'})
         self.assertEqual(response.status_code, 200, response.content)
-        response = self.client.get(
-            '/specify/resources/app-resource/new/',
-            {'name': 'SharedName', 'mimetype': 'text/xml'},
-        )
+        with patch(
+            'specifyweb.frontend.templatetags.script_manifest.open',
+            mock_open(read_data='{"main.js": "/static/js/main.js"}'),
+        ):
+            response = self.client.get(
+                '/specify/resources/app-resource/new/',
+                {'name': 'SharedName', 'mimetype': 'text/xml'},
+            )
         self.assertEqual(response.status_code, 200, response.content)
         response = self.client.put(
             f'/context/collection_resource/{ordinary.id}/',
@@ -1175,7 +1179,12 @@ class PublishingResourceAccessTests(ApiTests):
             with self.subTest(resource=resource.name):
                 self.assertEqual(self.client.get(f'/api/specify/spappresource/{resource.id}/').status_code, 200)
                 self.assertEqual(self.client.get(f'/api/specify/spappresourcedata/{data.id}/').status_code, 200)
-                self.assertEqual(self.client.get(f'/specify/resources/app-resource/{resource.id}/').status_code, 200)
+                with patch(
+                    'specifyweb.frontend.templatetags.script_manifest.open',
+                    mock_open(read_data='{"main.js": "/static/js/main.js"}'),
+                ):
+                    response = self.client.get(f'/specify/resources/app-resource/{resource.id}/')
+                self.assertEqual(response.status_code, 200, response.content)
                 response = self.client.put(
                     f'/api/specify/spappresourcedata/{data.id}/',
                     data={

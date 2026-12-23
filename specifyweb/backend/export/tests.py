@@ -9,7 +9,7 @@ import json
 import os
 import tempfile
 from collections import namedtuple
-from unittest.mock import Mock, patch
+from unittest.mock import Mock, mock_open, patch
 from zipfile import ZipFile
 from xml.etree import ElementTree as ET
 
@@ -73,7 +73,12 @@ class ForceUpdateAccessTests(ApiTests):
         with patch('specifyweb.backend.export.views.Thread') as thread:
             self.assertEqual(self.client.post('/export/force_update/').status_code, 200)
             thread.return_value.start.assert_called_once()
-        self.assertEqual(self.client.get('/specify/overlay/force-update-feed/').status_code, 200)
+        with patch(
+            'specifyweb.frontend.templatetags.script_manifest.open',
+            mock_open(read_data='{"main.js": "/static/js/main.js"}'),
+        ):
+            response = self.client.get('/specify/overlay/force-update-feed/')
+        self.assertEqual(response.status_code, 200, response.content)
 
 
 class DwcaValidationTest(TestCase):
