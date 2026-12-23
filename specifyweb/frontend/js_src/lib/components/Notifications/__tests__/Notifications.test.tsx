@@ -1,4 +1,4 @@
-import { act, within } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 import React from 'react';
 import type { LocalizedString } from 'typesafe-i18n';
 
@@ -35,10 +35,40 @@ const makeNotification = (
   payload: { file: file as LocalizedString },
 });
 
+afterEach(() => {
+  mockedUseNotificationsFetch.mockReset();
+});
+
 test('unknown notification types use the generic heading', () => {
   expect(getNotificationHeading(makeNotification('1', '__proto__', ''))).toBe(
     'Notifications'
   );
+});
+
+// [Notifications] Show the download link after a backup
+test('shows the completed backup and download link', async () => {
+  mockedUseNotificationsFetch.mockReturnValue({
+    notifications: [
+      makeNotification('1', 'backup-succeeded', 'my backup.sql.gz'),
+    ],
+    setNotifications: jest.fn(),
+  });
+  const view = mount(
+    <UnloadProtectsContext.Provider value={[]}>
+      <Toasts>
+        <Notifications isCollapsed />
+      </Toasts>
+    </UnloadProtectsContext.Provider>
+  );
+
+  await view.user.click(
+    screen.getByRole('button', { name: 'Notifications: 1' })
+  );
+  const dialog = screen.getByRole('dialog');
+  expect(dialog).toHaveTextContent('Database backup completed.');
+  const link = within(dialog).getByRole('link', { name: 'Download' });
+  expect(link).toHaveAttribute('download');
+  expect(link).toHaveAttribute('href', '/static/depository/my%20backup.sql.gz');
 });
 
 function NotificationToastHarness(): null {
