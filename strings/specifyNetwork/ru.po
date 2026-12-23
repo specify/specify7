@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: support@specifysoftware.org\n"
-"PO-Revision-Date: 2026-12-22 09:52+0000\n"
+"PO-Revision-Date: 2026-12-23 04:51+0000\n"
 "Last-Translator: Google Translate <noreply-mt-google-translate@weblate.org>\n"
 "Language-Team: Russian <https://hosted.weblate.org/projects/specify-7/"
 "specifyNetwork/ru/>\n"
@@ -52,7 +52,7 @@ msgstr "Укажите, что сеть недоступна."
 #: components/SpecifyNetwork/Overlay.tsx:152
 #, fuzzy
 msgid "brokerUnavailableDescription"
-msgstr "Не удалось подключиться к указанной сети. Пожалуйста, попробуйте позже."
+msgstr "Указанной сети не удалось подключиться. Пожалуйста, попробуйте позже."
 
 #. Used in: Components > Specify Network > Table
 #: components/SpecifyNetwork/Table.tsx:54
