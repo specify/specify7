@@ -62,13 +62,12 @@ export const batchIdentifyText = createDictionary({
   successMessage: {
     'en-us': 'All records were identified to the specified taxon.',
     'de-ch': 'Alle Datensätze wurden dem jeweiligen Taxon zugeordnet.',
-    'es-es':
-      'Todos los registros fueron identificados con el taxón especificado.',
+    'es-es': 'Todos los registros se identificaron con el taxón especificado.',
     'fr-fr': 'Tous les enregistrements ont été identifiés au taxon spécifié.',
     'hr-hr': 'Svi zapisi su identificirani s navedenim taksonom.',
     nb: 'Alle poster ble identifisert til det angitte taksonet.',
     'pt-br': 'Todos os registros foram identificados até o táxon especificado.',
-    'ru-ru': 'Все записи были идентифицированы до указанного таксона.',
+    'ru-ru': 'Все записи были идентифицированы по указанному таксону.',
     'uk-ua': 'Усі записи були ідентифіковані до зазначеного таксону.',
   },
   updatedRecordSet: {

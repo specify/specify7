@@ -57,8 +57,9 @@ def _obj_to_data(obj, perm_checker: ReadPermChecker) -> dict[str, Any]:
 
     data = {field.name: field_to_val(obj, field, perm_checker)
                 for field in fields
-                # if not (field.auto_created or field.one_to_many or field.many_to_many))
-                if not (field.one_to_many or field.many_to_many)}
+                if not (field.one_to_many or field.many_to_many)
+                and not (field.one_to_one and not field.concrete
+                         and obj.specify_model.get_field(field.name) is None)}
     # Get *-to-many fields.
     data.update({ro.get_accessor_name(): to_many_to_data(obj, ro, perm_checker)
                      for ro in obj._meta.get_fields()
