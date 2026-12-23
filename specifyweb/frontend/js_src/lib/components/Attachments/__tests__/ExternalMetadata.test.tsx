@@ -9,16 +9,13 @@ import { requireContext } from '../../../tests/helpers';
 import { mount } from '../../../tests/reactUtils';
 import { Http } from '../../../utils/ajax/definitions';
 import { f } from '../../../utils/functools';
-import { strictParseXml } from '../../AppResources/parseXml';
 import { LoadingContext } from '../../Core/Contexts';
 import { tables } from '../../DataModel/tables';
-import { parseFormDefinition } from '../../FormParse';
-import * as view from '../../Forms/useViewDefinition';
+import * as crash from '../../Errors/Crash';
 import {
   SetUnloadProtectsContext,
   UnloadProtectsContext,
 } from '../../Router/UnloadProtect';
-import { toSimpleXmlNode, xmlToJson } from '../../Syncer/xmlToJson';
 import {
   attachmentSettingsPromise,
   overrideAttachmentServerStatus,
@@ -39,35 +36,35 @@ const url = 'https://example.org/articles/field-guide.html?ref=collection';
 beforeEach(async () => {
   await attachmentSettingsPromise;
   overrideAttachmentServerStatus('available');
-  const table = tables.CollectionObjectAttachment;
-  const xml = strictParseXml(`<viewdef type="form">
-    <columnDef>p,5dlu,p:g</columnDef>
-    <rows>
-      ${['origFilename', 'title', 'attachmentLocation', 'credit']
-        .map(
-          (field) => `
-        <row>
-          <cell type="label" labelfor="${field}"/>
-          <cell type="field" name="attachment.${field}" id="${field}" uitype="text"/>
-        </row>`
-        )
-        .join('')}
-    </rows>
-  </viewdef>`);
-  const [{ definition }] = await parseFormDefinition(
-    toSimpleXmlNode(xmlToJson(xml)),
-    table
-  );
-  jest.spyOn(view, 'useViewDefinition').mockReturnValue({
-    ...definition,
-    table,
-    name: table.name,
-    formType: 'form',
-    mode: 'edit',
-  });
 });
 
 afterEach(() => jest.restoreAllMocks());
+
+// Exercise the real form parser and its check that the view matches the record.
+for (const name of ['ObjectAttachment', 'CollectionObjectAttachment']) {
+  const generic = name === 'ObjectAttachment';
+  const fields = generic
+    ? ['title']
+    : ['origFilename', 'title', 'attachmentLocation', 'credit'];
+  overrideAjax(`/context/view.json?name=${name}&quiet=`, {
+    name,
+    altviews: { edit: { name, viewdef: name, mode: 'edit' } },
+    viewdefs: {
+      [name]: `<viewdef type="form" class="edu.ku.brc.specify.datamodel.${generic ? 'Attachment' : name}">
+        <columnDef>p,5dlu,p:g</columnDef>
+        <rows>${fields
+          .map(
+            (field) => `
+          <row>
+            <cell type="label" labelfor="${field}"/>
+            <cell type="field" name="${generic ? '' : 'attachment.'}${field}" id="${field}" uitype="text"/>
+          </row>`
+          )
+          .join('')}</rows>
+      </viewdef>`,
+    },
+  });
+}
 
 function mountMetadata(filename: string) {
   const attachment = new tables.Attachment.Resource({
@@ -155,7 +152,8 @@ overrideAjax(
   { method: 'PUT', body: expect.stringContaining(`"resourceurl":"${nextUrl}"`) }
 );
 
-test('saves the edited URL through the gallery relationship without changing its cached copy', async () => {
+test('opens the gallery before the relationship loads and saves through it once available', async () => {
+  const softFail = jest.spyOn(crash, 'softFail');
   const attachment = {
     ...testAttachment,
     resourceURL: url,
@@ -164,14 +162,14 @@ test('saves the edited URL through the gallery relationship without changing its
   const data = { ...testCollectionObjectAttachment, attachment };
   const related = new tables.CollectionObjectAttachment.Resource(data);
   const handleChange = jest.fn();
-  const { user, findByRole, getByRole } = mount(
+  const dialog = (parent?: typeof related) => (
     <LoadingContext.Provider value={f.void}>
       <MemoryRouter>
         <UnloadProtectsContext.Provider value={[]}>
           <SetUnloadProtectsContext.Provider value={f.void}>
             <AttachmentDialog
               attachment={attachment}
-              related={[related, jest.fn()]}
+              related={[parent, jest.fn()]}
               onChange={handleChange}
               onClose={jest.fn()}
               onNext={undefined}
@@ -183,6 +181,13 @@ test('saves the edited URL through the gallery relationship without changing its
       </MemoryRouter>
     </LoadingContext.Provider>
   );
+  const { user, findByRole, getByRole, rerender } = mount(dialog());
+  expect(await findByRole('textbox', { name: /title/iu })).toHaveValue(
+    attachment.title
+  );
+  rerender(dialog(related));
+  expect(await findByRole('textbox', { name: /credit/iu })).toBeVisible();
+  expect(softFail).not.toHaveBeenCalled();
   await user.click(
     await findByRole('button', { name: attachmentsText.editMediaUrl() })
   );
