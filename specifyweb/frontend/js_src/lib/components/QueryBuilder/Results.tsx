@@ -36,7 +36,12 @@ import { recordSetFromQueryLoading } from './Components';
 import { CreateRecordSet } from './CreateRecordSet';
 import type { QueryFieldSpec } from './fieldSpec';
 import type { QueryField } from './helpers';
-import { parseQueryFields, queryFieldFormatType, sortTypes } from './helpers';
+import {
+  attachmentUrlAggregator,
+  parseQueryFields,
+  queryFieldFormatType,
+  sortTypes,
+} from './helpers';
 import { QueryResultsTable } from './ResultsTable';
 import { QueryToMap } from './ToMap';
 import { SplitView } from './SplitView';
@@ -65,7 +70,7 @@ type ResultFormatDefinition = {
 export function getResultHeaderFormatSuffix(
   field: QueryField,
   visibleFields: RA<QueryField>,
-  tableName: string,
+  tableName: keyof Tables,
   formatters:
     | {
         readonly formatters: RA<ResultFormatDefinition>;
@@ -90,10 +95,14 @@ export function getResultHeaderFormatSuffix(
   )
     return undefined;
   const path = mappingPathToString(field.mappingPath);
+  const label =
+    type === 'aggregator' && formatName === attachmentUrlAggregator(tableName)
+      ? queryText.attachmentUrlAggregation()
+      : formatName;
   return visibleFields.filter(
     (other) => mappingPathToString(other.mappingPath) === path
   ).length > 1
-    ? ` (${formatName})`
+    ? ` (${label})`
     : undefined;
 }
 

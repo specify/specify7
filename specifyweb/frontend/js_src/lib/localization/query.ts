@@ -10,7 +10,15 @@ import { createDictionary } from './utils';
 
 export const queryText = createDictionary({
   attachmentUrlAggregation: {
-    'en-us': 'Attachment URLs',
+    'en-us': 'Associated Media',
+    'ru-ru': 'Связанные медиаресурсы',
+    'es-es': 'Contenido multimedia asociado',
+    'fr-fr': 'Médias associés',
+    'uk-ua': 'Пов’язані медіаресурси',
+    'de-ch': 'Zugehörige Medien',
+    'pt-br': 'Mídias associadas',
+    'hr-hr': 'Povezani mediji',
+    nb: 'Tilknyttede medier',
   },
   queryRefreshConflict: {
     'en-us':

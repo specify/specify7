@@ -159,6 +159,7 @@ export function queryFieldFormatType(
     : 'formatter';
 }
 
+/** Stable formatName used by stored queries and Darwin Core Archive mappings. */
 export const attachmentUrlAggregator = (
   tableName: keyof Tables
 ): string | undefined => {

@@ -100,7 +100,7 @@ test('recognizes the backstop aggregation in a DwC-A mapping', async () => {
   ).not.toBeInTheDocument();
 });
 
-test('offers attachment URLs as an aggregation without changing the default', async () => {
+test('labels the existing attachment URL aggregation as Associated Media', async () => {
   render(
     <QueryFieldRecordFormatter
       formatter={undefined}
@@ -112,9 +112,9 @@ test('offers attachment URLs as an aggregation without changing the default', as
   fireEvent.click(
     await screen.findByRole('button', { name: queryText.chooseFormatter() })
   );
-  expect(
-    screen.getByRole('option', { name: queryText.attachmentUrlAggregation() })
-  ).toHaveValue('Attachment URLs');
+  expect(screen.getByRole('option', { name: 'Associated Media' })).toHaveValue(
+    'Attachment URLs'
+  );
   expect(screen.getByRole('combobox')).toHaveValue('');
 });
 
