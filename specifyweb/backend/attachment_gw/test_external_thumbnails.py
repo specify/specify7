@@ -38,6 +38,16 @@ def addresses(*ips):
     ]
 
 
+def preview_request(data='{"url": "https://example.org/"}'):
+    request = RequestFactory().post(
+        '/attachment_gw/external_thumbnail/', data=data, content_type='application/json'
+    )
+    request.user = SimpleNamespace(is_authenticated=True)
+    request.specify_user = SimpleNamespace(id=1)
+    request.specify_collection = object()
+    return request
+
+
 class ExternalThumbnailTests(SimpleTestCase):
     @patch('specifyweb.backend.attachment_gw.external_thumbnails.socket.getaddrinfo')
     def test_rejects_nonpublic_or_mixed_dns_results(self, getaddrinfo):
@@ -179,78 +189,20 @@ class ExternalThumbnailTests(SimpleTestCase):
             )
 
     @patch('specifyweb.backend.attachment_gw.external_thumbnails.fetch_public_resource')
-    def test_resolves_metadata_thumbnail_relative_to_final_page(self, fetch):
+    def test_resolves_relative_assets_without_requiring_a_media_type(self, fetch):
+        page = 'https://example.org/start'
         image = 'https://example.org/image.png'
         icon = 'https://example.org/records/icon.png'
-        responses = {
-            'https://example.org/start': (
-                b'<title>Site name</title>'
-                b'<meta property="og:title" content="Plants &amp; fungi">'
-                b'<meta property="og:description" content="Specimens from the collection.">'
-                b'<meta name="twitter:image" content="/twitter.png">'
-                b'<meta property="og:image" content="../image.png">'
-                b'<link rel="icon" href="icon.png">',
-                'https://example.org/records/123', 'text/html',
-            ),
-            image: (b'image', image, 'image/png'),
-            icon: (b'icon', icon, 'image/png'),
-        }
+        metadata = (
+            b'<title>Site name</title>'
+            b'<meta property="og:title" content="Plants &amp; fungi">'
+            b'<meta property="og:description" content="Specimens from the collection.">'
+            b'<meta name="twitter:image" content="/twitter.png">'
+            b'<meta property="og:image" content="../image.png">'
+            b'<link rel="icon" href="icon.png">'
+        )
+        responses = {image: (b'image', image, 'image/png'), icon: (b'icon', icon, 'image/png')}
         fetch.side_effect = lambda url, *args, **kwargs: responses[url]
-        result = external_thumbnails.resolve_thumbnail('https://example.org/start')
-        self.assertEqual(result, PAGE_PREVIEW)
-
-    @patch('specifyweb.backend.attachment_gw.external_thumbnails.fetch_public_resource')
-    def test_resolves_twitter_image_and_favicon_against_html_base(self, fetch):
-        page = 'https://example.org/records/123'
-        image = 'https://example.org/assets/preview.png'
-        icon = 'https://example.org/assets/icon.png'
-        responses = {
-            page: (
-                b'<base href="../assets/">'
-                b'<meta name="twitter:image" content="preview.png">'
-                b'<link rel="shortcut icon" href="icon.png">',
-                page, 'text/html',
-            ),
-            image: (b'image', image, 'image/png'),
-            icon: (b'icon', icon, 'image/png'),
-        }
-        fetch.side_effect = lambda url, *args, **kwargs: responses[url]
-        result = external_thumbnails.resolve_thumbnail(page)
-        self.assertEqual(result['thumbnail'], PAGE_PREVIEW['thumbnail'])
-        self.assertEqual(result['favicon'], PAGE_PREVIEW['favicon'])
-
-    @patch('specifyweb.backend.attachment_gw.external_thumbnails.fetch_public_resource')
-    def test_preserves_page_text_when_assets_fail(self, fetch):
-        page = 'https://example.org/records/123'
-
-        def fetch_resource(url, *args, **kwargs):
-            if url == page:
-                return (
-                    b'<title>Plants &amp; fungi</title>'
-                    b'<meta name="description" content="Specimens from the collection.">'
-                    b'<meta property="og:image" content="/missing.jpg">',
-                    page, 'text/html',
-                )
-            raise external_thumbnails.ThumbnailResolutionError('Resource unavailable')
-
-        fetch.side_effect = fetch_resource
-        self.assertEqual(external_thumbnails.resolve_thumbnail(page), {
-            'thumbnail': None,
-            'title': PAGE_PREVIEW['title'],
-            'description': PAGE_PREVIEW['description'],
-        })
-        self.assertIn('https://example.org/missing.jpg', [c.args[0] for c in fetch.call_args_list])
-
-    @patch('specifyweb.backend.attachment_gw.external_thumbnails.fetch_public_resource')
-    def test_non_html_does_not_trigger_asset_requests(self, fetch):
-        url = 'https://example.org/document.pdf'
-        fetch.return_value = (None, url, 'application/pdf')
-        self.assertEqual(external_thumbnails.resolve_thumbnail(url), {'thumbnail': None})
-        fetch.assert_called_once()
-
-    @patch('specifyweb.backend.attachment_gw.external_thumbnails.fetch_public_resource')
-    def test_preview_does_not_require_a_declared_media_type(self, fetch):
-        page = 'https://example.org/media/42'
         for card in (
             b'',
             b'<meta property="og:type" content="website">',
@@ -258,22 +210,48 @@ class ExternalThumbnailTests(SimpleTestCase):
             b'<meta name="twitter:card" content="summary_large_image">',
         ):
             with self.subTest(card=card):
-                fetch.side_effect = [
-                    (
-                        card + b'<title>Specimen 42</title>'
-                        b'<meta name="description" content="Dorsal view">'
-                        b'<meta property="og:image" content="/preview.jpg">',
-                        page, 'text/html',
-                    ),
-                    (b'image', 'https://example.org/preview.jpg', 'image/jpeg'),
-                    (b'icon', 'https://example.org/favicon.ico', 'image/x-icon'),
-                ]
-                self.assertEqual(external_thumbnails.resolve_thumbnail(page), {
-                    'title': 'Specimen 42',
-                    'description': 'Dorsal view',
-                    'thumbnail': 'data:image/jpeg;base64,aW1hZ2U=',
-                    'favicon': 'data:image/x-icon;base64,aWNvbg==',
-                })
+                responses[page] = (card + metadata, 'https://example.org/records/123', 'text/html')
+                self.assertEqual(external_thumbnails.resolve_thumbnail(page), PAGE_PREVIEW)
+
+    @patch('specifyweb.backend.attachment_gw.external_thumbnails.fetch_public_resource')
+    def test_resolves_twitter_image_and_favicon_against_html_base(self, fetch):
+        page = 'https://example.org/records/123'
+        image = 'https://example.org/assets/preview.jpg'
+        icon = 'https://example.org/assets/icon.png'
+        responses = {
+            page: (
+                b'<base href="../assets/">'
+                b'<meta name="twitter:image" content="preview.jpg">'
+                b'<link rel="shortcut icon" href="icon.png">',
+                page, 'text/html',
+            ),
+            image: (b'image', image, 'image/jpeg'),
+            icon: (b'icon', icon, 'image/png'),
+        }
+        fetch.side_effect = lambda url, *args, **kwargs: responses[url]
+        result = external_thumbnails.resolve_thumbnail(page)
+        self.assertEqual(result['thumbnail'], 'data:image/jpeg;base64,aW1hZ2U=')
+        self.assertEqual(result['favicon'], PAGE_PREVIEW['favicon'])
+
+    @patch('specifyweb.backend.attachment_gw.external_thumbnails.fetch_public_resource')
+    def test_preserves_page_text_when_assets_fail(self, fetch):
+        page = 'https://example.org/records/123'
+        fetch.side_effect = [
+            (
+                b'<title>Plants &amp; fungi</title>'
+                b'<meta name="description" content="Specimens from the collection.">'
+                b'<meta property="og:image" content="/missing.jpg">',
+                page, 'text/html',
+            ),
+            external_thumbnails.ThumbnailResolutionError('Missing image'),
+            external_thumbnails.ThumbnailResolutionError('Missing icon'),
+        ]
+        self.assertEqual(external_thumbnails.resolve_thumbnail(page), {
+            'thumbnail': None,
+            'title': PAGE_PREVIEW['title'],
+            'description': PAGE_PREVIEW['description'],
+        })
+        self.assertIn('https://example.org/missing.jpg', [c.args[0] for c in fetch.call_args_list])
 
     @patch('specifyweb.backend.attachment_gw.external_thumbnails.fetch_public_resource')
     def test_missing_metadata_returns_no_thumbnail(self, fetch):
@@ -285,15 +263,18 @@ class ExternalThumbnailTests(SimpleTestCase):
         self.assertEqual(fetch.call_args_list[1].args[0], 'https://example.org/favicon.ico')
 
     @patch('specifyweb.backend.attachment_gw.external_thumbnails.fetch_public_resource')
-    def test_recognizes_direct_media_without_file_extensions(self, fetch):
-        url = 'https://example.org/media/123'
-        for mime, kind in (('audio/wav', 'audio'), ('video/mp4', 'video'), ('model/gltf-binary', 'model')):
+    def test_classifies_non_html_links_without_requesting_assets(self, fetch):
+        for path, mime, expected in (
+            ('document.pdf', 'application/pdf', {}),
+            ('media/123', 'audio/wav', {'mediaType': 'audio'}),
+            ('media/123', 'video/mp4', {'mediaType': 'video'}),
+            ('media/123', 'model/gltf-binary', {'mediaType': 'model'}),
+        ):
             with self.subTest(mime=mime):
+                url = f'https://example.org/{path}'
                 fetch.reset_mock()
                 fetch.return_value = (None, url, mime)
-                self.assertEqual(external_thumbnails.resolve_thumbnail(url), {
-                    'thumbnail': None, 'mediaType': kind,
-                })
+                self.assertEqual(external_thumbnails.resolve_thumbnail(url), {'thumbnail': None, **expected})
                 fetch.assert_called_once()
 
     @patch('specifyweb.backend.attachment_gw.external_thumbnails.fetch_public_resource')
@@ -505,14 +486,7 @@ class ExternalThumbnailTests(SimpleTestCase):
     def test_endpoint_cache_hits_do_not_consume_rate_limit(
         self, check_permission, allow, connection, redis_string, resolve
     ):
-        request = RequestFactory().post(
-            '/attachment_gw/external_thumbnail/',
-            data=json.dumps({'url': 'https://example.org/'}),
-            content_type='application/json',
-        )
-        request.user = SimpleNamespace(is_authenticated=True)
-        request.specify_user = SimpleNamespace(id=1)
-        request.specify_collection = object()
+        request = preview_request()
         for preview in (PAGE_PREVIEW, {'thumbnail': None}):
             with self.subTest(preview=preview):
                 redis_string.return_value.get.return_value = json.dumps(preview)
@@ -530,14 +504,7 @@ class ExternalThumbnailTests(SimpleTestCase):
     def test_endpoint_cached_failure_and_full_capacity(
         self, check_permission, allow, connection, redis_string, resolve
     ):
-        request = RequestFactory().post(
-            '/attachment_gw/external_thumbnail/',
-            data=json.dumps({'url': 'https://example.org/'}),
-            content_type='application/json',
-        )
-        request.user = SimpleNamespace(is_authenticated=True)
-        request.specify_user = SimpleNamespace(id=1)
-        request.specify_collection = object()
+        request = preview_request()
         cache = redis_string.return_value
         cache.get.return_value = json.dumps({'error': 'fetch failed'})
         with self.assertLogs('specifyweb.backend.attachment_gw.views', level='WARNING'):
@@ -557,14 +524,7 @@ class ExternalThumbnailTests(SimpleTestCase):
     def test_endpoint_rate_limits_cache_misses_before_resolution(
         self, check_permission, allow, connection, redis_string, resolve
     ):
-        request = RequestFactory().post(
-            '/attachment_gw/external_thumbnail/',
-            data=json.dumps({'url': 'https://example.org/'}),
-            content_type='application/json',
-        )
-        request.user = SimpleNamespace(is_authenticated=True)
-        request.specify_user = SimpleNamespace(id=1)
-        request.specify_collection = object()
+        request = preview_request()
         cache = redis_string.return_value
         cache.get.return_value = None
         resolve.return_value = PAGE_PREVIEW
@@ -577,6 +537,9 @@ class ExternalThumbnailTests(SimpleTestCase):
         response = views.external_thumbnail(request)
         self.assertEqual(response.status_code, 200)
         self.assertEqual(json.loads(response.content), resolve.return_value)
+        check_permission.assert_called_once_with(
+            request.specify_collection, request.specify_user, models.Attachment, 'read'
+        )
         self.assertEqual(calls.mock_calls, [
             call.cache_get(ANY),
             call.allow(1),
@@ -584,37 +547,10 @@ class ExternalThumbnailTests(SimpleTestCase):
             call.cache_set(ANY, json.dumps(resolve.return_value), time_to_live=86400),
         ])
 
-    @patch('specifyweb.backend.attachment_gw.views.allow_thumbnail_request', return_value=True)
-    @patch('specifyweb.backend.attachment_gw.views.cached_thumbnail')
-    @patch('specifyweb.backend.attachment_gw.views.check_table_permissions')
-    def test_endpoint_checks_permission_and_returns_result(self, check_permission, resolve, allow):
-        request = RequestFactory().post(
-            '/attachment_gw/external_thumbnail/',
-            data=json.dumps({'url': 'https://example.org/'}),
-            content_type='application/json',
-        )
-        request.user = SimpleNamespace(is_authenticated=True)
-        request.specify_user = SimpleNamespace(id=1)
-        request.specify_collection = object()
-        resolve.return_value = PAGE_PREVIEW
-        response = views.external_thumbnail(request)
-        self.assertEqual(response.status_code, 200)
-        self.assertEqual(json.loads(response.content), resolve.return_value)
-        check_permission.assert_called_once_with(
-            request.specify_collection, request.specify_user, models.Attachment, 'read'
-        )
-
     @patch('specifyweb.backend.attachment_gw.views.cached_thumbnail')
     @patch('specifyweb.backend.attachment_gw.views.check_table_permissions')
     def test_endpoint_does_not_resolve_without_table_read_permission(self, check_permission, resolve):
-        request = RequestFactory().post(
-            '/attachment_gw/external_thumbnail/',
-            data=json.dumps({'url': 'https://example.org/'}),
-            content_type='application/json',
-        )
-        request.user = SimpleNamespace(is_authenticated=True)
-        request.specify_user = object()
-        request.specify_collection = object()
+        request = preview_request()
         check_permission.side_effect = PermissionDenied()
         with self.assertRaises(PermissionDenied):
             views.external_thumbnail(request)
@@ -624,23 +560,10 @@ class ExternalThumbnailTests(SimpleTestCase):
     @patch('specifyweb.backend.attachment_gw.views.cached_thumbnail')
     @patch('specifyweb.backend.attachment_gw.views.check_table_permissions')
     def test_endpoint_rejects_bad_json_and_reports_resolution_failure(self, check_permission, resolve, allow):
-        request = RequestFactory().post(
-            '/attachment_gw/external_thumbnail/', data='[', content_type='application/json'
-        )
-        request.user = SimpleNamespace(is_authenticated=True)
-        request.specify_user = SimpleNamespace(id=1)
-        request.specify_collection = object()
-        self.assertEqual(views.external_thumbnail(request).status_code, 400)
+        self.assertEqual(views.external_thumbnail(preview_request('[')).status_code, 400)
         resolve.assert_not_called()
 
-        request = RequestFactory().post(
-            '/attachment_gw/external_thumbnail/',
-            data=json.dumps({'url': 'https://example.org/'}),
-            content_type='application/json',
-        )
-        request.user = SimpleNamespace(is_authenticated=True)
-        request.specify_user = SimpleNamespace(id=1)
-        request.specify_collection = object()
+        request = preview_request()
         resolve.side_effect = external_thumbnails.ThumbnailResolutionError('failed')
         with self.assertLogs('specifyweb.backend.attachment_gw.views', level='WARNING'):
             self.assertEqual(views.external_thumbnail(request).status_code, 502)
@@ -653,14 +576,7 @@ class ExternalThumbnailTests(SimpleTestCase):
     def test_endpoint_rate_limit_prevents_resolution(
         self, check_permission, allow, connection, redis_string, resolve
     ):
-        request = RequestFactory().post(
-            '/attachment_gw/external_thumbnail/',
-            data=json.dumps({'url': 'https://example.org/'}),
-            content_type='application/json',
-        )
-        request.user = SimpleNamespace(is_authenticated=True)
-        request.specify_user = SimpleNamespace(id=1)
-        request.specify_collection = object()
+        request = preview_request()
         redis_string.return_value.get.return_value = None
         self.assertEqual(views.external_thumbnail(request).status_code, 429)
         allow.assert_called_once_with(1)
