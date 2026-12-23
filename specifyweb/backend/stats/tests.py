@@ -418,8 +418,10 @@ class StatisticsIntegrationTests(ApiTransactionTests):
         with self.hold_statistics_lock():
             self.assert_count_response(self.post_ephemeral(query), 1)
 
-    def test_ephemeral_cache_tracks_publishing_classification(self):
-        self.allow_only("/table/spappresourcedata", "/table/spappresource")
+    def test_ephemeral_publishing_classification_is_not_cached(self):
+        self.allow_only(
+            "/table/spappresourcedata", "/table/spappresource", "/table/spappresourcedir"
+        )
         directory = models.Spappresourcedir.objects.create(ispersonal=False)
         feed = models.Spappresource.objects.create(
             spappresourcedir=directory, specifyuser=self.specifyuser,
@@ -444,8 +446,49 @@ class StatisticsIntegrationTests(ApiTransactionTests):
         response = self.post_ephemeral(query)
         self._assertStatusCodeEqual(response, 200)
         self.assertIn("private statistics value", response.content.decode())
+        self.assertEqual(self.cache_keys(), [])
         with self.hold_statistics_lock():
-            self.assertEqual(self.post_ephemeral(query).content, response.content)
+            self.assert_busy_response(self.post_ephemeral(query))
+
+        resource_table = models.Spappresource.specify_model
+        resource_query = self.ephemeral_query(count_only=False)
+        resource_query.update(
+            contextname=resource_table.name, contexttableid=resource_table.tableId
+        )
+        resource_query["fields"][0].update(
+            stringid=f"{resource_table.tableId}.spappresource.name"
+        )
+        response = self.post_ephemeral(resource_query)
+        self._assertStatusCodeEqual(response, 200)
+        self.assertIn("StatisticsResource", response.content.decode())
+        self.assertEqual(self.cache_keys(), [])
+        with self.hold_statistics_lock():
+            self.assert_busy_response(self.post_ephemeral(resource_query))
+
+        scoped_directory = models.Spappresourcedir.objects.create(
+            collection=self.collection, discipline=self.discipline, ispersonal=False,
+        )
+        models.Spappresource.objects.create(
+            spappresourcedir=scoped_directory, specifyuser=self.specifyuser,
+            level=0, name="JoinedResource", mimetype="text/xml",
+        )
+        directory_table = models.Spappresourcedir.specify_model
+        joined_query = self.ephemeral_query(count_only=False)
+        joined_query.update(
+            contextname=directory_table.name, contexttableid=directory_table.tableId
+        )
+        joined_query["fields"][0].update(
+            stringid=(
+                f"{directory_table.tableId},{resource_table.tableId}-spPersistedAppResources."
+                "spappresource.name"
+            )
+        )
+        response = self.post_ephemeral(joined_query)
+        self._assertStatusCodeEqual(response, 200)
+        self.assertIn("JoinedResource", response.content.decode())
+        self.assertEqual(self.cache_keys(), [])
+        with self.hold_statistics_lock():
+            self.assert_busy_response(self.post_ephemeral(joined_query))
 
         feed_data.data = b'<feed><item definition="StatisticsResource"/></feed>'
         feed_data.save(update_fields=["data"])
@@ -464,7 +507,7 @@ class StatisticsIntegrationTests(ApiTransactionTests):
         self.assertNotIn("private statistics value", response.content.decode())
         self.assertEqual(response.json(), self.post_ephemeral(query, statistics=False).json())
 
-    def test_ephemeral_cache_tracks_publishing_admin_status(self):
+    def test_ephemeral_publishing_admin_status_is_not_cached(self):
         self.allow_only("/table/spappresource", "/table/spappresourcedata")
         directory = models.Spappresourcedir.objects.create(ispersonal=False)
         resource = models.Spappresource.objects.create(
@@ -491,6 +534,9 @@ class StatisticsIntegrationTests(ApiTransactionTests):
         response = self.post_ephemeral(query)
         self._assertStatusCodeEqual(response, 200)
         self.assertIn("admin statistics value", response.content.decode())
+        self.assertEqual(self.cache_keys(), [])
+        with self.hold_statistics_lock():
+            self.assert_busy_response(self.post_ephemeral(query))
         admin_policy.delete()
         response = self.post_ephemeral(query)
         self._assertStatusCodeEqual(response, 200)
@@ -544,7 +590,10 @@ class StatisticsIntegrationTests(ApiTransactionTests):
         def reclassify_and_calculate(*args):
             resource.mimetype = "text/xml"
             resource.save(update_fields=["mimetype"])
-            return run_query(*args)
+            result = run_query(*args)
+            resource.mimetype = "application/vnd.specify.dwca+xml"
+            resource.save(update_fields=["mimetype"])
+            return result
 
         with patch(
             "specifyweb.backend.stored_queries.views.run_ephemeral_query",
@@ -553,10 +602,10 @@ class StatisticsIntegrationTests(ApiTransactionTests):
             response = self.post_ephemeral(query)
         self._assertStatusCodeEqual(response, 200)
         self.assertIn("changing statistics value", response.content.decode())
+        protected_response = self.post_ephemeral(query)
+        self._assertStatusCodeEqual(protected_response, 200)
+        self.assertNotIn("changing statistics value", protected_response.content.decode())
         self.assertEqual(self.cache_keys(), [])
-        resource.mimetype = "application/vnd.specify.dwca+xml"
-        resource.save(update_fields=["mimetype"])
-        self.assertNotIn("changing statistics value", self.post_ephemeral(query).content.decode())
 
     def test_invalid_stored_feed_does_not_block_ordinary_resource_reads(self):
         self.allow_only("/table/spappresource", "/table/spappresourcedata")
