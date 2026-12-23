@@ -5,8 +5,15 @@ import { formsText } from '../../../localization/forms';
 import { resourcesText } from '../../../localization/resources';
 import { requireContext } from '../../../tests/helpers';
 import { mount } from '../../../tests/reactUtils';
+import { removeCache } from '../../../utils/cache';
+import type { RA } from '../../../utils/types';
+import { defined } from '../../../utils/types';
+import { LiteralField } from '../../DataModel/specifyField';
+import type { TableDefinition } from '../../DataModel/specifyTable';
+import { SpecifyTable } from '../../DataModel/specifyTable';
 import { tables } from '../../DataModel/tables';
 import { useViewDefinition } from '../../Forms/useViewDefinition';
+import { load } from '../../InitialContext';
 import { userPreferences } from '../../Preferences/userPreferences';
 import { UnloadProtectsContext } from '../../Router/UnloadProtect';
 import { Definition } from '../Definition';
@@ -23,6 +30,7 @@ beforeEach(() => {
 
 afterEach(() => {
   userPreferences.setRaw(originalPreferences);
+  removeCache('forms', 'useFieldLabels');
 });
 
 async function openDefinition(): Promise<ReturnType<typeof mount>['user']> {
@@ -69,4 +77,32 @@ test('toggles the auto generated form', async () => {
   expect(userPreferences.get('form', 'preferences', 'useCustomForm')).toEqual([
     'Agent',
   ]);
+});
+
+// [FormMeta] Turn localized field labels off and back on
+test('toggles localized field labels', async () => {
+  const model = await load<RA<TableDefinition>>(
+    '/context/datamodel.json',
+    'application/json'
+  );
+  const collector = defined(
+    model.find(({ tableId }) => tableId === tables.Collector.tableId)
+  );
+  const field = tables.Collector.strictGetLiteralField('isPrimary');
+  // Rebuild the table so it reads the new label setting.
+  const readLabel = (): string =>
+    new LiteralField(new SpecifyTable(collector), field.datamodelDefinition)
+      .label;
+  const user = await openDefinition();
+  const checkbox = screen.getByRole('checkbox', {
+    name: formsText.useFieldLabels(),
+  });
+  expect(checkbox).toBeChecked();
+  await user.click(checkbox);
+  expect(checkbox).not.toBeChecked();
+  expect(readLabel()).toBe('isprimary');
+
+  await user.click(checkbox);
+  expect(checkbox).toBeChecked();
+  expect(readLabel()).toBe('Is Primary');
 });
