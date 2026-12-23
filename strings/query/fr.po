@@ -1,8 +1,8 @@
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: support@specifysoftware.org\n"
-"PO-Revision-Date: 2026-12-23 10:00+0000\n"
-"Last-Translator: Google Translate <noreply-mt-google-translate@weblate.org>\n"
+"PO-Revision-Date: 2026-12-23 17:51+0000\n"
+"Last-Translator: Maxime GRIVEAU <mgriveau@users.noreply.hosted.weblate.org>\n"
 "Language-Team: French <https://hosted.weblate.org/projects/specify-7/query/"
 "fr/>\n"
 "Language: fr\n"
@@ -18,7 +18,6 @@ msgstr ""
 #: components/QueryBuilder/__tests__/Edit.test.tsx:426
 #: components/QueryBuilder/__tests__/Edit.test.tsx:561
 #: components/QueryBuilder/__tests__/Edit.test.tsx:1039
-#, fuzzy
 msgid "queryRefreshConflict"
 msgstr ""
 "La requête a été modifiée sur le serveur pendant que vous la modifiiez. "
