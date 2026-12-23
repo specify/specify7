@@ -20,7 +20,7 @@ from django.conf import settings
 from specifyweb.backend.context.schema_localization import get_schema_localization
 from specifyweb.specify.datamodel import datamodel
 from specifyweb.specify.models_utils.models_by_table_id import get_model_by_table_id
-from specifyweb.specify.utils.uiformatters import CNNField, get_catalognumber_format
+from specifyweb.specify.utils.uiformatters import all_numeric_catnum_formats, get_catalognumber_format, numeric_catalog_format
 
 if TYPE_CHECKING:
     from specifyweb.backend.stored_queries.queryfield import QueryField
@@ -189,11 +189,9 @@ def _portal_solr_type(query_field, collection, user) -> str:
         return 'string'
 
     if fieldspec.table.name == 'CollectionObject' and field.name == 'catalogNumber':
-        formatter = get_catalognumber_format(collection, query_field.format_name, user)
-        if (
-            formatter is not None
-            and len(formatter.fields) == 1
-            and isinstance(formatter.fields[0], CNNField)
+        if all_numeric_catnum_formats(collection, user) and (
+            not query_field.format_name or
+            numeric_catalog_format(get_catalognumber_format(collection, query_field.format_name, user))
         ):
             return 'pint'
         return 'string'

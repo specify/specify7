@@ -19,7 +19,7 @@ from .view_helpers import (
     fetch_matched_catalog_number_identifiers,
     find_unmatched_catalog_numbers,
     has_single_effective_collection_object_taxon_tree,
-    parse_catalog_number_requests,
+    resolve_catalog_entries,
     parse_catalog_numbers,
     parse_collection_object_ids,
     parse_validate_only,
@@ -102,7 +102,9 @@ def batch_identify_resolve(request: http.HttpRequest):
 
     try:
         catalog_numbers = parse_catalog_numbers(request_data)
-        numeric_ranges, year_based_ranges = parse_catalog_number_requests(catalog_numbers)
+        numeric_ranges, year_based_ranges, exact_ids, missing = resolve_catalog_entries(
+            request.specify_collection, request.specify_user, catalog_numbers
+        )
         validate_only = parse_validate_only(request_data)
     except ValueError as error:
         return http.JsonResponse({'error': str(error)}, status=400)
@@ -113,6 +115,7 @@ def batch_identify_resolve(request: http.HttpRequest):
         year_based_ranges,
         include_current_determinations=not validate_only,
         max_results=MAX_RESOLVE_COLLECTION_OBJECTS,
+        exact_ids=exact_ids,
     )
     has_mixed_taxon_trees = not has_single_effective_collection_object_taxon_tree(
         collection_objects,
@@ -149,7 +152,7 @@ def batch_identify_resolve(request: http.HttpRequest):
         if not validate_only
         else []
     )
-    unmatched_catalog_numbers = find_unmatched_catalog_numbers(
+    unmatched_catalog_numbers = missing + find_unmatched_catalog_numbers(
         numeric_ranges,
         year_based_ranges,
         matched_catalog_numbers,

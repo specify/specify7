@@ -308,6 +308,7 @@ def user(request):
 def domain(request):
     """Return the context hierarchy of the logged in collection."""
     collection = request.specify_collection
+    object_types = collection.cotypes.all()
     domain = {
         'collection': collection.id,
         'discipline': collection.discipline.id,
@@ -319,7 +320,10 @@ def domain(request):
         'catalogNumFormatName': collection.catalognumformatname,
         'defaultCollectionObjectType': uri_for_model(collection.collectionobjecttype.__class__, collection.collectionobjecttype.id) if collection.collectionobjecttype is not None else None,
         'collectionObjectTypeCatalogNumberFormats': {
-            uri_for_model(cot.__class__, cot.id): cot.catalognumberformatname for cot in collection.cotypes.all()
+            uri_for_model(cot.__class__, cot.id): cot.catalognumberformatname for cot in object_types
+        },
+        'collectionObjectTypeNames': {
+            uri_for_model(cot.__class__, cot.id): cot.name for cot in object_types
         }
     }
 

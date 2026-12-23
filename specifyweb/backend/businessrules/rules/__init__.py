@@ -13,6 +13,7 @@ from . import (
     discipline_rules,
     extractor_rules,
     fieldnotebook_rules,
+    formatter_rules,
     fundingagent_rules,
     guid_rules,
     groupperson_rules,

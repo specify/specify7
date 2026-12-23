@@ -18,6 +18,7 @@ import { userPreferences } from '../../components/Preferences/userPreferences';
 import { commonText } from '../../localization/common';
 import { formsText } from '../../localization/forms';
 import { queryText } from '../../localization/query';
+import { resourcesText } from '../../localization/resources';
 import { testTime } from '../../tests/testTime';
 import { dayjs } from '../dayJs';
 import { f } from '../functools';
@@ -68,6 +69,7 @@ export type Parser = Partial<{
   readonly step: number | 'any';
   readonly placeholder: string;
   readonly pattern: RegExp;
+  readonly fieldFormats: ReturnType<UiFormatter['fieldFormats']>;
   // Browsers use this as an error message when value does not match the pattern
   readonly title: string;
   /*
@@ -370,41 +372,54 @@ export function fieldFormatterToParser(
   field: Partial<LiteralField | Relationship>,
   formatter: UiFormatter
 ): Parser {
-  const title = formsText.requiredFormat({
-    format: formatter.placeholder,
-  });
-
+  const { hasAlternatives, parts, placeholder } = formatter;
   const autoNumberingConfig = userPreferences.get(
     'form',
     'preferences',
     'autoNumbering'
   );
-  const tableName = field.table?.name;
-  const autoNumberingFields =
-    typeof tableName === 'string'
-      ? (autoNumberingConfig[tableName] as RA<string>)
-      : undefined;
+  const autoNumberingFields: RA<string> | undefined =
+    field.table && autoNumberingConfig[field.table.name];
   const autoNumberingEnabled =
-    autoNumberingFields === undefined ||
-    autoNumberingFields.includes(field.name ?? '');
-  const canAutoNumber = formatter.canAutonumber() && autoNumberingEnabled;
+    autoNumberingFields?.includes(field.name ?? '') ?? true;
+  const defaultValue = autoNumberingEnabled
+    ? formatter.sequencePlaceholders[0]
+    : undefined;
+  const fieldFormats = formatter.usesSegmentedInput
+    ? formatter.fieldFormats(autoNumberingEnabled)
+    : undefined;
+  // A standalone regex sequence restricts generation, not manual identifiers.
+  if (
+    !hasAlternatives &&
+    parts.length === 1 &&
+    parts[0].type === 'regex' &&
+    parts[0].autoIncrement
+  )
+    return { type: 'text', placeholder, value: defaultValue, fieldFormats };
+  const title =
+    hasAlternatives && fieldFormats
+      ? [
+          resourcesText.invalidFieldFormat(),
+          ...fieldFormats.map(({ label }) => `• ${label}`),
+        ].join('\n')
+      : formsText.requiredFormat({ format: placeholder });
 
   return {
-    pattern: formatter.regex,
+    // A native pattern for the primary format would reject other valid formats.
+    pattern: hasAlternatives ? undefined : formatter.regex,
     title,
-    formatters: [stringGuard(formatter.parse.bind(formatter))],
+    formatters: [stringGuard((value) => formatter.format(value, true))],
     validators: [
       (value): string | undefined =>
         value === undefined || value === null ? title : undefined,
     ],
-    placeholder: formatter.placeholder,
+    placeholder,
     type:
       field.type === undefined
         ? undefined
         : parserFromType(field.type as ExtendedJavaType).type,
-    parser: (value: unknown): string =>
-      formatter.canonicalize(value as RA<string>),
-    value: canAutoNumber ? formatter.defaultValue : undefined,
+    value: defaultValue,
+    ...(fieldFormats ? { fieldFormats } : {}),
   };
 }
 

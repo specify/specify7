@@ -1357,6 +1357,46 @@ export const resourcesText = createDictionary({
     'hr-hr': '(neusklađeno)',
     nb: '(ikke-samsvarende)',
   },
+  invalidFieldFormat: {
+    'en-us': 'Enter a value in one of the accepted formats.',
+    'fr-fr': 'Saisissez une valeur dans un des formats acceptés.',
+  },
+  overlappingFormats: {
+    'en-us': 'Formats {first:number} and {second:number} overlap.',
+    'fr-fr': 'Les formats {first:number} et {second:number} se chevauchent.',
+  },
+  unsupportedFormatRegex: {
+    'en-us':
+      'Use unnamed groups. Numbered backreferences require a standalone regular expression.',
+    'fr-fr':
+      'Utilisez des groupes sans nom. Les références numérotées nécessitent une expression régulière autonome.',
+  },
+  unverifiableFormats: {
+    'en-us':
+      'Simplify the expressions so Specify can check for overlapping formats.',
+    'fr-fr':
+      'Simplifiez les expressions pour vérifier le chevauchement des formats.',
+  },
+  formatOptions: {
+    'en-us': 'Options',
+    'fr-fr': 'Options',
+  },
+  addFormat: {
+    'en-us': 'Add format',
+    'fr-fr': 'Ajouter un format',
+  },
+  removeFormat: {
+    'en-us': 'Remove format',
+    'fr-fr': 'Supprimer le format',
+  },
+  previewNextValue: {
+    'en-us': 'Preview next value',
+    'fr-fr': 'Aperçu de la prochaine valeur',
+  },
+  nextValueUnavailable: {
+    'en-us': 'Preview unavailable',
+    'fr-fr': 'Aperçu indisponible',
+  },
   value: {
     'en-us': 'Value',
     'de-ch': 'Wert',

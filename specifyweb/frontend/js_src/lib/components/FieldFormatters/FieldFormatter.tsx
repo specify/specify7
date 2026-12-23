@@ -1,13 +1,17 @@
 import React from 'react';
 
+import { commonText } from '../../localization/common';
 import { resourcesText } from '../../localization/resources';
 import { schemaText } from '../../localization/schema';
+import { ajax } from '../../utils/ajax';
 import {
   fieldFormatterToParser,
   getValidationAttributes,
 } from '../../utils/parser/definitions';
+import { parseValue } from '../../utils/parser/parse';
 import type { GetSet, RA } from '../../utils/types';
 import { ErrorMessage } from '../Atoms';
+import { Button } from '../Atoms/Button';
 import { className } from '../Atoms/className';
 import { Input, Label } from '../Atoms/Form';
 import type { AnySchema } from '../DataModel/helperTypes';
@@ -20,7 +24,11 @@ import { ResourcePreview } from '../Formatters/Preview';
 import { hasTablePermission } from '../Permissions/helpers';
 import type { MappingLineData } from '../WbPlanView/navigator';
 import type { UiFormatter } from '.';
-import { resolveFieldFormatter } from '.';
+import {
+  CatalogNumberNumeric,
+  getUiFormatters,
+  resolveFieldFormatter,
+} from '.';
 import { FieldFormatterParts } from './Parts';
 import type { FieldFormatter } from './spec';
 
@@ -30,16 +38,29 @@ export function FieldFormatterElement({
   readonly item: GetSet<FieldFormatter>;
 }): JSX.Element {
   const [fieldFormatter] = item;
+  const resolvedFormatter = React.useMemo(
+    () => resolveFieldFormatter(fieldFormatter, 0),
+    [fieldFormatter]
+  );
+  const canEditParts =
+    fieldFormatter.external === undefined
+      ? fieldFormatter.table !== undefined
+      : resolvedFormatter instanceof CatalogNumberNumeric;
   return (
     <>
       <FieldPicker fieldFormatter={item} />
-      {fieldFormatter.external === undefined &&
-      typeof fieldFormatter.table === 'object' ? (
-        <FieldFormatterParts fieldFormatter={item} />
+      {canEditParts ? (
+        <FieldFormatterParts
+          fieldFormatter={item}
+          resolvedFormatter={resolvedFormatter}
+        />
       ) : (
         <ErrorMessage>{resourcesText.editorNotAvailable()}</ErrorMessage>
       )}
-      <FieldFormatterPreview fieldFormatter={fieldFormatter} />
+      <FieldFormatterPreview
+        fieldFormatter={fieldFormatter}
+        resolvedFormatter={resolvedFormatter}
+      />
     </>
   );
 }
@@ -99,15 +120,22 @@ const excludeNonLiteral = (mappingData: MappingLineData): MappingLineData => ({
   ),
 });
 
+// The server previews the saved definition by name, never the editor draft.
+function sequenceDefinition(formatter: UiFormatter): string {
+  return JSON.stringify(
+    formatter.variants.map(({ parts }) =>
+      parts.map((part) => [part, part.regex])
+    )
+  );
+}
+
 function FieldFormatterPreview({
   fieldFormatter,
+  resolvedFormatter,
 }: {
   readonly fieldFormatter: FieldFormatter;
+  readonly resolvedFormatter: UiFormatter | undefined;
 }): JSX.Element | null {
-  const resolvedFormatter = React.useMemo(
-    () => resolveFieldFormatter(fieldFormatter, 0),
-    [fieldFormatter]
-  );
   const doFormatting = React.useCallback(
     (resources: RA<SpecifyResource<AnySchema>>) =>
       resources.map((resource) =>
@@ -115,19 +143,86 @@ function FieldFormatterPreview({
       ),
     [fieldFormatter, resolvedFormatter]
   );
-  return typeof fieldFormatter.table === 'object' &&
-    hasTablePermission(fieldFormatter.table.name, 'read') ? (
+  const { name, table, field } = fieldFormatter;
+  if (!table || !hasTablePermission(table.name, 'read')) return null;
+
+  const saved = getUiFormatters()[name];
+  const placeholders =
+    field &&
+    resolvedFormatter &&
+    saved?.table === table &&
+    saved.field === field &&
+    sequenceDefinition(saved) === sequenceDefinition(resolvedFormatter)
+      ? resolvedFormatter.sequencePlaceholders
+      : [];
+  return (
     <>
+      {placeholders.map((placeholder, index) => (
+        <NextValuePreview
+          key={JSON.stringify([name, field?.name, placeholder, index])}
+          formatterName={name}
+          placeholder={placeholder}
+          showPlaceholder={placeholders.length > 1}
+        />
+      ))}
       <FieldFormatterPreviewField
-        field={fieldFormatter.field}
+        field={field}
         resolvedFormatter={resolvedFormatter}
       />
-      <ResourcePreview
-        doFormatting={doFormatting}
-        table={fieldFormatter.table}
-      />
+      <ResourcePreview doFormatting={doFormatting} table={table} />
     </>
-  ) : null;
+  );
+}
+
+function NextValuePreview({
+  formatterName,
+  showPlaceholder,
+  placeholder,
+}: {
+  readonly formatterName: string;
+  readonly showPlaceholder: boolean;
+  readonly placeholder: string;
+}): JSX.Element {
+  const [value, setValue] = React.useState<string | null>();
+  const [isLoading, setIsLoading] = React.useState(false);
+
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <Button.Small
+        disabled={isLoading}
+        onClick={(): void => {
+          setIsLoading(true);
+          const query = new URLSearchParams({
+            formatter: formatterName,
+            placeholder,
+          });
+          ajax<{ readonly value: string | null }>(
+            `/series/next_autonumber/?${query.toString()}`,
+            {
+              headers: { Accept: 'application/json' },
+              cache: 'no-store',
+              errorMode: 'silent',
+            }
+          )
+            .then(({ data }) => setValue(data.value))
+            .finally(() => setIsLoading(false))
+            .catch(() => setValue(null));
+        }}
+      >
+        {resourcesText.previewNextValue()}{' '}
+        {showPlaceholder && <code>{placeholder}</code>}
+      </Button.Small>
+      <span aria-live="polite">
+        {isLoading ? (
+          commonText.loading()
+        ) : value === null ? (
+          resourcesText.nextValueUnavailable()
+        ) : value === undefined ? undefined : (
+          <code>{value}</code>
+        )}
+      </span>
+    </div>
+  );
 }
 
 function formatterToPreview(
@@ -145,13 +240,10 @@ function formatterToPreview(
   if (value.length === 0) return resolvedFormatter.defaultValue;
 
   const formatted = resolvedFormatter.format(value);
-
-  return formatted === undefined
-    ? `${value} ${resourcesText.nonConformingInline()}`
-    : formatted;
+  return formatted ?? `${value} ${resourcesText.nonConformingInline()}`;
 }
 
-function FieldFormatterPreviewField({
+export function FieldFormatterPreviewField({
   field,
   resolvedFormatter,
 }: {
@@ -159,31 +251,38 @@ function FieldFormatterPreviewField({
   readonly resolvedFormatter: UiFormatter | undefined;
 }): JSX.Element | null {
   const [value, setValue] = React.useState<string>('');
-  const isConforming = React.useMemo(
-    () => resolvedFormatter?.parse(value) !== undefined,
-    [value, resolvedFormatter]
-  );
   const parser = React.useMemo(
     () =>
-      field === undefined || resolvedFormatter === undefined
+      resolvedFormatter === undefined
         ? { type: 'text' as const }
-        : fieldFormatterToParser(field, resolvedFormatter),
+        : {
+            ...fieldFormatterToParser(field ?? {}, resolvedFormatter),
+            whiteSpaceSensitive: field?.whiteSpaceSensitive,
+          },
     [field, resolvedFormatter]
   );
 
-  const validationAttributes = getValidationAttributes(parser);
+  const validationAttributes = getValidationAttributes({
+    ...parser,
+    pattern: undefined,
+  });
   return resolvedFormatter === undefined ? null : (
-    <Label.Block>
-      {`${resourcesText.exampleField()} ${
-        isConforming ? '' : resourcesText.nonConformingInline()
-      }`}
-      <Input.Generic
-        type="text"
-        value={value}
-        onValueChange={setValue}
-        {...validationAttributes}
-        required={false}
-      />
-    </Label.Block>
+    <div>
+      <Label.Block>
+        {resourcesText.exampleField()}
+        <Input.Generic
+          type="text"
+          value={value}
+          onValueChange={setValue}
+          {...validationAttributes}
+          required={false}
+        />
+      </Label.Block>
+      <div aria-live="polite">
+        {value !== '' && !parseValue(parser, undefined, value).isValid && (
+          <ErrorMessage>{resourcesText.nonConformingInline()}</ErrorMessage>
+        )}
+      </div>
+    </div>
   );
 }

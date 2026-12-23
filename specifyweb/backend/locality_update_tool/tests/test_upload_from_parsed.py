@@ -22,7 +22,7 @@ def make_test(test_name, add_progress=False):
 
         self._pre_upload_check()
 
-        result = upload_from_parsed(parsed, mock if add_progress else None)
+        result = upload_from_parsed(self.collection, parsed, mock if add_progress else None)
         if callable(expected):
             # In some cases, we can't know the result till after the upload
             # has executed

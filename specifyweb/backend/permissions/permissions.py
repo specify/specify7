@@ -280,6 +280,27 @@ def check_field_permissions(collection, actor, obj, fields: Iterable[str], actio
         table = obj.specify_model.name.lower()
     enforce(collection, actor, [f"/field/{table}/{field}" for field in fields], action)
 
+def shared_numbering_checker(user, model, field_name: str) -> Callable[[str, set[int]], None]:
+    def check_shared(scope: str, ids: set[int]) -> None:
+        if user is None:
+            raise NoMatchingRuleException([])
+        # Authorize the same membership snapshot used to calculate the maximum.
+        lookup = {'coll': 'pk', 'dsp': 'discipline_id', 'div': 'discipline__division_id'}[scope]
+        sources = models.Collection.objects.filter(**{lookup + '__in': ids}).values_list('pk', lookup)
+        if {scope_id for _, scope_id in sources} != ids:
+            raise NoMatchingRuleException([])
+        try:
+            for source_id, _ in sources:
+                check_permission_targets(source_id, user.id, [CollectionAccessPT.access])
+                check_table_permissions(source_id, user, model, 'read')
+                check_field_permissions(source_id, user, model, [field_name], 'read')
+        except NoMatchingRuleException:
+            # Do not disclose which other collections contribute to the scheme.
+            raise NoMatchingRuleException([]) from None
+
+    return check_shared
+
+
 def table_permissions_checker(collection, actor, action: TABLE_ACTION) -> Callable[[Any], None]:
     def checker(obj) -> None:
         check_table_permissions(collection, actor, obj, action)
