@@ -117,7 +117,7 @@ test('notification toast headings are announced', async () => {
       <NotificationToastHarness />
     </Toasts>
   );
-  const liveRegion = view.container.querySelector('[aria-live="polite"]');
+  const liveRegion = view.baseElement.querySelector('[aria-live="polite"]');
   expect(liveRegion).toBeInTheDocument();
   expect(liveRegion).toHaveTextContent('Timed notification');
   expect(
