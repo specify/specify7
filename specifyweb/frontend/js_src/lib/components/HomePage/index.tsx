@@ -38,7 +38,9 @@ export function HomePage(): JSX.Element {
   return (
     <div
       className={`flex h-full min-h-0 flex-col ${
-        showStatistics ? 'overflow-auto bg-[color:var(--form-background)]' : ''
+        showStatistics
+          ? 'overflow-auto bg-[color:var(--form-background)] [&>:first-child]:mt-auto [&>:last-child]:mb-auto'
+          : ''
       }`}
     >
       {displaySearchBar && (
