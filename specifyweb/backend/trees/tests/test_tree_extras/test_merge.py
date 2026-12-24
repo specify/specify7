@@ -1,9 +1,77 @@
+import json
+
 from specifyweb.backend.businessrules.exceptions import TreeBusinessRuleException
 from specifyweb.specify.models import Determination, Geography, Locality, Spauditlog, Taxon, Taxontreedef, Taxontreedefitem
 from specifyweb.backend.trees.tests.test_trees import GeographyTree
 from specifyweb.backend.trees.extras import merge, _batch_reparent_children, validate_tree_numbering
 
 class TestMerge(GeographyTree):
+
+    def test_genus_merge_preserves_homonyms_when_matching_authors(self):
+        self._assert_genus_merge_with_author_matching(True)
+
+    def test_genus_merge_combines_homonyms_when_ignoring_authors(self):
+        self._assert_genus_merge_with_author_matching(False)
+
+    def _assert_genus_merge_with_author_matching(self, match_authors):
+        self.client.force_login(self.specifyuser)
+        response = self.client.post(
+            "/context/collection_resource/",
+            {
+                "name": "CollectionPreferences",
+                "mimetype": "application/json",
+                "metadata": "",
+                "data": json.dumps({
+                    "treeManagement": {
+                        "merge": {"sp7.match_taxon_authors_on_merge": match_authors},
+                    },
+                }),
+            },
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 201, response.content)
+
+        def create_taxon(name, rank, **fields):
+            return self.make_taxontree(
+                name, rank, definition=self.taxontreedef, **fields
+            )
+
+        root = create_taxon("Life", "Taxonomy Root")
+        source = create_taxon("Source", "Genus", parent=root)
+        target = create_taxon("Target", "Genus", parent=root)
+        source_species = create_taxon(
+            "alba", "Species", parent=source, author="L."
+        )
+        target_species = create_taxon(
+            "alba", "Species", parent=target, author="Mill."
+        )
+        determination = Determination.objects.create(
+            collectionobject=self.collectionobjects[0],
+            collectionmemberid=self.collection.id,
+            taxon=source_species,
+            preferredtaxon=source_species,
+            iscurrent=True,
+        )
+
+        response = self.client.post(
+            f"/trees/specify_tree/taxon/{source.id}/merge/", {"target": target.id}
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(response.json(), {"success": True})
+        self.assertFalse(Taxon.objects.filter(id=source.id).exists())
+
+        expected_species = [(target_species.id, "alba", "Mill.")]
+        if match_authors:
+            expected_species.append((source_species.id, "alba", "L."))
+        else:
+            self.assertFalse(Taxon.objects.filter(id=source_species.id).exists())
+        self.assertCountEqual(
+            target.children.values_list("id", "name", "author"), expected_species
+        )
+        determination.refresh_from_db()
+        expected_taxon_id = source_species.id if match_authors else target_species.id
+        self.assertEqual(determination.taxon_id, expected_taxon_id)
+        self.assertEqual(determination.preferredtaxon_id, expected_taxon_id)
     
     def test_taxon_merge_audits_updated_determinations(self):
         root = self.make_taxontree(

@@ -8,7 +8,7 @@ import { statsText } from '../../localization/stats';
 import { treeText } from '../../localization/tree';
 import { f } from '../../utils/functools';
 import type { RA } from '../../utils/types';
-import { ensure } from '../../utils/types';
+import { ensure, localized } from '../../utils/types';
 import { camelToHuman } from '../../utils/utils';
 import { genericTables } from '../DataModel/tables';
 import type { Tables } from '../DataModel/types';
@@ -56,11 +56,50 @@ export const collectionPreferenceDefinitions = {
           }),
         },
       },
+      collectionObjectCreation: {
+        title: localized('Collection Object Creation'),
+        items: {
+          createCollectionObjectAttributes: definePref<boolean>({
+            title: localized('Create Collection Object Attributes'),
+            requiresReload: false,
+            visible: true,
+            defaultValue: false,
+            type: 'java.lang.Boolean',
+          }),
+          createPreparations: definePref<boolean>({
+            title: localized('Create Preparation'),
+            requiresReload: false,
+            visible: true,
+            defaultValue: false,
+            type: 'java.lang.Boolean',
+          }),
+          createDeterminations: definePref<boolean>({
+            title: localized('Create Determination'),
+            requiresReload: false,
+            visible: true,
+            defaultValue: false,
+            type: 'java.lang.Boolean',
+          }),
+        },
+      },
     },
   },
   treeManagement: {
     title: treeText.treeManagement(),
     subCategories: {
+      merge: {
+        title: treeText.merge(),
+        items: {
+          'sp7.match_taxon_authors_on_merge': definePref<boolean>({
+            title: treeText.matchTaxonAuthorsOnMerge(),
+            description: treeText.matchTaxonAuthorsOnMergeDescription(),
+            requiresReload: false,
+            visible: true,
+            defaultValue: true,
+            type: 'java.lang.Boolean',
+          }),
+        },
+      },
       synonymized: {
         title: treeText.synonymizedNodes(),
         description: treeText.synonymizedNodesDescription(),

@@ -35,7 +35,7 @@ export const expressSearchConfigText = createDictionary({
     'es-es': 'Configuración de búsqueda rápida',
     'fr-fr': 'Configuration de la recherche express',
     'hr-hr': 'Konfiguracija brzog pretraživanja',
-    nb: 'Konfigurer enkelt søk',
+    nb: 'Konfigurering av enkelt søk',
     'pt-br': 'Configuração de Busca Expressa',
     'ru-ru': 'Экспресс-настройка поиска',
     'uk-ua': 'Конфігурація експрес-пошуку',
@@ -44,9 +44,9 @@ export const expressSearchConfigText = createDictionary({
     'en-us': 'Search Fields',
     'de-ch': 'Suchfelder',
     'es-es': 'Campos de búsqueda',
-    'fr-fr': 'Champs de recherche',
+    'fr-fr': 'Champs recherchés',
     'hr-hr': 'Polja za pretraživanje',
-    nb: 'Søkefelt',
+    nb: 'Søkefelter',
     'pt-br': 'Campos de pesquisa',
     'ru-ru': 'Поля поиска',
     'uk-ua': 'Поля пошуку',
@@ -289,7 +289,7 @@ export const expressSearchConfigText = createDictionary({
     'es-es': 'Objeto de colección de taxones',
     'fr-fr': "Taxon lié à l'objet",
     'hr-hr': 'Zbirka taksona Objekt',
-    nb: 'Takson for samlingsobjekt',
+    nb: 'Takson SamlingsObjekt',
     'pt-br': 'Objeto de Coleção Taxon',
     'ru-ru': 'Объект коллекции таксонов',
     'uk-ua': "Колекція таксонів Об'єкт",
@@ -305,7 +305,7 @@ export const expressSearchConfigText = createDictionary({
       'Objets avec déterminations actuelles, indiquant le nom du taxon déterminé, le nom commun du taxon et le déterminant.',
     'hr-hr':
       'Objekti zbirke s trenutnim određenjima, koji prikazuju određeni naziv taksona, uobičajeni naziv taksona i odrednicu.',
-    nb: 'Samlingsobjekter med gjeldende bestemmelser, som viser det gjeldene taksonnavnet, norsk navn og bestemmer.',
+    nb: 'Samlingsobjekter med gjeldende bestemmelser, som viser det bestemte taksonnavnet, taksonets populærnavn og bestemmer.',
     'pt-br':
       'Objetos da coleção com determinações atuais, mostrando o nome do táxon determinado, o nome comum do táxon e o determinante.',
     'ru-ru':
@@ -349,7 +349,7 @@ export const expressSearchConfigText = createDictionary({
     'es-es': 'Taxón de objetos de colección',
     'fr-fr': 'Objets et taxons',
     'hr-hr': 'Takson objekta zbirke',
-    nb: 'Takson for samlingsobjekt',
+    nb: 'Samlingsobjekt Takson',
     'pt-br': 'Taxonomia de Objetos de Coleção',
     'ru-ru': 'Таксон объектов коллекции',
     'uk-ua': "Таксон об'єкта колекції",
@@ -401,7 +401,7 @@ export const expressSearchConfigText = createDictionary({
     'es-es': 'Coleccionistas de objetos',
     'fr-fr': 'Collecteurs',
     'hr-hr': 'Kolekcionari objekata kolekcija',
-    nb: 'Samlere for samlingsobjekter',
+    nb: 'Samlingsobjekt Samlere',
     'pt-br': 'Colecionadores de Objetos de Coleção',
     'ru-ru': 'Коллекционеры предметов',
     'uk-ua': "Колекціонери об'єктів колекцій",
@@ -487,7 +487,7 @@ export const expressSearchConfigText = createDictionary({
   },
   OtherSynsCollObjs: {
     'en-us': 'Collection Object Taxon (all synonyms)',
-    'de-ch': 'Sammlungsobjekt-Taxon (alle Synonyme)',
+    'de-ch': 'Sammlungsobjekt Taxon (alle Synonyme)',
     'es-es': 'Taxonomía de objetos de colección (todos los sinónimos)',
     'fr-fr': 'Objets et leurs taxons (tous les synonymes)',
     'hr-hr': 'Takson objekta zbirke (svi sinonimi)',
@@ -531,7 +531,7 @@ export const expressSearchConfigText = createDictionary({
     'de-ch': 'Nur Sammlungsobjekte mit ihrer aktuellen Taxonbestimmung.',
     'es-es':
       'Solo se incluyen en la colección los objetos con su determinación taxonómica actual.',
-    'fr-fr': 'Objets  avec leur détermination actuelle uniquement.',
+    'fr-fr': 'Objets avec leur détermination actuelle uniquement.',
     'hr-hr': 'Zbirni objekti samo s trenutnim određivanjem taksona.',
     nb: 'Samlingsobjekter, men kun med gjeldende taksonbestemmelse.',
     'pt-br':
@@ -648,7 +648,7 @@ export const expressSearchConfigText = createDictionary({
     'hr-hr': 'Događaj prikupljanja objekata kolekcije',
     nb: 'Samlingsobjekt Innsamlingshendelse',
     'pt-br': 'Evento de coleta de objetos da coleção',
-    'ru-ru': 'Событие по сбору коллекционных объектов',
+    'ru-ru': 'Событие по сбору коллекционных предметов',
     'uk-ua': "Подія збору об'єктів колекції",
   },
   CEToCO_desc: {
@@ -656,7 +656,7 @@ export const expressSearchConfigText = createDictionary({
     'de-ch': 'Ereignisse sammeln, die mit Sammlungsobjekten verknüpft sind.',
     'es-es':
       'Recopilación de eventos vinculados a los objetos de la colección.',
-    'fr-fr': 'Événements de collecte et objets liés',
+    'fr-fr': 'Événements de collecte et objets liés.',
     'hr-hr': 'Prikupljanje događaja povezanih s objektima kolekcije.',
     nb: 'Innsamlingshendelser knyttet til samlingsobjekter.',
     'pt-br': 'Coletando eventos relacionados a objetos da coleção.',
@@ -681,7 +681,7 @@ export const expressSearchConfigText = createDictionary({
       'Fundorte und die bei den jeweiligen Sammelaktionen gefundenen Objekte.',
     'es-es':
       'Localidades y objetos de colección encontrados en sus eventos de recolección.',
-    'fr-fr': 'Localités et objets liés aux événements de collecte',
+    'fr-fr': 'Localités et objets liés aux événements de collecte.',
     'hr-hr':
       'Lokaliteti i predmeti sakupljanja pronađeni na njihovim sakupljačkim događajima.',
     nb: 'Lokaliteter og samlingsobjektene som ble funnet på deres innsamlingshendelser.',
@@ -765,7 +765,7 @@ export const expressSearchConfigText = createDictionary({
       'Die ausgeliehenen Personen und die über die Rolle des Ausleihagenten verbundenen Agenten.',
     'es-es':
       'Los prestatarios y los agentes vinculados a través de los roles de agente prestatario.',
-    'fr-fr': "Emprunts et agents liés par le rôle d'emprunteur",
+    'fr-fr': "Emprunts et agents liés par le rôle d'emprunteur.",
     'hr-hr': 'Posuđivači i agenti povezani putem uloga agenata posuđivača.',
     nb: 'Innlån og agentene som er koblet sammen gjennom låneagentrollene.',
     'pt-br':
@@ -803,7 +803,7 @@ export const expressSearchConfigText = createDictionary({
     'fr-fr': 'Chronostratigraphie des objets',
     'hr-hr': 'Kronostratigrafija zbirke objekata',
     nb: 'Kronostratigrafi for samlingsobjekt',
-    'pt-br': 'Cronoestratigrafia de objetos da coleção',
+    'pt-br': 'Cronoestratigrafia de objetos de coleção',
     'ru-ru': 'Коллекция «Хроностратиграфия»',
     'uk-ua': "Хроностратиграфія колекційних об'єктів",
   },
@@ -844,10 +844,10 @@ export const expressSearchConfigText = createDictionary({
       'Sammelereignisse wurden den Agenten zugeordnet, die die Proben gesammelt haben.',
     'es-es':
       'Recopilación de datos vinculados con los agentes que recolectaron las muestras.',
-    'fr-fr': 'Événements de collecte associés aux agents collecteurs',
+    'fr-fr': 'Événements de collecte associés aux agents collecteurs.',
     'hr-hr':
       'Događaji prikupljanja upareni s agentima koji su prikupljali uzorke.',
-    nb: 'Innsamlingshendelser koblet med agentene som samlet inn specimens.',
+    nb: 'Innsamlingshendelser koblet med agentene som samlet inn eksemplarer.',
     'pt-br':
       'Coletando eventos relacionados aos agentes que coletaram as amostras.',
     'ru-ru':
@@ -870,7 +870,7 @@ export const expressSearchConfigText = createDictionary({
     'de-ch':
       'Eingehende Mitteilungen und das Material der Agenten wurden empfangen von.',
     'es-es': 'Intercambios entrantes y material de los agentes recibido de.',
-    'fr-fr': 'Échanges entrants et agents donneurs',
+    'fr-fr': 'Échanges entrants et agents donneurs.',
     'hr-hr': 'Dolazne razmjene i materijal agenata je primljen od.',
     nb: 'Innkommende utvekslingsmateriale og agentene det ble mottatt fra.',
     'pt-br': 'Trocas recebidas e material dos agentes.',
@@ -919,7 +919,7 @@ export const expressSearchConfigText = createDictionary({
     'es-es':
       'Recopilación de eventos con el área geográfica de la localidad de cada evento.',
     'fr-fr':
-      'Événéments de collecte avec les lieux géographiques associés aux localités',
+      'Événéments de collecte avec les lieux géographiques associés aux localités.',
     'hr-hr':
       'Prikupljanje događaja s geografskim područjem svake lokacije događaja.',
     nb: 'Innsamlingshendelse med geografisk avgrensning for hver hendelse.',
@@ -937,7 +937,7 @@ export const expressSearchConfigText = createDictionary({
     'fr-fr': 'Objets et lieux',
     'hr-hr': 'Geografija objekata zbirke',
     nb: 'Geografisk avgrensning for samlingsobjekt',
-    'pt-br': 'Coleção de Geografia de Objetos',
+    'pt-br': 'Geografia de Objetos de Coleção',
     'ru-ru': 'География объектов коллекции',
     'uk-ua': "Географія об'єктів колекції",
   },
@@ -948,7 +948,7 @@ export const expressSearchConfigText = createDictionary({
       'Sammlungsobjekte sind mit den geografischen Gebieten ihrer Sammelorte verknüpft.',
     'es-es':
       'Los objetos de la colección están vinculados a las áreas geográficas de los lugares donde fueron recolectados.',
-    'fr-fr': 'Objets liés aux lieux de leurs localités de collecte',
+    'fr-fr': 'Objets liés aux lieux de leurs localités de collecte.',
     'hr-hr':
       'Predmeti zbirke povezani s geografskim područjima mjesta na kojima su se odvijali događaji zbirke.',
     nb: 'Samlingsobjekter knyttet til geografisk avgrensete innsamlingshendelser.',
@@ -975,7 +975,7 @@ export const expressSearchConfigText = createDictionary({
     'de-ch': 'Geschenke mit den dazugehörigen Sammlungsgegenständen.',
     'es-es':
       'Regalos con objetos de la colección adjuntos a los preparativos del regalo.',
-    'fr-fr': 'Dons objets et préparations associées',
+    'fr-fr': 'Dons avec les objets joints aux préparations de dons.',
     'hr-hr':
       'Pokloni s predmetima za sakupljanje priloženim uz pripreme poklona.',
     nb: 'Gaver med samlingsobjektene knyttet til gave-preparater.',
@@ -1001,7 +1001,7 @@ export const expressSearchConfigText = createDictionary({
     'en-us': 'Gifts and the agents associated with those gifts.',
     'de-ch': 'Geschenke und die mit diesen Geschenken verbundenen Personen.',
     'es-es': 'Regalos y los agentes asociados con esos regalos.',
-    'fr-fr': 'Dons et agents associés',
+    'fr-fr': 'Dons et agents associés aux dons.',
     'hr-hr': 'Darovi i agenti povezani s tim darovima.',
     nb: 'Gaver og agentene knyttet til disse gavene.',
     'pt-br': 'Doações e os agentes associados a essas doações.',
@@ -1016,18 +1016,17 @@ export const expressSearchConfigText = createDictionary({
     'hr-hr': 'Zajam predmeta za kolekciju',
     nb: 'Utlån av samlingsobjekt',
     'pt-br': 'Empréstimo de Objetos de Coleção',
-    'ru-ru': 'Объект сбора займа',
+    'ru-ru': 'Заем объекта коллекции',
     'uk-ua': 'Позика на предмет колекції',
   },
   LoanCO_desc: {
     'en-us': 'Loans with the collection objects on loan preparations.',
-    'de-ch':
-      'Leihgaben mit den Sammlungsgegenständen auf Leihvorbereitungsbasis.',
+    'de-ch': 'Leihgaben mit Sammlungsgegenständen auf Leihvorbereitungsbasis.',
     'es-es':
       'Préstamos con los objetos de la colección en preparación de préstamos.',
-    'fr-fr': 'Prêts associés aux objets et à leurs préparations',
+    'fr-fr': 'Prêts associés aux objets et à leurs préparations.',
     'hr-hr': 'Krediti s predmetima naplate na pripremi kredita.',
-    nb: 'Utlån med samlingsobjektene på låne-preparater',
+    nb: 'Utlån med samlingsobjektene på låne-preparater.',
     'pt-br':
       'Empréstimos com objetos de cobrança em preparativos de empréstimo.',
     'ru-ru':
@@ -1051,7 +1050,7 @@ export const expressSearchConfigText = createDictionary({
       'Kredite und die in ihrer Funktion als Kreditvermittler beteiligten Akteure.',
     'es-es':
       'Los préstamos y los agentes involucrados a través de sus funciones como agentes de préstamos.',
-    'fr-fr': "Prêts et agents impliqués par leur rôle d'agent prêteur",
+    'fr-fr': "Prêts et agents impliqués par leur rôle d'agent prêteur.",
     'hr-hr': 'Krediti i agenti uključeni kroz uloge agenata za kredite.',
     nb: 'Utlån og agentene som er involvert gjennom utlåns-agentrollene.',
     'pt-br':
@@ -1088,7 +1087,7 @@ export const expressSearchConfigText = createDictionary({
     'ru-ru':
       'Литостратиграфические единицы и предметы коллекций, связанные палеоконтекстными взаимосвязями.',
     'uk-ua':
-      "Літостратиграфічні одиниці та об'єкти колекцій, пов'язані через палеоконтекстні зв'язки.",
+      "Літостратиграфічні одиниці та колекційні об'єкти, пов'язані через палеоконтекстні зв'язки.",
   },
   PermitToCO: {
     'en-us': 'Collection Object Permit',
@@ -1179,7 +1178,7 @@ export const expressSearchConfigText = createDictionary({
     'en-us': 'Projects and their assigned agents.',
     'de-ch': 'Projekte und die ihnen zugeordneten Agenten.',
     'es-es': 'Los proyectos y sus agentes asignados.',
-    'fr-fr': 'Projets et agents assignés',
+    'fr-fr': 'Projets et agents assignés.',
     'hr-hr': 'Projekti i njihovi dodijeljeni agenti.',
     nb: 'Prosjekter og deres tildelte agenter.',
     'pt-br': 'Projetos e seus respectivos agentes designados.',
@@ -1202,7 +1201,7 @@ export const expressSearchConfigText = createDictionary({
     'de-ch': 'Repository-Vereinbarungen und ihre Ursprungsagenten.',
     'es-es': 'Acuerdos de depósito y sus agentes originadores.',
     'fr-fr': 'Accords de dépôt et leurs agents initiateurs.',
-    'hr-hr': 'Ugovori o repozitoriji i njihovi izvorni agenti.',
+    'hr-hr': 'Ugovori o repozitorijumu i njihovi izvorni agenti.',
     nb: 'Depot avtaler og deres opprinnnelige agenter.',
     'pt-br': 'Acordos de repositório e seus agentes originadores.',
     'ru-ru': 'Соглашения о хранении и их инициаторы.',
@@ -1283,7 +1282,7 @@ export const expressSearchConfigText = createDictionary({
   ExchangeOutCO: {
     'en-us': 'Collection Object Exchange Out',
     'de-ch': 'Sammlungsobjektaustausch Ausgabe',
-    'es-es': 'Intercambio de objetos de colección saliente',
+    'es-es': 'Intercambio de objetos de colección fuera',
     'fr-fr': 'Objets échangé (sortant)',
     'hr-hr': 'Razmjena objekata kolekcije',
     nb: 'Samlingsobjekt Materiale-utveksling Ut',

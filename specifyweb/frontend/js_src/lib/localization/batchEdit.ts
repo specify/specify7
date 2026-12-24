@@ -121,8 +121,7 @@ export const batchEditText = createDictionary({
   },
   missingRanksInQuery: {
     'en-us': 'Query requires additional ranks for batch editing',
-    'de-ch':
-      'Für die Stapelbearbeitung sind zusätzliche Rangfolgen erforderlich.',
+    'de-ch': 'Für die Stapelbearbeitung sind zusätzliche Ränge erforderlich.',
     'es-es':
       'La consulta requiere rangos adicionales para la edición por lotes.',
     'fr-fr':
@@ -141,7 +140,7 @@ export const batchEditText = createDictionary({
     'es-es':
       'Utilice el generador de consultas para crear un nuevo conjunto de datos de edición por lotes.',
     'fr-fr':
-      "Utilisez le générateur de requêtes pour créer un nouveau jeu de données d'édition par lots.",
+      "Utilisez le générateur de requêtes pour créer un nouveau jeu de données d'édition par lots",
     'pt-br':
       'Use o construtor de consultas para criar um novo conjunto de dados para edição em lote.',
     'ru-ru':
@@ -171,9 +170,9 @@ export const batchEditText = createDictionary({
     'es-es':
       'La función de reversión en la edición por lotes es una función experimental. Esta preferencia ocultará el botón.',
     'fr-fr':
-      'La fonction « Annuler » dans l’édition par lots est expérimentale. Cette préférence masquera le bouton.',
+      'La fonction « Annuler » dans l’édition par lots est expérimentale. Cette préférence masquera le bouton',
     'pt-br':
-      'A reversão na edição em lote é um recurso experimental. Esta preferência ocultará o botão.',
+      'A opção "Reverter" na edição em lote é um recurso experimental. Esta preferência ocultará o botão.',
     'ru-ru':
       'Функция отката в пакетном редактировании является экспериментальной. Эта настройка скроет кнопку.',
     'uk-ua':
@@ -191,7 +190,7 @@ export const batchEditText = createDictionary({
     'ru-ru': 'Совершить',
     'uk-ua': 'Здійснити',
     'hr-hr': 'Potvrdi',
-    nb: 'Bekreft',
+    nb: 'Utfør',
   },
   startCommitDescription: {
     'en-us':
@@ -207,10 +206,10 @@ export const batchEditText = createDictionary({
     'ru-ru':
       'При сохранении набора данных будут обновляться, добавляться и удаляться данные из электронной таблицы в указанную базу данных.',
     'uk-ua':
-      'Запис набору даних оновить, додасть та видалить дані з електронної таблиці до бази даних Specify.',
+      'Запис набору даних призведе до оновлення, додавання та видалення даних з електронної таблиці до бази даних Specify.',
     'hr-hr':
       'Potvrdom skupa podataka ažurirat će se, dodavati i brisati podaci iz proračunske tablice u bazu podataka Specify.',
-    nb: 'Når datasettet er bekreftet, vil data oppdateres, legges til og slettes i Specify-databasen, basert på dataene i regnearket.',
+    nb: 'Når datasettet sendt, vil data oppdateres, legges til og slettes i Specify-databasen, basert på dataene i regnearket.',
   },
   startRevertDescription: {
     'en-us':
@@ -220,7 +219,7 @@ export const batchEditText = createDictionary({
     'es-es':
       'Revertir el conjunto de datos actualizará los valores, eliminará los registros creados y creará nuevos registros.',
     'fr-fr':
-      "La restauration des données permettra de mettre à jour les valeurs, de supprimer les enregistrements créés et d'en créer de nouveaux.",
+      "La restauration des données permettra de mettre à jour les valeurs, de supprimer les enregistrements créés et d'en créer de nouveaux",
     'pt-br':
       'Reverter o conjunto de dados atualizará os valores, excluirá os registros criados e criará novos registros.',
     'ru-ru':
@@ -229,7 +228,7 @@ export const batchEditText = createDictionary({
       'Відкат набору даних призведе до повторного оновлення значень, видалення створених записів та створення нових записів.',
     'hr-hr':
       'Vraćanje skupa podataka ponovno će ažurirati vrijednosti, izbrisati kreirane zapise i kreirati nove zapise',
-    nb: 'Tilbakestilling av datasettet vil oppdatere verdiene på nytt, slette opprettede poster og opprette nye poster',
+    nb: 'Tilbakerulling av datasettet vil oppdatere verdiene på nytt, slette opprettede poster og opprette nye poster',
   },
   commitSuccessfulDescription: {
     'en-us':
@@ -239,7 +238,7 @@ export const batchEditText = createDictionary({
     'es-es':
       'Los cambios se han aplicado a la base de datos. Consulte el número de registros afectados en cada tabla a continuación:',
     'fr-fr':
-      "Vos modifications ont été appliquées à la base de données. Pour voir le nombre d'enregistrements affectés dans chaque table, cliquez sur « Résultats » dans la barre d'outils au-dessus de la grille de données.",
+      "Vos modifications ont été appliquées à la base de données. Pour voir le nombre d'enregistrements affectés dans chaque table, cliquez sur « Résultats » dans la barre d'outils au-dessus de la grille de données :",
     'pt-br':
       'As suas alterações foram aplicadas à base de dados. Veja abaixo o número de registos afetados em cada tabela:',
     'ru-ru':
@@ -258,7 +257,7 @@ export const batchEditText = createDictionary({
     'es-es':
       'Este conjunto de datos revertido se ha guardado, pero no se puede editar. Vuelva a ejecutar la consulta.',
     'fr-fr':
-      'Ce jeu de données restauré est enregistré, mais ne peut pas être modifié. Veuillez exécuter à nouveau la requête.',
+      'Ce jeu de données restauré est enregistré, mais ne peut pas être modifié. Veuillez exécuter à nouveau la requête',
     'pt-br':
       'Este conjunto de dados revertido foi salvo, porém não pode ser editado. Por favor, execute a consulta novamente.',
     'ru-ru':
@@ -267,7 +266,7 @@ export const batchEditText = createDictionary({
       'Цей відкочений набір даних збережено, проте його не можна редагувати. Будь ласка, повторіть запит.',
     'hr-hr':
       'Ovaj vraćeni skup podataka je spremljen, međutim, ne može se uređivati. Ponovno pokrenite upit.',
-    nb: 'Dette tilbakerullede datasettet er lagret, men det kan ikke redigeres. Kjør søket på nytt.',
+    nb: 'Dette tilbakerullede datasettet er lagret, men det kan ikke redigeres. Kjør søket på nytt',
   },
   committing: {
     'en-us': 'Committing',
@@ -275,10 +274,10 @@ export const batchEditText = createDictionary({
     'es-es': 'Comprometerse',
     'fr-fr': 'Téléverser',
     'pt-br': 'Comprometer-se',
-    'ru-ru': 'Совершение',
+    'ru-ru': 'Пожертвование',
     'uk-ua': 'Здійснення',
     'hr-hr': 'Počinjanje',
-    nb: 'Bekreft',
+    nb: 'Utfører',
   },
   beStatusCommit: {
     'en-us': 'Data Set Commit Status',
@@ -289,7 +288,7 @@ export const batchEditText = createDictionary({
     'ru-ru': 'Статус фиксации набора данных',
     'uk-ua': 'Стан фіксації набору даних',
     'hr-hr': 'Status potvrđivanja skupa podataka',
-    nb: "Status for commit'ing av datasett",
+    nb: 'Status for prosessering av datasett',
   },
   startCommit: {
     'en-us': 'Begin Data Set Commit?',
@@ -300,11 +299,11 @@ export const batchEditText = createDictionary({
     'ru-ru': 'Начало фиксации набора данных?',
     'uk-ua': 'Почати фіксацію набору даних?',
     'hr-hr': 'Započeti potvrđivanje skupa podataka?',
-    nb: 'Starte datasett-commit?',
+    nb: 'Starte datasett-prosessering?',
   },
   commitErrors: {
     'en-us': 'Commit Failed due to Error Cells',
-    'de-ch': 'Commit fehlgeschlagen aufgrund von Fehlerzellen',
+    'de-ch': 'Commit fehlgeschlagen aufgrund fehlerhafter Zellen',
     'es-es': 'Error al confirmar la transacción debido a celdas con errores.',
     'fr-fr': 'Échec de la validation en raison de cellules en erreur',
     'pt-br': 'Falha na confirmação devido a células com erro.',
@@ -340,18 +339,18 @@ export const batchEditText = createDictionary({
     'ru-ru': 'Подтверждение отменено',
     'uk-ua': 'Зміна фіксації',
     'hr-hr': 'Potvrda otkazana',
-    nb: 'Utføring avbrutt',
+    nb: 'Prosessering avbrutt',
   },
   commitCancelledDescription: {
     'en-us': 'Commit Cancelled Description',
     'de-ch': 'Commit abgebrochen Beschreibung',
-    'es-es': 'Descripción de la cancelación del compromiso',
+    'es-es': 'Compromiso Cancelado Descripción',
     'fr-fr': "Description de l'annulation du versement",
     'pt-br': 'Descrição do Compromisso Cancelado',
     'ru-ru': 'Подтверждение отменено Описание',
-    'uk-ua': 'Опис скасованого підтвердження',
+    'uk-ua': 'Опис скасування фіксації',
     'hr-hr': 'Opis otkazanog potvrđivanja',
-    nb: 'Beskrivelse av avbrutt utføring (commit)',
+    nb: 'Beskrivelse av avbrutt prosessering',
   },
   commitSuccessful: {
     'en-us': 'Commit Completed with No Errors',
@@ -362,7 +361,7 @@ export const batchEditText = createDictionary({
     'ru-ru': 'Фиксация изменений завершена без ошибок.',
     'uk-ua': 'Коміт завершено без помилок',
     'hr-hr': 'Potvrda završena bez grešaka',
-    nb: 'Utføring fullført uten feil',
+    nb: 'Prosessering fullført uten feil',
   },
   batchEditRecordSetName: {
     'en-us': 'BE commit of "{dataSet:string}"',
@@ -373,7 +372,7 @@ export const batchEditText = createDictionary({
     'ru-ru': 'BE commit of "{dataSet:string}"',
     'uk-ua': 'BE коміт "{dataSet:string}"',
     'hr-hr': 'BE potvrda od "{dataSet:string}"',
-    nb: 'BE-commit av "{dataSet:string}"',
+    nb: 'BE-utøfring av "{dataSet:string}"',
   },
   deferForMatch: {
     'en-us': 'Use only visible fields for match',
@@ -394,7 +393,7 @@ export const batchEditText = createDictionary({
     'es-es':
       'Si es verdadero, los campos de base de datos invisibles no se utilizarán para la coincidencia. El valor predeterminado es {default:boolean}.',
     'fr-fr':
-      'Si cette option est activée, les champs invisibles de la base de données ne seront pas utilisés pour la correspondance. La valeur par défaut est {default:boolean}.',
+      'Si cette option est activée, les champs invisibles de la base de données ne seront pas utilisés pour la correspondance. La valeur par défaut est {default:boolean}',
     'pt-br':
       'Se verdadeiro, os campos invisíveis do banco de dados não serão usados para correspondência. O valor padrão é {default:boolean}.',
     'ru-ru':
@@ -428,7 +427,7 @@ export const batchEditText = createDictionary({
     'es-es':
       'Si es verdadero, los campos invisibles de la base de datos no se utilizarán para determinar si el registro está vacío o no. El valor predeterminado es {default: boolean}.',
     'fr-fr':
-      "Si cette option est activée, les champs invisibles de la base de données ne seront pas utilisés pour déterminer si l'enregistrement est vide ou non. La valeur par défaut est {default: boolean}.",
+      "Si cette option est activée, les champs invisibles de la base de données ne seront pas utilisés pour déterminer si l'enregistrement est vide ou non. La valeur par défaut est {default:boolean}",
     'pt-br':
       'Se verdadeiro, os campos invisíveis do banco de dados não serão usados para determinar se o registro está vazio ou não. O valor padrão é {default: boolean}.',
     'ru-ru':
@@ -447,7 +446,7 @@ export const batchEditText = createDictionary({
     'es-es':
       'La edición por lotes está deshabilitada para las tablas del sistema y las tablas de jerarquía de ámbito.',
     'fr-fr':
-      "L'édition par lots est désactivée pour les tables système et les tables de hiérarchie de portée.",
+      "L'édition par lots est désactivée pour les tables système et les tables de hiérarchie de portée",
     'pt-br':
       'A edição em lote está desativada para tabelas do sistema e tabelas de hierarquia de escopo.',
     'ru-ru':
@@ -483,7 +482,7 @@ export const batchEditText = createDictionary({
     'es-es': 'Facilitar las relaciones',
     'fr-fr': 'Activer les relations',
     'pt-br': 'Promover relacionamentos',
-    'ru-ru': 'Развивайте отношения',
+    'ru-ru': 'Обеспечьте развитие отношений',
     'uk-ua': "Увімкнути зв'язки",
     'hr-hr': 'Omogući odnose',
     nb: 'Aktiver relasjoner',
@@ -496,7 +495,7 @@ export const batchEditText = createDictionary({
     'es-es':
       'Permite la edición por lotes de las relaciones de la tabla base. La reversión se desactiva cuando las relaciones están habilitadas.',
     'fr-fr':
-      'Permet la modification par lots des tables liées à la table de base. La restauration est désactivée lorsque les relations sont activées.',
+      'Permet la modification par lots des tables liées à la table de base. La restauration est désactivée lorsque les relations sont activées',
     'pt-br':
       'Permite a edição em lote de relacionamentos da tabela base. O rollback é desativado quando os relacionamentos estão ativados.',
     'ru-ru':
@@ -511,7 +510,7 @@ export const batchEditText = createDictionary({
     'en-us': 'Commit Data Set',
     'de-ch': 'Datensatz übertragen',
     'es-es': 'Confirmar conjunto de datos',
-    'fr-fr': 'Verser le jeu de données.',
+    'fr-fr': 'Verser le jeu de données',
     'pt-br': 'Conjunto de dados de confirmação',
     'ru-ru': 'Набор данных для фиксации',
     'uk-ua': 'Набір даних для фіксації',

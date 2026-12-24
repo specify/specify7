@@ -1,5 +1,6 @@
 import type { LocalizedString } from 'typesafe-i18n';
 
+import { dwcaText } from '../../localization/dwca';
 import { preferencesText } from '../../localization/preferences';
 import { reportsText } from '../../localization/report';
 import { resourcesText } from '../../localization/resources';
@@ -9,6 +10,7 @@ import { icons } from '../Atoms/Icons';
 import type { SerializedResource } from '../DataModel/helperTypes';
 import type { SpAppResourceDir, Tables } from '../DataModel/types';
 import type { AppResourceMode } from './helpers';
+import { dataViewsText } from '../../localization/dataViews';
 
 export type AppResourceScope =
   | 'collection'
@@ -94,6 +96,17 @@ export const appResourceSubTypes = ensure<IR<AppResourceSubType>>()({
     useTemplate: false,
     scope: ['user'],
   },
+  globalPreferences: {
+    mimeType: 'application/json',
+    name: 'GlobalPreferences',
+    //TODO: Update the documentation URL
+    documentationUrl:
+      'https://discourse.specifysoftware.org/t/configure-database-date-format/1109',
+    icon: icons.library,
+    label: resourcesText.globalPreferences(),
+    useTemplate: false,
+    scope: ['global'],
+  },
   defaultUserPreferences: {
     mimeType: 'application/json',
     name: 'DefaultUserPreferences',
@@ -101,6 +114,15 @@ export const appResourceSubTypes = ensure<IR<AppResourceSubType>>()({
       'https://speciforum.org/t/setting-default-user-preferences/1447',
     icon: icons.cog,
     label: preferencesText.defaultUserPreferences(),
+  },
+  dataViewQueries: {
+    mimeType: 'application/json',
+    name: 'DataViewQueries',
+    documentationUrl: undefined,
+    icon: icons.eye,
+    label: dataViewsText.dataViewQueries(),
+    useTemplate: false,
+    scope: ['collection', 'discipline', 'user'],
   },
   // TODO: There should be useTemplate: false below? (like it is for userPreferences)
   collectionPreferences: {
@@ -126,6 +148,14 @@ export const appResourceSubTypes = ensure<IR<AppResourceSubType>>()({
       'https://speciforum.org/t/dwca-data-exporting-in-specify-7/568',
     icon: icons.upload,
     label: resourcesText.rssExportFeed(),
+  },
+  dwcaDefinition: {
+    mimeType: 'application/vnd.specify.dwca+xml',
+    name: undefined,
+    documentationUrl: undefined,
+    icon: icons.archive,
+    label: dwcaText.dwcaDefinition(),
+    useTemplate: false,
   },
   expressSearchConfig: {
     mimeType: 'text/xml',

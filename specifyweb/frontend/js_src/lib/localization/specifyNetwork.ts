@@ -25,7 +25,7 @@ export const specifyNetworkText = createDictionary({
     'es-es':
       'Se debe proporcionar el nombre de especie o el GUID para mostrar esta página',
     'fr-fr':
-      "Le nom de l'espèce ou le GUID doit être fourni pour afficher cette page.",
+      "Le nom de l'espèce ou le GUID doit être fourni pour afficher cette page",
     'ru-ru':
       'Для отображения этой страницы необходимо указать название вида или GUID.',
     'uk-ua':
@@ -39,7 +39,7 @@ export const specifyNetworkText = createDictionary({
     'en-us': 'Unable to find any data for this request',
     'de-ch': 'Für diese Anfrage konnten keine Daten gefunden werden.',
     'es-es': 'No se encuentran datos para esta solicitud',
-    'fr-fr': "Aucune donnée n'a pu être trouvée pour cette requête.",
+    'fr-fr': "Aucune donnée n'a pu être trouvée pour cette requête",
     'ru-ru': 'Не удалось найти данные по этому запросу.',
     'uk-ua': 'Неможливо знайти дані для цього запиту',
     'pt-br':
@@ -79,12 +79,12 @@ export const specifyNetworkText = createDictionary({
     'fr-fr':
       'Impossible de se connecter Specify network. Veuillez réessayer plus tard.',
     'hr-hr':
-      'Navedite nije se moglo povezati s Navedite mrežom. Pokušajte ponovno kasnije.',
+      'Specify se nije uspio spojiti na Specify mrežu. Pokušajte ponovno kasnije.',
     nb: 'Specify kunne ikke koble til Specify nettverk. Prøv igjen senere.',
     'pt-br':
       'Não foi possível conectar-se à rede especificada. Tente novamente mais tarde.',
     'ru-ru':
-      'Не удалось подключиться к указанной сети. Пожалуйста, попробуйте позже.',
+      'Указанной сети не удалось подключиться. Пожалуйста, попробуйте позже.',
     'uk-ua':
       'Specify не вдалося підключитися до Specify Мережі. Спробуйте пізніше.',
   },
@@ -107,7 +107,7 @@ export const specifyNetworkText = createDictionary({
     'ru-ru': 'Сообщение от {provider:string}',
     'uk-ua': 'Повідомив {provider:string}',
     'pt-br': 'Relatado por {provider:string}',
-    'hr-hr': 'Prijavio {provider:string}',
+    'hr-hr': 'Prijavio/la {provider:string}',
     nb: 'Rapportert av {provider:string}',
   },
   collectionDate: {
@@ -245,7 +245,7 @@ export const specifyNetworkText = createDictionary({
     'ru-ru': 'Начало года',
     'uk-ua': 'Рік початку',
     'pt-br': 'Ano de início',
-    'hr-hr': 'Početna godina',
+    'hr-hr': 'Godina početka',
     nb: 'Startår',
   },
   endYear: {
@@ -287,7 +287,7 @@ export const specifyNetworkText = createDictionary({
       'GBIF "publishingOrgKey" (UUID) для цієї колекції, що використовується для інтеграції Specify Network.',
     'hr-hr':
       'GBIF "publishingOrgKey" (UUID) za ovu kolekciju, koji se koristi za integraciju Specify Network.',
-    nb: 'GBIF «publishingOrgKey» (en UUID) for denne samlingen, brukt for Angi nettverksintegrasjon.',
+    nb: 'GBIF «publishingOrgKey» (en UUID) for denne samlingen, brukt for Specify Network integrasjon.',
   },
   collectionKey: {
     'en-us': 'GBIF Data Set Key',
@@ -317,6 +317,6 @@ export const specifyNetworkText = createDictionary({
       'GBIF "dataSetKey" (UUID) для цієї колекції, що використовується для інтеграції Specify Network.',
     'hr-hr':
       'GBIF "dataSetKey" (UUID) za ovu kolekciju, koji se koristi za integraciju Specify Network.',
-    nb: 'GBIF-en «dataSetKey» (en UUID) for denne samlingen, brukt for Angi nettverksintegrasjon.',
+    nb: 'GBIF «dataSetKey» (en UUID) for denne samlingen, brukt for Specify Network integrasjon.',
   },
 } as const);

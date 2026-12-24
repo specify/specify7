@@ -26,6 +26,7 @@ import { LoadingContext } from '../Core/Contexts';
 import { Dialog, dialogClassNames } from '../Molecules/Dialog';
 import { downloadFile, fileToText } from '../Molecules/FilePicker';
 import { useDarkMode } from '../Preferences/Hooks';
+import { getDatasetUserHeaders } from '../WbPlanView/helpers';
 import type { UploadPlan } from '../WbPlanView/uploadPlanParser';
 import type { Dataset } from '../WbPlanView/Wrapped';
 import { dialogIcons, icons } from '../Atoms/Icons';
@@ -61,6 +62,7 @@ export function WbRawPlan({
             dataset.uploadresult !== null && dataset.uploadresult.success
           }
           uploadPlan={dataset.uploadplan ?? ({} as UploadPlan)}
+          columnOrder={getDatasetUserHeaders(dataset)}
           onChanged={(plan) => {
             overwriteReadOnly(dataset, 'uploadplan', plan);
             triggerDatasetRefresh();
@@ -85,6 +87,7 @@ function RawUploadPlan({
   datasetId,
   datasetName: name,
   uploadPlan: rawPlan,
+  columnOrder,
   isUploaded,
   onClose: handleClose,
   onChanged: handleChanged,
@@ -93,15 +96,19 @@ function RawUploadPlan({
   readonly datasetId: number;
   readonly datasetName: string;
   readonly uploadPlan: UploadPlan;
+  readonly columnOrder: RA<string>;
   readonly isUploaded: boolean;
   readonly onClose: () => void;
-  readonly onChanged: (plan: UploadPlan) => void;
+  readonly onChanged: (plan: UploadPlan | null) => void;
   readonly onDeleted: () => void;
 }): JSX.Element {
-  // Current editor text as a string — initialized from the JSON-serialized plan
-  const [uploadPlan, setUploadPlane] = React.useState<string>(() =>
-    JSON.stringify(rawPlan, null, 4)
+  // Include display order in copied and exported JSON.
+  const initialText = JSON.stringify(
+    { uploadPlan: rawPlan, columnOrder },
+    null,
+    4
   );
+  const [uploadPlan, setUploadPlane] = React.useState(initialText);
 
   // Shown when a file import fails JSON.parse() or when Save encounters
   // invalid JSON that bypassed lint detection
@@ -168,17 +175,26 @@ function RawUploadPlan({
             <Button.DialogClose>{commonText.close()}</Button.DialogClose>
             <Button.Save
               disabled={
-                JSON.stringify(rawPlan, null, 4) === uploadPlan ||
+                initialText === uploadPlan ||
                 isUploaded ||
                 (uploadPlan.trim().length > 0 && lintErrors.length > 0)
               }
               onClick={(): void => {
-                let plan: UploadPlan | null;
+                let mapping: {
+                  readonly uploadPlan: UploadPlan | null;
+                  readonly columnOrder?: unknown;
+                };
                 try {
-                  plan =
-                    uploadPlan.length === 0
-                      ? null
-                      : (JSON.parse(uploadPlan) as UploadPlan);
+                  const imported = JSON.parse(uploadPlan || 'null') as
+                    | typeof mapping
+                    | UploadPlan
+                    | null;
+                  mapping =
+                    imported !== null &&
+                    typeof imported === 'object' &&
+                    'uploadPlan' in imported
+                      ? imported
+                      : { uploadPlan: imported };
                 } catch {
                   showInvalid();
                   return;
@@ -186,13 +202,16 @@ function RawUploadPlan({
                 loading(
                   ping(`/api/workbench/dataset/${datasetId}/`, {
                     method: 'PUT',
-                    body: { uploadplan: plan },
+                    body: {
+                      uploadplan: mapping.uploadPlan,
+                      columnOrder: mapping.columnOrder,
+                    },
                     expectedErrors: [Http.NOT_FOUND],
                   })
                     .then((status) =>
                       status === Http.NOT_FOUND
                         ? handleDeleted()
-                        : handleChanged(plan!)
+                        : handleChanged(mapping.uploadPlan)
                     )
                     .finally(handleClose)
                 );
