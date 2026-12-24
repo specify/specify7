@@ -136,6 +136,28 @@ test.each([
   );
 });
 
+test('global field search reveals a deep link even when local filters exclude it', async () => {
+  const { getByRole, queryByRole, user } = openViewer(
+    '#collectionobject/fields'
+  );
+  const globalSearch = getByRole('searchbox', {
+    name: schemaText.searchSchema(),
+  });
+  const name = commonText.searchFor({ resource: schemaText.fields() });
+  await user.click(getByRole('searchbox', { name }));
+  await user.paste('no such field');
+  expect(queryByRole('table')).not.toBeInTheDocument();
+  await user.click(globalSearch);
+  await user.paste('CollectionObject catalogNumber');
+  await user.keyboard('{Enter}');
+  expect(
+    within(getByRole('table')).getByRole('link', { current: 'location' })
+  ).toHaveAttribute('href', '#collectionobject/fields/catalogNumber');
+  expect(globalSearch).toHaveValue('CollectionObject catalogNumber');
+  await user.click(getByRole('link', { name: /^Fields/u }));
+  expect(getByRole('searchbox', { name })).toHaveValue('no such field');
+});
+
 test('full schema is opt-in and uses native tables without sortable grids', async () => {
   const { getByRole, queryByRole, user } = openViewer('#taxon');
   expect(queryByRole('article')).not.toBeInTheDocument();
