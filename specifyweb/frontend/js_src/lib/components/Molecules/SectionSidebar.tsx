@@ -1,11 +1,15 @@
 import React from 'react';
 import type { LocalizedString } from 'typesafe-i18n';
 
+import { useId } from '../../hooks/useId';
 import { commonText } from '../../localization/common';
 import { preferencesText } from '../../localization/preferences';
 import type { RA } from '../../utils/types';
+import { clamp } from '../../utils/utils';
 import { Button } from '../Atoms/Button';
+import { className } from '../Atoms/className';
 import { Input, Select } from '../Atoms/Form';
+import { icons } from '../Atoms/Icons';
 
 type SearchItem = {
   readonly id: string;
@@ -38,17 +42,6 @@ type ControlledSearch = {
   readonly query: string;
   readonly onChange: (query: string) => void;
   readonly notice?: LocalizedString;
-};
-
-const sidebarStyle = {
-  nav: 'flex min-h-0 min-w-0 shrink-0 flex-col gap-2 md:w-56 lg:w-64 md:rounded-md md:border md:border-gray-300 md:bg-[color:var(--form-foreground)] md:p-2 dark:md:border-neutral-700 print:hidden',
-  search: 'relative flex items-center',
-  results: '',
-};
-const tabStyle = {
-  nav: 'flex min-w-0 flex-auto flex-wrap items-center gap-x-5 print:hidden',
-  search: 'relative my-2 ml-auto flex w-full items-center sm:w-64',
-  results: 'max-h-60 w-full pb-2',
 };
 
 export function SectionSidebar({
@@ -87,11 +80,19 @@ export function SectionSidebar({
             ...group,
             entries: group.entries.flatMap((entry): RA<VisibleEntry> => {
               const items = entry.getSearchItems?.(matches) ?? [];
-              if (
-                items.length === 0 &&
-                !matches(`${entry.label} ${entry.caption ?? ''}`)
-              )
-                return [];
+              const match = matches(`${entry.label} ${entry.caption ?? ''}`);
+              if (tabs)
+                return [
+                  ...(match ? [{ ...entry, caption: group.title }] : []),
+                  ...items.map((item) => ({
+                    ...item,
+                    id: `${entry.id}:${item.id}`,
+                    caption: [group.title, entry.label, item.caption]
+                      .filter(Boolean)
+                      .join(' › '),
+                  })),
+                ];
+              if (items.length === 0 && !match) return [];
               return [
                 entry,
                 ...items.map((item) => ({
@@ -106,8 +107,6 @@ export function SectionSidebar({
   const entries = visible.flatMap((group) => group.entries);
   const selected = entries.find((entry) => entry.id === current);
   const showFirst = search !== undefined && query.trim() !== '';
-  const showTabs = tabs && query.trim() === '' && visible.length > 0;
-  const style = tabs ? tabStyle : sidebarStyle;
   React.useEffect(() => {
     // Keep the first ranked match in view while typing, even after a long scroll.
     if (showFirst && document.activeElement === input.current && list.current) {
@@ -122,11 +121,30 @@ export function SectionSidebar({
     setQuery('');
     input.current?.focus();
   };
+  if (tabs)
+    return (
+      <nav
+        aria-label={label}
+        className="flex min-w-0 flex-auto flex-wrap items-center gap-x-4 print:hidden"
+      >
+        <SectionTabs current={current} groups={groups} />
+        {searchable !== false && (
+          <TabSearch
+            label={searchLabel}
+            entries={entries}
+            query={query}
+            onChange={setQuery}
+          />
+        )}
+      </nav>
+    );
   return (
-    <nav aria-label={label} className={style.nav}>
-      {showTabs && <SectionTabs current={current} groups={groups} />}
+    <nav
+      aria-label={label}
+      className="flex min-h-0 min-w-0 shrink-0 flex-col gap-2 md:w-56 lg:w-64 md:rounded-md md:border md:border-gray-300 md:bg-[color:var(--form-foreground)] md:p-2 dark:md:border-neutral-700 print:hidden"
+    >
       {searchable !== false && (
-        <div className={style.search}>
+        <div className="relative flex items-center">
           <Input.Generic
             type="search"
             forwardRef={input}
@@ -167,7 +185,7 @@ export function SectionSidebar({
           {commonText.noResults()}
         </p>
       )}
-      {!showTabs && visible.length > 0 && (
+      {visible.length > 0 && (
         <>
           {!editing && (
             <Select
@@ -196,7 +214,7 @@ export function SectionSidebar({
           )}
           <ul
             ref={list}
-            className={`min-h-0 flex-col gap-3 overflow-y-auto md:flex ${editing ? 'flex max-h-60 md:max-h-none' : 'hidden'} ${style.results}`}
+            className={`min-h-0 flex-col gap-3 overflow-y-auto md:flex ${editing ? 'flex max-h-60 md:max-h-none' : 'hidden'}`}
           >
             {visible.map((group) => (
               <li key={group.title}>
@@ -267,6 +285,111 @@ function SectionTabs({
         </li>
       ))}
     </ul>
+  );
+}
+
+function TabSearch({
+  label,
+  entries,
+  query,
+  onChange: handleChange,
+}: {
+  readonly label: LocalizedString;
+  readonly entries: RA<SectionEntry>;
+  readonly query: string;
+  readonly onChange: (value: string) => void;
+}): JSX.Element {
+  const id = useId('section-search');
+  const open = query.trim() !== '';
+  const [index, setIndex] = React.useState(0);
+  const active = open ? entries[index] : undefined;
+  const activeId = active === undefined ? undefined : id(active.id);
+  const update = (value: string): void => {
+    setIndex(0);
+    handleChange(value);
+  };
+  const select = (entry: SectionEntry): void => {
+    update('');
+    entry.onSelect();
+  };
+  React.useLayoutEffect(() => {
+    if (activeId !== undefined)
+      document.getElementById(activeId)?.scrollIntoView?.({ block: 'nearest' });
+  }, [activeId]);
+  return (
+    <div
+      className={`relative ml-auto w-full pb-2 sm:w-72 sm:pb-1 ${className.hasAltBackground}`}
+    >
+      <span
+        aria-hidden
+        className="pointer-events-none absolute left-2 top-1.5 text-gray-500 dark:text-neutral-400 [&>svg]:h-5 [&>svg]:w-5"
+      >
+        {icons.search}
+      </span>
+      <Input.Generic
+        aria-activedescendant={activeId}
+        aria-autocomplete="list"
+        aria-controls={open ? id('results') : undefined}
+        aria-expanded={open}
+        aria-label={label}
+        autoComplete="off"
+        className="min-w-0 pl-9 pr-2"
+        placeholder={label}
+        role="combobox"
+        type="search"
+        value={query}
+        onBlur={(): void => update('')}
+        onKeyDown={(event): void => {
+          if (event.nativeEvent.isComposing) return;
+          if (event.key === 'Enter') {
+            event.preventDefault();
+            if (active !== undefined) select(active);
+          } else if (event.key === 'Escape' && query !== '') {
+            event.preventDefault();
+            event.stopPropagation();
+            update('');
+          } else if (
+            open &&
+            (event.key === 'ArrowUp' || event.key === 'ArrowDown')
+          ) {
+            event.preventDefault();
+            const step = event.key === 'ArrowUp' ? -1 : 1;
+            setIndex(clamp(0, index + step, entries.length - 1));
+          }
+        }}
+        onValueChange={update}
+      />
+      {open && (
+        <div
+          aria-label={label}
+          className="absolute right-0 z-10 mt-1 max-h-[min(50vh,20rem)] w-full overflow-y-auto rounded border border-gray-300 bg-[color:var(--form-foreground)] p-1 shadow-lg sm:w-80 dark:border-neutral-700"
+          id={id('results')}
+          role="listbox"
+          tabIndex={-1}
+          onMouseDown={(event): void => event.preventDefault()}
+        >
+          {entries.length === 0 && (
+            <p className="px-2 py-1 text-sm" role="status">
+              {commonText.noResults()}
+            </p>
+          )}
+          {entries.map((entry) => (
+            <button
+              aria-selected={entry === active}
+              className={`flex w-full items-center gap-2 rounded px-2 py-1 text-left text-sm hover:bg-gray-100 dark:hover:bg-neutral-700 ${entry === active ? 'bg-gray-100 dark:bg-neutral-700' : ''}`}
+              id={id(entry.id)}
+              key={entry.id}
+              role="option"
+              tabIndex={-1}
+              type="button"
+              onClick={(): void => select(entry)}
+            >
+              <EntryLabel active={entry === active} entry={entry} />
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
 
