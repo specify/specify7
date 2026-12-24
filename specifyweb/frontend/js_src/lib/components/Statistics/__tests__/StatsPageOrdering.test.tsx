@@ -119,8 +119,8 @@ test('users without shared edit permission can reorder only their private layout
     );
   const { user, sharedLayout, getSharedLayout, getPersonalLayout } =
     await renderEmptyStatsPage();
-  await user.click(getPageButtons(statsText.private())[0]);
-  await addPage(user, 'My page', statsText.private());
+  await user.click(getPageButtons(statsText.personal())[0]);
+  await addPage(user, 'My page', statsText.personal());
   await user.click(move(queryText.moveUp(), 'My page'));
   await user.click(getPageButtons(statsText.shared())[0]);
   [sharedLayout[0].label, statsText.holdings(), 'C&S'].forEach((value) => {

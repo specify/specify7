@@ -22,7 +22,7 @@ requireContext();
 mockStatsRequests();
 
 const defaultPageName = defaultLayoutGenerated[0].label;
-const privateSection = statsText.private();
+const privateSection = statsText.personal();
 const defaultPrivatePageName = defaultLayoutGenerated[1].label;
 
 describe('Adding a new Shared page', () => {
@@ -196,7 +196,7 @@ describe('Deleting Shared pages', () => {
     await deletePage(user, 'B');
 
     expect(getPersonalLayout()).toEqual(personalLayout);
-    expect(getPageNames(statsText.private())).toEqual([
+    expect(getPageNames(statsText.personal())).toEqual([
       defaultLayoutGenerated[1].label,
     ]);
   });

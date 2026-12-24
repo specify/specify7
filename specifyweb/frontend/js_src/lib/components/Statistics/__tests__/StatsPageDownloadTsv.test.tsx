@@ -130,7 +130,7 @@ describe('Downloading the statistics as a TSV', () => {
 
 describe('The downloaded TSV file name', () => {
   const sharedSection = statsText.shared();
-  const privateSection = statsText.private();
+  const privateSection = statsText.personal();
 
   test('includes the Shared section and the open page name', async () => {
     const { user } = await renderEmptyStatsPage();
@@ -145,7 +145,7 @@ describe('The downloaded TSV file name', () => {
     await user.click(getPageButtons(privateSection)[0]);
 
     expect(await downloadFileName(user)).toMatch(
-      fileNamePattern(privateSection, defaultLayoutGenerated[1].label)
+      fileNamePattern(statsText.private(), defaultLayoutGenerated[1].label)
     );
   });
 
@@ -158,7 +158,12 @@ describe('The downloaded TSV file name', () => {
     await addPage(user, pageName, section);
 
     const fileName = await downloadFileName(user);
-    expect(fileName).toMatch(fileNamePattern(section, pageName));
+    expect(fileName).toMatch(
+      fileNamePattern(
+        section === privateSection ? statsText.private() : section,
+        pageName
+      )
+    );
     expect(fileName).not.toContain(defaultLayoutGenerated[0].label);
     expect(fileName).not.toContain(defaultLayoutGenerated[1].label);
   });

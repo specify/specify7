@@ -33,14 +33,14 @@ test('a category search leaves the page alone until a result is selected', async
 
   await user.click(
     sidebar().getByRole('option', {
-      name: `${statsText.curation()} ${statsText.private()} › ${statsText.personal()}`,
+      name: `${statsText.curation()} ${statsText.personal()}`,
     })
   );
   expect(
     screen.getByRole('heading', { name: statsText.curation() }).closest('li')
   ).toHaveFocus();
   expect(search).toHaveValue('');
-  expect(getCurrentPageName(statsText.private())).toBe(statsText.personal());
+  expect(getCurrentPageName(statsText.personal())).toBe(statsText.personal());
   expect(sidebar().queryByRole('listbox')).not.toBeInTheDocument();
 });
 
@@ -72,7 +72,7 @@ test('stat matches show their category and jump to the row without opening a que
   await user.type(search, 'OBJECTS   collection');
   const name = statsText.collectionObjectsCataloged();
   const result = sidebar().getByRole('option', {
-    name: `${name} ${statsText.private()} › ${statsText.personal()} › ${statsText.curation()}`,
+    name: `${name} ${statsText.personal()} › ${statsText.curation()}`,
   });
   expect(
     sidebar().getByRole('button', { name: statsText.collection() })
@@ -82,7 +82,7 @@ test('stat matches show their category and jump to the row without opening a que
   expect(document.activeElement?.tagName).toBe('LI');
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   expect(search).toHaveValue('');
-  expect(getCurrentPageName(statsText.private())).toBe(statsText.personal());
+  expect(getCurrentPageName(statsText.personal())).toBe(statsText.personal());
 });
 
 test('the dropdown includes a loaded preparation name with its page and category', async () => {

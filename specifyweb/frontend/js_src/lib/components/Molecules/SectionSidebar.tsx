@@ -31,6 +31,7 @@ export type SectionEntry = SearchItem & {
 type VisibleEntry = SectionEntry & { readonly parentLabel?: string };
 
 type Group = {
+  readonly icon?: JSX.Element;
   readonly title: string;
   readonly action?: JSX.Element;
   readonly entries: RA<SectionEntry>;
@@ -83,11 +84,23 @@ export function SectionSidebar({
               const match = matches(`${entry.label} ${entry.caption ?? ''}`);
               if (tabs)
                 return [
-                  ...(match ? [{ ...entry, caption: group.title }] : []),
+                  ...(match
+                    ? [
+                        {
+                          ...entry,
+                          icon: entry.icon ?? group.icon,
+                          caption: group.title,
+                        },
+                      ]
+                    : []),
                   ...items.map((item) => ({
                     ...item,
                     id: `${entry.id}:${item.id}`,
-                    caption: [group.title, entry.label, item.caption]
+                    caption: [
+                      group.title,
+                      entry.label === group.title ? undefined : entry.label,
+                      item.caption,
+                    ]
                       .filter(Boolean)
                       .join(' › '),
                   })),
@@ -252,10 +265,19 @@ function SectionTabs({
   readonly current?: string;
 }): JSX.Element {
   return (
-    <ul className="flex min-w-0 flex-wrap gap-x-4">
-      {groups.map(({ title, entries, action }) => (
-        <li className="flex min-w-0 flex-wrap items-center gap-x-1" key={title}>
-          <h3 className="sr-only">{title}</h3>
+    <ul className="flex min-w-0 flex-wrap gap-x-4 gap-y-2">
+      {groups.map(({ title, icon: groupIcon, entries, action }) => (
+        <li
+          className="min-w-0 border-gray-300 dark:border-neutral-600 sm:[&+li]:border-l sm:[&+li]:pl-4"
+          key={title}
+        >
+          <div className="flex h-6 items-center gap-1">
+            <h3 className="flex items-center gap-1 px-1 text-xs font-semibold uppercase tracking-wide text-gray-600 dark:text-neutral-300 [&>svg]:h-4 [&>svg]:w-4">
+              {groupIcon}
+              {title}
+            </h3>
+            {action}
+          </div>
           <ul className="flex min-w-0 flex-wrap gap-x-3">
             {entries.map(
               ({
@@ -268,7 +290,7 @@ function SectionTabs({
                 <li className="flex min-w-0 items-center" key={id}>
                   <button
                     aria-current={id === current ? 'page' : undefined}
-                    className={`flex min-w-0 max-w-xs items-center gap-1.5 overflow-x-auto whitespace-nowrap border-b-2 px-1 py-2 font-semibold [&>svg]:h-5 [&>svg]:w-5 [&>svg]:shrink-0 ${id === current ? 'border-brand-400 text-brand-400 dark:border-brand-200 dark:text-brand-200' : 'border-transparent text-gray-600 hover:border-gray-400 dark:text-neutral-400'}`}
+                    className={`flex min-w-0 max-w-xs items-center gap-1.5 overflow-x-auto whitespace-nowrap border-b-2 px-1 py-1 font-semibold [&>svg]:h-5 [&>svg]:w-5 [&>svg]:shrink-0 ${id === current ? 'border-brand-400 text-brand-400 dark:border-brand-200 dark:text-brand-200' : 'border-transparent text-gray-600 hover:border-gray-400 dark:text-neutral-400'}`}
                     title={title}
                     type="button"
                     onClick={handleSelect}
@@ -281,7 +303,6 @@ function SectionTabs({
               )
             )}
           </ul>
-          {action}
         </li>
       ))}
     </ul>

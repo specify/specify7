@@ -116,7 +116,7 @@ describe('Statistics buttons use the button color preferences', () => {
   test('the current page tab is underlined with the accent color', async () => {
     const { user } = await renderEmptyStatsPage();
     const [shared] = getPageButtons(statsText.shared());
-    const [personal] = getPageButtons(statsText.private());
+    const [personal] = getPageButtons(statsText.personal());
     expect(shared).toHaveClass('border-brand-400');
     expect(personal).toHaveClass('border-transparent');
     await user.click(personal);
@@ -127,10 +127,10 @@ describe('Statistics buttons use the button color preferences', () => {
   test('the editor keeps the page tabs and active underline in place', async () => {
     const { user } = await renderEmptyStatsPage();
     const [openPage] = getPageButtons(statsText.shared());
-    const [closedPage] = getPageButtons(statsText.private());
+    const [closedPage] = getPageButtons(statsText.personal());
     await enterEditMode(user);
     expect(getPageButtons(statsText.shared())[0]).toBe(openPage);
-    expect(getPageButtons(statsText.private())[0]).toBe(closedPage);
+    expect(getPageButtons(statsText.personal())[0]).toBe(closedPage);
     expect(closedPage).toHaveClass('border-transparent');
     expect(openPage).toHaveAttribute('aria-current', 'page');
     expect(openPage).toHaveClass('border-brand-400');

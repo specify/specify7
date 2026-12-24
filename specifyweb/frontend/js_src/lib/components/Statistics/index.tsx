@@ -569,15 +569,17 @@ export function StatisticsPanel({
       label={statsText.statistics()}
       searchable={!preview}
       current={pageKey}
-      groups={Object.entries(layout).flatMap(([title, pages], index) => {
+      groups={Object.values(layout).flatMap((pages, index) => {
         if (pages === undefined) return [];
         const isShared = index === 0;
+        const title = isShared ? statsText.shared() : statsText.personal();
         const editable = isEditing && canEditIndex(isShared);
         const editPage = (pageIndex?: number): void =>
           setState({ type: 'PageRenameState', isShared, pageIndex });
         return [
           {
             title,
+            icon: isShared ? icons.users : icons.userCircle,
             action: editable ? (
               <Button.Icon
                 aria-label={commonText.add()}
@@ -592,7 +594,6 @@ export function StatisticsPanel({
             ) : undefined,
             entries: pages.map(({ label, categories }, pageIndex) => ({
               id: `${String(isShared)}-${pageIndex}`,
-              icon: isShared ? icons.users : icons.userCircle,
               label,
               getSearchItems: (matches) =>
                 getCategorySearchItems(categories, matches, (target) =>
