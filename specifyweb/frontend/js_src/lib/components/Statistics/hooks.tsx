@@ -410,30 +410,30 @@ export function statsToTsv(
 }
 
 /**
- * Calls the promise generator and sets the fetched item value into the layout.
- *
+ * Ignore stale responses after a move. A missing backend item (null) must
+ * only remove the row that requested it. An unavailable result is undefined.
  */
-export function useStatValueLoad<
-  PROMISE_TYPE extends number | string | undefined,
->(
+export function useStatValueLoad(
   value: number | string | undefined,
-  promiseGenerator: () => Promise<PROMISE_TYPE>,
-  handleLoad: ((value: number | string) => void) | undefined
-) {
-  const shouldFetch = value === undefined && typeof handleLoad === 'function';
+  promiseGenerator: () => Promise<number | string | null | undefined>,
+  handleLoad: ((value: number | string) => void) | undefined,
+  handleMissing?: () => void
+): void {
   React.useEffect(() => {
-    if (!shouldFetch) return undefined;
-    let destructorCalled = false;
+    if (value !== undefined || handleLoad === undefined) return undefined;
+    let cancelled = false;
     promiseGenerator()
-      .then((value) => {
-        if (destructorCalled || value === undefined) return;
-        handleLoad?.(value);
+      .then((result) => {
+        if (cancelled || result === undefined) return undefined;
+        if (result === null) handleMissing?.();
+        else handleLoad(result);
+        return undefined;
       })
       .catch(raise);
     return (): void => {
-      destructorCalled = true;
+      cancelled = true;
     };
-  }, [promiseGenerator, value, handleLoad]);
+  }, [promiseGenerator, value, handleLoad, handleMissing]);
 }
 
 /**

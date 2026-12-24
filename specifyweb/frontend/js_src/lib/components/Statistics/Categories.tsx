@@ -13,6 +13,8 @@ import { Input } from '../Atoms/Form';
 import { icons } from '../Atoms/Icons';
 import type { Tables } from '../DataModel/types';
 import { getNoAccessTables } from '../QueryBuilder/helpers';
+import type { MoveDirection } from './Buttons';
+import { MoveButtons } from './Buttons';
 import { DeleteStatsCategory } from './DeleteCategory';
 import { generateStatUrl, makeSerializedFieldsFromPaths } from './hooks';
 import { StatItem } from './StatItems';
@@ -137,6 +139,7 @@ export function Categories({
   hasPermission,
   onAdd: handleAdd,
   onClick: handleClick,
+  onMove: handleMove,
   onRemove: handleRemove,
   onCategoryRename: handleCategoryRename,
   onRename: handleRename,
@@ -151,6 +154,11 @@ export function Categories({
   readonly onClick: (
     item: CustomStat | DefaultStat,
     categoryIndex?: number,
+    itemIndex?: number
+  ) => void;
+  readonly onMove?: (
+    direction: MoveDirection,
+    categoryIndex: number,
     itemIndex?: number
   ) => void;
   readonly onRemove:
@@ -222,13 +230,26 @@ export function Categories({
                   </h3>
                 )
               ) : (
-                <Input.Text
-                  required
-                  value={label.trim() === '' ? '' : label}
-                  onValueChange={(newname): void =>
-                    handleCategoryRename(newname, categoryIndex)
-                  }
-                />
+                <div className="flex items-center gap-2">
+                  <Input.Text
+                    required
+                    className="min-w-0 flex-1"
+                    value={label.trim() === '' ? '' : label}
+                    onValueChange={(newname): void =>
+                      handleCategoryRename(newname, categoryIndex)
+                    }
+                  />
+                  {handleMove && (
+                    <MoveButtons
+                      count={pageLayout.categories.length}
+                      index={categoryIndex}
+                      label={label}
+                      onMove={(direction): void =>
+                        handleMove(direction, categoryIndex)
+                      }
+                    />
+                  )}
+                </div>
               )}
               <Ul
                 className={
@@ -236,7 +257,7 @@ export function Categories({
                     ? `flex-1 overflow-auto ${
                         checkEmptyItems ? 'p-0' : 'p-3 pt-3'
                       }`
-                    : 'grid grid-cols-[auto_1fr_max-content] gap-2 overflow-auto p-2'
+                    : 'grid grid-cols-[auto_minmax(5rem,1fr)_max-content_auto] items-center gap-2 overflow-auto p-2'
                 }
               >
                 {areItemsValid(items) ? (
@@ -249,6 +270,18 @@ export function Categories({
                         item={item}
                         itemIndex={itemIndex}
                         key={itemIndex}
+                        moveButtons={
+                          handleMove && (
+                            <MoveButtons
+                              count={items.length}
+                              index={itemIndex}
+                              label={item.label}
+                              onMove={(direction): void =>
+                                handleMove(direction, categoryIndex, itemIndex)
+                              }
+                            />
+                          )
+                        }
                         targetRef={
                           target?.categoryIndex === categoryIndex &&
                           target.itemIndex === itemIndex

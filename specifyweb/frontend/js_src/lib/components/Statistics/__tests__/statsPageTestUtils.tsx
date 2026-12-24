@@ -135,7 +135,7 @@ export async function renderEmptyStatsPage() {
   const collection = makeEmptyPreferences(collectionPreferenceDefinitions);
   const user = makeEmptyPreferences(userPreferenceDefinitions);
 
-  const result = mount(
+  const page = (
     <SetMenuContext.Provider value={f.void}>
       <UnloadProtectsContext.Provider value={[]}>
         <collectionPreferences.Context.Provider value={collection as never}>
@@ -146,9 +146,14 @@ export async function renderEmptyStatsPage() {
       </UnloadProtectsContext.Provider>
     </SetMenuContext.Provider>
   );
+  const result = mount(page);
   const getSharedLayout = () => getLayout(collection);
   return {
     ...result,
+    remount: (): void => {
+      result.rerender(<div />);
+      result.rerender(page);
+    },
     sharedLayout: await waitForInitialLoad(getSharedLayout),
     getSharedLayout,
     getPersonalLayout: () => getLayout(user),

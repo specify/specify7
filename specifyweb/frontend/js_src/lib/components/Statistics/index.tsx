@@ -9,7 +9,12 @@ import { f } from '../../utils/functools';
 import type { RA } from '../../utils/types';
 import { localized } from '../../utils/types';
 import { getUniqueName } from '../../utils/uniquifyName';
-import { removeItem, removeKey, replaceItem } from '../../utils/utils';
+import {
+  moveItem,
+  removeItem,
+  removeKey,
+  replaceItem,
+} from '../../utils/utils';
 import { H2 } from '../Atoms';
 import { Button } from '../Atoms/Button';
 import { className } from '../Atoms/className';
@@ -25,7 +30,8 @@ import { ProtectedAction } from '../Permissions/PermissionDenied';
 import { collectionPreferences } from '../Preferences/collectionPreferences';
 import { userPreferences } from '../Preferences/userPreferences';
 import { AddStatDialog } from './AddStatDialog';
-import { StatsRefreshButton } from './Buttons';
+import type { MoveDirection } from './Buttons';
+import { MoveButtons, StatsRefreshButton } from './Buttons';
 import type { StatTarget } from './Categories';
 import { Categories, getCategorySearchItems } from './Categories';
 import {
@@ -180,6 +186,7 @@ function ProtectedStatsPage(): JSX.Element | null {
   const [activePage, setActivePage] = React.useState<{
     readonly isShared: boolean;
     readonly pageIndex: number;
+    readonly indexBeforeMove?: number;
     readonly target?: StatTarget;
   }>({
     isShared: true,
@@ -363,6 +370,43 @@ function ProtectedStatsPage(): JSX.Element | null {
     personalLayout as unknown as RA<StatLayout>
   );
 
+  const handleMovePage = (
+    isShared: boolean,
+    pageIndex: number,
+    direction: MoveDirection
+  ): void => {
+    if (!isEditing || !canEditIndex(isShared)) return;
+    const pages = getSourceLayout(isShared);
+    if (pages === undefined) return;
+    const reordered = moveItem(pages, pageIndex, direction);
+    getSourceLayoutSetter(isShared)(reordered);
+    // Keep the open page selected even when its neighbor moves past it.
+    if (isShared === activePage.isShared)
+      setActivePage({
+        ...activePage,
+        indexBeforeMove: activePage.indexBeforeMove ?? activePage.pageIndex,
+        pageIndex: reordered.indexOf(pages[activePage.pageIndex]),
+      });
+  };
+
+  const handleMove = (
+    direction: MoveDirection,
+    categoryIndex: number,
+    itemIndex?: number
+  ): void => {
+    handleChange((categories) => {
+      if (itemIndex === undefined)
+        return moveItem(categories, categoryIndex, direction);
+      const category = categories[categoryIndex];
+      return replaceItem(categories, categoryIndex, {
+        ...category,
+        items: moveItem(category.items, itemIndex, direction),
+      });
+    });
+    if (activePage.target !== undefined)
+      setActivePage({ ...activePage, target: undefined });
+  };
+
   React.useEffect(() => {
     handleSharedLayoutChange((layout) =>
       applyRefreshLayout(layout, refreshRate * 60)
@@ -510,6 +554,8 @@ function ProtectedStatsPage(): JSX.Element | null {
       className={`${className.containerFullGray} md:overflow-y-none overflow-y-auto`}
       onSubmit={(): void => {
         setState({ type: 'DefaultState' });
+        if (activePage.indexBeforeMove !== undefined)
+          setActivePage({ ...activePage, indexBeforeMove: undefined });
         Promise.all([
           userPreferences.awaitSynced(),
           collectionPreferences.awaitSynced(),
@@ -576,22 +622,16 @@ function ProtectedStatsPage(): JSX.Element | null {
                 handleSharedLayoutChange(previousCollectionLayout.current);
                 handlePersonalLayoutChange(previousLayout.current);
                 setState({ type: 'DefaultState' });
-                setActivePage(({ isShared, pageIndex }) => {
-                  /*
-                   * Also handles cases where a new page is added and user clicks on cancel.
-                   * Shifts to the last page in the current group
-                   */
-                  const previousLayoutRef = isShared
-                    ? previousCollectionLayout
-                    : previousLayout;
-                  const newIndex = Math.min(
-                    pageIndex,
-                    previousLayoutRef.current.length - 1
-                  );
-                  return {
-                    isShared,
-                    pageIndex: newIndex,
-                  };
+                // A newly added page disappears on cancel. Stay in its group.
+                const pages = activePage.isShared
+                  ? previousCollectionLayout.current
+                  : previousLayout.current;
+                setActivePage({
+                  isShared: activePage.isShared,
+                  pageIndex: Math.min(
+                    activePage.indexBeforeMove ?? activePage.pageIndex,
+                    pages.length - 1
+                  ),
                 });
               }}
             >
@@ -650,11 +690,21 @@ function ProtectedStatsPage(): JSX.Element | null {
                     onSelect: (): void =>
                       setActivePage({ isShared, pageIndex }),
                     action: editable ? (
-                      <Button.Icon
-                        icon="pencil"
-                        title={commonText.edit()}
-                        onClick={(): void => editPage(pageIndex)}
-                      />
+                      <>
+                        <MoveButtons
+                          count={pages.length}
+                          index={pageIndex}
+                          label={label}
+                          onMove={(direction): void =>
+                            handleMovePage(isShared, pageIndex, direction)
+                          }
+                        />
+                        <Button.Icon
+                          icon="pencil"
+                          title={commonText.edit()}
+                          onClick={(): void => editPage(pageIndex)}
+                        />
+                      </>
                     ) : undefined,
                   })),
                 },
@@ -819,6 +869,7 @@ function ProtectedStatsPage(): JSX.Element | null {
                       )
               }
               onLoad={handleLoad}
+              onMove={isEditing && canEdit ? handleMove : undefined}
               onRemove={(categoryIndex, itemIndex): void =>
                 handleChange((oldCategory) =>
                   typeof itemIndex === 'number'
