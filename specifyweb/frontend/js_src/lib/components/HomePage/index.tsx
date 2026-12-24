@@ -38,20 +38,18 @@ export function HomePage(): JSX.Element {
   return (
     <div
       className={`flex h-full min-h-0 flex-col ${
-        showStatistics
-          ? 'overflow-auto bg-[color:color-mix(in_srgb,var(--form-background)_35%,var(--background))]'
-          : ''
+        showStatistics ? 'overflow-auto bg-[color:var(--form-background)]' : ''
       }`}
     >
       {displaySearchBar && (
-        <div className="shrink-0 px-4 pt-6 sm:px-8 sm:pt-14">
+        <div className="shrink-0 px-4 pt-4">
           <HomeSearchBar />
         </div>
       )}
       {showStatistics ? (
         <section
           aria-label={statsText.statistics()}
-          className="mx-auto w-full max-w-[88rem] shrink-0 px-4 py-6 sm:px-8 sm:py-10"
+          className="mx-auto w-full max-w-[88rem] shrink-0 px-4 py-4"
         >
           <React.Suspense fallback={<p>{commonText.loading()}</p>}>
             <StatisticsPanel preview />
@@ -74,20 +72,25 @@ function HomeSearchBar(): JSX.Element {
 
   return (
     <div
+      className="relative mx-auto w-full max-w-lg [&_input[type=search]]:min-w-0 [&_input[type=search]]:pl-10 [&_input[type=search]]:pr-2"
       role="search"
-      className="mx-auto flex w-full max-w-xl items-center gap-2 [&>form]:min-w-0 [&>form]:flex-1 [&_input[type=search]]:min-w-0 [&_input[type=search]]:px-3"
     >
-      {canEditExpressSearchConfig && (
-        <Button.BorderedGray
-          className="!px-2"
-          title={commonText.configureExpressSearch()}
-          onClick={(): void => setIsConfigOpen(true)}
-        >
-          {icons.cog}
-        </Button.BorderedGray>
-      )}
-      <SearchForm autoFocus={false} formId={formId} />
-      <Submit.Secondary form={formId}>{commonText.search()}</Submit.Secondary>
+      <span
+        aria-hidden
+        className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-gray-500 dark:text-neutral-400 [&>svg]:h-5 [&>svg]:w-5"
+      >
+        {icons.search}
+      </span>
+      <SearchForm autoFocus={false} formId={formId}>
+        <Submit.Info>{commonText.search()}</Submit.Info>
+        {canEditExpressSearchConfig && (
+          <Button.Icon
+            icon="cog"
+            title={commonText.configureExpressSearch()}
+            onClick={(): void => setIsConfigOpen(true)}
+          />
+        )}
+      </SearchForm>
       {canEditExpressSearchConfig && (
         <ExpressSearchConfigDialog
           isOpen={isConfigOpen}

@@ -137,6 +137,20 @@ test('choosing Statistics shows the dashboard below Express Search on Home', asy
   );
 });
 
+test('Home submits Express Search independently of the configuration button', async () => {
+  jest.spyOn(permissions, 'hasToolPermission').mockReturnValue(true);
+  const { getByRole, user } = mountHome();
+  const search = within(getByRole('search'));
+  expect(
+    search.getByRole('button', { name: commonText.configureExpressSearch() })
+  ).toHaveAttribute('type', 'button');
+  await user.type(search.getByRole('searchbox'), 'Taxon');
+  await user.click(search.getByRole('button', { name: commonText.search() }));
+  expect(getByRole('status')).toHaveTextContent(
+    'PUSH /specify/express-search/?q=Taxon'
+  );
+});
+
 test('Home previews shared and private counts without editing or saving layouts', async () => {
   jest.spyOn(permissions, 'hasPermission').mockReturnValue(true);
   const { getByRole, user, collection, preferences } = mountHome('statistics');
