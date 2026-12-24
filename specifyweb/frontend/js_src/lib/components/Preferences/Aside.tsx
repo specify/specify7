@@ -1,136 +1,245 @@
 import React from 'react';
-import { useLocation } from 'react-router';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 
-import { listen } from '../../utils/events';
-import type { GetSet, WritableArray } from '../../utils/types';
-import { Link } from '../Atoms/Link';
+import { preferencesText } from '../../localization/preferences';
+import type { IR, RA, WritableArray } from '../../utils/types';
+import { icons } from '../Atoms/Icons';
+import { SectionSidebar } from '../Molecules/SectionSidebar';
 import { pathIsOverlay } from '../Router/UnloadProtect';
-import { scrollIntoView } from '../TreeView/helpers';
-import type { PreferenceType } from './index';
-import { usePrefDefinitions } from './index';
+import type { VisiblePreferenceCategory } from './index';
+import type { GenericPreferences } from './types';
 
-export function PreferencesAside({
-  activeCategory,
-  setActiveCategory,
-  references,
-  prefType = 'user',
-  definitions: passedDefinitions,
-}: {
-  readonly activeCategory: number | undefined;
-  readonly setActiveCategory: (activeCategory: number | undefined) => void;
-  readonly references: React.RefObject<WritableArray<HTMLElement | undefined>>;
-  readonly prefType?: PreferenceType;
-  readonly definitions?: ReturnType<typeof usePrefDefinitions>;
-}): JSX.Element {
-  const hookDefinitions = usePrefDefinitions(prefType);
-  const definitions = passedDefinitions ?? hookDefinitions;
-  const navigate = useNavigate();
-  const location = useLocation();
-  const isInOverlay = pathIsOverlay(location.pathname);
-  const preferencesPath =
-    prefType === 'collection'
-      ? '/specify/collection-preferences/'
-      : prefType === 'global'
-        ? '/specify/global-preferences/'
-        : '/specify/user-preferences/';
-  // Don't call navigate while an overlay is open as that will close the overlay
-  React.useEffect(
-    () =>
-      isInOverlay || activeCategory === undefined
-        ? undefined
-        : navigate(`${preferencesPath}#${definitions[activeCategory][0]}`, {
-            replace: true,
-          }),
-    [isInOverlay, definitions, activeCategory, preferencesPath]
-  );
+const categoryIcons: IR<JSX.Element> = {
+  general: icons.adjustments,
+  welcomePage: icons.template,
+  header: icons.viewList,
+  interactions: icons.chat,
+  form: icons.pencilAt,
+  chooseCollection: icons.collection,
+  attachments: icons.photos,
+  treeEditor: icons.tree,
+  treeManagement: icons.tree,
+  queryBuilder: icons.documentSearch,
+  dataViews: icons.eye,
+  recordMerging: icons.merge,
+  reports: icons.documentReport,
+  workBench: icons.table,
+  appResources: icons.folder,
+  leaflet: icons.globe,
+  batchEdit: icons.batchEdit,
+  keyboardShortcuts: icons.key,
+  statistics: icons.chartBar,
+  auditing: icons.history,
+  formatting: icons.calendar,
+};
 
-  const [freezeCategory, setFreezeCategory] = useFrozenCategory();
-  const currentIndex = freezeCategory ?? activeCategory;
+type Section = {
+  readonly id: string;
+  readonly title: GenericPreferences[string]['title'];
+  readonly icon?: JSX.Element;
+  readonly count: number;
+};
 
-  React.useEffect(() => {
-    const active = location.hash.replace('#', '').toLowerCase();
-    const activeIndex = definitions.findIndex(
-      ([name]) => name.toLowerCase() === active
-    );
-    if (activeIndex !== -1) {
-      setActiveCategory(activeIndex);
-      const currentRef = references.current?.[activeIndex];
-      if (currentRef !== undefined) scrollIntoView(currentRef, 'start');
-    }
-  }, []);
-
-  return (
-    <aside
-      className={`
-        top-0 flex min-w-fit flex-shrink-0 flex-col divide-y-4 divide-[color:var(--form-background)]
-        overflow-y-auto md:sticky md:w-64 md:flex-none md:flex-shrink-0
-      `}
-    >
-      {definitions.map(([category, { title }], index) => (
-        <Link.Secondary
-          aria-current={currentIndex === index ? 'page' : undefined}
-          href={`#${category}`}
-          key={category}
-          onClick={(): void => setFreezeCategory(index)}
-        >
-          {typeof title === 'function' ? title() : title}
-        </Link.Secondary>
-      ))}
-    </aside>
+export function preferenceSections(
+  definitions: RA<VisiblePreferenceCategory>,
+  bySubcategory: boolean
+): RA<Section> {
+  return definitions.flatMap(([id, { title, subCategories }]) =>
+    bySubcategory
+      ? subCategories.map(([key, group]) => ({
+          id: `${id}.${key}`,
+          icon: categoryIcons[key],
+          title: group.title,
+          count: group.items.length,
+        }))
+      : [
+          {
+            id,
+            icon: categoryIcons[id],
+            title,
+            count: subCategories.reduce(
+              (total, [, group]) => total + group.items.length,
+              0
+            ),
+          },
+        ]
   );
 }
 
-/**
- * Clicking on a category scrolls that category to the top.
- * The active category is determined based on which category is in the middle.
- * Thus, clicking on a category might not make it active.
- * This hack temporary makes the clicked category active, until user starts to
- * scroll away
- */
-export function useFrozenCategory(): GetSet<number | undefined> {
-  const [freezeCategory, setFreezeCategory] = React.useState<
-    number | undefined
-  >(undefined);
-  React.useEffect(
-    () =>
-      typeof freezeCategory === 'number'
-        ? listen(
-            document.body,
-            'resize',
-            () => setFreezeCategory(undefined),
-            true
-          )
-        : undefined,
-    [freezeCategory]
-  );
-  React.useEffect(
-    () =>
-      typeof freezeCategory === 'number'
-        ? listen(
-            document.body,
-            'scroll',
-            () => {
-              if (ignoreScroll.current) ignoreScroll.current = false;
-              else setFreezeCategory(undefined);
-            },
-            true
-          )
-        : undefined,
-    [freezeCategory]
-  );
+const headingOffset = 48;
 
+export function usePreferenceNavigation(
+  sections: RA<Section>,
+  query: string,
+  embedded: boolean
+): {
+  readonly active: number;
+  readonly registerSection: (
+    index: number,
+    element: HTMLElement | null
+  ) => void;
+  readonly scroller: React.RefObject<HTMLDivElement>;
+  readonly handleScroll: React.UIEventHandler<HTMLDivElement>;
+  readonly jumpTo: (index: number) => void;
+} {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const scroller = React.useRef<HTMLDivElement>(null);
+  const references = React.useRef<WritableArray<HTMLElement | null>>([]);
+  const registerSection = React.useCallback(
+    (index: number, element: HTMLElement | null) => {
+      references.current[index] = element;
+    },
+    []
+  );
+  const hash = location.hash.slice(1).toLowerCase();
+  const savedIndex = React.useRef(
+    embedded
+      ? 0
+      : Math.max(
+          0,
+          sections.findIndex(({ id }) => id.toLowerCase() === hash)
+        )
+  );
+  const [active, setActive] = React.useState(savedIndex.current);
+
+  // Search results always start at the top. Leaving search restores the full list.
+  const { align, anchor } = useSectionAnchor(
+    scroller,
+    references,
+    sections.length > 0
+  );
+  React.useLayoutEffect(() => {
+    const index = query === '' ? savedIndex.current : 0;
+    setActive(index);
+    align(index);
+  }, [query, align]);
+
+  const select = (index: number): void => {
+    setActive(index);
+    if (query !== '') return;
+    savedIndex.current = index;
+    const id = sections[index]?.id;
+    if (
+      !embedded &&
+      !pathIsOverlay(location.pathname) &&
+      id !== undefined &&
+      location.hash !== `#${id}`
+    )
+      navigate({ hash: id, search: location.search }, { replace: true });
+  };
+
+  const handleScroll = ({
+    currentTarget,
+  }: React.UIEvent<HTMLDivElement>): void => {
+    if (currentTarget.scrollTop === anchor.current?.top) return;
+    anchor.current = undefined;
+    const index = visibleSection(
+      currentTarget,
+      references.current,
+      sections.length
+    );
+    if (active !== index) select(index);
+  };
+
+  return {
+    active,
+    registerSection,
+    scroller,
+    handleScroll,
+    jumpTo(index): void {
+      select(index);
+      align(index);
+    },
+  };
+}
+
+type ScrollAnchor = { readonly index: number; readonly top: number };
+
+function useSectionAnchor(
+  scroller: React.RefObject<HTMLDivElement>,
+  references: React.MutableRefObject<WritableArray<HTMLElement | null>>,
+  hasResults: boolean
+): {
+  readonly align: (index: number) => void;
+  readonly anchor: React.MutableRefObject<ScrollAnchor | undefined>;
+} {
   /*
-   * Clicking on a category scrolls to it. Need to ignore that initial scroll
-   * and only listen for subsequent scrolls
+   * Keep the section aligned while asynchronous controls above it finish
+   * loading. A manual scroll releases the section immediately.
    */
-  const ignoreScroll = React.useRef<boolean>(false);
+  const anchor = React.useRef<ScrollAnchor>();
+  const align = React.useCallback(
+    (index: number): void => {
+      const container = scroller.current;
+      const section = references.current[index];
+      if (container === null || section === null || section === undefined)
+        return;
+      container.scrollTop = index === 0 ? 0 : section.offsetTop;
+      anchor.current = { index, top: container.scrollTop };
+    },
+    [scroller, references]
+  );
 
-  return [
-    freezeCategory,
-    React.useCallback((value) => {
-      ignoreScroll.current = typeof value === 'number';
-      setFreezeCategory(value);
-    }, []),
-  ];
+  React.useLayoutEffect(() => {
+    const content = scroller.current?.firstElementChild;
+    if (!hasResults || content === null || content === undefined)
+      return undefined;
+    const observer = new ResizeObserver(() => {
+      if (
+        anchor.current !== undefined &&
+        anchor.current.top === scroller.current?.scrollTop
+      )
+        align(anchor.current.index);
+    });
+    observer.observe(content);
+    return () => observer.disconnect();
+  }, [hasResults, align, scroller]);
+
+  return { align, anchor };
+}
+
+function visibleSection(
+  currentTarget: HTMLDivElement,
+  references: RA<HTMLElement | null>,
+  sectionCount: number
+): number {
+  const { scrollTop, clientHeight, scrollHeight } = currentTarget;
+  // The last section can be too short to reach the top.
+  const atEnd = scrollTop > 0 && scrollTop + clientHeight >= scrollHeight - 1;
+  const next = references.findIndex(
+    (element) =>
+      element !== null && element.offsetTop > scrollTop + headingOffset
+  );
+  return atEnd || next === -1 ? sectionCount - 1 : Math.max(0, next - 1);
+}
+
+export function PreferencesAside({
+  sections,
+  active,
+  onSelect: handleSelect,
+}: {
+  readonly sections: RA<Section>;
+  readonly active: number;
+  readonly onSelect: (index: number) => void;
+}): JSX.Element {
+  return (
+    <SectionSidebar
+      label={preferencesText.categories()}
+      current={sections[active]?.id}
+      groups={[
+        {
+          title: preferencesText.categories(),
+          entries: sections.map(({ id, title, count, icon }, index) => ({
+            id,
+            label: typeof title === 'function' ? title() : title,
+            icon: icon ?? icons.hashtag,
+            count,
+            href: '#' + id,
+            onSelect: (): void => handleSelect(index),
+          })),
+        },
+      ]}
+    />
+  );
 }

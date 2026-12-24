@@ -3,12 +3,10 @@ import React from 'react';
 import { useLiveState } from '../../hooks/useLiveState';
 import type { AppResourceTabProps } from '../AppResources/TabDefinitions';
 import type { PreferenceType } from '../Preferences';
-import { PreferencesContent } from '../Preferences';
-import { PreferencesAside } from '../Preferences/Aside';
+import { PreferencesPanel } from '../Preferences';
 import { BasePreferences } from '../Preferences/BasePreferences';
 import { userPreferenceDefinitions } from '../Preferences/UserDefinitions';
 import { userPreferences } from '../Preferences/userPreferences';
-import { useTopChild } from '../Preferences/useTopChild';
 import { collectionPreferenceDefinitions } from './CollectionDefinitions';
 import { collectionPreferences } from './collectionPreferences';
 import { globalPreferenceDefinitions } from './GlobalDefinitions';
@@ -78,30 +76,9 @@ function createPreferencesEditor<DEFINITIONS extends GenericPreferences>(
     );
 
     const Provider = Context.Provider;
-    const contentProps = prefType === undefined ? {} : { prefType };
-    const {
-      visibleChild,
-      setVisibleChild,
-      references,
-      forwardRefs,
-      scrollContainerRef,
-    } = useTopChild();
-    const asidePrefType = prefType ?? 'user';
-
     return (
       <Provider value={preferencesInstance}>
-        <div
-          className="relative flex h-full min-h-0 flex-col gap-6 overflow-y-auto md:flex-row"
-          ref={scrollContainerRef}
-        >
-          <PreferencesAside
-            activeCategory={visibleChild}
-            prefType={asidePrefType}
-            references={references}
-            setActiveCategory={setVisibleChild}
-          />
-          <PreferencesContent forwardRefs={forwardRefs} {...contentProps} />
-        </div>
+        <PreferencesPanel prefType={prefType} />
       </Provider>
     );
   };

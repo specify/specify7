@@ -23,7 +23,6 @@ import {
 import { parseValue } from '../../utils/parser/parse';
 import type { RA } from '../../utils/types';
 import { Input, Select, Textarea } from '../Atoms/Form';
-import { iconClassName } from '../Atoms/Icons';
 import { ReadOnlyContext } from '../Core/Contexts';
 import type { AnySchema, AnyTree } from '../DataModel/helperTypes';
 import type { SpecifyTable } from '../DataModel/specifyTable';
@@ -47,13 +46,19 @@ export function ColorPickerPreferenceItem({
 }: PreferenceRendererProps<string>): JSX.Element {
   const isReadOnly = React.useContext(ReadOnlyContext);
   return (
-    <div className={`relative ${iconClassName}`}>
+    <div
+      className="relative flex items-center gap-2 rounded border border-gray-300
+      px-2 py-1 focus-within:ring-2 dark:border-neutral-600"
+    >
       <span
-        className="block h-full w-full rounded-full"
+        className="h-5 w-5 rounded-sm border border-black/20 dark:border-white/30"
         style={{
           backgroundColor: value,
         }}
       />
+      <span aria-hidden className="font-mono text-sm uppercase">
+        {value}
+      </span>
       <Input.Generic
         className="sr-only !top-[unset] bottom-0 h-auto opacity-0"
         disabled={isReadOnly}
@@ -366,15 +371,18 @@ export function DefaultPreferenceItemRender({
         ))}
       </Select>
       {f.maybe(
-        definition.values.find((item) => item.value === value).description,
+        definition.values.find((item) => item.value === value)?.description,
         (description) => (
-          <p>{description}</p>
+          <p className="text-[0.875em] leading-snug text-gray-600 dark:text-neutral-300">
+            {description}
+          </p>
         )
       )}
     </>
   ) : parser?.type === 'checkbox' ? (
     <Input.Checkbox
       checked={value}
+      className="h-5 w-5"
       isReadOnly={isReadOnly}
       onValueChange={handleChange}
     />
@@ -383,7 +391,7 @@ export function DefaultPreferenceItemRender({
       forwardRef={validationRef}
       {...validationAttributes}
       isReadOnly={isReadOnly}
-      value={internalValue}
+      value={internalValue ?? ''}
       onBlur={handleBlur}
       onValueChange={(newValue): void => {
         if (typeof parser === 'object' && inputRef.current !== null) {
@@ -398,7 +406,7 @@ export function DefaultPreferenceItemRender({
       forwardRef={validationRef}
       {...(validationAttributes ?? { type: 'text' })}
       isReadOnly={isReadOnly}
-      value={internalValue}
+      value={internalValue ?? ''}
       onBlur={handleBlur}
       onValueChange={(newValue): void => {
         if (typeof parser === 'object' && inputRef.current !== null) {

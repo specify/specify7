@@ -14,6 +14,7 @@ export function StatsResult({
   query,
   label,
   hasPermission,
+  targetRef,
   onClick: handleClick,
   onRemove: handleRemove,
   onEdit: handleEdit,
@@ -23,6 +24,7 @@ export function StatsResult({
   readonly value: number | string | undefined;
   readonly query: SpecifyResource<SpQuery> | undefined;
   readonly hasPermission: boolean;
+  readonly targetRef?: React.RefCallback<HTMLElement>;
   readonly label: string | undefined;
   readonly onClick: (() => void) | undefined;
   readonly onRemove: (() => void) | undefined;
@@ -62,13 +64,22 @@ export function StatsResult({
             title={commonText.remove()}
             onClick={handleRemove}
           />
-          <Input.Text required value={label} onValueChange={handleRename} />
+          <Input.Text
+            required
+            forwardRef={targetRef}
+            value={label}
+            onValueChange={handleRename}
+          />
           <span className="self-center text-right">
             {value ?? commonText.loading()}
           </span>
         </>
       ) : (
-        <li className="flex gap-2">
+        <li
+          ref={targetRef}
+          tabIndex={targetRef === undefined ? undefined : -1}
+          className="flex gap-2 focus:ring-2 focus:ring-brand-400"
+        >
           <Button.LikeLink className="flex-1" onClick={handleClickResolved}>
             <span className="self-start" style={{ wordBreak: 'break-word' }}>
               {label}
