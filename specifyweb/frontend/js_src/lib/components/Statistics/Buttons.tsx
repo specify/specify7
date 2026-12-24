@@ -4,7 +4,6 @@ import { commonText } from '../../localization/common';
 import { queryText } from '../../localization/query';
 import { statsText } from '../../localization/stats';
 import { Button } from '../Atoms/Button';
-import { icons } from '../Atoms/Icons';
 import { statisticsAreLoading, useStatisticsLoading } from './requests';
 
 export type MoveDirection = 'down' | 'up';
@@ -48,28 +47,14 @@ export function MoveButtons({
 }
 
 export function StatsRefreshButton({
-  compact = false,
   onClick: handleClick,
 }: {
-  readonly compact?: boolean;
   readonly onClick: () => void;
 }): JSX.Element {
   const isLoading = useStatisticsLoading();
   const refresh = (): void => {
     if (!statisticsAreLoading()) handleClick();
   };
-  if (compact)
-    return (
-      <Button.BorderedGray
-        aria-label={statsText.refresh()}
-        className="!p-1"
-        disabled={isLoading}
-        title={isLoading ? commonText.loading() : statsText.refresh()}
-        onClick={refresh}
-      >
-        {icons.arrowPath}
-      </Button.BorderedGray>
-    );
   return (
     <Button.BorderedGray
       disabled={isLoading}

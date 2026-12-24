@@ -574,7 +574,7 @@ export function StatisticsPanel({
           <DateElement date={pageLastUpdated} />
         </span>
       )}
-      <StatsRefreshButton compact={preview} onClick={refreshPage} />
+      <StatsRefreshButton onClick={refreshPage} />
     </div>
   );
   const navigation = (
