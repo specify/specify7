@@ -168,7 +168,10 @@ export function BulkDeletionDialog({
             </>
           }
           header={formsText.bulkDeleteFinalConfirmation()}
-          onClose={closeWarning}
+          onClose={(): void => {
+            setConfirmationText('');
+            closeWarning();
+          }}
         >
           <div className="flex flex-col gap-4">
             {formsText.bulkDeleteFinalConfirmationDescription()}
