@@ -273,7 +273,7 @@ export const formsText = createDictionary({
   },
   bulkDeleteConfirmation: {
     'en-us':
-      'Are you sure you want to permanently delete {count:number} {tableName:string} records from the database?',
+      'Are you sure you want to permanently delete {count:number} {tableName:string} {{count:record|records}} from the database?',
   },
   bulkDeleteFinalConfirmation: {
     'en-us': 'Are you sure you want to proceed?',
@@ -283,7 +283,7 @@ export const formsText = createDictionary({
       'Type the number of records that will be deleted in order to proceed.',
   },
   bulkDeleteFinalConfirmationOption: {
-    'en-us': 'I want to delete {count:number} records',
+    'en-us': 'I want to delete {count:number} {{count:record|records}}',
   },
   datePrecision: {
     'en-us': 'Date Precision',
