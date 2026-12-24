@@ -33,6 +33,7 @@ export function StatItem({
   itemIndex,
   formatterSpec,
   hasPermission,
+  moveButtons,
   targetRef,
   onRemove: handleRemove,
   onClick: handleClick,
@@ -46,6 +47,7 @@ export function StatItem({
   readonly categoryIndex: number;
   readonly itemIndex: number;
   readonly hasPermission: boolean;
+  readonly moveButtons?: JSX.Element;
   readonly targetRef?: React.RefCallback<HTMLElement>;
   readonly onRemove: (() => void) | undefined;
   readonly onClick: (() => void) | undefined;
@@ -68,44 +70,54 @@ export function StatItem({
   );
   const resolvedSpec = useResolvedStatSpec(item, formatterSpec);
 
-  return resolvedSpec?.type === 'QueryStat' &&
+  const result =
+    resolvedSpec?.type === 'QueryStat' &&
     resolvedSpec.querySpec !== undefined ? (
-    <QueryItem
-      hasPermission={hasPermission}
-      targetRef={targetRef}
-      label={item.label}
-      querySpec={resolvedSpec.querySpec}
-      value={item.itemValue}
-      onClick={handleClick}
-      onClone={handleClone}
-      onEdit={
-        handleEdit === undefined
-          ? undefined
-          : (querySpec): void => handleEdit(querySpec, localized(item.label))
-      }
-      onLoad={handleLoadItem}
-      onRemove={handleRemove}
-      onRename={handleRename}
-    />
-  ) : item?.type === 'DefaultStat' &&
-    resolvedSpec?.type === 'BackEndStat' &&
-    resolvedSpec?.pathToValue !== undefined ? (
-    <BackEndItem
-      fetchUrl={resolvedSpec.fetchUrl}
-      formatter={resolvedSpec.formatter}
-      hasPermission={hasPermission}
-      targetRef={targetRef}
-      label={item.label}
-      pathToValue={resolvedSpec.pathToValue.toString()}
-      querySpec={resolvedSpec.querySpec}
-      value={item.itemValue}
-      onClick={handleClick}
-      onClone={handleClone}
-      onLoad={handleLoadItem}
-      onRemove={handleRemove}
-      onRename={handleRename}
-    />
-  ) : null;
+      <QueryItem
+        hasPermission={hasPermission}
+        targetRef={targetRef}
+        label={item.label}
+        querySpec={resolvedSpec.querySpec}
+        value={item.itemValue}
+        onClick={handleClick}
+        onClone={handleClone}
+        onEdit={
+          handleEdit === undefined
+            ? undefined
+            : (querySpec): void => handleEdit(querySpec, localized(item.label))
+        }
+        onLoad={handleLoadItem}
+        onRemove={handleRemove}
+        onRename={handleRename}
+      />
+    ) : item?.type === 'DefaultStat' &&
+      resolvedSpec?.type === 'BackEndStat' &&
+      resolvedSpec?.pathToValue !== undefined ? (
+      <BackEndItem
+        fetchUrl={resolvedSpec.fetchUrl}
+        formatter={resolvedSpec.formatter}
+        hasPermission={hasPermission}
+        key={JSON.stringify([resolvedSpec.fetchUrl, resolvedSpec.pathToValue])}
+        targetRef={targetRef}
+        label={item.label}
+        pathToValue={resolvedSpec.pathToValue.toString()}
+        querySpec={resolvedSpec.querySpec}
+        value={item.itemValue}
+        onClick={handleClick}
+        onClone={handleClone}
+        onLoad={handleLoadItem}
+        onRemove={handleRemove}
+        onRename={handleRename}
+      />
+    ) : null;
+  return result === null || moveButtons === undefined ? (
+    result
+  ) : (
+    <li className="contents">
+      {result}
+      {moveButtons}
+    </li>
+  );
 }
 
 function BackEndItem({
@@ -174,13 +186,11 @@ function BackEndItem({
         if (data === undefined) {
           return undefined;
         }
-        const fetchValue = formatter?.(data[pathToValue]);
-        if (fetchValue === undefined) handleRemove?.();
-        return fetchValue;
+        return formatter(data[pathToValue]) ?? null;
       }),
-    [pathToValue, fetchUrl, handleRemove]
+    [pathToValue, fetchUrl, formatter]
   );
-  useStatValueLoad(value, promiseGenerator, handleLoadResolve);
+  useStatValueLoad(value, promiseGenerator, handleLoadResolve, handleRemove);
   return (
     <StatsResult
       hasPermission={hasPermission}

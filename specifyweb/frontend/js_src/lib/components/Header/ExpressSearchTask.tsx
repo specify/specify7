@@ -249,7 +249,7 @@ export function ExpressSearchView(): JSX.Element {
         </div>
       ) : (
         <>
-          <WelcomeView hideSearchBar />
+          <WelcomeView />
           <div />
         </>
       )}

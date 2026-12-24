@@ -9,11 +9,16 @@ import { f } from '../../utils/functools';
 import type { RA } from '../../utils/types';
 import { localized } from '../../utils/types';
 import { getUniqueName } from '../../utils/uniquifyName';
-import { removeItem, removeKey, replaceItem } from '../../utils/utils';
-import { H2 } from '../Atoms';
+import {
+  moveItem,
+  removeItem,
+  removeKey,
+  replaceItem,
+} from '../../utils/utils';
+import { H2, Ul } from '../Atoms';
 import { Button } from '../Atoms/Button';
-import { className } from '../Atoms/className';
 import { Form } from '../Atoms/Form';
+import { icons } from '../Atoms/Icons';
 import { Submit } from '../Atoms/Submit';
 import { softFail } from '../Errors/Crash';
 import { useMenuItem } from '../Header/MenuContext';
@@ -25,7 +30,8 @@ import { ProtectedAction } from '../Permissions/PermissionDenied';
 import { collectionPreferences } from '../Preferences/collectionPreferences';
 import { userPreferences } from '../Preferences/userPreferences';
 import { AddStatDialog } from './AddStatDialog';
-import { StatsRefreshButton } from './Buttons';
+import type { MoveDirection } from './Buttons';
+import { MoveButtons, StatsRefreshButton } from './Buttons';
 import type { StatTarget } from './Categories';
 import { Categories, getCategorySearchItems } from './Categories';
 import {
@@ -66,10 +72,25 @@ export function StatsPage(): JSX.Element {
   );
 }
 
-function ProtectedStatsPage(): JSX.Element | null {
+function ProtectedStatsPage(): JSX.Element {
+  useMenuItem('statistics');
+  return (
+    <div className="h-full overflow-auto bg-[color:var(--form-background)]">
+      <StatisticsPanel preview={false} />
+    </div>
+  );
+}
+
+// Five 19rem cards fit at this width, with room for gaps and padding.
+const panelClassName = 'mx-auto w-full max-w-[110rem] p-4';
+
+export function StatisticsPanel({
+  preview,
+}: {
+  readonly preview: boolean;
+}): JSX.Element | null {
   // REFACTOR: Make stats page component smaller.
 
-  useMenuItem('statistics');
   const [initialSharedLayout, setSharedLayout] = collectionPreferences.use(
     'statistics',
     'appearance',
@@ -96,9 +117,10 @@ function ProtectedStatsPage(): JSX.Element | null {
         | undefined
     ) => {
       setLocalSharedLayout(layout);
-      setSharedLayout(layout);
+      // Counts and refresh times share storage with the saved page layout.
+      if (!preview) setSharedLayout(layout);
     },
-    [setLocalSharedLayout, setSharedLayout]
+    [preview, setSharedLayout]
   );
 
   const [initialPersonalLayout, setPersonalLayout] = userPreferences.use(
@@ -121,9 +143,9 @@ function ProtectedStatsPage(): JSX.Element | null {
         | undefined
     ) => {
       setLocalPersonalLayout(layout);
-      setPersonalLayout(layout);
+      if (!preview) setPersonalLayout(layout);
     },
-    [setLocalPersonalLayout, setPersonalLayout]
+    [preview, setPersonalLayout]
   );
 
   const [showPreparationsTotal] = collectionPreferences.use(
@@ -180,6 +202,7 @@ function ProtectedStatsPage(): JSX.Element | null {
   const [activePage, setActivePage] = React.useState<{
     readonly isShared: boolean;
     readonly pageIndex: number;
+    readonly indexBeforeMove?: number;
     readonly target?: StatTarget;
   }>({
     isShared: true,
@@ -306,19 +329,9 @@ function ProtectedStatsPage(): JSX.Element | null {
     };
   }, [setDefaultLayout]);
 
-  const pageLastUpdated = activePage.isShared
-    ? sharedLayout?.[activePage.pageIndex].lastUpdated
-    : personalLayout?.[activePage.pageIndex].lastUpdated;
-
+  const pageLayout = sourceLayout?.[activePage.pageIndex];
+  const pageLastUpdated = pageLayout?.lastUpdated;
   const canEdit = !activePage.isShared || hasEditPermission;
-
-  const pageLayout = activePage.isShared
-    ? sharedLayout?.[activePage.pageIndex].categories === undefined
-      ? undefined
-      : sharedLayout[activePage.pageIndex]
-    : personalLayout?.[activePage.pageIndex].categories === undefined
-      ? undefined
-      : personalLayout[activePage.pageIndex];
 
   const handleChange = React.useCallback(
     (
@@ -336,7 +349,7 @@ function ProtectedStatsPage(): JSX.Element | null {
               ),
             })
       ),
-    [activePage.pageIndex, activePage.isShared]
+    [activePage.pageIndex, setCurrentLayout]
   );
   // Used to set unknown categories once for layout initially, and every time for default layout
   useBackEndCategorySetter(
@@ -362,6 +375,43 @@ function ProtectedStatsPage(): JSX.Element | null {
   const previousLayout = React.useRef(
     personalLayout as unknown as RA<StatLayout>
   );
+
+  const handleMovePage = (
+    isShared: boolean,
+    pageIndex: number,
+    direction: MoveDirection
+  ): void => {
+    if (!isEditing || !canEditIndex(isShared)) return;
+    const pages = getSourceLayout(isShared);
+    if (pages === undefined) return;
+    const reordered = moveItem(pages, pageIndex, direction);
+    getSourceLayoutSetter(isShared)(reordered);
+    // Keep the open page selected even when its neighbor moves past it.
+    if (isShared === activePage.isShared)
+      setActivePage({
+        ...activePage,
+        indexBeforeMove: activePage.indexBeforeMove ?? activePage.pageIndex,
+        pageIndex: reordered.indexOf(pages[activePage.pageIndex]),
+      });
+  };
+
+  const handleMove = (
+    direction: MoveDirection,
+    categoryIndex: number,
+    itemIndex?: number
+  ): void => {
+    handleChange((categories) => {
+      if (itemIndex === undefined)
+        return moveItem(categories, categoryIndex, direction);
+      const category = categories[categoryIndex];
+      return replaceItem(categories, categoryIndex, {
+        ...category,
+        items: moveItem(category.items, itemIndex, direction),
+      });
+    });
+    if (activePage.target !== undefined)
+      setActivePage({ ...activePage, target: undefined });
+  };
 
   React.useEffect(() => {
     handleSharedLayoutChange((layout) =>
@@ -499,17 +549,210 @@ function ProtectedStatsPage(): JSX.Element | null {
   };
 
   const defaultStatsAddLeft = useDefaultStatsToAdd(
-    layout[activePage.isShared ? statsText.shared() : statsText.private()]?.[
-      activePage.pageIndex
-    ],
+    preview ? undefined : pageLayout,
     defaultLayout
   );
 
-  return sharedLayout === undefined ? null : (
+  // Loading can also remove a missing result from a dynamic category.
+  const handleRemove = (categoryIndex: number, itemIndex?: number): void =>
+    handleChange((categories) =>
+      typeof itemIndex === 'number'
+        ? replaceItem(categories, categoryIndex, {
+            ...categories[categoryIndex],
+            items: removeItem(categories[categoryIndex].items, itemIndex),
+          })
+        : removeItem(categories, categoryIndex)
+    );
+
+  if (sharedLayout === undefined) return null;
+  const pageKey = `${String(activePage.isShared)}-${activePage.pageIndex}`;
+  const refresh = (
+    <div className="flex items-center gap-2">
+      {pageLastUpdated !== undefined && (
+        <span className="text-sm text-gray-600 dark:text-neutral-400">
+          {`${statsText.lastRefreshed()} `}
+          <DateElement date={pageLastUpdated} />
+        </span>
+      )}
+      <StatsRefreshButton onClick={refreshPage} />
+    </div>
+  );
+  const navigation = (
+    <SectionSidebar
+      searchable
+      tabs
+      label={statsText.statistics()}
+      tabActions={preview && refresh}
+      current={pageKey}
+      groups={Object.values(layout).flatMap((pages, index) => {
+        if (pages === undefined) return [];
+        const isShared = index === 0;
+        const title = isShared ? statsText.shared() : statsText.personal();
+        const editable = isEditing && canEditIndex(isShared);
+        const editPage = (pageIndex?: number): void =>
+          setState({ type: 'PageRenameState', isShared, pageIndex });
+        return [
+          {
+            title,
+            icon: isShared ? icons.users : icons.userCircle,
+            action: editable ? (
+              <Button.Icon
+                aria-label={commonText.add()}
+                className="ml-1 p-0.5 [&>svg]:h-5 [&>svg]:w-5"
+                icon="plus"
+                title={commonText.colonLine({
+                  label: statsText.addPage(),
+                  value: title,
+                })}
+                onClick={(): void => editPage()}
+              />
+            ) : undefined,
+            entries: pages.map(({ label, categories }, pageIndex) => ({
+              id: `${String(isShared)}-${pageIndex}`,
+              label,
+              getSearchItems: (matches) =>
+                getCategorySearchItems(categories, matches, (target) =>
+                  setActivePage({ isShared, pageIndex, target })
+                ),
+              onSelect: (): void => setActivePage({ isShared, pageIndex }),
+              action: editable ? (
+                <>
+                  <MoveButtons
+                    count={pages.length}
+                    index={pageIndex}
+                    label={label}
+                    onMove={(direction): void =>
+                      handleMovePage(isShared, pageIndex, direction)
+                    }
+                  />
+                  <Button.Icon
+                    aria-label={commonText.edit()}
+                    className="p-0.5 [&>svg]:h-4 [&>svg]:w-4"
+                    icon="pencil"
+                    title={commonText.colonLine({
+                      label: statsText.editPage(),
+                      value: label,
+                    })}
+                    onClick={(): void => editPage(pageIndex)}
+                  />
+                </>
+              ) : undefined,
+            })),
+          },
+        ];
+      })}
+    />
+  );
+  const categories = (
+    <Categories
+      formatterSpec={formatterSpec}
+      hasPermission={!preview && canEdit}
+      pageLayout={pageLayout}
+      target={activePage.target}
+      onAdd={
+        isEditing && canEdit
+          ? (categoryindex): void =>
+              typeof categoryindex === 'number'
+                ? setState({
+                    type: 'AddingState',
+                    pageIndex: activePage.pageIndex,
+                    categoryIndex: categoryindex,
+                  })
+                : handleChange((oldCategory) => [
+                    ...oldCategory,
+                    {
+                      label: localized(''),
+                      items: [],
+                    },
+                  ])
+          : undefined
+      }
+      onCategoryRename={
+        isEditing && canEdit
+          ? (newName, categoryIndex): void =>
+              handleChange((oldCategory) =>
+                replaceItem(oldCategory, categoryIndex, {
+                  ...oldCategory[categoryIndex],
+                  label: newName,
+                })
+              )
+          : undefined
+      }
+      onClick={preview ? undefined : handleAdd}
+      onEdit={
+        preview || isEditing
+          ? undefined
+          : (categoryIndex, itemIndex, querySpec): void =>
+              handleChange((oldCategory) =>
+                replaceItem(oldCategory, categoryIndex, {
+                  ...oldCategory[categoryIndex],
+                  items: replaceItem(
+                    oldCategory[categoryIndex].items,
+                    itemIndex,
+                    {
+                      ...oldCategory[categoryIndex].items[itemIndex],
+                      ...(oldCategory[categoryIndex].items[itemIndex].type ===
+                      'DefaultStat'
+                        ? {}
+                        : {
+                            querySpec,
+                            itemValue: undefined,
+                          }),
+                    }
+                  ),
+                })
+              )
+      }
+      onLoad={handleLoad}
+      onMove={isEditing && canEdit ? handleMove : undefined}
+      onRemove={handleRemove}
+      onRename={
+        isEditing
+          ? (categoryIndex, itemIndex, newLabel): void =>
+              handleChange((oldCategory) =>
+                replaceItem(oldCategory, categoryIndex, {
+                  ...oldCategory[categoryIndex],
+                  items: replaceItem(
+                    oldCategory[categoryIndex].items,
+                    itemIndex,
+                    {
+                      ...oldCategory[categoryIndex].items[itemIndex],
+                      label: localized(newLabel),
+                    }
+                  ),
+                })
+              )
+          : undefined
+      }
+    />
+  );
+  const dashboard = (
+    <div className="flex flex-col gap-3">
+      <div className="border-b border-gray-300 dark:border-neutral-700">
+        {navigation}
+      </div>
+      {pageLayout !== undefined &&
+      (pageLayout.categories.length > 0 || (isEditing && canEdit)) ? (
+        <Ul
+          className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,19rem),1fr))] gap-3"
+          key={pageKey}
+        >
+          {categories}
+        </Ul>
+      ) : (
+        <p>{commonText.noResults()}</p>
+      )}
+    </div>
+  );
+  if (preview) return <div className={panelClassName}>{dashboard}</div>;
+
+  return (
     <Form
-      className={`${className.containerFullGray} md:overflow-y-none overflow-y-auto`}
+      className={panelClassName}
       onSubmit={(): void => {
         setState({ type: 'DefaultState' });
+        if (activePage.indexBeforeMove !== undefined)
+          setActivePage({ ...activePage, indexBeforeMove: undefined });
         Promise.all([
           userPreferences.awaitSynced(),
           collectionPreferences.awaitSynced(),
@@ -517,15 +760,8 @@ function ProtectedStatsPage(): JSX.Element | null {
       }}
     >
       <div className="flex flex-wrap items-center gap-2">
-        <H2 className="text-2xl">{statsText.statistics()}</H2>
-        <span className="-ml-2 flex-1" />
-        {pageLastUpdated !== undefined && (
-          <span>
-            {`${statsText.lastRefreshed()} `}
-            <DateElement date={pageLastUpdated} />
-          </span>
-        )}
-        <StatsRefreshButton onClick={refreshPage} />
+        <H2 className="mr-auto text-xl">{statsText.statistics()}</H2>
+        {refresh}
         {Object.values(layout).every((layouts) => layouts !== undefined) && (
           <Button.BorderedGray
             onClick={(): void => {
@@ -576,22 +812,16 @@ function ProtectedStatsPage(): JSX.Element | null {
                 handleSharedLayoutChange(previousCollectionLayout.current);
                 handlePersonalLayoutChange(previousLayout.current);
                 setState({ type: 'DefaultState' });
-                setActivePage(({ isShared, pageIndex }) => {
-                  /*
-                   * Also handles cases where a new page is added and user clicks on cancel.
-                   * Shifts to the last page in the current group
-                   */
-                  const previousLayoutRef = isShared
-                    ? previousCollectionLayout
-                    : previousLayout;
-                  const newIndex = Math.min(
-                    pageIndex,
-                    previousLayoutRef.current.length - 1
-                  );
-                  return {
-                    isShared,
-                    pageIndex: newIndex,
-                  };
+                // A newly added page disappears on cancel. Stay in its group.
+                const pages = activePage.isShared
+                  ? previousCollectionLayout.current
+                  : previousLayout.current;
+                setActivePage({
+                  isShared: activePage.isShared,
+                  pageIndex: Math.min(
+                    activePage.indexBeforeMove ?? activePage.pageIndex,
+                    pages.length - 1
+                  ),
                 });
               }}
             >
@@ -617,244 +847,95 @@ function ProtectedStatsPage(): JSX.Element | null {
           )
         )}
       </div>
-      <div className="flex min-h-0 flex-1 flex-col md:overflow-hidden">
-        <div className="flex min-h-0 flex-1 flex-col gap-2 md:overflow-hidden md:flex-row">
-          <SectionSidebar
-            label={statsText.statistics()}
-            searchable
-            editing={isEditing}
-            current={String(activePage.isShared) + '-' + activePage.pageIndex}
-            groups={Object.entries(layout).flatMap(([title, pages], index) => {
-              if (pages === undefined) return [];
-              const isShared = index === 0;
-              const editable = isEditing && canEditIndex(isShared);
-              const editPage = (pageIndex?: number): void =>
-                setState({ type: 'PageRenameState', isShared, pageIndex });
-              return [
-                {
-                  title,
-                  action: editable ? (
-                    <Button.Icon
-                      icon="plus"
-                      title={commonText.add()}
-                      onClick={(): void => editPage()}
-                    />
-                  ) : undefined,
-                  entries: pages.map(({ label, categories }, pageIndex) => ({
-                    id: String(isShared) + '-' + pageIndex,
-                    label,
-                    getSearchItems: (matches) =>
-                      getCategorySearchItems(categories, matches, (target) =>
-                        setActivePage({ isShared, pageIndex, target })
-                      ),
-                    onSelect: (): void =>
-                      setActivePage({ isShared, pageIndex }),
-                    action: editable ? (
-                      <Button.Icon
-                        icon="pencil"
-                        title={commonText.edit()}
-                        onClick={(): void => editPage(pageIndex)}
-                      />
-                    ) : undefined,
-                  })),
-                },
-              ];
-            })}
-          />
-          {state.type === 'PageRenameState' && (
-            <StatsPageEditing
-              label={
-                typeof state.pageIndex === 'number'
-                  ? state.isShared
-                    ? localized(sharedLayout[state.pageIndex].label)
-                    : localized(personalLayout?.[state.pageIndex].label)
-                  : undefined
-              }
-              onAdd={
-                typeof state.pageIndex === 'number'
-                  ? undefined
-                  : (label): void => {
-                      const targetSourceLayout = getSourceLayout(
-                        state.isShared
-                      );
-                      getSourceLayoutSetter(state.isShared)((layout) =>
-                        layout === undefined
-                          ? undefined
-                          : [
-                              ...layout,
-                              {
-                                label,
-                                categories: [],
-                                lastUpdated: undefined,
-                              },
-                            ]
-                      );
-                      setState({
-                        type: 'EditingState',
-                      });
-                      if (targetSourceLayout !== undefined) {
-                        setActivePage({
-                          pageIndex: targetSourceLayout.length,
-                          isShared: state.isShared,
-                        });
-                      }
-                    }
-              }
-              onClose={(): void => setState({ type: 'EditingState' })}
-              onRemove={
-                state.pageIndex === undefined ||
-                (getSourceLayout(state.isShared) ?? []).length <= 1
-                  ? undefined
-                  : (): void => {
-                      const targetSourceLayout = getSourceLayout(
-                        state.isShared
-                      );
-                      if (
-                        targetSourceLayout !== undefined &&
-                        state.pageIndex !== undefined
-                      ) {
-                        getSourceLayoutSetter(state.isShared)((oldLayout) =>
-                          oldLayout === undefined
-                            ? undefined
-                            : removeItem(oldLayout, state.pageIndex!)
-                        );
-                        setState({
-                          type: 'EditingState',
-                        });
-                        setActivePage({
-                          pageIndex:
-                            activePage.isShared === state.isShared
-                              ? getOffsetOne(
-                                  activePage.pageIndex,
-                                  state.pageIndex
-                                )
-                              : activePage.pageIndex,
-                          isShared: activePage.isShared,
-                        });
-                      }
-                    }
-              }
-              onRename={
-                state.pageIndex === undefined
-                  ? undefined
-                  : (value): void => {
-                      const targetSourceLayout = getSourceLayout(
-                        state.isShared
-                      );
-                      if (targetSourceLayout !== undefined) {
-                        getSourceLayoutSetter(state.isShared)((layout) =>
-                          layout === undefined || state.pageIndex === undefined
-                            ? undefined
-                            : replaceItem(layout, state.pageIndex, {
-                                ...layout[state.pageIndex],
-                                label: value,
-                              })
-                        );
-                      }
-                      setState({
-                        type: 'EditingState',
-                      });
-                    }
-              }
-            />
-          )}
-          <div className="grid min-w-0 flex-1 content-start grid-cols-[repeat(auto-fill,minmax(min(100%,20rem),1fr))] gap-4 overflow-y-auto px-4 pb-6">
-            <Categories
-              formatterSpec={formatterSpec}
-              hasPermission={canEditIndex(activePage.isShared)}
-              pageLayout={pageLayout}
-              target={activePage.target}
-              onAdd={
-                isEditing && canEditIndex(activePage.isShared)
-                  ? (categoryindex): void =>
-                      typeof categoryindex === 'number'
-                        ? setState({
-                            type: 'AddingState',
-                            pageIndex: activePage.pageIndex,
-                            categoryIndex: categoryindex,
+      {dashboard}
+      {state.type === 'PageRenameState' && (
+        <StatsPageEditing
+          label={
+            typeof state.pageIndex === 'number'
+              ? state.isShared
+                ? localized(sharedLayout[state.pageIndex].label)
+                : localized(personalLayout?.[state.pageIndex].label)
+              : undefined
+          }
+          onAdd={
+            typeof state.pageIndex === 'number'
+              ? undefined
+              : (label): void => {
+                  const targetSourceLayout = getSourceLayout(state.isShared);
+                  getSourceLayoutSetter(state.isShared)((layout) =>
+                    layout === undefined
+                      ? undefined
+                      : [
+                          ...layout,
+                          {
+                            label,
+                            categories: [],
+                            lastUpdated: undefined,
+                          },
+                        ]
+                  );
+                  setState({
+                    type: 'EditingState',
+                  });
+                  if (targetSourceLayout !== undefined) {
+                    setActivePage({
+                      pageIndex: targetSourceLayout.length,
+                      isShared: state.isShared,
+                    });
+                  }
+                }
+          }
+          onClose={(): void => setState({ type: 'EditingState' })}
+          onRemove={
+            state.pageIndex === undefined ||
+            (getSourceLayout(state.isShared) ?? []).length <= 1
+              ? undefined
+              : (): void => {
+                  const targetSourceLayout = getSourceLayout(state.isShared);
+                  if (
+                    targetSourceLayout !== undefined &&
+                    state.pageIndex !== undefined
+                  ) {
+                    getSourceLayoutSetter(state.isShared)((oldLayout) =>
+                      oldLayout === undefined
+                        ? undefined
+                        : removeItem(oldLayout, state.pageIndex!)
+                    );
+                    setState({
+                      type: 'EditingState',
+                    });
+                    setActivePage({
+                      pageIndex:
+                        activePage.isShared === state.isShared
+                          ? getOffsetOne(activePage.pageIndex, state.pageIndex)
+                          : activePage.pageIndex,
+                      isShared: activePage.isShared,
+                    });
+                  }
+                }
+          }
+          onRename={
+            state.pageIndex === undefined
+              ? undefined
+              : (value): void => {
+                  const targetSourceLayout = getSourceLayout(state.isShared);
+                  if (targetSourceLayout !== undefined) {
+                    getSourceLayoutSetter(state.isShared)((layout) =>
+                      layout === undefined || state.pageIndex === undefined
+                        ? undefined
+                        : replaceItem(layout, state.pageIndex, {
+                            ...layout[state.pageIndex],
+                            label: value,
                           })
-                        : handleChange((oldCategory) => [
-                            ...oldCategory,
-                            {
-                              label: localized(''),
-                              items: [],
-                            },
-                          ])
-                  : undefined
-              }
-              onCategoryRename={
-                isEditing && canEditIndex(activePage.isShared)
-                  ? (newName, categoryIndex): void =>
-                      handleChange((oldCategory) =>
-                        replaceItem(oldCategory, categoryIndex, {
-                          ...oldCategory[categoryIndex],
-                          label: newName,
-                        })
-                      )
-                  : undefined
-              }
-              onClick={handleAdd}
-              onEdit={
-                isEditing
-                  ? undefined
-                  : (categoryIndex, itemIndex, querySpec): void =>
-                      handleChange((oldCategory) =>
-                        replaceItem(oldCategory, categoryIndex, {
-                          ...oldCategory[categoryIndex],
-                          items: replaceItem(
-                            oldCategory[categoryIndex].items,
-                            itemIndex,
-                            {
-                              ...oldCategory[categoryIndex].items[itemIndex],
-                              ...(oldCategory[categoryIndex].items[itemIndex]
-                                .type === 'DefaultStat'
-                                ? {}
-                                : {
-                                    querySpec,
-                                    itemValue: undefined,
-                                  }),
-                            }
-                          ),
-                        })
-                      )
-              }
-              onLoad={handleLoad}
-              onRemove={(categoryIndex, itemIndex): void =>
-                handleChange((oldCategory) =>
-                  typeof itemIndex === 'number'
-                    ? replaceItem(oldCategory, categoryIndex, {
-                        ...oldCategory[categoryIndex],
-                        items: removeItem(
-                          oldCategory[categoryIndex].items,
-                          itemIndex
-                        ),
-                      })
-                    : removeItem(oldCategory, categoryIndex)
-                )
-              }
-              onRename={
-                isEditing
-                  ? (categoryIndex, itemIndex, newLabel): void =>
-                      handleChange((oldCategory) =>
-                        replaceItem(oldCategory, categoryIndex, {
-                          ...oldCategory[categoryIndex],
-                          items: replaceItem(
-                            oldCategory[categoryIndex].items,
-                            itemIndex,
-                            {
-                              ...oldCategory[categoryIndex].items[itemIndex],
-                              label: localized(newLabel),
-                            }
-                          ),
-                        })
-                      )
-                  : undefined
-              }
-            />
-          </div>
-        </div>
-      </div>
-
+                    );
+                  }
+                  setState({
+                    type: 'EditingState',
+                  });
+                }
+          }
+        />
+      )}
       {state.type === 'AddingState' && (
         <AddStatDialog
           defaultStatsAddLeft={defaultStatsAddLeft}

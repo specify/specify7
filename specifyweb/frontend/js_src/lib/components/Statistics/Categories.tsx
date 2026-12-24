@@ -13,6 +13,8 @@ import { Input } from '../Atoms/Form';
 import { icons } from '../Atoms/Icons';
 import type { Tables } from '../DataModel/types';
 import { getNoAccessTables } from '../QueryBuilder/helpers';
+import type { MoveDirection } from './Buttons';
+import { MoveButtons } from './Buttons';
 import { DeleteStatsCategory } from './DeleteCategory';
 import { generateStatUrl, makeSerializedFieldsFromPaths } from './hooks';
 import { StatItem } from './StatItems';
@@ -80,7 +82,7 @@ function ItemOverride({
   );
 }
 
-function areItemsValid(items: RA<CustomStat | DefaultStat>) {
+function areItemsValid(items: RA<CustomStat | DefaultStat>): boolean {
   const itemNameToSearch = new Set(['phantomItem', 'dynamicPhantomItem']);
   return !items.some(
     (item) =>
@@ -131,26 +133,34 @@ export function getCategorySearchItems(
 }
 
 export function Categories({
+  isPicker = false,
   pageLayout,
   target,
   formatterSpec,
   hasPermission,
   onAdd: handleAdd,
   onClick: handleClick,
+  onMove: handleMove,
   onRemove: handleRemove,
   onCategoryRename: handleCategoryRename,
   onRename: handleRename,
   onEdit: handleEdit,
   onLoad,
 }: {
+  readonly isPicker?: boolean;
   readonly pageLayout: StatLayout | undefined;
   readonly target?: StatTarget;
   readonly formatterSpec: StatFormatterSpec;
   readonly hasPermission: boolean;
   readonly onAdd: ((categoryIndex: number | undefined) => void) | undefined;
-  readonly onClick: (
+  readonly onClick?: (
     item: CustomStat | DefaultStat,
     categoryIndex?: number,
+    itemIndex?: number
+  ) => void;
+  readonly onMove?: (
+    direction: MoveDirection,
+    categoryIndex: number,
     itemIndex?: number
   ) => void;
   readonly onRemove:
@@ -173,29 +183,30 @@ export function Categories({
     | ((categoryIndex: number, itemIndex: number, newLabel: string) => void)
     | undefined;
 }): JSX.Element | null {
-  const checkEmptyItems = handleRemove === undefined;
   const targetRef = React.useRef<HTMLElement | null>(null);
   const registerTarget = (element: HTMLElement | null): void => {
     targetRef.current = element;
   };
   React.useLayoutEffect(() => {
     targetRef.current?.focus({ preventScroll: true });
-    targetRef.current?.scrollIntoView?.({ block: 'center' });
+    targetRef.current?.scrollIntoView?.({ block: 'nearest' });
   }, [target]);
 
-  /**
-   * If checkEmptyItems is false, show category. Else, check if category contains custom stats
-   * or if it contains default stats which aren't isVisible as false
-   */
-  const shouldShowCategory = (
-    items: RA<CustomStat | DefaultStat> | undefined
-  ): boolean => !checkEmptyItems || (items ?? []).some(isVisible);
+  const header =
+    'shrink-0 border-b-2 border-brand-300 px-3 py-1.5 font-semibold';
+  const rows = isPicker
+    ? 'p-0'
+    : `min-h-0 max-h-56 overflow-y-auto px-3 text-sm print:max-h-none print:overflow-visible ${
+        handleCategoryRename === undefined
+          ? 'py-1'
+          : 'grid grid-cols-[minmax(0,1fr)_max-content_auto_auto] items-center gap-x-1.5 gap-y-1 py-1.5'
+      }`;
 
   return pageLayout === undefined ? null : (
     <>
       {pageLayout.categories.map(
         ({ label, items }, categoryIndex) =>
-          shouldShowCategory(items) && (
+          (!isPicker || items.some(isVisible)) && (
             <li
               ref={
                 target?.categoryIndex === categoryIndex &&
@@ -203,42 +214,46 @@ export function Categories({
                   ? registerTarget
                   : undefined
               }
-              tabIndex={checkEmptyItems ? undefined : -1}
+              tabIndex={isPicker ? undefined : -1}
               className={
-                checkEmptyItems
+                isPicker
                   ? ''
-                  : `flex h-auto max-h-80 flex-col content-center rounded bg-[color:var(--form-foreground)] 
-                      transition outline outline-1 outline-neutral-300 dark:outline-neutral-800 focus:ring-2 focus:ring-brand-400
-                     ${typeof handleAdd === 'function' ? 'gap-2 p-4' : ''}`
+                  : 'flex min-w-0 flex-col rounded border border-gray-300 bg-[color:var(--form-foreground)] focus:ring-2 focus:ring-brand-400 dark:border-neutral-700'
               }
               key={categoryIndex}
             >
               {handleCategoryRename === undefined ? (
-                checkEmptyItems ? (
+                isPicker ? (
                   <h5 className="font-semibold">{label}</h5>
                 ) : (
-                  <h3 className="bg-brand-400 overflow-auto rounded-t p-3 pb-[0.1rem] pt-[0.1rem] text-lg font-semibold text-white">
+                  <h3 className={`${header} [overflow-wrap:anywhere]`}>
                     {label}
                   </h3>
                 )
               ) : (
-                <Input.Text
-                  required
-                  value={label.trim() === '' ? '' : label}
-                  onValueChange={(newname): void =>
-                    handleCategoryRename(newname, categoryIndex)
-                  }
-                />
+                <div className={`${header} flex items-center gap-2`}>
+                  <Input.Text
+                    required
+                    aria-label={statsText.categoryName()}
+                    className="min-w-0 flex-1 py-0.5"
+                    value={label.trim() === '' ? '' : label}
+                    onValueChange={(newname): void =>
+                      handleCategoryRename(newname, categoryIndex)
+                    }
+                  />
+                  {handleMove && (
+                    <MoveButtons
+                      count={pageLayout.categories.length}
+                      index={categoryIndex}
+                      label={label}
+                      onMove={(direction): void =>
+                        handleMove(direction, categoryIndex)
+                      }
+                    />
+                  )}
+                </div>
               )}
-              <Ul
-                className={
-                  handleCategoryRename === undefined
-                    ? `flex-1 overflow-auto ${
-                        checkEmptyItems ? 'p-0' : 'p-3 pt-3'
-                      }`
-                    : 'grid grid-cols-[auto_1fr_max-content] gap-2 overflow-auto p-2'
-                }
-              >
+              <Ul aria-label={label} className={rows}>
                 {areItemsValid(items) ? (
                   items.map((item, itemIndex) =>
                     isVisible(item) ? (
@@ -249,6 +264,18 @@ export function Categories({
                         item={item}
                         itemIndex={itemIndex}
                         key={itemIndex}
+                        moveButtons={
+                          handleMove && (
+                            <MoveButtons
+                              count={items.length}
+                              index={itemIndex}
+                              label={item.label}
+                              onMove={(direction): void =>
+                                handleMove(direction, categoryIndex, itemIndex)
+                              }
+                            />
+                          )
+                        }
                         targetRef={
                           target?.categoryIndex === categoryIndex &&
                           target.itemIndex === itemIndex
@@ -256,7 +283,9 @@ export function Categories({
                             : undefined
                         }
                         onClick={
-                          item.type === 'DefaultStat' && checkEmptyItems
+                          item.type === 'DefaultStat' &&
+                          isPicker &&
+                          handleClick !== undefined
                             ? (): void =>
                                 handleClick({
                                   type: 'DefaultStat',
@@ -274,10 +303,15 @@ export function Categories({
                                 })
                             : undefined
                         }
-                        onClone={() => handleClick(item, categoryIndex)}
+                        onClone={
+                          handleClick &&
+                          ((): void => handleClick(item, categoryIndex))
+                        }
                         onEdit={
                           // REFACTOR: Use if/else conditions
-                          checkEmptyItems || handleEdit === undefined
+                          isPicker ||
+                          handleEdit === undefined ||
+                          handleClick === undefined
                             ? undefined
                             : item.type === 'DefaultStat'
                               ? (querySpec, itemName): void =>
@@ -322,21 +356,19 @@ export function Categories({
                     ) : undefined
                   )
                 ) : (
-                  <ItemOverride item={items[0]} />
+                  <li className="col-span-full">
+                    <ItemOverride item={items[0]} />
+                  </li>
                 )}
               </Ul>
-              {typeof handleCategoryRename === 'function' ? (
-                <span className="-mt-2 flex-1" />
-              ) : null}
               {typeof handleAdd === 'function' ? (
-                <div className="flex gap-2">
+                <div className="mt-auto flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-gray-200 px-3 py-2 dark:border-neutral-700">
                   {typeof handleRemove === 'function' ? (
                     <DeleteStatsCategory
                       categoryLabel={label}
                       onDelete={() => handleRemove(categoryIndex, undefined)}
                     />
                   ) : null}
-                  <span className="-ml-2 flex-1" />
                   <Button.Small
                     variant={className.infoButton}
                     onClick={(): void => handleAdd(categoryIndex)}
@@ -350,12 +382,12 @@ export function Categories({
       )}
 
       {handleAdd !== undefined && (
-        <Button.Secondary
-          className="!p-4 font-bold outline outline-1 outline-neutral-300 dark:outline-neutral-800"
-          onClick={(): void => handleAdd(undefined)}
-        >
-          {statsText.addACategory()}
-        </Button.Secondary>
+        <li>
+          <Button.Small onClick={(): void => handleAdd(undefined)}>
+            {icons.plus}
+            {statsText.addACategory()}
+          </Button.Small>
+        </li>
       )}
     </>
   );

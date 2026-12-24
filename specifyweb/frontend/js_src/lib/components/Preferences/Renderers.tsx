@@ -12,6 +12,7 @@ import { useValidation } from '../../hooks/useValidation';
 import { commonText } from '../../localization/common';
 import { headerText } from '../../localization/header';
 import { preferencesText } from '../../localization/preferences';
+import { statsText } from '../../localization/stats';
 import { welcomeText } from '../../localization/welcome';
 import { getAvailableFonts } from '../../utils/fonts';
 import { f } from '../../utils/functools';
@@ -36,6 +37,7 @@ import {
 } from '../InitialContext/treeRanks';
 import { AttachmentPicker } from '../Molecules/AttachmentPicker';
 import { AutoComplete } from '../Molecules/AutoComplete';
+import { hasPermission } from '../Permissions/helpers';
 import { ListEdit } from '../Toolbar/ListEdit';
 import type { PreferenceItem, PreferenceRendererProps } from './types';
 import { userPreferences } from './userPreferences';
@@ -262,6 +264,7 @@ export type WelcomePageMode =
   | 'customImage'
   | 'default'
   | 'embeddedWebpage'
+  | 'statistics'
   | 'taxonTiles';
 
 export function getDefaultWelcomePageImage(isDarkMode: boolean): string {
@@ -269,7 +272,10 @@ export function getDefaultWelcomePageImage(isDarkMode: boolean): string {
     ? '/static/img/splash_screen_dark.svg'
     : '/static/img/splash_screen.svg';
 }
-const welcomePageModes: PreferenceItem<WelcomePageMode> = {
+
+const getWelcomePageModes = (
+  showStatistics: boolean
+): PreferenceItem<WelcomePageMode> => ({
   title: preferencesText.content(),
   requiresReload: false,
   visible: true,
@@ -287,6 +293,9 @@ const welcomePageModes: PreferenceItem<WelcomePageMode> = {
       value: 'taxonTiles',
       title: welcomeText.taxonTiles(),
     },
+    ...(showStatistics
+      ? [{ value: 'statistics', title: statsText.statistics() } as const]
+      : []),
     {
       value: 'customImage',
       title: preferencesText.customImage(),
@@ -300,19 +309,22 @@ const welcomePageModes: PreferenceItem<WelcomePageMode> = {
      *},
      */
   ],
-};
+});
 
 export function WelcomePageModePreferenceItem({
   value,
   onChange: handleChange,
 }: PreferenceRendererProps<WelcomePageMode>): JSX.Element {
   const [url, setUrl] = userPreferences.use('welcomePage', 'general', 'source');
+  // Keep a saved choice visible when switching to a collection without access.
+  const showStatistics =
+    value === 'statistics' || hasPermission('/querybuilder/query', 'execute');
 
   return (
     <>
       <DefaultPreferenceItemRender
         category="welcomePage"
-        definition={welcomePageModes}
+        definition={getWelcomePageModes(showStatistics)}
         item="mode"
         subcategory="general"
         value={value}

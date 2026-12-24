@@ -135,7 +135,7 @@ export async function renderEmptyStatsPage() {
   const collection = makeEmptyPreferences(collectionPreferenceDefinitions);
   const user = makeEmptyPreferences(userPreferenceDefinitions);
 
-  const result = mount(
+  const page = (
     <SetMenuContext.Provider value={f.void}>
       <UnloadProtectsContext.Provider value={[]}>
         <collectionPreferences.Context.Provider value={collection as never}>
@@ -146,9 +146,14 @@ export async function renderEmptyStatsPage() {
       </UnloadProtectsContext.Provider>
     </SetMenuContext.Provider>
   );
+  const result = mount(page);
   const getSharedLayout = () => getLayout(collection);
   return {
     ...result,
+    remount: (): void => {
+      result.rerender(<div />);
+      result.rerender(page);
+    },
     sharedLayout: await waitForInitialLoad(getSharedLayout),
     getSharedLayout,
     getPersonalLayout: () => getLayout(user),
@@ -241,9 +246,9 @@ export async function deletePage(
 }
 
 export const getCategoryInputs = (): RA<HTMLInputElement> =>
-  screen
-    .getAllByRole<HTMLInputElement>('textbox')
-    .filter((input) => input.closest('ul') === null);
+  screen.getAllByRole<HTMLInputElement>('textbox', {
+    name: statsText.categoryName(),
+  });
 
 export async function addPageWithCategory(user: User): Promise<void> {
   await addSharedPage(user, 'Stats Page');
@@ -269,9 +274,9 @@ export const getCategoryItems = (
 ) => getSharedLayout()!.at(-1)!.categories[0].items;
 
 export const getStatInputs = (categoryIndex: number): RA<HTMLInputElement> =>
-  within(getCategoryInputs()[categoryIndex].closest('li')!)
-    .getAllByRole<HTMLInputElement>('textbox')
-    .filter((input) => input.closest('ul') !== null);
+  within(
+    getCategoryInputs()[categoryIndex].closest('li')!
+  ).queryAllByRole<HTMLInputElement>('textbox', { name: statsText.itemName() });
 
 export async function saveAndReopenEditing(user: User): Promise<void> {
   const collectionSync = jest.spyOn(collectionPreferences, 'awaitSynced');

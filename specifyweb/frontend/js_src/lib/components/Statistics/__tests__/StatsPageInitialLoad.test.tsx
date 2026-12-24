@@ -37,14 +37,14 @@ describe('Statistics initial load with no saved layout', () => {
     ).toBeInTheDocument();
   });
 
-  test('renders the Shared and Private sections with their default pages', async () => {
+  test('renders the Shared and Personal sections with their default pages', async () => {
     await renderEmptyStatsPage();
     expect(
       screen.getByRole('heading', { name: statsText.shared() })
-    ).toBeInTheDocument();
+    ).not.toHaveClass('sr-only');
     expect(
-      screen.getByRole('heading', { name: statsText.private() })
-    ).toBeInTheDocument();
+      screen.getByRole('heading', { name: statsText.personal() })
+    ).not.toHaveClass('sr-only');
     expect(
       screen.getByRole('button', { name: defaultLayoutGenerated[0].label })
     ).toBeInTheDocument();

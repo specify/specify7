@@ -517,7 +517,7 @@ export const routes: RA<EnhancedRoute> = [
   {
     index: true,
     title: welcomeText.pageTitle(),
-    element: () => import('../HomePage').then(({ WelcomeView }) => WelcomeView),
+    element: () => import('../HomePage').then(({ HomePage }) => HomePage),
   },
   {
     path: 'workbench-attachment',

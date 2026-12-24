@@ -90,7 +90,7 @@ const getSharedSection = (): HTMLElement =>
   screen.getByRole('heading', { name: sharedSection }).closest('li')!;
 
 const getPrivateSection = (): HTMLElement =>
-  screen.getByRole('heading', { name: statsText.private() }).closest('li')!;
+  screen.getByRole('heading', { name: statsText.personal() }).closest('li')!;
 
 describe('Without permission to edit shared statistics', () => {
   test('the Edit button is not visible on the shared page', async () => {
@@ -108,7 +108,7 @@ describe('Without permission to edit shared statistics', () => {
 
   test('the Edit button stays hidden after returning to a shared page', async () => {
     const { user } = await renderEmptyStatsPage();
-    await user.click(getPageButtons(statsText.private())[0]);
+    await user.click(getPageButtons(statsText.personal())[0]);
     await user.click(getPageButtons(sharedSection)[0]);
 
     expect(getCurrentPageName(sharedSection)).toBeDefined();
@@ -118,7 +118,7 @@ describe('Without permission to edit shared statistics', () => {
   test('shared layout pages have no pencil or "+" icon while editing', async () => {
     const { user } = await renderEmptyStatsPage();
     // The Edit button is only available from a private page
-    await user.click(getPageButtons(statsText.private())[0]);
+    await user.click(getPageButtons(statsText.personal())[0]);
     await enterEditMode(user);
     expect(
       screen.getByRole('button', { name: commonText.save() })
@@ -143,7 +143,7 @@ describe('Without permission to edit shared statistics', () => {
 
   test('switching to a shared page while editing disables it and its statistics', async () => {
     const { user, sharedLayout } = await renderEmptyStatsPage();
-    await user.click(getPageButtons(statsText.private())[0]);
+    await user.click(getPageButtons(statsText.personal())[0]);
     await enterEditMode(user);
     await user.click(getPageButtons(sharedSection)[0]);
 
@@ -228,7 +228,7 @@ describe('Private pages without permission to edit shared statistics', () => {
   const privateStat = defaultLayoutGenerated[1].categories[0].items[0];
 
   async function openPrivateStat(user: User): Promise<HTMLElement> {
-    await user.click(getPageButtons(statsText.private())[0]);
+    await user.click(getPageButtons(statsText.personal())[0]);
     const statButton = screen
       .getAllByRole('button')
       .find(
@@ -295,7 +295,7 @@ describe('Private pages without permission to edit shared statistics', () => {
 
   test('private layout pages have a pencil and "+" icon while editing', async () => {
     const { user } = await renderEmptyStatsPage();
-    await user.click(getPageButtons(statsText.private())[0]);
+    await user.click(getPageButtons(statsText.personal())[0]);
     await enterEditMode(user);
 
     expect(

@@ -1,11 +1,15 @@
 import React from 'react';
 import type { LocalizedString } from 'typesafe-i18n';
 
+import { useId } from '../../hooks/useId';
 import { commonText } from '../../localization/common';
 import { preferencesText } from '../../localization/preferences';
 import type { RA } from '../../utils/types';
+import { clamp } from '../../utils/utils';
 import { Button } from '../Atoms/Button';
+import { className } from '../Atoms/className';
 import { Input, Select } from '../Atoms/Form';
+import { icons } from '../Atoms/Icons';
 
 type SearchItem = {
   readonly id: string;
@@ -27,6 +31,7 @@ export type SectionEntry = SearchItem & {
 type VisibleEntry = SectionEntry & { readonly parentLabel?: string };
 
 type Group = {
+  readonly icon?: JSX.Element;
   readonly title: string;
   readonly action?: JSX.Element;
   readonly entries: RA<SectionEntry>;
@@ -46,12 +51,16 @@ export function SectionSidebar({
   current,
   searchable = false,
   editing = false,
+  tabs = false,
+  tabActions,
 }: {
   readonly label: LocalizedString;
   readonly groups: RA<Group>;
   readonly current?: string;
   readonly searchable?: ControlledSearch | boolean;
   readonly editing?: boolean;
+  readonly tabs?: boolean;
+  readonly tabActions?: React.ReactNode;
 }): JSX.Element {
   const [localQuery, setLocalQuery] = React.useState('');
   const search = typeof searchable === 'object' ? searchable : undefined;
@@ -74,11 +83,31 @@ export function SectionSidebar({
             ...group,
             entries: group.entries.flatMap((entry): RA<VisibleEntry> => {
               const items = entry.getSearchItems?.(matches) ?? [];
-              if (
-                items.length === 0 &&
-                !matches(`${entry.label} ${entry.caption ?? ''}`)
-              )
-                return [];
+              const match = matches(`${entry.label} ${entry.caption ?? ''}`);
+              if (tabs)
+                return [
+                  ...(match
+                    ? [
+                        {
+                          ...entry,
+                          icon: entry.icon ?? group.icon,
+                          caption: group.title,
+                        },
+                      ]
+                    : []),
+                  ...items.map((item) => ({
+                    ...item,
+                    id: `${entry.id}:${item.id}`,
+                    caption: [
+                      group.title,
+                      entry.label === group.title ? undefined : entry.label,
+                      item.caption,
+                    ]
+                      .filter(Boolean)
+                      .join(' › '),
+                  })),
+                ];
+              if (items.length === 0 && !match) return [];
               return [
                 entry,
                 ...items.map((item) => ({
@@ -107,6 +136,26 @@ export function SectionSidebar({
     setQuery('');
     input.current?.focus();
   };
+  if (tabs)
+    return (
+      <nav
+        aria-label={label}
+        className="flex min-w-0 flex-auto flex-wrap items-center gap-x-4 print:hidden"
+      >
+        <SectionTabs current={current} groups={groups} />
+        <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2 py-1 max-sm:w-full">
+          {tabActions}
+          {searchable !== false && (
+            <TabSearch
+              label={searchLabel}
+              entries={entries}
+              query={query}
+              onChange={setQuery}
+            />
+          )}
+        </div>
+      </nav>
+    );
   return (
     <nav
       aria-label={label}
@@ -149,11 +198,12 @@ export function SectionSidebar({
           {search.notice}
         </p>
       )}
-      {visible.length === 0 ? (
-        <p role="status" className="p-2 text-sm">
+      {visible.length === 0 && (
+        <p className="w-full p-2 text-sm" role="status">
           {commonText.noResults()}
         </p>
-      ) : (
+      )}
+      {visible.length > 0 && (
         <>
           {!editing && (
             <Select
@@ -209,6 +259,161 @@ export function SectionSidebar({
         </>
       )}
     </nav>
+  );
+}
+
+function SectionTabs({
+  groups,
+  current,
+}: {
+  readonly groups: RA<Group>;
+  readonly current?: string;
+}): JSX.Element {
+  return (
+    <ul className="flex min-w-0 flex-wrap gap-x-4 gap-y-2">
+      {groups.map(({ title, icon: groupIcon, entries, action }) => (
+        <li
+          className="min-w-0 border-gray-300 dark:border-neutral-600 sm:[&+li]:border-l sm:[&+li]:pl-4"
+          key={title}
+        >
+          <div className="flex h-6 items-center gap-1">
+            <h3 className="flex items-center gap-1 px-1 text-xs font-semibold uppercase tracking-wide text-gray-600 dark:text-neutral-300 [&>svg]:h-4 [&>svg]:w-4">
+              {groupIcon}
+              {title}
+            </h3>
+            {action}
+          </div>
+          <ul className="flex min-w-0 flex-wrap gap-x-3">
+            {entries.map(
+              ({
+                id,
+                label,
+                icon,
+                action: pageAction,
+                onSelect: handleSelect,
+              }) => (
+                <li className="flex min-w-0 items-center" key={id}>
+                  <button
+                    aria-current={id === current ? 'page' : undefined}
+                    className={`flex min-w-0 max-w-xs items-center gap-1.5 overflow-x-auto whitespace-nowrap border-b-2 px-1 py-1 font-semibold [&>svg]:h-5 [&>svg]:w-5 [&>svg]:shrink-0 ${id === current ? 'border-brand-400 text-brand-400 dark:border-brand-200 dark:text-brand-200' : 'border-transparent text-gray-600 hover:border-gray-400 dark:text-neutral-400'}`}
+                    title={title}
+                    type="button"
+                    onClick={handleSelect}
+                  >
+                    {icon}
+                    {label}
+                  </button>
+                  {pageAction}
+                </li>
+              )
+            )}
+          </ul>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function TabSearch({
+  label,
+  entries,
+  query,
+  onChange: handleChange,
+}: {
+  readonly label: LocalizedString;
+  readonly entries: RA<SectionEntry>;
+  readonly query: string;
+  readonly onChange: (value: string) => void;
+}): JSX.Element {
+  const id = useId('section-search');
+  const open = query.trim() !== '';
+  const [index, setIndex] = React.useState(0);
+  const active = open ? entries[index] : undefined;
+  const activeId = active === undefined ? undefined : id(active.id);
+  const update = (value: string): void => {
+    setIndex(0);
+    handleChange(value);
+  };
+  const select = (entry: SectionEntry): void => {
+    update('');
+    entry.onSelect();
+  };
+  React.useLayoutEffect(() => {
+    if (activeId !== undefined)
+      document.getElementById(activeId)?.scrollIntoView?.({ block: 'nearest' });
+  }, [activeId]);
+  return (
+    <div className={`relative w-full sm:w-72 ${className.hasAltBackground}`}>
+      <span
+        aria-hidden
+        className="pointer-events-none absolute left-2 top-1.5 text-gray-500 dark:text-neutral-400 [&>svg]:h-5 [&>svg]:w-5"
+      >
+        {icons.search}
+      </span>
+      <Input.Generic
+        aria-activedescendant={activeId}
+        aria-autocomplete="list"
+        aria-controls={open ? id('results') : undefined}
+        aria-expanded={open}
+        aria-label={label}
+        autoComplete="off"
+        className="min-w-0 pl-9 pr-2"
+        placeholder={label}
+        role="combobox"
+        type="search"
+        value={query}
+        onBlur={(): void => update('')}
+        onKeyDown={(event): void => {
+          if (event.nativeEvent.isComposing) return;
+          if (event.key === 'Enter') {
+            event.preventDefault();
+            if (active !== undefined) select(active);
+          } else if (event.key === 'Escape' && query !== '') {
+            event.preventDefault();
+            event.stopPropagation();
+            update('');
+          } else if (
+            open &&
+            (event.key === 'ArrowUp' || event.key === 'ArrowDown')
+          ) {
+            event.preventDefault();
+            const step = event.key === 'ArrowUp' ? -1 : 1;
+            setIndex(clamp(0, index + step, entries.length - 1));
+          }
+        }}
+        onValueChange={update}
+      />
+      {open && (
+        <div
+          aria-label={label}
+          className="absolute right-0 z-10 mt-1 max-h-[min(50vh,20rem)] w-full overflow-y-auto rounded border border-gray-300 bg-[color:var(--form-foreground)] p-1 shadow-lg sm:w-80 dark:border-neutral-700"
+          id={id('results')}
+          role="listbox"
+          tabIndex={-1}
+          onMouseDown={(event): void => event.preventDefault()}
+        >
+          {entries.length === 0 && (
+            <p className="px-2 py-1 text-sm" role="status">
+              {commonText.noResults()}
+            </p>
+          )}
+          {entries.map((entry) => (
+            <button
+              aria-selected={entry === active}
+              className={`flex w-full items-center gap-2 rounded px-2 py-1 text-left text-sm hover:bg-gray-100 dark:hover:bg-neutral-700 ${entry === active ? 'bg-gray-100 dark:bg-neutral-700' : ''}`}
+              id={id(entry.id)}
+              key={entry.id}
+              role="option"
+              tabIndex={-1}
+              type="button"
+              onClick={(): void => select(entry)}
+            >
+              <EntryLabel active={entry === active} entry={entry} />
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
 

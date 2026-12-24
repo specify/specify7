@@ -139,7 +139,7 @@ export function AddStatDialog({
     <FrontEndStatsResultDialog
       label={queryText.newQueryName()}
       query={newQuery}
-      showClone={false}
+      mode="new"
       onClone={undefined}
       onClose={(): void => setNewQuery(undefined)}
       onEdit={(query): void => {

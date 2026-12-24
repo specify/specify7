@@ -113,17 +113,27 @@ describe('Statistics buttons use the button color preferences', () => {
     expect(getButton(commonText.cancel())).toHaveClass(colorClass('secondary'));
   });
 
-  test('page buttons use the secondary colors unless they are open', async () => {
-    await renderEmptyStatsPage();
-    const [openPage] = getPageButtons(statsText.shared());
-    const [closedPage] = getPageButtons(statsText.private());
+  test('the current page tab is underlined with the accent color', async () => {
+    const { user } = await renderEmptyStatsPage();
+    const [shared] = getPageButtons(statsText.shared());
+    const [personal] = getPageButtons(statsText.personal());
+    expect(shared).toHaveClass('border-brand-400');
+    expect(personal).toHaveClass('border-transparent');
+    await user.click(personal);
+    expect(personal).toHaveClass('border-brand-400');
+    expect(shared).toHaveClass('border-transparent');
+  });
 
-    expect(closedPage).toHaveClass(colorClass('secondary'));
-    expect(closedPage.className).toContain(
-      `dark:bg-[color:var(--secondary-light-button-color)]`
-    );
+  test('the editor keeps the page tabs and active underline in place', async () => {
+    const { user } = await renderEmptyStatsPage();
+    const [openPage] = getPageButtons(statsText.shared());
+    const [closedPage] = getPageButtons(statsText.personal());
+    await enterEditMode(user);
+    expect(getPageButtons(statsText.shared())[0]).toBe(openPage);
+    expect(getPageButtons(statsText.personal())[0]).toBe(closedPage);
+    expect(closedPage).toHaveClass('border-transparent');
     expect(openPage).toHaveAttribute('aria-current', 'page');
-    expect(openPage).toHaveClass('!bg-brand-400');
+    expect(openPage).toHaveClass('border-brand-400');
   });
 
   test('page dialog uses the save and secondary colors', async () => {
