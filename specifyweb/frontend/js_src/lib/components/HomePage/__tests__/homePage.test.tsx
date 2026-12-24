@@ -1,4 +1,5 @@
 import type { queries } from '@testing-library/react';
+import { within } from '@testing-library/react';
 import React from 'react';
 import {
   MemoryRouter,
@@ -8,20 +9,25 @@ import {
   useNavigationType,
 } from 'react-router-dom';
 
+import { commonText } from '../../../localization/common';
 import { preferencesText } from '../../../localization/preferences';
 import { statsText } from '../../../localization/stats';
 import { requireContext } from '../../../tests/helpers';
 import { mount } from '../../../tests/reactUtils';
 import * as permissions from '../../Permissions/helpers';
 import { BasePreferences } from '../../Preferences/BasePreferences';
+import { collectionPreferenceDefinitions } from '../../Preferences/CollectionDefinitions';
+import { collectionPreferences } from '../../Preferences/collectionPreferences';
 import type { WelcomePageMode } from '../../Preferences/Renderers';
 import { WelcomePageModePreferenceItem } from '../../Preferences/Renderers';
 import { userPreferenceDefinitions } from '../../Preferences/UserDefinitions';
 import { userPreferences } from '../../Preferences/userPreferences';
 import { UnloadProtectsContext } from '../../Router/UnloadProtect';
+import { mockStatsRequests } from '../../Statistics/__tests__/statsPageTestUtils';
 import { HomePage, WelcomeView } from '../index';
 
 requireContext();
+mockStatsRequests();
 
 afterEach(() => {
   jest.restoreAllMocks();
@@ -44,13 +50,8 @@ function ModePicker(): JSX.Element {
 }
 
 function Location(): JSX.Element {
-  const { pathname } = useLocation();
-  const action = useNavigationType();
-  return (
-    <output>
-      {action} {pathname}
-    </output>
-  );
+  const { pathname, search } = useLocation();
+  return <output>{`${useNavigationType()} ${pathname}${search}`}</output>;
 }
 
 type HomeView = ReturnType<typeof mount<typeof queries>> & {
@@ -59,8 +60,16 @@ type HomeView = ReturnType<typeof mount<typeof queries>> & {
 
 function mountHome(
   mode: WelcomePageMode = 'default',
-  path = '/specify/'
+  path = '/specify/',
+  showSearch = true
 ): HomeView {
+  const collection = new BasePreferences({
+    definitions: collectionPreferenceDefinitions,
+    values: { fetchUrl: '', resourceName: 'CollectionPreferences' },
+    defaultValues: undefined,
+    developmentGlobal: '_testCollectionPreferences',
+    syncChanges: false,
+  });
   const preferences = new BasePreferences({
     definitions: userPreferenceDefinitions,
     values: { fetchUrl: '', resourceName: 'UserPreferences' },
@@ -69,46 +78,64 @@ function mountHome(
     syncChanges: false,
   });
   preferences.set('welcomePage', 'general', 'mode', mode);
+  preferences.set('welcomePage', 'general', 'addSearchBar', showSearch);
   const view = mount(
     <userPreferences.Context.Provider value={preferences}>
       <ModePicker />
-      <UnloadProtectsContext.Provider value={[]}>
-        <MemoryRouter initialEntries={[path]}>
-          <Location />
-          <Routes>
-            <Route element={<HomePage />} path="/specify/" />
-            <Route
-              element={<WelcomeView hideSearchBar />}
-              path="/specify/express-search/"
-            />
-            <Route
-              element={<h1>{statsText.statistics()}</h1>}
-              path="/specify/stats/"
-            />
-          </Routes>
-        </MemoryRouter>
-      </UnloadProtectsContext.Provider>
+      <collectionPreferences.Context.Provider value={collection}>
+        <UnloadProtectsContext.Provider value={[]}>
+          <MemoryRouter initialEntries={[path]}>
+            <Location />
+            <Routes>
+              <Route element={<HomePage />} path="/specify/" />
+              <Route
+                element={<WelcomeView />}
+                path="/specify/express-search/"
+              />
+            </Routes>
+          </MemoryRouter>
+        </UnloadProtectsContext.Provider>
+      </collectionPreferences.Context.Provider>
     </userPreferences.Context.Provider>
   );
   return { ...view, preferences };
 }
 
-test('choosing Statistics replaces the home URL with the Statistics page', async () => {
+test('choosing Statistics shows the dashboard below Express Search on Home', async () => {
   jest.spyOn(permissions, 'hasPermission').mockReturnValue(true);
-  const { getByRole, user, preferences } = mountHome();
+  const { getByRole, getAllByRole, user, preferences } = mountHome();
   const picker = getByRole('combobox');
   expect(picker).toHaveDisplayValue(preferencesText.defaultImage());
-  expect(getByRole('searchbox')).toBeInTheDocument();
+  const search = getByRole('searchbox', { name: commonText.search() });
   await user.selectOptions(picker, statsText.statistics());
   expect(preferences.get('welcomePage', 'general', 'mode')).toBe('statistics');
-  expect(getByRole('status')).toHaveTextContent('REPLACE /specify/stats/');
+  const dashboard = within(
+    getByRole('region', { name: statsText.statistics() })
+  );
+  const filter = await dashboard.findByRole('searchbox');
+  expect(getAllByRole('searchbox')).toEqual([search, filter]);
+  expect(getByRole('status')).toHaveTextContent(/^POP \/specify\/$/u);
+  await user.type(search, 'Taxon{Enter}');
+  expect(getByRole('status')).toHaveTextContent(
+    'PUSH /specify/express-search/?q=Taxon'
+  );
 });
 
-test('a saved Statistics preference takes effect on the next visit', () => {
+test('a saved Statistics home works with Express Search turned off', async () => {
   jest.spyOn(permissions, 'hasPermission').mockReturnValue(true);
-  const { getByRole } = mountHome('statistics');
-  expect(getByRole('heading')).toHaveTextContent(statsText.statistics());
-  expect(getByRole('status')).toHaveTextContent('REPLACE /specify/stats/');
+  const { getByRole, queryByRole } = mountHome(
+    'statistics',
+    '/specify/',
+    false
+  );
+  const dashboard = within(
+    getByRole('region', { name: statsText.statistics() })
+  );
+  await expect(dashboard.findByText('826 / 430')).resolves.toBeInTheDocument();
+  expect(
+    queryByRole('searchbox', { name: commonText.search() })
+  ).not.toBeInTheDocument();
+  expect(getByRole('status')).toHaveTextContent(/^POP \/specify\/$/u);
 });
 
 test('a saved Statistics home falls back to Welcome without query execution access', () => {
@@ -118,7 +145,7 @@ test('a saved Statistics home falls back to Welcome without query execution acce
   const { getByRole } = mountHome('statistics');
   expect(allowed).toHaveBeenCalledWith('/querybuilder/query', 'execute');
   expect(getByRole('searchbox')).toBeInTheDocument();
-  expect(getByRole('status')).toHaveTextContent('POP /specify/');
+  expect(getByRole('status')).toHaveTextContent(/^POP \/specify\/$/u);
   expect(getByRole('combobox')).toHaveDisplayValue(statsText.statistics());
 });
 
@@ -130,7 +157,7 @@ test('Statistics is not offered without query execution access', () => {
   ).not.toBeInTheDocument();
 });
 
-test('the Welcome view in Express Search does not redirect to Statistics', () => {
+test('Express Search keeps its welcome image when Statistics is the home page', () => {
   jest.spyOn(permissions, 'hasPermission').mockReturnValue(true);
   const { getByRole } = mountHome('statistics', '/specify/express-search/');
   expect(getByRole('status')).toHaveTextContent('POP /specify/express-search/');

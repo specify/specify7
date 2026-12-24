@@ -3,6 +3,7 @@ import React from 'react';
 import { useHueDifference } from '../../hooks/useHueDifference';
 import { useId } from '../../hooks/useId';
 import { commonText } from '../../localization/common';
+import { statsText } from '../../localization/stats';
 import { welcomeText } from '../../localization/welcome';
 import { Button } from '../Atoms/Button';
 import { icons } from '../Atoms/Icons';
@@ -14,39 +15,46 @@ import { useDarkMode } from '../Preferences/Hooks';
 import { getDefaultWelcomePageImage } from '../Preferences/Renderers';
 import { userPreferences } from '../Preferences/userPreferences';
 import { ReactLazy } from '../Router/ReactLazy';
-import { Redirect } from '../Router/Redirect';
-import { OverlayLocation } from '../Router/Router';
 
 const TaxonTiles = ReactLazy(async () =>
   import('./TaxonTiles').then(({ TaxonTiles }) => TaxonTiles)
 );
 
-// Keep navigation in the home route because Express Search embeds WelcomeView.
+const StatisticsPanel = React.lazy(async () => ({
+  default: (await import('../Statistics/index')).StatisticsPanel,
+}));
+
 export function HomePage(): JSX.Element {
   const [mode] = userPreferences.use('welcomePage', 'general', 'mode');
-  const overlay = React.useContext(OverlayLocation);
-  return mode === 'statistics' &&
-    overlay === undefined &&
-    hasPermission('/querybuilder/query', 'execute') ? (
-    <Redirect to="/specify/stats/" />
-  ) : (
-    <WelcomeView />
-  );
-}
-
-export function WelcomeView({
-  hideSearchBar = false,
-}: {
-  readonly hideSearchBar?: boolean;
-}): JSX.Element {
-  const [mode] = userPreferences.use('welcomePage', 'general', 'mode');
-  const formId = useId('express-search')('form');
-
   const [displaySearchBar] = userPreferences.use(
     'welcomePage',
     'general',
     'addSearchBar'
   );
+  return (
+    <div className="flex h-full min-h-0 flex-col">
+      {displaySearchBar && <HomeSearchBar />}
+      {mode === 'statistics' &&
+      hasPermission('/querybuilder/query', 'execute') ? (
+        <section
+          aria-label={statsText.statistics()}
+          className="min-h-0 flex-1 overflow-auto"
+        >
+          <React.Suspense
+            fallback={<p className="p-4">{commonText.loading()}</p>}
+          >
+            <StatisticsPanel />
+          </React.Suspense>
+        </section>
+      ) : (
+        <WelcomeView />
+      )}
+    </div>
+  );
+}
+
+function HomeSearchBar(): JSX.Element {
+  const formId = useId('express-search')('form');
   const [isConfigOpen, setIsConfigOpen] = React.useState(false);
   const canEditExpressSearchConfig =
     hasToolPermission('resources', 'read') &&
@@ -54,46 +62,40 @@ export function WelcomeView({
     hasToolPermission('resources', 'update');
 
   return (
-    <div className="flex h-full flex-col">
-      {!hideSearchBar && displaySearchBar && (
-        <div className="flex justify-end gap-2 pr-4 pt-4 items-center">
-          {canEditExpressSearchConfig && (
-            <Button.BorderedGray
-              title={commonText.configureExpressSearch()}
-              onClick={() => setIsConfigOpen(true)}
-              className="!px-2"
-            >
-              {icons.cog}
-            </Button.BorderedGray>
-          )}
-          <SearchForm autoFocus={false} formId={formId} />
-          <Submit.Secondary form={formId}>
-            {commonText.search()}
-          </Submit.Secondary>
-        </div>
+    <div className="flex shrink-0 items-center justify-end gap-2 pr-4 pt-4">
+      {canEditExpressSearchConfig && (
+        <Button.BorderedGray
+          className="!px-2"
+          title={commonText.configureExpressSearch()}
+          onClick={(): void => setIsConfigOpen(true)}
+        >
+          {icons.cog}
+        </Button.BorderedGray>
       )}
+      <SearchForm autoFocus={false} formId={formId} />
+      <Submit.Secondary form={formId}>{commonText.search()}</Submit.Secondary>
       {canEditExpressSearchConfig && (
         <ExpressSearchConfigDialog
           isOpen={isConfigOpen}
-          onClose={() => setIsConfigOpen(false)}
+          onClose={(): void => setIsConfigOpen(false)}
         />
       )}
+    </div>
+  );
+}
+
+// Express Search also uses this content when no search has been submitted.
+export function WelcomeView(): JSX.Element {
+  const [mode] = userPreferences.use('welcomePage', 'general', 'mode');
+  return (
+    <div className="mx-auto flex w-full max-w-[1000px] flex-1 flex-col justify-center gap-4 p-4">
+      <span className="-ml-2 flex-1" />
       <div
-        className={`
-        mx-auto flex w-full max-w-[1000px] flex-1 flex-col justify-center gap-4 p-4
-      `}
+        className={`flex min-h-0 items-center justify-center ${mode === 'embeddedWebpage' ? 'h-5/6' : ''}`}
       >
-        <span className="-ml-2 flex-1" />
-        <div
-          className={`
-          flex min-h-0 items-center justify-center
-          ${mode === 'embeddedWebpage' ? 'h-5/6' : ''}
-        `}
-        >
-          {mode === 'taxonTiles' ? <TaxonTiles /> : <WelcomeScreenContent />}
-        </div>
-        <span className="-ml-2 flex-1" />
+        {mode === 'taxonTiles' ? <TaxonTiles /> : <WelcomeScreenContent />}
       </div>
+      <span className="-ml-2 flex-1" />
     </div>
   );
 }

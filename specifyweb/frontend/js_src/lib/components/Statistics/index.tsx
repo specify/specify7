@@ -72,10 +72,14 @@ export function StatsPage(): JSX.Element {
   );
 }
 
-function ProtectedStatsPage(): JSX.Element | null {
+function ProtectedStatsPage(): JSX.Element {
+  useMenuItem('statistics');
+  return <StatisticsPanel />;
+}
+
+export function StatisticsPanel(): JSX.Element | null {
   // REFACTOR: Make stats page component smaller.
 
-  useMenuItem('statistics');
   const [initialSharedLayout, setSharedLayout] = collectionPreferences.use(
     'statistics',
     'appearance',
