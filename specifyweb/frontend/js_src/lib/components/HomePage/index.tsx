@@ -89,11 +89,14 @@ function HomeSearchBar({
       <SearchForm autoFocus={false} formId={formId}>
         <Submit.Info>{commonText.search()}</Submit.Info>
         {canEditExpressSearchConfig && (
-          <Button.Icon
-            icon="cog"
+          <Button.BorderedGray
+            aria-label={commonText.configureExpressSearch()}
+            className="!px-2"
             title={commonText.configureExpressSearch()}
             onClick={(): void => setIsConfigOpen(true)}
-          />
+          >
+            {icons.cog}
+          </Button.BorderedGray>
         )}
       </SearchForm>
       {canEditExpressSearchConfig && (
