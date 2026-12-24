@@ -33,6 +33,7 @@ export function StatItem({
   itemIndex,
   formatterSpec,
   hasPermission,
+  targetRef,
   onRemove: handleRemove,
   onClick: handleClick,
   onEdit: handleEdit,
@@ -45,6 +46,7 @@ export function StatItem({
   readonly categoryIndex: number;
   readonly itemIndex: number;
   readonly hasPermission: boolean;
+  readonly targetRef?: React.RefCallback<HTMLElement>;
   readonly onRemove: (() => void) | undefined;
   readonly onClick: (() => void) | undefined;
   readonly onEdit:
@@ -70,6 +72,7 @@ export function StatItem({
     resolvedSpec.querySpec !== undefined ? (
     <QueryItem
       hasPermission={hasPermission}
+      targetRef={targetRef}
       label={item.label}
       querySpec={resolvedSpec.querySpec}
       value={item.itemValue}
@@ -91,6 +94,7 @@ export function StatItem({
       fetchUrl={resolvedSpec.fetchUrl}
       formatter={resolvedSpec.formatter}
       hasPermission={hasPermission}
+      targetRef={targetRef}
       label={item.label}
       pathToValue={resolvedSpec.pathToValue.toString()}
       querySpec={resolvedSpec.querySpec}
@@ -112,6 +116,7 @@ function BackEndItem({
   label,
   querySpec,
   hasPermission,
+  targetRef,
   onClick: handleClick,
   onRemove: handleRemove,
   onRename: handleRename,
@@ -124,6 +129,7 @@ function BackEndItem({
   readonly label: string;
   readonly querySpec: QuerySpec | undefined;
   readonly hasPermission: boolean;
+  readonly targetRef?: React.RefCallback<HTMLElement>;
   readonly formatter: (rawValue: any) => string | undefined;
   readonly onClick: (() => void) | undefined;
   readonly onRemove: (() => void) | undefined;
@@ -178,6 +184,7 @@ function BackEndItem({
   return (
     <StatsResult
       hasPermission={hasPermission}
+      targetRef={targetRef}
       label={label}
       query={
         querySpec === undefined
@@ -199,6 +206,7 @@ function QueryItem({
   label,
   querySpec,
   hasPermission,
+  targetRef,
   onClick: handleClick,
   onRemove: handleRemove,
   onEdit: handleEdit,
@@ -210,6 +218,7 @@ function QueryItem({
   readonly querySpec: QuerySpec;
   readonly label: string;
   readonly hasPermission: boolean;
+  readonly targetRef?: React.RefCallback<HTMLElement>;
   readonly onClick: (() => void) | undefined;
   readonly onRemove: (() => void) | undefined;
   readonly onEdit: ((querySpec: QuerySpec) => void) | undefined;
@@ -265,6 +274,7 @@ function QueryItem({
   return (
     <StatsResult
       hasPermission={hasPermission}
+      targetRef={targetRef}
       label={label}
       query={query}
       value={
