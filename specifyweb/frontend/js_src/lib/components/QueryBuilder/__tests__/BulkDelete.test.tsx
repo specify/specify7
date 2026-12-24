@@ -1,8 +1,10 @@
 import { screen, within } from '@testing-library/react';
+import type { UserEvent } from '@testing-library/user-event';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 
 import { commonText } from '../../../localization/common';
+import { formsText } from '../../../localization/forms';
 import { queryText } from '../../../localization/query';
 import { resourcesText } from '../../../localization/resources';
 import { overrideAjax } from '../../../tests/ajax';
@@ -53,8 +55,7 @@ overrideAjax('/context/view.json?name=CollectionObject', {
   },
 });
 
-// [QueryBuilder] Preview records without editing or deleting them
-test('keeps the bulk delete preview read-only for users with edit access', async () => {
+async function openBulkDelete(): Promise<UserEvent> {
   const { user } = mount(
     <MemoryRouter>
       <UnloadProtectsContext.Provider value={[]}>
@@ -74,6 +75,43 @@ test('keeps the bulk delete preview read-only for users with edit access', async
   await user.click(
     screen.getByRole('button', { name: queryText.bulkDelete() })
   );
+  return user;
+}
+
+test.each(['Cancel', 'Escape'])(
+  'clears the bulk delete confirmation count after %s',
+  async (dismiss) => {
+    const user = await openBulkDelete();
+    const deleteButton = screen.getByRole('button', {
+      name: commonText.delete(),
+    });
+    const prompt = { name: formsText.bulkDeleteFinalConfirmation() };
+    const confirmButton = {
+      name: formsText.bulkDeleteFinalConfirmationOption({ count: 1 }),
+    };
+
+    await user.click(deleteButton);
+    const warning = within(screen.getByRole('dialog', prompt));
+    await user.type(warning.getByRole('textbox'), '1');
+    expect(warning.getByRole('button', confirmButton)).toBeEnabled();
+
+    if (dismiss === 'Cancel')
+      await user.click(
+        warning.getByRole('button', { name: commonText.cancel() })
+      );
+    else await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog', prompt)).not.toBeInTheDocument();
+
+    await user.click(deleteButton);
+    const reopened = within(screen.getByRole('dialog', prompt));
+    expect(reopened.getByRole('textbox')).toHaveValue('');
+    expect(reopened.getByRole('button', confirmButton)).toBeDisabled();
+  }
+);
+
+// [QueryBuilder] Preview records without editing or deleting them
+test('keeps the bulk delete preview read-only for users with edit access', async () => {
+  const user = await openBulkDelete();
   await user.click(
     screen.getByRole('button', { name: resourcesText.preview() })
   );
