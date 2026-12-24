@@ -10,6 +10,7 @@ import { Ul } from '../Atoms';
 import { Button } from '../Atoms/Button';
 import { className } from '../Atoms/className';
 import { Input } from '../Atoms/Form';
+import { icons } from '../Atoms/Icons';
 import type { Tables } from '../DataModel/types';
 import { getNoAccessTables } from '../QueryBuilder/helpers';
 import { DeleteStatsCategory } from './DeleteCategory';
@@ -89,8 +90,49 @@ function areItemsValid(items: RA<CustomStat | DefaultStat>) {
   );
 }
 
+const isVisible = (item: CustomStat | DefaultStat): boolean =>
+  item.type === 'CustomStat' || item.isVisible === undefined;
+
+export type StatTarget = {
+  readonly categoryIndex: number;
+  readonly itemIndex?: number;
+};
+
+export function getCategorySearchItems(
+  categories: StatLayout['categories'],
+  matches: (label: string) => boolean,
+  onSelect: (target: StatTarget) => void
+) {
+  return categories.flatMap(({ label, items }, categoryIndex) => {
+    const category = {
+      id: String(categoryIndex),
+      label,
+      icon: icons.folder,
+      onSelect: (): void => onSelect({ categoryIndex }),
+    };
+    // Unresolved dynamic categories display a loading or permission message.
+    const stats = areItemsValid(items)
+      ? items.flatMap((item, itemIndex) =>
+          isVisible(item) && matches(item.label)
+            ? [
+                {
+                  id: `${categoryIndex}-${itemIndex}`,
+                  label: item.label,
+                  caption: label,
+                  icon: icons.chartBar,
+                  onSelect: (): void => onSelect({ categoryIndex, itemIndex }),
+                },
+              ]
+            : []
+        )
+      : [];
+    return matches(label) ? [category, ...stats] : stats;
+  });
+}
+
 export function Categories({
   pageLayout,
+  target,
   formatterSpec,
   hasPermission,
   onAdd: handleAdd,
@@ -102,6 +144,7 @@ export function Categories({
   onLoad,
 }: {
   readonly pageLayout: StatLayout | undefined;
+  readonly target?: StatTarget;
   readonly formatterSpec: StatFormatterSpec;
   readonly hasPermission: boolean;
   readonly onAdd: ((categoryIndex: number | undefined) => void) | undefined;
@@ -131,6 +174,14 @@ export function Categories({
     | undefined;
 }): JSX.Element | null {
   const checkEmptyItems = handleRemove === undefined;
+  const targetRef = React.useRef<HTMLElement | null>(null);
+  const registerTarget = (element: HTMLElement | null): void => {
+    targetRef.current = element;
+  };
+  React.useLayoutEffect(() => {
+    targetRef.current?.focus({ preventScroll: true });
+    targetRef.current?.scrollIntoView?.({ block: 'center' });
+  }, [target]);
 
   /**
    * If checkEmptyItems is false, show category. Else, check if category contains custom stats
@@ -138,11 +189,7 @@ export function Categories({
    */
   const shouldShowCategory = (
     items: RA<CustomStat | DefaultStat> | undefined
-  ): boolean =>
-    !checkEmptyItems ||
-    (items ?? []).some(
-      (item) => item.type === 'CustomStat' || item.isVisible === undefined
-    );
+  ): boolean => !checkEmptyItems || (items ?? []).some(isVisible);
 
   return pageLayout === undefined ? null : (
     <>
@@ -150,11 +197,18 @@ export function Categories({
         ({ label, items }, categoryIndex) =>
           shouldShowCategory(items) && (
             <li
+              ref={
+                target?.categoryIndex === categoryIndex &&
+                target.itemIndex === undefined
+                  ? registerTarget
+                  : undefined
+              }
+              tabIndex={checkEmptyItems ? undefined : -1}
               className={
                 checkEmptyItems
                   ? ''
                   : `flex h-auto max-h-80 flex-col content-center rounded bg-[color:var(--form-foreground)] 
-                      transition outline outline-1 outline-neutral-300 dark:outline-neutral-800 
+                      transition outline outline-1 outline-neutral-300 dark:outline-neutral-800 focus:ring-2 focus:ring-brand-400
                      ${typeof handleAdd === 'function' ? 'gap-2 p-4' : ''}`
               }
               key={categoryIndex}
@@ -187,8 +241,7 @@ export function Categories({
               >
                 {areItemsValid(items) ? (
                   items.map((item, itemIndex) =>
-                    item.type === 'CustomStat' ||
-                    item.isVisible === undefined ? (
+                    isVisible(item) ? (
                       <StatItem
                         categoryIndex={categoryIndex}
                         formatterSpec={formatterSpec}
@@ -196,6 +249,12 @@ export function Categories({
                         item={item}
                         itemIndex={itemIndex}
                         key={itemIndex}
+                        targetRef={
+                          target?.categoryIndex === categoryIndex &&
+                          target.itemIndex === itemIndex
+                            ? registerTarget
+                            : undefined
+                        }
                         onClick={
                           item.type === 'DefaultStat' && checkEmptyItems
                             ? (): void =>

@@ -26,7 +26,8 @@ import { collectionPreferences } from '../Preferences/collectionPreferences';
 import { userPreferences } from '../Preferences/userPreferences';
 import { AddStatDialog } from './AddStatDialog';
 import { StatsRefreshButton } from './Buttons';
-import { Categories } from './Categories';
+import type { StatTarget } from './Categories';
+import { Categories, getCategorySearchItems } from './Categories';
 import {
   applyRefreshLayout,
   getBackendUrlToFetch,
@@ -179,6 +180,7 @@ function ProtectedStatsPage(): JSX.Element | null {
   const [activePage, setActivePage] = React.useState<{
     readonly isShared: boolean;
     readonly pageIndex: number;
+    readonly target?: StatTarget;
   }>({
     isShared: true,
     pageIndex: 0,
@@ -638,9 +640,13 @@ function ProtectedStatsPage(): JSX.Element | null {
                       onClick={(): void => editPage()}
                     />
                   ) : undefined,
-                  entries: pages.map(({ label }, pageIndex) => ({
+                  entries: pages.map(({ label, categories }, pageIndex) => ({
                     id: String(isShared) + '-' + pageIndex,
                     label,
+                    getSearchItems: (matches) =>
+                      getCategorySearchItems(categories, matches, (target) =>
+                        setActivePage({ isShared, pageIndex, target })
+                      ),
                     onSelect: (): void =>
                       setActivePage({ isShared, pageIndex }),
                     action: editable ? (
@@ -757,6 +763,7 @@ function ProtectedStatsPage(): JSX.Element | null {
               formatterSpec={formatterSpec}
               hasPermission={canEditIndex(activePage.isShared)}
               pageLayout={pageLayout}
+              target={activePage.target}
               onAdd={
                 isEditing && canEditIndex(activePage.isShared)
                   ? (categoryindex): void =>
