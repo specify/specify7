@@ -4,20 +4,35 @@ import { useHueDifference } from '../../hooks/useHueDifference';
 import { useId } from '../../hooks/useId';
 import { commonText } from '../../localization/common';
 import { welcomeText } from '../../localization/welcome';
+import { Button } from '../Atoms/Button';
+import { icons } from '../Atoms/Icons';
 import { Submit } from '../Atoms/Submit';
+import { ExpressSearchConfigDialog } from '../ExpressSearchConfig/ExpressSearchConfigDialog';
 import { SearchForm } from '../Header/ExpressSearchTask';
+import { hasPermission, hasToolPermission } from '../Permissions/helpers';
 import { useDarkMode } from '../Preferences/Hooks';
 import { getDefaultWelcomePageImage } from '../Preferences/Renderers';
 import { userPreferences } from '../Preferences/userPreferences';
-import { icons } from '../Atoms/Icons';
-import { Button } from '../Atoms/Button';
 import { ReactLazy } from '../Router/ReactLazy';
-import { ExpressSearchConfigDialog } from '../ExpressSearchConfig/ExpressSearchConfigDialog';
-import { hasToolPermission } from '../Permissions/helpers';
+import { Redirect } from '../Router/Redirect';
+import { OverlayLocation } from '../Router/Router';
 
 const TaxonTiles = ReactLazy(async () =>
   import('./TaxonTiles').then(({ TaxonTiles }) => TaxonTiles)
 );
+
+// Keep navigation in the home route because Express Search embeds WelcomeView.
+export function HomePage(): JSX.Element {
+  const [mode] = userPreferences.use('welcomePage', 'general', 'mode');
+  const overlay = React.useContext(OverlayLocation);
+  return mode === 'statistics' &&
+    overlay === undefined &&
+    hasPermission('/querybuilder/query', 'execute') ? (
+    <Redirect to="/specify/stats/" />
+  ) : (
+    <WelcomeView />
+  );
+}
 
 export function WelcomeView({
   hideSearchBar = false,
@@ -100,7 +115,7 @@ function WelcomeScreenContent(): JSX.Element {
       src={source}
       title={welcomeText.pageTitle()}
     />
-  ) : mode === 'default' ? (
+  ) : mode === 'default' || mode === 'statistics' ? (
     <DefaultSplashScreen source={getDefaultWelcomePageImage(isDarkMode)} />
   ) : mode === 'critterless' ? (
     <DefaultSplashScreen source={getCritterlessWelcomePageImage(isDarkMode)} />
