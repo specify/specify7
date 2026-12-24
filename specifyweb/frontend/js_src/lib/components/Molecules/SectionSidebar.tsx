@@ -40,18 +40,31 @@ type ControlledSearch = {
   readonly notice?: LocalizedString;
 };
 
+const sidebarStyle = {
+  nav: 'flex min-h-0 min-w-0 shrink-0 flex-col gap-2 md:w-56 lg:w-64 md:rounded-md md:border md:border-gray-300 md:bg-[color:var(--form-foreground)] md:p-2 dark:md:border-neutral-700 print:hidden',
+  search: 'relative flex items-center',
+  results: '',
+};
+const tabStyle = {
+  nav: 'flex min-w-0 flex-auto flex-wrap items-center gap-x-5 print:hidden',
+  search: 'relative my-2 ml-auto flex w-full items-center sm:w-64',
+  results: 'max-h-60 w-full pb-2',
+};
+
 export function SectionSidebar({
   label,
   groups,
   current,
   searchable = false,
   editing = false,
+  tabs = false,
 }: {
   readonly label: LocalizedString;
   readonly groups: RA<Group>;
   readonly current?: string;
   readonly searchable?: ControlledSearch | boolean;
   readonly editing?: boolean;
+  readonly tabs?: boolean;
 }): JSX.Element {
   const [localQuery, setLocalQuery] = React.useState('');
   const search = typeof searchable === 'object' ? searchable : undefined;
@@ -93,6 +106,8 @@ export function SectionSidebar({
   const entries = visible.flatMap((group) => group.entries);
   const selected = entries.find((entry) => entry.id === current);
   const showFirst = search !== undefined && query.trim() !== '';
+  const showTabs = tabs && query.trim() === '' && visible.length > 0;
+  const style = tabs ? tabStyle : sidebarStyle;
   React.useEffect(() => {
     // Keep the first ranked match in view while typing, even after a long scroll.
     if (showFirst && document.activeElement === input.current && list.current) {
@@ -108,12 +123,10 @@ export function SectionSidebar({
     input.current?.focus();
   };
   return (
-    <nav
-      aria-label={label}
-      className="flex min-h-0 min-w-0 shrink-0 flex-col gap-2 md:w-56 lg:w-64 md:rounded-md md:border md:border-gray-300 md:bg-[color:var(--form-foreground)] md:p-2 dark:md:border-neutral-700 print:hidden"
-    >
+    <nav aria-label={label} className={style.nav}>
+      {showTabs && <SectionTabs current={current} groups={groups} />}
       {searchable !== false && (
-        <div className="relative flex items-center">
+        <div className={style.search}>
           <Input.Generic
             type="search"
             forwardRef={input}
@@ -149,11 +162,12 @@ export function SectionSidebar({
           {search.notice}
         </p>
       )}
-      {visible.length === 0 ? (
-        <p role="status" className="p-2 text-sm">
+      {visible.length === 0 && (
+        <p className="w-full p-2 text-sm" role="status">
           {commonText.noResults()}
         </p>
-      ) : (
+      )}
+      {!showTabs && visible.length > 0 && (
         <>
           {!editing && (
             <Select
@@ -182,7 +196,7 @@ export function SectionSidebar({
           )}
           <ul
             ref={list}
-            className={`min-h-0 flex-col gap-3 overflow-y-auto md:flex ${editing ? 'flex max-h-60 md:max-h-none' : 'hidden'}`}
+            className={`min-h-0 flex-col gap-3 overflow-y-auto md:flex ${editing ? 'flex max-h-60 md:max-h-none' : 'hidden'} ${style.results}`}
           >
             {visible.map((group) => (
               <li key={group.title}>
@@ -209,6 +223,40 @@ export function SectionSidebar({
         </>
       )}
     </nav>
+  );
+}
+
+function SectionTabs({
+  groups,
+  current,
+}: {
+  readonly groups: RA<Group>;
+  readonly current?: string;
+}): JSX.Element {
+  return (
+    <ul className="flex min-w-0 flex-wrap gap-x-5">
+      {groups.map(({ title, entries }) => (
+        <li className="min-w-0" key={title}>
+          <h3 className="sr-only">{title}</h3>
+          <ul className="flex flex-wrap gap-x-5">
+            {entries.map(({ id, label, icon, onSelect: handleSelect }) => (
+              <li className="min-w-0" key={id}>
+                <button
+                  aria-current={id === current ? 'page' : undefined}
+                  className={`flex min-w-0 items-center gap-2 border-b-[3px] px-1 py-3 font-semibold [overflow-wrap:anywhere] [&>svg]:h-5 [&>svg]:w-5 [&>svg]:shrink-0 ${id === current ? 'border-brand-400 text-brand-400 dark:border-brand-200 dark:text-brand-200' : 'border-transparent text-gray-600 hover:border-gray-300 dark:text-neutral-400'}`}
+                  title={title}
+                  type="button"
+                  onClick={handleSelect}
+                >
+                  {icon}
+                  {label}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </li>
+      ))}
+    </ul>
   );
 }
 
