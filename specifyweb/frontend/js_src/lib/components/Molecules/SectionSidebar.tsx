@@ -7,15 +7,21 @@ import type { RA } from '../../utils/types';
 import { Button } from '../Atoms/Button';
 import { Input, Select } from '../Atoms/Form';
 
-type Entry = {
+type SearchItem = {
   readonly id: string;
   readonly label: string;
   readonly caption?: string;
   readonly icon?: JSX.Element;
+  readonly onSelect: () => void;
+};
+
+type Entry = SearchItem & {
   readonly count?: number;
   readonly href?: string;
-  readonly onSelect: () => void;
   readonly action?: JSX.Element;
+  readonly getSearchItems?: (
+    matches: (label: string) => boolean
+  ) => RA<SearchItem>;
 };
 
 type Group = {
@@ -41,15 +47,32 @@ export function SectionSidebar({
   const input = React.useRef<HTMLInputElement>(null);
   const list = React.useRef<HTMLUListElement>(null);
   const terms = query.trim().toLowerCase().split(/\s+/u);
+  const matches = (text: string): boolean => {
+    const normalized = text.toLowerCase();
+    return terms.every((term) => normalized.includes(term));
+  };
+  type VisibleEntry = Entry & { readonly parentLabel?: string };
   const visible =
     query.trim() === ''
       ? groups
       : groups
           .map((group) => ({
             ...group,
-            entries: group.entries.filter(({ label, caption }) => {
-              const text = `${label} ${caption ?? ''}`.toLowerCase();
-              return terms.every((term) => text.includes(term));
+            entries: group.entries.flatMap((entry): RA<VisibleEntry> => {
+              const items = entry.getSearchItems?.(matches) ?? [];
+              if (
+                items.length === 0 &&
+                !matches(`${entry.label} ${entry.caption ?? ''}`)
+              )
+                return [];
+              return [
+                entry,
+                ...items.map((item) => ({
+                  ...item,
+                  id: `${entry.id}:${item.id}`,
+                  parentLabel: entry.label,
+                })),
+              ];
             }),
           }))
           .filter((group) => group.entries.length > 0);
@@ -120,11 +143,15 @@ export function SectionSidebar({
               )}
               {visible.map((group) => (
                 <optgroup key={group.title} label={group.title}>
-                  {group.entries.map((entry) => (
+                  {group.entries.map((entry: VisibleEntry) => (
                     <option key={entry.id} value={entry.id}>
-                      {entry.caption && entry.caption !== entry.label
-                        ? `${entry.label} (${entry.caption})`
-                        : entry.label}
+                      {entry.parentLabel !== undefined
+                        ? [entry.parentLabel, entry.caption, entry.label]
+                            .filter(Boolean)
+                            .join(' › ')
+                        : entry.caption && entry.caption !== entry.label
+                          ? `${entry.label} (${entry.caption})`
+                          : entry.label}
                     </option>
                   ))}
                 </optgroup>
@@ -144,7 +171,7 @@ export function SectionSidebar({
                   {group.action}
                 </div>
                 <ul className="flex flex-col gap-0.5">
-                  {group.entries.map((entry) => {
+                  {group.entries.map((entry: VisibleEntry) => {
                     const active = entry.id === current;
                     const style = `flex min-w-0 flex-1 items-center gap-2.5 rounded border-l-4 px-2 py-2 text-left text-sm
                   ${active ? 'border-brand-400 bg-[color-mix(in_srgb,var(--accent-color-300)_18%,transparent)] font-semibold dark:border-brand-200' : 'border-transparent hover:bg-gray-100 dark:hover:bg-neutral-700'}`;
@@ -177,7 +204,15 @@ export function SectionSidebar({
                     );
                     return (
                       <li className="flex items-center" key={entry.id}>
-                        {entry.href === undefined ? (
+                        {entry.parentLabel !== undefined ? (
+                          <button
+                            type="button"
+                            className={`ml-2 ${style}`}
+                            onClick={entry.onSelect}
+                          >
+                            {children}
+                          </button>
+                        ) : entry.href === undefined ? (
                           <Button.Small
                             className={`min-w-0 max-w-xs flex-1 !justify-start overflow-x-auto normal-case !dark:bg-[color:var(--secondary-light-button-color)] ${active ? '!bg-brand-400 !text-white !ring-brand-300' : ''}`}
                             aria-current={active ? 'page' : undefined}
