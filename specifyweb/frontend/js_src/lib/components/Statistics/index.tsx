@@ -568,9 +568,9 @@ export function StatisticsPanel({
   const pageKey = `${String(activePage.isShared)}-${activePage.pageIndex}`;
   const navigation = (
     <SectionSidebar
+      searchable
       tabs
       label={statsText.statistics()}
-      searchable={!preview}
       current={pageKey}
       groups={Object.values(layout).flatMap((pages, index) => {
         if (pages === undefined) return [];

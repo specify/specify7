@@ -120,12 +120,22 @@ test('choosing Statistics shows the dashboard below Express Search on Home', asy
   const picker = getByRole('combobox');
   expect(picker).toHaveDisplayValue(preferencesText.defaultImage());
   const search = getByRole('searchbox', { name: commonText.search() });
+  expect(getByRole('search')).not.toHaveClass(
+    '[&_input[type=search]]:bg-white'
+  );
   expect(getByRole('search')).toHaveClass('mx-auto');
   await user.type(search, 'Taxon');
   await user.selectOptions(picker, statsText.statistics());
   expect(preferences.get('welcomePage', 'general', 'mode')).toBe('statistics');
   const preview = getByRole('region', { name: statsText.statistics() });
   await within(preview).findByText('826 / 430');
+  expect(getByRole('search')).toHaveClass('[&_input[type=search]]:bg-white');
+  const statsSearch = within(preview).getByRole('combobox', {
+    name: commonText.searchFor({ resource: statsText.statistics() }),
+  });
+  await user.type(statsSearch, 'EtOH{Enter}');
+  expect(document.activeElement).toHaveTextContent('EtOH');
+  expect(search).toHaveValue('Taxon');
   expect(getAllByRole('searchbox')).toEqual([search]);
   expect(getByRole('search')).toHaveClass('mx-auto');
   expect(search.compareDocumentPosition(preview)).toBe(
@@ -246,6 +256,7 @@ test('a saved Statistics home works with Express Search turned off', async () =>
     getByRole('region', { name: statsText.statistics() })
   );
   await expect(dashboard.findByText('826 / 430')).resolves.toBeInTheDocument();
+  expect(dashboard.getByRole('combobox')).toBeEnabled();
   expect(
     queryByRole('searchbox', { name: commonText.search() })
   ).not.toBeInTheDocument();

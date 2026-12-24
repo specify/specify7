@@ -43,7 +43,7 @@ export function HomePage(): JSX.Element {
     >
       {displaySearchBar && (
         <div className="shrink-0 px-4 pt-4">
-          <HomeSearchBar />
+          <HomeSearchBar showStatistics={showStatistics} />
         </div>
       )}
       {showStatistics ? (
@@ -59,7 +59,11 @@ export function HomePage(): JSX.Element {
   );
 }
 
-function HomeSearchBar(): JSX.Element {
+function HomeSearchBar({
+  showStatistics,
+}: {
+  readonly showStatistics: boolean;
+}): JSX.Element {
   const formId = useId('express-search')('form');
   const [isConfigOpen, setIsConfigOpen] = React.useState(false);
   const canEditExpressSearchConfig =
@@ -69,7 +73,11 @@ function HomeSearchBar(): JSX.Element {
 
   return (
     <div
-      className="relative mx-auto w-full max-w-lg [&_input[type=search]]:min-w-0 [&_input[type=search]]:pl-10 [&_input[type=search]]:pr-2"
+      className={`relative mx-auto w-full max-w-lg [&_input[type=search]]:min-w-0 [&_input[type=search]]:pl-10 [&_input[type=search]]:pr-2 ${
+        showStatistics
+          ? '[&_input[type=search]]:bg-white dark:[&_input[type=search]]:bg-neutral-900'
+          : ''
+      }`}
       role="search"
     >
       <span
