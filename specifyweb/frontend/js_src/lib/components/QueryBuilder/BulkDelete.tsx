@@ -4,17 +4,17 @@ import { useBooleanState } from '../../hooks/useBooleanState';
 import { commonText } from '../../localization/common';
 import { formsText } from '../../localization/forms';
 import { queryText } from '../../localization/query';
+import { resourcesText } from '../../localization/resources';
 import { ajax } from '../../utils/ajax';
 import type { RA } from '../../utils/types';
 import { Button } from '../Atoms/Button';
 import { Input } from '../Atoms/Form';
-import { LoadingContext } from '../Core/Contexts';
+import { LoadingContext, ReadOnlyContext } from '../Core/Contexts';
 import type { SpecifyResource } from '../DataModel/legacyTypes';
 import type { SpecifyTable } from '../DataModel/specifyTable';
 import type { SpQuery } from '../DataModel/types';
 import { RecordSelectorFromIds } from '../FormSliders/RecordSelectorFromIds';
 import { Dialog } from '../Molecules/Dialog';
-import { resourcesText } from '../../localization/resources';
 
 export function QueryBulkDelete({
   table,
@@ -131,22 +131,25 @@ export function BulkDeletionDialog({
         {formsText.deleteConfirmationDescription()}
       </Dialog>
       {isPreviewOpen && (
-        <RecordSelectorFromIds
-          defaultIndex={0}
-          dialog="modal"
-          headerButtons={undefined}
-          ids={ids}
-          isDependent={false}
-          newResource={undefined}
-          table={table}
-          title={queryText.queryResults()}
-          onAdd={undefined}
-          onClone={undefined}
-          onClose={closePreview}
-          onDelete={undefined}
-          onSaved={(): void => undefined}
-          onSlide={undefined}
-        />
+        <ReadOnlyContext.Provider value>
+          <RecordSelectorFromIds
+            canRemove={false}
+            defaultIndex={0}
+            dialog="modal"
+            headerButtons={undefined}
+            ids={ids}
+            isDependent={false}
+            newResource={undefined}
+            table={table}
+            title={queryText.queryResults()}
+            onAdd={undefined}
+            onClone={undefined}
+            onClose={closePreview}
+            onDelete={undefined}
+            onSaved={(): void => undefined}
+            onSlide={undefined}
+          />
+        </ReadOnlyContext.Provider>
       )}
       {isWarningOpen && (
         <Dialog
