@@ -198,8 +198,8 @@ export function Categories({
     ? 'p-0'
     : `min-h-0 max-h-56 overflow-y-auto px-3 text-sm print:max-h-none print:overflow-visible ${
         handleCategoryRename === undefined
-          ? 'divide-y divide-gray-100 py-1 dark:divide-neutral-700'
-          : 'grid grid-cols-[minmax(0,1fr)_max-content_auto_auto] items-center gap-1.5 py-2'
+          ? 'py-1'
+          : 'grid grid-cols-[minmax(0,1fr)_max-content_auto_auto] items-center gap-x-1.5 gap-y-1 py-1.5'
       }`;
 
   return pageLayout === undefined ? null : (

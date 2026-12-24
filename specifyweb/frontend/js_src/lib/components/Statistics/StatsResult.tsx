@@ -43,7 +43,7 @@ export function StatsResult({
         <Input.Text
           required
           aria-label={statsText.itemName()}
-          className="min-w-0 py-0.5"
+          className="min-w-0 py-0"
           forwardRef={targetRef}
           value={label}
           onValueChange={handleRename}
@@ -75,7 +75,7 @@ export function StatsResult({
         className="flex focus:ring-2 focus:ring-inset focus:ring-brand-400"
       >
         <Button.LikeLink
-          className="min-w-0 flex-1 !items-baseline justify-between rounded py-1 text-sm enabled:hover:underline focus-visible:ring-2 focus-visible:ring-brand-400"
+          className="min-w-0 flex-1 !items-baseline justify-between rounded text-sm leading-5 enabled:hover:underline focus-visible:ring-2 focus-visible:ring-brand-400"
           onClick={handleClickResolved}
         >
           <span className="min-w-0 [overflow-wrap:anywhere]">{label}</span>

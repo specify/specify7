@@ -744,7 +744,7 @@ export function StatisticsPanel({
 
   return (
     <Form
-      className="mx-auto w-full max-w-[88rem] p-4"
+      className="w-full p-4"
       onSubmit={(): void => {
         setState({ type: 'DefaultState' });
         if (activePage.indexBeforeMove !== undefined)
