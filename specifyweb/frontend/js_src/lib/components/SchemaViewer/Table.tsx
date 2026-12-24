@@ -19,6 +19,7 @@ import { TableIcon } from '../Molecules/TableIcon';
 import type { SchemaViewerValue } from './helpers';
 import type { MemberFilter } from './Members';
 import { Members } from './Members';
+import { OverviewList } from './OverviewList';
 
 export function SchemaViewerTable({
   table,
@@ -113,6 +114,10 @@ export function SchemaViewerTable({
               <dd>{booleanFormatter(table.isSystem)}</dd>
             </div>
           </dl>
+          <div className="flex shrink-0 flex-wrap items-start gap-6">
+            <OverviewList section="fields" table={table} />
+            <OverviewList section="relationships" table={table} />
+          </div>
         </div>
       ) : (
         <Members

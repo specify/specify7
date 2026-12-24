@@ -1,8 +1,9 @@
 import type { queries } from '@testing-library/react';
-import { within } from '@testing-library/react';
+import { act, within } from '@testing-library/react';
 import React from 'react';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 
+import { commonText } from '../../../localization/common';
 import { schemaText } from '../../../localization/schema';
 import { requireContext } from '../../../tests/helpers';
 import { mount } from '../../../tests/reactUtils';
@@ -50,6 +51,76 @@ test('only the directory mounts on entry and counts exclude relationships', asyn
   expect(within(getByRole('rowgroup')).getAllByRole('row')).toHaveLength(
     table.relationships.length
   );
+});
+
+test('overview lists searchable fields alongside the relationship map and links to field details', async () => {
+  const { getByRole, user, router } = openViewer('#collectionobject');
+  const fields = within(getByRole('region', { name: schemaText.fields() }));
+  const { literalFields } = genericTables.CollectionObject;
+  expect(fields.getAllByRole('link')).toHaveLength(literalFields.length);
+
+  await user.click(
+    fields.getByRole('searchbox', {
+      name: commonText.searchFor({ resource: schemaText.fields() }),
+    })
+  );
+  await user.paste('catalogNumber');
+  expect(fields.getAllByRole('link').length).toBeLessThan(literalFields.length);
+  expect(getByRole('link', { name: 'determinations' })).toHaveAttribute(
+    'href',
+    '#collectionobject/relationships/determinations'
+  );
+  await user.click(fields.getByRole('link', { name: /^catalogNumber\b/u }));
+  const id = '#collectionobject/fields/catalogNumber';
+  expect(router.state.location.hash).toBe(id);
+  expect(
+    within(getByRole('table')).getByRole('link', { current: 'location' })
+  ).toHaveAttribute('href', id);
+});
+
+test.each([
+  ['CollectionObject', 'determinations', schemaText.oneToMany(), '1 → ∞'],
+  ['CollectionObject', 'accession', schemaText.manyToOne(), '∞ → 1'],
+  ['CollectionObject', 'cojo', schemaText.oneToOne(), '1 → 1'],
+  ['AutoNumberingScheme', 'collections', schemaText.manyToMany(), '∞ → ∞'],
+  ['Locality', 'geoCoordDetails', schemaText.zeroToOne(), '1 → 0..1'],
+])(
+  'the map shows the relationship direction for %s.%s',
+  (table, name, type, marker) => {
+    const { getByRole } = openViewer(`#${table}`);
+    const map = getByRole('region', { name: schemaText.relationships() });
+    const row = within(map)
+      .getAllByRole('listitem')
+      .find((item) => within(item).queryByRole('link', { name }) !== null)!;
+    expect(row).toHaveTextContent(type);
+    expect(within(row).getByText(marker)).toHaveAttribute(
+      'aria-hidden',
+      'true'
+    );
+  }
+);
+
+test('map links select a relationship and support Back and Forward to the related table', async () => {
+  const { getByRole, queryByRole, user, router } =
+    openViewer('#CollectionObject');
+  const id = '#collectionobject/relationships/determinations';
+  await user.click(getByRole('link', { name: 'determinations' }));
+  expect(
+    within(getByRole('table')).getByRole('link', { current: 'location' })
+  ).toHaveAttribute('href', id);
+  await user.click(
+    within(getByRole('row', { name: /^determinations /u })).getByRole('link', {
+      name: 'Determination',
+    })
+  );
+  expect(router.state.location.hash).toBe('#determination');
+  await act(async () => router.navigate(-1));
+  expect(
+    within(getByRole('table')).getByRole('link', { current: 'location' })
+  ).toHaveAttribute('href', id);
+  await act(async () => router.navigate(1));
+  expect(router.state.location.hash).toBe('#determination');
+  expect(queryByRole('table')).not.toBeInTheDocument();
 });
 
 test.each([

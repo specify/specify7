@@ -839,6 +839,17 @@ export const schemaText = createDictionary({
     'ru-ru': 'Печать',
     'uk-ua': 'Друк',
   },
+  zeroToOne: {
+    'en-us': 'Zero to one',
+    'de-ch': 'Null zu eins',
+    'es-es': 'Cero a uno',
+    'fr-fr': 'Zéro à un',
+    'hr-hr': 'Nula prema jedan',
+    nb: 'Null til én',
+    'pt-br': 'Zero para um',
+    'ru-ru': 'Ноль к одному',
+    'uk-ua': 'Нуль до одного',
+  },
   databaseSchema: {
     'en-us': 'Database Schema',
     'ru-ru': 'Схема базы данных',

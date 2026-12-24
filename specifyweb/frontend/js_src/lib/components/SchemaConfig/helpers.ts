@@ -85,6 +85,7 @@ export function getItemType(
 }
 
 export const localizedRelationshipTypes: IR<string> = {
+  'zero-to-one': schemaText.zeroToOne(),
   'one-to-one': schemaText.oneToOne(),
   'one-to-many': schemaText.oneToMany(),
   'many-to-one': schemaText.manyToOne(),
