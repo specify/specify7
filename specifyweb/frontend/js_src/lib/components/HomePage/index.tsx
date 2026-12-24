@@ -37,39 +37,34 @@ export function HomePage(): JSX.Element {
     mode === 'statistics' && hasPermission('/querybuilder/query', 'execute');
   return (
     <div
-      className={
+      className={`flex h-full min-h-0 flex-col ${
         showStatistics
-          ? 'h-full overflow-auto bg-[color:color-mix(in_srgb,var(--form-background)_35%,var(--background))]'
-          : 'h-full'
-      }
+          ? 'overflow-auto bg-[color:color-mix(in_srgb,var(--form-background)_35%,var(--background))]'
+          : ''
+      }`}
     >
-      <div
-        className={
-          showStatistics
-            ? 'mx-auto flex w-full max-w-[88rem] flex-col gap-6 px-4 py-6 sm:px-8 sm:py-10'
-            : 'flex h-full min-h-0 flex-col'
-        }
-      >
-        {displaySearchBar && <HomeSearchBar centered={showStatistics} />}
-        {showStatistics ? (
-          <section aria-label={statsText.statistics()}>
-            <React.Suspense fallback={<p>{commonText.loading()}</p>}>
-              <StatisticsPanel preview />
-            </React.Suspense>
-          </section>
-        ) : (
-          <WelcomeView />
-        )}
-      </div>
+      {displaySearchBar && (
+        <div className="shrink-0 px-4 pt-6 sm:px-8 sm:pt-14">
+          <HomeSearchBar />
+        </div>
+      )}
+      {showStatistics ? (
+        <section
+          aria-label={statsText.statistics()}
+          className="mx-auto w-full max-w-[88rem] shrink-0 px-4 py-6 sm:px-8 sm:py-10"
+        >
+          <React.Suspense fallback={<p>{commonText.loading()}</p>}>
+            <StatisticsPanel preview />
+          </React.Suspense>
+        </section>
+      ) : (
+        <WelcomeView />
+      )}
     </div>
   );
 }
 
-function HomeSearchBar({
-  centered,
-}: {
-  readonly centered: boolean;
-}): JSX.Element {
+function HomeSearchBar(): JSX.Element {
   const formId = useId('express-search')('form');
   const [isConfigOpen, setIsConfigOpen] = React.useState(false);
   const canEditExpressSearchConfig =
@@ -79,7 +74,8 @@ function HomeSearchBar({
 
   return (
     <div
-      className={`flex shrink-0 items-center gap-2 ${centered ? 'mx-auto w-full max-w-xl sm:my-4 [&>form]:min-w-0 [&>form]:flex-1 [&_input[type=search]]:min-w-0 [&_input[type=search]]:px-3' : 'justify-end pr-4 pt-4'}`}
+      role="search"
+      className="mx-auto flex w-full max-w-xl items-center gap-2 [&>form]:min-w-0 [&>form]:flex-1 [&_input[type=search]]:min-w-0 [&_input[type=search]]:px-3"
     >
       {canEditExpressSearchConfig && (
         <Button.BorderedGray

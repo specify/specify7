@@ -35,14 +35,14 @@ export function FrontEndStatsResultDialog({
   query: originalQuery,
   onClose: handleClose,
   label,
-  showClone,
+  mode,
   onEdit: handleEdit,
   onClone: handleClone,
 }: {
   readonly query: SpecifyResource<SpQuery>;
   readonly onClose: () => void;
   readonly label: string;
-  readonly showClone: boolean;
+  readonly mode: 'new' | 'preview' | 'statistic';
   readonly onEdit: ((querySpec: QuerySpec) => void) | undefined;
   readonly onClone: ((querySpec: QuerySpec) => void) | undefined;
 }): JSX.Element | null {
@@ -58,7 +58,7 @@ export function FrontEndStatsResultDialog({
     <Dialog
       buttons={
         <div className="flex flex-1 gap-2">
-          {showClone && (
+          {mode === 'statistic' && (
             <Button.Secondary
               disabled={handleClone === undefined}
               onClick={(): void => {
@@ -95,7 +95,7 @@ export function FrontEndStatsResultDialog({
       onClose={handleClose}
     >
       <QueryBuilder
-        autoRun={showClone}
+        autoRun={mode !== 'new'}
         forceCollection={undefined}
         isEmbedded
         query={originalQuery}

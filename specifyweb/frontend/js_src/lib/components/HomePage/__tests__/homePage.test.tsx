@@ -10,6 +10,7 @@ import {
 } from 'react-router-dom';
 
 import { commonText } from '../../../localization/common';
+import { formsText } from '../../../localization/forms';
 import { preferencesText } from '../../../localization/preferences';
 import { statsText } from '../../../localization/stats';
 import { requireContext } from '../../../tests/helpers';
@@ -24,6 +25,7 @@ import type { WelcomePageMode } from '../../Preferences/Renderers';
 import { WelcomePageModePreferenceItem } from '../../Preferences/Renderers';
 import { userPreferenceDefinitions } from '../../Preferences/UserDefinitions';
 import { userPreferences } from '../../Preferences/userPreferences';
+import { QueryBuilder } from '../../QueryBuilder/Wrapped';
 import { UnloadProtectsContext } from '../../Router/UnloadProtect';
 import {
   findDefaultStat,
@@ -31,6 +33,10 @@ import {
 } from '../../Statistics/__tests__/statsPageTestUtils';
 import { defaultLayoutGenerated } from '../../Statistics/StatsSpec';
 import { HomePage, WelcomeView } from '../index';
+
+jest.mock('../../QueryBuilder/Wrapped', () => ({
+  QueryBuilder: jest.fn(() => null),
+}));
 
 requireContext();
 mockStatsRequests();
@@ -114,15 +120,18 @@ test('choosing Statistics shows the dashboard below Express Search on Home', asy
   const picker = getByRole('combobox');
   expect(picker).toHaveDisplayValue(preferencesText.defaultImage());
   const search = getByRole('searchbox', { name: commonText.search() });
+  expect(getByRole('search')).toHaveClass('mx-auto');
+  await user.type(search, 'Taxon');
   await user.selectOptions(picker, statsText.statistics());
   expect(preferences.get('welcomePage', 'general', 'mode')).toBe('statistics');
   const preview = getByRole('region', { name: statsText.statistics() });
   await within(preview).findByText('826 / 430');
   expect(getAllByRole('searchbox')).toEqual([search]);
+  expect(getByRole('search')).toHaveClass('mx-auto');
   expect(search.compareDocumentPosition(preview)).toBe(
     Node.DOCUMENT_POSITION_FOLLOWING
   );
-  await user.type(search, 'Taxon{Enter}');
+  await user.type(search, '{Enter}');
   expect(getByRole('status')).toHaveTextContent(
     'PUSH /specify/express-search/?q=Taxon'
   );
@@ -145,11 +154,6 @@ test('Home previews shared and private counts without editing or saving layouts'
     expect(
       preview.queryByRole('button', { name: statsText.downloadAsTSV() })
     ).not.toBeInTheDocument();
-    expect(
-      preview
-        .getAllByRole('button')
-        .filter((button) => !button.hasAttribute('aria-expanded'))
-    ).toEqual([sharedPage, personalPage, refresh]);
   };
   expectReadOnly();
   await waitFor(() => expect(refresh).toBeEnabled());
@@ -160,6 +164,31 @@ test('Home previews shared and private counts without editing or saving layouts'
   await preview.findByText(personal.categories[0].items[0].label);
   expectReadOnly();
   await waitFor(() => expect(refresh).toBeEnabled());
+  expect(collection.get('statistics', 'appearance', 'layout')).toBeUndefined();
+  expect(preferences.get('statistics', 'appearance', 'layout')).toBeUndefined();
+});
+
+test('clicking a Home count runs its query without offering to save or clone it', async () => {
+  jest.spyOn(permissions, 'hasPermission').mockReturnValue(true);
+  const { getByRole, queryByRole, user, collection, preferences } =
+    mountHome('statistics');
+  const preview = within(getByRole('region', { name: statsText.statistics() }));
+  await user.click(await preview.findByText('826 / 430'));
+  const results = within(getByRole('dialog', { name: 'C&S' }));
+  expect(jest.mocked(QueryBuilder).mock.lastCall?.[0]).toMatchObject({
+    autoRun: true,
+    isEmbedded: true,
+    onChange: undefined,
+  });
+  expect(
+    results.queryByRole('button', { name: commonText.save() })
+  ).not.toBeInTheDocument();
+  expect(
+    results.queryByRole('button', { name: formsText.clone() })
+  ).not.toBeInTheDocument();
+  await user.click(results.getByRole('button', { name: commonText.close() }));
+  await user.click(await preview.findByText('42%'));
+  expect(queryByRole('dialog')).not.toBeInTheDocument();
   expect(collection.get('statistics', 'appearance', 'layout')).toBeUndefined();
   expect(preferences.get('statistics', 'appearance', 'layout')).toBeUndefined();
 });
