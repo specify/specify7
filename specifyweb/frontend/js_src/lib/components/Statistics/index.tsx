@@ -75,7 +75,7 @@ export function StatsPage(): JSX.Element {
 function ProtectedStatsPage(): JSX.Element {
   useMenuItem('statistics');
   return (
-    <div className="h-full overflow-auto bg-[color:color-mix(in_srgb,var(--form-background)_35%,var(--background))]">
+    <div className="h-full overflow-auto bg-[color:var(--form-background)]">
       <StatisticsPanel preview={false} />
     </div>
   );
@@ -565,10 +565,9 @@ export function StatisticsPanel({
   const pageKey = `${String(activePage.isShared)}-${activePage.pageIndex}`;
   const navigation = (
     <SectionSidebar
+      tabs
       label={statsText.statistics()}
       searchable={!preview}
-      tabs={!isEditing}
-      editing={isEditing}
       current={pageKey}
       groups={Object.entries(layout).flatMap(([title, pages], index) => {
         if (pages === undefined) return [];
@@ -581,8 +580,13 @@ export function StatisticsPanel({
             title,
             action: editable ? (
               <Button.Icon
+                aria-label={commonText.add()}
+                className="ml-1 p-0.5 [&>svg]:h-5 [&>svg]:w-5"
                 icon="plus"
-                title={commonText.add()}
+                title={commonText.colonLine({
+                  label: statsText.addPage(),
+                  value: title,
+                })}
                 onClick={(): void => editPage()}
               />
             ) : undefined,
@@ -606,8 +610,13 @@ export function StatisticsPanel({
                     }
                   />
                   <Button.Icon
+                    aria-label={commonText.edit()}
+                    className="p-0.5 [&>svg]:h-4 [&>svg]:w-4"
                     icon="pencil"
-                    title={commonText.edit()}
+                    title={commonText.colonLine({
+                      label: statsText.editPage(),
+                      value: label,
+                    })}
                     onClick={(): void => editPage(pageIndex)}
                   />
                 </>
@@ -619,7 +628,7 @@ export function StatisticsPanel({
     />
   );
   const refresh = (
-    <div className="flex items-center gap-2 py-1">
+    <div className="flex items-center gap-2">
       {pageLastUpdated !== undefined && (
         <span className="text-sm text-gray-600 dark:text-neutral-400">
           {`${statsText.lastRefreshed()} `}
@@ -633,7 +642,6 @@ export function StatisticsPanel({
     <Categories
       formatterSpec={formatterSpec}
       hasPermission={!preview && canEdit}
-      mode={preview ? 'preview' : isEditing ? 'edit' : 'view'}
       pageLayout={pageLayout}
       target={activePage.target}
       onAdd={
@@ -714,14 +722,15 @@ export function StatisticsPanel({
     />
   );
   const dashboard = (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-x-4 border-b border-gray-300 dark:border-neutral-700">
         {navigation}
         {preview && refresh}
       </div>
-      {pageLayout !== undefined && pageLayout.categories.length > 0 ? (
+      {pageLayout !== undefined &&
+      (pageLayout.categories.length > 0 || (isEditing && canEdit)) ? (
         <Ul
-          className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,19rem),1fr))] gap-5 [&:has([aria-expanded=true])]:items-start"
+          className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,19rem),1fr))] gap-3"
           key={pageKey}
         >
           {categories}
@@ -735,7 +744,7 @@ export function StatisticsPanel({
 
   return (
     <Form
-      className="mx-auto w-full max-w-[88rem] px-4 py-6 sm:px-8 sm:py-10"
+      className="mx-auto w-full max-w-[88rem] p-4"
       onSubmit={(): void => {
         setState({ type: 'DefaultState' });
         if (activePage.indexBeforeMove !== undefined)
@@ -747,8 +756,7 @@ export function StatisticsPanel({
       }}
     >
       <div className="flex flex-wrap items-center gap-2">
-        <H2 className="text-2xl">{statsText.statistics()}</H2>
-        <span className="-ml-2 flex-1" />
+        <H2 className="mr-auto text-xl">{statsText.statistics()}</H2>
         {refresh}
         {Object.values(layout).every((layouts) => layouts !== undefined) && (
           <Button.BorderedGray
@@ -835,16 +843,7 @@ export function StatisticsPanel({
           )
         )}
       </div>
-      {isEditing ? (
-        <div className="flex min-h-0 flex-col gap-5 md:flex-row md:items-start">
-          {navigation}
-          <div className="grid w-full min-w-0 flex-1 content-start grid-cols-[repeat(auto-fill,minmax(min(100%,25rem),1fr))] gap-5">
-            {categories}
-          </div>
-        </div>
-      ) : (
-        dashboard
-      )}
+      {dashboard}
       {state.type === 'PageRenameState' && (
         <StatsPageEditing
           label={

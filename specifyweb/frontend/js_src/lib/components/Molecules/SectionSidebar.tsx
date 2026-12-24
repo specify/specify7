@@ -234,26 +234,36 @@ function SectionTabs({
   readonly current?: string;
 }): JSX.Element {
   return (
-    <ul className="flex min-w-0 flex-wrap gap-x-5">
-      {groups.map(({ title, entries }) => (
-        <li className="min-w-0" key={title}>
+    <ul className="flex min-w-0 flex-wrap gap-x-4">
+      {groups.map(({ title, entries, action }) => (
+        <li className="flex min-w-0 flex-wrap items-center gap-x-1" key={title}>
           <h3 className="sr-only">{title}</h3>
-          <ul className="flex flex-wrap gap-x-5">
-            {entries.map(({ id, label, icon, onSelect: handleSelect }) => (
-              <li className="min-w-0" key={id}>
-                <button
-                  aria-current={id === current ? 'page' : undefined}
-                  className={`flex min-w-0 items-center gap-2 border-b-[3px] px-1 py-3 font-semibold [overflow-wrap:anywhere] [&>svg]:h-5 [&>svg]:w-5 [&>svg]:shrink-0 ${id === current ? 'border-brand-400 text-brand-400 dark:border-brand-200 dark:text-brand-200' : 'border-transparent text-gray-600 hover:border-gray-300 dark:text-neutral-400'}`}
-                  title={title}
-                  type="button"
-                  onClick={handleSelect}
-                >
-                  {icon}
-                  {label}
-                </button>
-              </li>
-            ))}
+          <ul className="flex min-w-0 flex-wrap gap-x-3">
+            {entries.map(
+              ({
+                id,
+                label,
+                icon,
+                action: pageAction,
+                onSelect: handleSelect,
+              }) => (
+                <li className="flex min-w-0 items-center" key={id}>
+                  <button
+                    aria-current={id === current ? 'page' : undefined}
+                    className={`flex min-w-0 max-w-xs items-center gap-1.5 overflow-x-auto whitespace-nowrap border-b-2 px-1 py-2 font-semibold [&>svg]:h-5 [&>svg]:w-5 [&>svg]:shrink-0 ${id === current ? 'border-brand-400 text-brand-400 dark:border-brand-200 dark:text-brand-200' : 'border-transparent text-gray-600 hover:border-gray-400 dark:text-neutral-400'}`}
+                    title={title}
+                    type="button"
+                    onClick={handleSelect}
+                  >
+                    {icon}
+                    {label}
+                  </button>
+                  {pageAction}
+                </li>
+              )
+            )}
           </ul>
+          {action}
         </li>
       ))}
     </ul>

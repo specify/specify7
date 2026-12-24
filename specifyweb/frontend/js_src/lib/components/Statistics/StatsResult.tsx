@@ -2,6 +2,7 @@ import React from 'react';
 
 import { useBooleanState } from '../../hooks/useBooleanState';
 import { commonText } from '../../localization/common';
+import { statsText } from '../../localization/stats';
 import { Button } from '../Atoms/Button';
 import { Input } from '../Atoms/Form';
 import type { SpecifyResource } from '../DataModel/legacyTypes';
@@ -39,18 +40,23 @@ export function StatsResult({
   if (handleRename !== undefined && hasPermission)
     return (
       <>
-        <Button.Icon
-          icon="trash"
-          title={commonText.remove()}
-          onClick={handleRemove}
-        />
         <Input.Text
           required
+          aria-label={statsText.itemName()}
+          className="min-w-0 py-0.5"
           forwardRef={targetRef}
           value={label}
           onValueChange={handleRename}
         />
-        <span className="self-center text-right">{displayValue}</span>
+        <span className="text-right font-medium tabular-nums">
+          {displayValue}
+        </span>
+        <Button.Icon
+          className="p-0.5 [&>svg]:h-4 [&>svg]:w-4"
+          icon="trash"
+          title={commonText.remove()}
+          onClick={handleRemove}
+        />
       </>
     );
 
@@ -66,16 +72,14 @@ export function StatsResult({
       <li
         ref={targetRef}
         tabIndex={targetRef === undefined ? undefined : -1}
-        className="flex gap-2 focus:ring-2 focus:ring-brand-400"
+        className="flex focus:ring-2 focus:ring-inset focus:ring-brand-400"
       >
         <Button.LikeLink
-          className="min-w-0 flex-1 !items-baseline justify-between rounded !gap-3 py-2.5 text-sm enabled:hover:underline focus-visible:ring-2 focus-visible:ring-brand-400"
+          className="min-w-0 flex-1 !items-baseline justify-between rounded py-1 text-sm enabled:hover:underline focus-visible:ring-2 focus-visible:ring-brand-400"
           onClick={handleClickResolved}
         >
-          <span className="min-w-0 text-gray-700 [overflow-wrap:anywhere] dark:text-neutral-300">
-            {label}
-          </span>
-          <span className="shrink-0 text-base font-semibold tabular-nums">
+          <span className="min-w-0 [overflow-wrap:anywhere]">{label}</span>
+          <span className="shrink-0 font-medium tabular-nums">
             {displayValue}
           </span>
         </Button.LikeLink>

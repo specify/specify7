@@ -124,18 +124,16 @@ describe('Statistics buttons use the button color preferences', () => {
     expect(shared).toHaveClass('border-transparent');
   });
 
-  test('page buttons in the editor use secondary colors unless they are open', async () => {
+  test('the editor keeps the page tabs and active underline in place', async () => {
     const { user } = await renderEmptyStatsPage();
-    await enterEditMode(user);
     const [openPage] = getPageButtons(statsText.shared());
     const [closedPage] = getPageButtons(statsText.private());
-
-    expect(closedPage).toHaveClass(colorClass('secondary'));
-    expect(closedPage.className).toContain(
-      `dark:bg-[color:var(--secondary-light-button-color)]`
-    );
+    await enterEditMode(user);
+    expect(getPageButtons(statsText.shared())[0]).toBe(openPage);
+    expect(getPageButtons(statsText.private())[0]).toBe(closedPage);
+    expect(closedPage).toHaveClass('border-transparent');
     expect(openPage).toHaveAttribute('aria-current', 'page');
-    expect(openPage).toHaveClass('!bg-brand-400');
+    expect(openPage).toHaveClass('border-brand-400');
   });
 
   test('page dialog uses the save and secondary colors', async () => {

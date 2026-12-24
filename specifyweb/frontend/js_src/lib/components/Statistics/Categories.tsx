@@ -6,6 +6,7 @@ import { statsText } from '../../localization/stats';
 import { userText } from '../../localization/user';
 import type { RA } from '../../utils/types';
 import { filterArray } from '../../utils/types';
+import { Ul } from '../Atoms';
 import { Button } from '../Atoms/Button';
 import { className } from '../Atoms/className';
 import { Input } from '../Atoms/Form';
@@ -14,8 +15,6 @@ import type { Tables } from '../DataModel/types';
 import { getNoAccessTables } from '../QueryBuilder/helpers';
 import type { MoveDirection } from './Buttons';
 import { MoveButtons } from './Buttons';
-import type { CategoryMode } from './CategoryRows';
-import { CategoryRows } from './CategoryRows';
 import { DeleteStatsCategory } from './DeleteCategory';
 import { generateStatUrl, makeSerializedFieldsFromPaths } from './hooks';
 import { StatItem } from './StatItems';
@@ -134,7 +133,7 @@ export function getCategorySearchItems(
 }
 
 export function Categories({
-  mode,
+  isPicker = false,
   pageLayout,
   target,
   formatterSpec,
@@ -148,7 +147,7 @@ export function Categories({
   onEdit: handleEdit,
   onLoad,
 }: {
-  readonly mode: CategoryMode;
+  readonly isPicker?: boolean;
   readonly pageLayout: StatLayout | undefined;
   readonly target?: StatTarget;
   readonly formatterSpec: StatFormatterSpec;
@@ -184,29 +183,30 @@ export function Categories({
     | ((categoryIndex: number, itemIndex: number, newLabel: string) => void)
     | undefined;
 }): JSX.Element | null {
-  const checkEmptyItems = mode === 'picker';
   const targetRef = React.useRef<HTMLElement | null>(null);
   const registerTarget = (element: HTMLElement | null): void => {
     targetRef.current = element;
   };
   React.useLayoutEffect(() => {
     targetRef.current?.focus({ preventScroll: true });
-    targetRef.current?.scrollIntoView?.({ block: 'center' });
+    targetRef.current?.scrollIntoView?.({ block: 'nearest' });
   }, [target]);
 
-  /**
-   * If checkEmptyItems is false, show category. Else, check if category contains custom stats
-   * or if it contains default stats which aren't isVisible as false
-   */
-  const shouldShowCategory = (
-    items: RA<CustomStat | DefaultStat> | undefined
-  ): boolean => !checkEmptyItems || (items ?? []).some(isVisible);
+  const header =
+    'shrink-0 border-b-2 border-brand-300 px-3 py-1.5 font-semibold';
+  const rows = isPicker
+    ? 'p-0'
+    : `min-h-0 max-h-56 overflow-y-auto px-3 text-sm print:max-h-none print:overflow-visible ${
+        handleCategoryRename === undefined
+          ? 'divide-y divide-gray-100 py-1 dark:divide-neutral-700'
+          : 'grid grid-cols-[minmax(0,1fr)_max-content_auto_auto] items-center gap-1.5 py-2'
+      }`;
 
   return pageLayout === undefined ? null : (
     <>
       {pageLayout.categories.map(
         ({ label, items }, categoryIndex) =>
-          shouldShowCategory(items) && (
+          (!isPicker || items.some(isVisible)) && (
             <li
               ref={
                 target?.categoryIndex === categoryIndex &&
@@ -214,28 +214,28 @@ export function Categories({
                   ? registerTarget
                   : undefined
               }
-              tabIndex={checkEmptyItems ? undefined : -1}
+              tabIndex={isPicker ? undefined : -1}
               className={
-                checkEmptyItems
+                isPicker
                   ? ''
-                  : `flex min-w-0 flex-col rounded-lg border border-gray-200 bg-[color:var(--form-foreground)] shadow-sm focus:ring-2 focus:ring-brand-400 dark:border-neutral-700
-                     ${handleAdd === undefined ? '' : 'gap-2 p-4'}`
+                  : 'flex min-w-0 flex-col rounded border border-gray-300 bg-[color:var(--form-foreground)] focus:ring-2 focus:ring-brand-400 dark:border-neutral-700'
               }
               key={categoryIndex}
             >
               {handleCategoryRename === undefined ? (
-                checkEmptyItems ? (
+                isPicker ? (
                   <h5 className="font-semibold">{label}</h5>
                 ) : (
-                  <h3 className="rounded-t-lg bg-[color:color-mix(in_srgb,var(--accent-color-300)_12%,transparent)] px-5 py-3 text-lg font-semibold leading-snug [overflow-wrap:anywhere]">
+                  <h3 className={`${header} [overflow-wrap:anywhere]`}>
                     {label}
                   </h3>
                 )
               ) : (
-                <div className="flex items-center gap-2">
+                <div className={`${header} flex items-center gap-2`}>
                   <Input.Text
                     required
-                    className="min-w-0 flex-1"
+                    aria-label={statsText.categoryName()}
+                    className="min-w-0 flex-1 py-0.5"
                     value={label.trim() === '' ? '' : label}
                     onValueChange={(newname): void =>
                       handleCategoryRename(newname, categoryIndex)
@@ -253,12 +253,7 @@ export function Categories({
                   )}
                 </div>
               )}
-              <CategoryRows
-                mode={mode === 'edit' && !hasPermission ? 'locked' : mode}
-                target={
-                  target?.categoryIndex === categoryIndex ? target : undefined
-                }
-              >
+              <Ul aria-label={label} className={rows}>
                 {areItemsValid(items) ? (
                   items.map((item, itemIndex) =>
                     isVisible(item) ? (
@@ -289,7 +284,7 @@ export function Categories({
                         }
                         onClick={
                           item.type === 'DefaultStat' &&
-                          checkEmptyItems &&
+                          isPicker &&
                           handleClick !== undefined
                             ? (): void =>
                                 handleClick({
@@ -314,7 +309,7 @@ export function Categories({
                         }
                         onEdit={
                           // REFACTOR: Use if/else conditions
-                          checkEmptyItems ||
+                          isPicker ||
                           handleEdit === undefined ||
                           handleClick === undefined
                             ? undefined
@@ -361,21 +356,19 @@ export function Categories({
                     ) : undefined
                   )
                 ) : (
-                  <ItemOverride item={items[0]} />
+                  <li className="col-span-full">
+                    <ItemOverride item={items[0]} />
+                  </li>
                 )}
-              </CategoryRows>
-              {typeof handleCategoryRename === 'function' ? (
-                <span className="-mt-2 flex-1" />
-              ) : null}
+              </Ul>
               {typeof handleAdd === 'function' ? (
-                <div className="flex gap-2">
+                <div className="mt-auto flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-gray-200 px-3 py-2 dark:border-neutral-700">
                   {typeof handleRemove === 'function' ? (
                     <DeleteStatsCategory
                       categoryLabel={label}
                       onDelete={() => handleRemove(categoryIndex, undefined)}
                     />
                   ) : null}
-                  <span className="-ml-2 flex-1" />
                   <Button.Small
                     variant={className.infoButton}
                     onClick={(): void => handleAdd(categoryIndex)}
@@ -389,12 +382,12 @@ export function Categories({
       )}
 
       {handleAdd !== undefined && (
-        <Button.Secondary
-          className="!p-4 font-bold outline outline-1 outline-neutral-300 dark:outline-neutral-800"
-          onClick={(): void => handleAdd(undefined)}
-        >
-          {statsText.addACategory()}
-        </Button.Secondary>
+        <li>
+          <Button.Small onClick={(): void => handleAdd(undefined)}>
+            {icons.plus}
+            {statsText.addACategory()}
+          </Button.Small>
+        </li>
       )}
     </>
   );

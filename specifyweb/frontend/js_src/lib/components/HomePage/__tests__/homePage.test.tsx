@@ -207,10 +207,10 @@ test('clicking a Home count runs its query without offering to save or clone it'
   expect(preferences.get('statistics', 'appearance', 'layout')).toBeUndefined();
 });
 
-test('Home expands a long category in saved order without changing its layout', async () => {
+test('Home shows a long category in one scrollable list in saved order', async () => {
   jest.spyOn(permissions, 'hasPermission').mockReturnValue(true);
   const { getByRole, user, collection } = mountHome();
-  const regions = ['West', 'East', 'South', 'North', 'Central'];
+  const regions: RA<string> = ['West', 'East', 'South', 'North', 'Central'];
   const items = regions.map((name, index) => ({
     ...findDefaultStat('holdings', 'specimens'),
     label: localized(name),
@@ -227,22 +227,11 @@ test('Home expands a long category in saved order without changing its layout', 
   await user.selectOptions(getByRole('combobox'), statsText.statistics());
   const preview = within(getByRole('region', { name: statsText.statistics() }));
   await preview.findByRole('button', { name: 'Specimens', current: 'page' });
-  const visibleRegions = (): RA<string> =>
-    preview
-      .getAllByText((text) => regions.includes(text))
-      .map(({ textContent }) => textContent ?? '');
-  expect(visibleRegions()).toEqual(['West', 'East', 'South', 'North']);
-  await user.click(
-    preview.getByRole('button', {
-      name: commonText.showMore(),
-      expanded: false,
-    })
-  );
-  expect(visibleRegions()).toEqual(regions);
-  await user.click(
-    preview.getByRole('button', { name: commonText.collapse(), expanded: true })
-  );
-  expect(preview.queryByText('Central')).not.toBeInTheDocument();
+  const list = preview.getByRole('list', { name: 'Regions' });
+  expect(list).toHaveClass('overflow-y-auto');
+  const rows = within(list).getAllByText((text) => regions.includes(text));
+  expect(rows.map(({ textContent }) => textContent)).toEqual(regions);
+  rows.forEach((row) => expect(row).toBeVisible());
   expect(collection.get('statistics', 'appearance', 'layout')).toEqual(layout);
 });
 

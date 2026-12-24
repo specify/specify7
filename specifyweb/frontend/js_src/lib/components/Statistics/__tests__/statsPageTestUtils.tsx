@@ -246,9 +246,9 @@ export async function deletePage(
 }
 
 export const getCategoryInputs = (): RA<HTMLInputElement> =>
-  screen
-    .getAllByRole<HTMLInputElement>('textbox')
-    .filter((input) => input.closest('ul') === null);
+  screen.getAllByRole<HTMLInputElement>('textbox', {
+    name: statsText.categoryName(),
+  });
 
 export async function addPageWithCategory(user: User): Promise<void> {
   await addSharedPage(user, 'Stats Page');
@@ -274,9 +274,9 @@ export const getCategoryItems = (
 ) => getSharedLayout()!.at(-1)!.categories[0].items;
 
 export const getStatInputs = (categoryIndex: number): RA<HTMLInputElement> =>
-  within(getCategoryInputs()[categoryIndex].closest('li')!)
-    .getAllByRole<HTMLInputElement>('textbox')
-    .filter((input) => input.closest('ul') !== null);
+  within(
+    getCategoryInputs()[categoryIndex].closest('li')!
+  ).queryAllByRole<HTMLInputElement>('textbox', { name: statsText.itemName() });
 
 export async function saveAndReopenEditing(user: User): Promise<void> {
   const collectionSync = jest.spyOn(collectionPreferences, 'awaitSynced');

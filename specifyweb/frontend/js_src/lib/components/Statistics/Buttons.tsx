@@ -21,7 +21,7 @@ export function MoveButtons({
 }): JSX.Element | null {
   if (count < 2) return null;
   return (
-    <span className="inline-flex shrink-0 items-center">
+    <span className="inline-flex shrink-0 items-center [&_svg]:h-4 [&_svg]:w-4">
       <Button.Icon
         className="p-0.5"
         disabled={index === 0}
