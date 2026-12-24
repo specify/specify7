@@ -214,10 +214,12 @@ export const notificationsText = createDictionary({
   },
   bulkDeleteHasSucceeded: {
     'en-us':
-      'Bulk delete of {count:number} {tableName:string} records has completed.',
+      'Bulk delete of {count:number} {tableName:string} {{count:record|records}} has completed.',
+  },
+  bulkDeleteHasSucceededWithoutCount: {
+    'en-us': 'Bulk delete completed for {tableName:string}.',
   },
   bulkDeleteHasFailed: {
-    'en-us':
-      'Bulk delete of {tableName:string} records has failed.',
+    'en-us': 'Bulk delete of {tableName:string} records has failed.',
   },
 } as const);
