@@ -560,15 +560,18 @@ export const notificationRenderers: IR<
     );
   },
   'bulk-delete-succeeded'(notification) {
-    const tableName = notification.payload.table;
-    const count = notification.payload.count as number;
-    const table = getTable(tableName);
+    const { table } = notification.payload;
+    const tableName = getTable(table)?.label ?? table;
+    const rawCount: unknown = notification.payload.count;
+    const count =
+      typeof rawCount === 'string' && /^\d+$/u.test(rawCount)
+        ? Number(rawCount)
+        : rawCount;
     return (
       <p>
-        {notificationsText.bulkDeleteHasSucceeded({
-          count,
-          tableName: table?.label ?? tableName,
-        })}
+        {typeof count === 'number' && Number.isSafeInteger(count) && count >= 0
+          ? notificationsText.bulkDeleteHasSucceeded({ count, tableName })
+          : notificationsText.bulkDeleteHasSucceededWithoutCount({ tableName })}
       </p>
     );
   },
