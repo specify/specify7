@@ -47,10 +47,7 @@ export function HomePage(): JSX.Element {
         </div>
       )}
       {showStatistics ? (
-        <section
-          aria-label={statsText.statistics()}
-          className="mx-auto w-full max-w-[88rem] shrink-0 px-4 py-4"
-        >
+        <section aria-label={statsText.statistics()} className="shrink-0">
           <React.Suspense fallback={<p>{commonText.loading()}</p>}>
             <StatisticsPanel preview />
           </React.Suspense>

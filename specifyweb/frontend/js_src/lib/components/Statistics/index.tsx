@@ -81,6 +81,9 @@ function ProtectedStatsPage(): JSX.Element {
   );
 }
 
+// Five 19rem cards fit at this width, with room for gaps and padding.
+const panelClassName = 'mx-auto w-full max-w-[110rem] p-4';
+
 export function StatisticsPanel({
   preview,
 }: {
@@ -741,11 +744,11 @@ export function StatisticsPanel({
       )}
     </div>
   );
-  if (preview) return dashboard;
+  if (preview) return <div className={panelClassName}>{dashboard}</div>;
 
   return (
     <Form
-      className="w-full p-4"
+      className={panelClassName}
       onSubmit={(): void => {
         setState({ type: 'DefaultState' });
         if (activePage.indexBeforeMove !== undefined)
