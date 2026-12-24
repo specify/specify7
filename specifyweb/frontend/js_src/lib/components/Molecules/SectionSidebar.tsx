@@ -52,6 +52,7 @@ export function SectionSidebar({
   searchable = false,
   editing = false,
   tabs = false,
+  tabActions,
 }: {
   readonly label: LocalizedString;
   readonly groups: RA<Group>;
@@ -59,6 +60,7 @@ export function SectionSidebar({
   readonly searchable?: ControlledSearch | boolean;
   readonly editing?: boolean;
   readonly tabs?: boolean;
+  readonly tabActions?: React.ReactNode;
 }): JSX.Element {
   const [localQuery, setLocalQuery] = React.useState('');
   const search = typeof searchable === 'object' ? searchable : undefined;
@@ -141,14 +143,17 @@ export function SectionSidebar({
         className="flex min-w-0 flex-auto flex-wrap items-center gap-x-4 print:hidden"
       >
         <SectionTabs current={current} groups={groups} />
-        {searchable !== false && (
-          <TabSearch
-            label={searchLabel}
-            entries={entries}
-            query={query}
-            onChange={setQuery}
-          />
-        )}
+        <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2 py-1 max-sm:w-full">
+          {tabActions}
+          {searchable !== false && (
+            <TabSearch
+              label={searchLabel}
+              entries={entries}
+              query={query}
+              onChange={setQuery}
+            />
+          )}
+        </div>
       </nav>
     );
   return (
@@ -338,9 +343,7 @@ function TabSearch({
       document.getElementById(activeId)?.scrollIntoView?.({ block: 'nearest' });
   }, [activeId]);
   return (
-    <div
-      className={`relative ml-auto w-full pb-2 sm:w-72 sm:pb-1 ${className.hasAltBackground}`}
-    >
+    <div className={`relative w-full sm:w-72 ${className.hasAltBackground}`}>
       <span
         aria-hidden
         className="pointer-events-none absolute left-2 top-1.5 text-gray-500 dark:text-neutral-400 [&>svg]:h-5 [&>svg]:w-5"

@@ -4,6 +4,7 @@ import { commonText } from '../../localization/common';
 import { queryText } from '../../localization/query';
 import { statsText } from '../../localization/stats';
 import { Button } from '../Atoms/Button';
+import { icons } from '../Atoms/Icons';
 import { statisticsAreLoading, useStatisticsLoading } from './requests';
 
 export type MoveDirection = 'down' | 'up';
@@ -59,14 +60,15 @@ export function StatsRefreshButton({
   };
   if (compact)
     return (
-      <Button.Icon
+      <Button.BorderedGray
         aria-label={statsText.refresh()}
-        className="p-1"
+        className="!p-1"
         disabled={isLoading}
-        icon="arrowPath"
         title={isLoading ? commonText.loading() : statsText.refresh()}
         onClick={refresh}
-      />
+      >
+        {icons.arrowPath}
+      </Button.BorderedGray>
     );
   return (
     <Button.BorderedGray

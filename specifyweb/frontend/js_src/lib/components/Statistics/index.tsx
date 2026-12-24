@@ -566,11 +566,23 @@ export function StatisticsPanel({
 
   if (sharedLayout === undefined) return null;
   const pageKey = `${String(activePage.isShared)}-${activePage.pageIndex}`;
+  const refresh = (
+    <div className="flex items-center gap-2">
+      {pageLastUpdated !== undefined && (
+        <span className="text-sm text-gray-600 dark:text-neutral-400">
+          {`${statsText.lastRefreshed()} `}
+          <DateElement date={pageLastUpdated} />
+        </span>
+      )}
+      <StatsRefreshButton compact={preview} onClick={refreshPage} />
+    </div>
+  );
   const navigation = (
     <SectionSidebar
       searchable
       tabs
       label={statsText.statistics()}
+      tabActions={preview && refresh}
       current={pageKey}
       groups={Object.values(layout).flatMap((pages, index) => {
         if (pages === undefined) return [];
@@ -630,17 +642,6 @@ export function StatisticsPanel({
         ];
       })}
     />
-  );
-  const refresh = (
-    <div className="flex items-center gap-2">
-      {pageLastUpdated !== undefined && (
-        <span className="text-sm text-gray-600 dark:text-neutral-400">
-          {`${statsText.lastRefreshed()} `}
-          <DateElement date={pageLastUpdated} />
-        </span>
-      )}
-      <StatsRefreshButton compact={preview} onClick={refreshPage} />
-    </div>
   );
   const categories = (
     <Categories
@@ -727,9 +728,8 @@ export function StatisticsPanel({
   );
   const dashboard = (
     <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-x-4 border-b border-gray-300 dark:border-neutral-700">
+      <div className="border-b border-gray-300 dark:border-neutral-700">
         {navigation}
-        {preview && refresh}
       </div>
       {pageLayout !== undefined &&
       (pageLayout.categories.length > 0 || (isEditing && canEdit)) ? (

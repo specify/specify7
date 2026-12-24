@@ -170,6 +170,10 @@ test('Home previews shared and private counts without editing or saving layouts'
   const personalPage = preview.getByRole('button', { name: personal.label });
   expect(sharedPage).toHaveAttribute('aria-current', 'page');
   const refresh = preview.getByRole('button', { name: statsText.refresh() });
+  expect(refresh).toHaveClass('bg-[color:var(--secondary-button-color)]');
+  expect(refresh.compareDocumentPosition(preview.getByRole('combobox'))).toBe(
+    Node.DOCUMENT_POSITION_FOLLOWING
+  );
   const expectReadOnly = (): void => {
     expect(preview.queryByText(statsText.statistics())).not.toBeInTheDocument();
     expect(
