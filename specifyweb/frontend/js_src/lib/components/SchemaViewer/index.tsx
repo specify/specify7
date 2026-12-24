@@ -15,6 +15,7 @@ import { softFail } from '../Errors/Crash';
 import { getSystemInfo } from '../InitialContext/systemInfo';
 import { downloadFile } from '../Molecules/FilePicker';
 import { SchemaViewerAside } from './Aside';
+import { FullSchema } from './FullSchema';
 import type { MemberFilter } from './Members';
 import { schemaToTsv } from './schemaToTsv';
 import {
@@ -23,6 +24,10 @@ import {
   schemaViewerTableColumns,
 } from './Table';
 import { SchemaViewerTableList } from './TableList';
+
+const handlePrint = (): void => {
+  window.print();
+};
 
 export function SchemaViewer(): JSX.Element {
   const location = useLocation();
@@ -72,6 +77,17 @@ export function SchemaViewer(): JSX.Element {
         <H2 className="mr-auto text-xl">
           {welcomeText.schemaVersion()} {getSystemInfo().version}
         </H2>
+        {current === 'all' && (
+          <Button.Info className="print:hidden" onClick={handlePrint}>
+            {schemaText.print()}
+          </Button.Info>
+        )}
+        <Link.Secondary
+          className="print:hidden"
+          href={current === 'all' ? '#tables' : '#all'}
+        >
+          {current === 'all' ? userText.allTables() : schemaText.fullSchema()}
+        </Link.Secondary>
         <Link.Info
           className="print:hidden"
           download
@@ -97,7 +113,9 @@ export function SchemaViewer(): JSX.Element {
           className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-auto print:block print:overflow-visible"
           key={name}
         >
-          {table === undefined ? (
+          {current === 'all' ? (
+            <FullSchema />
+          ) : table === undefined ? (
             <>
               <div className="flex flex-wrap items-center gap-3">
                 <H2 className="mr-auto text-xl">{userText.allTables()}</H2>

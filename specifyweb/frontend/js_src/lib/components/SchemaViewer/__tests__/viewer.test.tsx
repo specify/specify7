@@ -65,6 +65,19 @@ test.each([
   );
 });
 
+test('full schema is opt-in and uses native tables without sortable grids', async () => {
+  const { getByRole, queryByRole, user } = openViewer('#taxon');
+  expect(queryByRole('article')).not.toBeInTheDocument();
+  await user.click(getByRole('link', { name: schemaText.fullSchema() }));
+  const documentView = within(getByRole('article'));
+  const tables = documentView.getAllByRole('table', { hidden: true });
+  const details = 2 * Object.keys(genericTables).length;
+  expect(tables).toHaveLength(1 + details);
+  expect(tables.every((table) => table.tagName === 'TABLE')).toBe(true);
+  const [column] = within(tables[0]).getAllByRole('columnheader');
+  expect(within(column).queryByRole('button')).not.toBeInTheDocument();
+});
+
 test('dependency filters apply only to the selected relationships', async () => {
   const { getByRole, user } = openViewer('#collectionobject/relationships');
   const dependency = getByRole('combobox', { name: schemaText.dependent() });
