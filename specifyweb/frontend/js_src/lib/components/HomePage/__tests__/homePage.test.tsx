@@ -1,5 +1,5 @@
 import type { queries } from '@testing-library/react';
-import { within } from '@testing-library/react';
+import { waitFor, within } from '@testing-library/react';
 import React from 'react';
 import {
   MemoryRouter,
@@ -14,6 +14,8 @@ import { preferencesText } from '../../../localization/preferences';
 import { statsText } from '../../../localization/stats';
 import { requireContext } from '../../../tests/helpers';
 import { mount } from '../../../tests/reactUtils';
+import type { RA } from '../../../utils/types';
+import { localized } from '../../../utils/types';
 import * as permissions from '../../Permissions/helpers';
 import { BasePreferences } from '../../Preferences/BasePreferences';
 import { collectionPreferenceDefinitions } from '../../Preferences/CollectionDefinitions';
@@ -23,7 +25,11 @@ import { WelcomePageModePreferenceItem } from '../../Preferences/Renderers';
 import { userPreferenceDefinitions } from '../../Preferences/UserDefinitions';
 import { userPreferences } from '../../Preferences/userPreferences';
 import { UnloadProtectsContext } from '../../Router/UnloadProtect';
-import { mockStatsRequests } from '../../Statistics/__tests__/statsPageTestUtils';
+import {
+  findDefaultStat,
+  mockStatsRequests,
+} from '../../Statistics/__tests__/statsPageTestUtils';
+import { defaultLayoutGenerated } from '../../Statistics/StatsSpec';
 import { HomePage, WelcomeView } from '../index';
 
 requireContext();
@@ -55,6 +61,7 @@ function Location(): JSX.Element {
 }
 
 type HomeView = ReturnType<typeof mount<typeof queries>> & {
+  readonly collection: BasePreferences<typeof collectionPreferenceDefinitions>;
   readonly preferences: BasePreferences<typeof userPreferenceDefinitions>;
 };
 
@@ -98,7 +105,7 @@ function mountHome(
       </collectionPreferences.Context.Provider>
     </userPreferences.Context.Provider>
   );
-  return { ...view, preferences };
+  return { ...view, collection, preferences };
 }
 
 test('choosing Statistics shows the dashboard below Express Search on Home', async () => {
@@ -109,16 +116,91 @@ test('choosing Statistics shows the dashboard below Express Search on Home', asy
   const search = getByRole('searchbox', { name: commonText.search() });
   await user.selectOptions(picker, statsText.statistics());
   expect(preferences.get('welcomePage', 'general', 'mode')).toBe('statistics');
-  const dashboard = within(
-    getByRole('region', { name: statsText.statistics() })
+  const preview = getByRole('region', { name: statsText.statistics() });
+  await within(preview).findByText('826 / 430');
+  expect(getAllByRole('searchbox')).toEqual([search]);
+  expect(search.compareDocumentPosition(preview)).toBe(
+    Node.DOCUMENT_POSITION_FOLLOWING
   );
-  const filter = await dashboard.findByRole('searchbox');
-  expect(getAllByRole('searchbox')).toEqual([search, filter]);
-  expect(getByRole('status')).toHaveTextContent(/^POP \/specify\/$/u);
   await user.type(search, 'Taxon{Enter}');
   expect(getByRole('status')).toHaveTextContent(
     'PUSH /specify/express-search/?q=Taxon'
   );
+});
+
+test('Home previews shared and private counts without editing or saving layouts', async () => {
+  jest.spyOn(permissions, 'hasPermission').mockReturnValue(true);
+  const { getByRole, user, collection, preferences } = mountHome('statistics');
+  const preview = within(getByRole('region', { name: statsText.statistics() }));
+  const [shared, personal] = defaultLayoutGenerated;
+  const sharedPage = await preview.findByRole('button', { name: shared.label });
+  const personalPage = preview.getByRole('button', { name: personal.label });
+  expect(sharedPage).toHaveAttribute('aria-current', 'page');
+  const refresh = preview.getByRole('button', { name: statsText.refresh() });
+  const expectReadOnly = (): void => {
+    expect(preview.queryByText(statsText.statistics())).not.toBeInTheDocument();
+    expect(
+      preview.queryByRole('button', { name: commonText.edit() })
+    ).not.toBeInTheDocument();
+    expect(
+      preview.queryByRole('button', { name: statsText.downloadAsTSV() })
+    ).not.toBeInTheDocument();
+    expect(
+      preview
+        .getAllByRole('button')
+        .filter((button) => !button.hasAttribute('aria-expanded'))
+    ).toEqual([sharedPage, personalPage, refresh]);
+  };
+  expectReadOnly();
+  await waitFor(() => expect(refresh).toBeEnabled());
+  await user.click(refresh);
+  await preview.findByText('826 / 430');
+  await user.click(personalPage);
+  expect(personalPage).toHaveAttribute('aria-current', 'page');
+  await preview.findByText(personal.categories[0].items[0].label);
+  expectReadOnly();
+  await waitFor(() => expect(refresh).toBeEnabled());
+  expect(collection.get('statistics', 'appearance', 'layout')).toBeUndefined();
+  expect(preferences.get('statistics', 'appearance', 'layout')).toBeUndefined();
+});
+
+test('Home expands a long category in saved order without changing its layout', async () => {
+  jest.spyOn(permissions, 'hasPermission').mockReturnValue(true);
+  const { getByRole, user, collection } = mountHome();
+  const regions = ['West', 'East', 'South', 'North', 'Central'];
+  const items = regions.map((name, index) => ({
+    ...findDefaultStat('holdings', 'specimens'),
+    label: localized(name),
+    itemValue: index + 1,
+  }));
+  const layout = [
+    {
+      label: 'Specimens',
+      categories: [{ label: 'Regions', items }],
+      lastUpdated: undefined,
+    },
+  ];
+  collection.set('statistics', 'appearance', 'layout', layout);
+  await user.selectOptions(getByRole('combobox'), statsText.statistics());
+  const preview = within(getByRole('region', { name: statsText.statistics() }));
+  await preview.findByRole('button', { name: 'Specimens', current: 'page' });
+  const visibleRegions = (): RA<string> =>
+    preview
+      .getAllByText((text) => regions.includes(text))
+      .map(({ textContent }) => textContent ?? '');
+  expect(visibleRegions()).toEqual(['West', 'East', 'South', 'North']);
+  await user.click(
+    preview.getByRole('button', {
+      name: commonText.showMore(),
+      expanded: false,
+    })
+  );
+  expect(visibleRegions()).toEqual(regions);
+  await user.click(
+    preview.getByRole('button', { name: commonText.collapse(), expanded: true })
+  );
+  expect(preview.queryByText('Central')).not.toBeInTheDocument();
+  expect(collection.get('statistics', 'appearance', 'layout')).toEqual(layout);
 });
 
 test('a saved Statistics home works with Express Search turned off', async () => {

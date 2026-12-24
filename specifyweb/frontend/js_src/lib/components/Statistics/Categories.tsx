@@ -35,7 +35,7 @@ import type {
  * up when doing dynamic categories.
  *
  */
-function ItemOverride({
+export function ItemOverride({
   item,
 }: {
   readonly item: CustomStat | DefaultStat;
@@ -82,7 +82,7 @@ function ItemOverride({
   );
 }
 
-function areItemsValid(items: RA<CustomStat | DefaultStat>) {
+export function areItemsValid(items: RA<CustomStat | DefaultStat>): boolean {
   const itemNameToSearch = new Set(['phantomItem', 'dynamicPhantomItem']);
   return !items.some(
     (item) =>
@@ -92,7 +92,7 @@ function areItemsValid(items: RA<CustomStat | DefaultStat>) {
   );
 }
 
-const isVisible = (item: CustomStat | DefaultStat): boolean =>
+export const isVisible = (item: CustomStat | DefaultStat): boolean =>
   item.type === 'CustomStat' || item.isVisible === undefined;
 
 export type StatTarget = {

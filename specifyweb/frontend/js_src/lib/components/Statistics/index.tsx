@@ -49,6 +49,7 @@ import {
   useDynamicCategorySetter,
   useDynamicGroups,
 } from './hooks';
+import { StatisticsPreview } from './Preview';
 import { cancelStatisticsRequests, statisticsAreLoading } from './requests';
 import { StatsPageEditing } from './StatsPageEditing';
 import {
@@ -74,10 +75,14 @@ export function StatsPage(): JSX.Element {
 
 function ProtectedStatsPage(): JSX.Element {
   useMenuItem('statistics');
-  return <StatisticsPanel />;
+  return <StatisticsPanel preview={false} />;
 }
 
-export function StatisticsPanel(): JSX.Element | null {
+export function StatisticsPanel({
+  preview,
+}: {
+  readonly preview: boolean;
+}): JSX.Element | null {
   // REFACTOR: Make stats page component smaller.
 
   const [initialSharedLayout, setSharedLayout] = collectionPreferences.use(
@@ -106,9 +111,10 @@ export function StatisticsPanel(): JSX.Element | null {
         | undefined
     ) => {
       setLocalSharedLayout(layout);
-      setSharedLayout(layout);
+      // Counts and refresh times share storage with the saved page layout.
+      if (!preview) setSharedLayout(layout);
     },
-    [setLocalSharedLayout, setSharedLayout]
+    [preview, setSharedLayout]
   );
 
   const [initialPersonalLayout, setPersonalLayout] = userPreferences.use(
@@ -131,9 +137,9 @@ export function StatisticsPanel(): JSX.Element | null {
         | undefined
     ) => {
       setLocalPersonalLayout(layout);
-      setPersonalLayout(layout);
+      if (!preview) setPersonalLayout(layout);
     },
-    [setLocalPersonalLayout, setPersonalLayout]
+    [preview, setPersonalLayout]
   );
 
   const [showPreparationsTotal] = collectionPreferences.use(
@@ -317,19 +323,9 @@ export function StatisticsPanel(): JSX.Element | null {
     };
   }, [setDefaultLayout]);
 
-  const pageLastUpdated = activePage.isShared
-    ? sharedLayout?.[activePage.pageIndex].lastUpdated
-    : personalLayout?.[activePage.pageIndex].lastUpdated;
-
+  const pageLayout = sourceLayout?.[activePage.pageIndex];
+  const pageLastUpdated = pageLayout?.lastUpdated;
   const canEdit = !activePage.isShared || hasEditPermission;
-
-  const pageLayout = activePage.isShared
-    ? sharedLayout?.[activePage.pageIndex].categories === undefined
-      ? undefined
-      : sharedLayout[activePage.pageIndex]
-    : personalLayout?.[activePage.pageIndex].categories === undefined
-      ? undefined
-      : personalLayout[activePage.pageIndex];
 
   const handleChange = React.useCallback(
     (
@@ -347,7 +343,7 @@ export function StatisticsPanel(): JSX.Element | null {
               ),
             })
       ),
-    [activePage.pageIndex, activePage.isShared]
+    [activePage.pageIndex, setCurrentLayout]
   );
   // Used to set unknown categories once for layout initially, and every time for default layout
   useBackEndCategorySetter(
@@ -547,13 +543,37 @@ export function StatisticsPanel(): JSX.Element | null {
   };
 
   const defaultStatsAddLeft = useDefaultStatsToAdd(
-    layout[activePage.isShared ? statsText.shared() : statsText.private()]?.[
-      activePage.pageIndex
-    ],
+    preview ? undefined : pageLayout,
     defaultLayout
   );
 
-  return sharedLayout === undefined ? null : (
+  // Loading can also remove a missing result from a dynamic category.
+  const handleRemove = (categoryIndex: number, itemIndex?: number): void =>
+    handleChange((categories) =>
+      typeof itemIndex === 'number'
+        ? replaceItem(categories, categoryIndex, {
+            ...categories[categoryIndex],
+            items: removeItem(categories[categoryIndex].items, itemIndex),
+          })
+        : removeItem(categories, categoryIndex)
+    );
+
+  if (sharedLayout === undefined) return null;
+  if (preview)
+    return (
+      <StatisticsPreview
+        activePage={activePage}
+        formatterSpec={formatterSpec}
+        personalLayout={personalLayout ?? []}
+        sharedLayout={sharedLayout}
+        onLoad={handleLoad}
+        onMissing={handleRemove}
+        onRefresh={refreshPage}
+        onSelect={setActivePage}
+      />
+    );
+
+  return (
     <Form
       className={`${className.containerFullGray} md:overflow-y-none overflow-y-auto`}
       onSubmit={(): void => {
@@ -874,19 +894,7 @@ export function StatisticsPanel(): JSX.Element | null {
               }
               onLoad={handleLoad}
               onMove={isEditing && canEdit ? handleMove : undefined}
-              onRemove={(categoryIndex, itemIndex): void =>
-                handleChange((oldCategory) =>
-                  typeof itemIndex === 'number'
-                    ? replaceItem(oldCategory, categoryIndex, {
-                        ...oldCategory[categoryIndex],
-                        items: removeItem(
-                          oldCategory[categoryIndex].items,
-                          itemIndex
-                        ),
-                      })
-                    : removeItem(oldCategory, categoryIndex)
-                )
-              }
+              onRemove={handleRemove}
               onRename={
                 isEditing
                   ? (categoryIndex, itemIndex, newLabel): void =>

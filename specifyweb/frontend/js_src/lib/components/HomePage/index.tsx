@@ -20,9 +20,11 @@ const TaxonTiles = ReactLazy(async () =>
   import('./TaxonTiles').then(({ TaxonTiles }) => TaxonTiles)
 );
 
-const StatisticsPanel = React.lazy(async () => ({
-  default: (await import('../Statistics/index')).StatisticsPanel,
-}));
+const StatisticsPanel = React.lazy(async () =>
+  import('../Statistics/index').then(({ StatisticsPanel }) => ({
+    default: StatisticsPanel,
+  }))
+);
 
 export function HomePage(): JSX.Element {
   const [mode] = userPreferences.use('welcomePage', 'general', 'mode');
@@ -31,29 +33,43 @@ export function HomePage(): JSX.Element {
     'general',
     'addSearchBar'
   );
+  const showStatistics =
+    mode === 'statistics' && hasPermission('/querybuilder/query', 'execute');
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      {displaySearchBar && <HomeSearchBar />}
-      {mode === 'statistics' &&
-      hasPermission('/querybuilder/query', 'execute') ? (
-        <section
-          aria-label={statsText.statistics()}
-          className="min-h-0 flex-1 overflow-auto"
-        >
-          <React.Suspense
-            fallback={<p className="p-4">{commonText.loading()}</p>}
-          >
-            <StatisticsPanel />
-          </React.Suspense>
-        </section>
-      ) : (
-        <WelcomeView />
-      )}
+    <div
+      className={
+        showStatistics
+          ? 'h-full overflow-auto bg-[color:color-mix(in_srgb,var(--form-background)_35%,var(--background))]'
+          : 'h-full'
+      }
+    >
+      <div
+        className={
+          showStatistics
+            ? 'mx-auto flex w-full max-w-[88rem] flex-col gap-6 px-4 py-6 sm:px-8 sm:py-10'
+            : 'flex h-full min-h-0 flex-col'
+        }
+      >
+        {displaySearchBar && <HomeSearchBar centered={showStatistics} />}
+        {showStatistics ? (
+          <section aria-label={statsText.statistics()}>
+            <React.Suspense fallback={<p>{commonText.loading()}</p>}>
+              <StatisticsPanel preview />
+            </React.Suspense>
+          </section>
+        ) : (
+          <WelcomeView />
+        )}
+      </div>
     </div>
   );
 }
 
-function HomeSearchBar(): JSX.Element {
+function HomeSearchBar({
+  centered,
+}: {
+  readonly centered: boolean;
+}): JSX.Element {
   const formId = useId('express-search')('form');
   const [isConfigOpen, setIsConfigOpen] = React.useState(false);
   const canEditExpressSearchConfig =
@@ -62,7 +78,9 @@ function HomeSearchBar(): JSX.Element {
     hasToolPermission('resources', 'update');
 
   return (
-    <div className="flex shrink-0 items-center justify-end gap-2 pr-4 pt-4">
+    <div
+      className={`flex shrink-0 items-center gap-2 ${centered ? 'mx-auto w-full max-w-xl sm:my-4 [&>form]:min-w-0 [&>form]:flex-1 [&_input[type=search]]:min-w-0 [&_input[type=search]]:px-3' : 'justify-end pr-4 pt-4'}`}
+    >
       {canEditExpressSearchConfig && (
         <Button.BorderedGray
           className="!px-2"

@@ -47,18 +47,32 @@ export function MoveButtons({
 }
 
 export function StatsRefreshButton({
+  compact = false,
   onClick: handleClick,
 }: {
+  readonly compact?: boolean;
   readonly onClick: () => void;
 }): JSX.Element {
   const isLoading = useStatisticsLoading();
+  const refresh = (): void => {
+    if (!statisticsAreLoading()) handleClick();
+  };
+  if (compact)
+    return (
+      <Button.Icon
+        aria-label={statsText.refresh()}
+        className="p-1"
+        disabled={isLoading}
+        icon="arrowPath"
+        title={isLoading ? commonText.loading() : statsText.refresh()}
+        onClick={refresh}
+      />
+    );
   return (
     <Button.BorderedGray
       disabled={isLoading}
       title={isLoading ? commonText.loading() : undefined}
-      onClick={() => {
-        if (!statisticsAreLoading()) handleClick();
-      }}
+      onClick={refresh}
     >
       {statsText.refresh()}
     </Button.BorderedGray>
