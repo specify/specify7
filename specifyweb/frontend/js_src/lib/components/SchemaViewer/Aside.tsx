@@ -1,52 +1,35 @@
 import React from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
 
 import { schemaText } from '../../localization/schema';
+import { userText } from '../../localization/user';
 import { icons } from '../Atoms/Icons';
 import { genericTables } from '../DataModel/tables';
 import { SectionSidebar } from '../Molecules/SectionSidebar';
 import { TableIcon } from '../Molecules/TableIcon';
-import { locationToState } from '../Router/RouterState';
-import { schemaViewerTopId } from './index';
 
-export function SchemaViewerAside({
-  activeCategory,
+export const SchemaViewerAside = React.memo(function SchemaViewerAside({
+  current,
+  onNavigate: handleNavigate,
 }: {
-  readonly activeCategory: number | undefined;
+  readonly current: string;
+  readonly onNavigate: (id: string) => void;
 }): JSX.Element {
   const tables = React.useMemo(() => Object.values(genericTables), []);
-  const navigate = useNavigate();
-  const location = useLocation();
-  const isInOverlay =
-    typeof locationToState(location, 'BackgroundLocation') === 'object';
-  const active =
-    activeCategory === undefined
-      ? schemaViewerTopId
-      : tables[activeCategory]?.name.toLowerCase();
-  React.useEffect(() => {
-    if (!isInOverlay && activeCategory !== undefined && active !== undefined)
-      navigate(`/specify/data-model/#${active}`, { replace: true });
-  }, [active, activeCategory, isInOverlay, navigate]);
-
-  const jump = (id: string): void => {
-    document.getElementById(id)?.scrollIntoView({ block: 'start' });
-    if (!isInOverlay) navigate(`/specify/data-model/#${id}`, { replace: true });
-  };
   return (
     <SectionSidebar
       label={schemaText.tables()}
-      current={active}
+      current={current.toLowerCase().split('/')[0]}
       searchable
       groups={[
         {
           title: schemaText.tables(),
           entries: [
             {
-              id: schemaViewerTopId,
-              label: schemaText.goToTop(),
+              id: 'tables',
+              label: userText.allTables(),
               icon: icons.viewList,
-              href: '#' + schemaViewerTopId,
-              onSelect: (): void => jump(schemaViewerTopId),
+              href: '#tables',
+              onSelect: (): void => handleNavigate('tables'),
             },
             ...tables.map((table) => {
               const id = table.name.toLowerCase();
@@ -56,7 +39,7 @@ export function SchemaViewerAside({
                 caption: table.label,
                 icon: <TableIcon label={false} name={table.name} />,
                 href: '#' + id,
-                onSelect: (): void => jump(id),
+                onSelect: (): void => handleNavigate(id),
               };
             }),
           ],
@@ -64,4 +47,4 @@ export function SchemaViewerAside({
       ]}
     />
   );
-}
+});
