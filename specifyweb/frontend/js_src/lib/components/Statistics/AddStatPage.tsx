@@ -50,6 +50,7 @@ export function AddStatPage({
         <Categories
           formatterSpec={formatterSpec}
           hasPermission
+          mode="picker"
           pageLayout={pageLayout}
           onAdd={undefined}
           onCategoryRename={undefined}

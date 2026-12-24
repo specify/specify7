@@ -1,7 +1,10 @@
 import { screen, within } from '@testing-library/react';
 
+import { commonText } from '../../../localization/common';
 import { statsText } from '../../../localization/stats';
+import { overrideAjax } from '../../../tests/ajax';
 import { requireContext } from '../../../tests/helpers';
+import * as filePicker from '../../Molecules/FilePicker';
 import {
   enterEditMode,
   getCurrentPageName,
@@ -85,4 +88,48 @@ test('search follows renamed stats and focuses the correct input in edit mode', 
   await user.type(sidebar().getByRole('searchbox'), 'insects');
   await user.click(sidebar().getByRole('button', { name: /Pinned insects/u }));
   expect(input).toHaveFocus();
+});
+
+describe('a category with more than four statistics', () => {
+  overrideAjax(
+    '/stats/collection/preparations/',
+    Object.fromEntries(
+      ['Skull', 'Skeleton', 'Bone', 'Tissue', 'Antler'].map((label) => [
+        label,
+        { lots: 3, total: 5 },
+      ])
+    ),
+    {},
+    true
+  );
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  test('collapsed values are exported and selecting a match reveals the row', async () => {
+    const download = jest
+      .spyOn(filePicker, 'downloadFile')
+      .mockResolvedValue(undefined);
+    const { user } = await renderEmptyStatsPage();
+    const row = screen.getByText('Antler');
+    expect(row).not.toBeVisible();
+    await user.click(
+      screen.getByRole('button', { name: statsText.downloadAsTSV() })
+    );
+    expect(download.mock.calls[0][1]).toContain('Antler\t3 / 5');
+    const search = sidebar().getByRole('searchbox');
+    await user.type(search, 'antler');
+    const match = sidebar().getByRole('button', { name: /Antler/u });
+    await user.click(match);
+    expect(row).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Antler 3 / 5' })).toBeEnabled();
+    await user.click(
+      screen.getByRole('button', { name: commonText.collapse() })
+    );
+    expect(row).not.toBeVisible();
+    await user.click(match);
+    expect(row).toBeVisible();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
 });

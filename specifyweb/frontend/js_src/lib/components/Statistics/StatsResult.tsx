@@ -55,9 +55,12 @@ export function StatsResult({
     );
 
   // The picker selects a statistic. Both dashboards open its query.
-  const isDisabled = handleRename !== undefined && !hasPermission;
+  const mode = handleClone === undefined ? 'preview' : 'statistic';
   const handleClickResolved =
-    handleClick ?? (isDisabled || query === undefined ? undefined : handleOpen);
+    handleClick ??
+    (handleRename === undefined && query !== undefined
+      ? handleOpen
+      : undefined);
   return (
     <>
       <li
@@ -66,10 +69,10 @@ export function StatsResult({
         className="flex gap-2 focus:ring-2 focus:ring-brand-400"
       >
         <Button.LikeLink
-          className={`group min-w-0 flex-1 !items-baseline justify-between rounded !gap-3 text-sm focus-visible:ring-2 focus-visible:ring-brand-400 ${handleClick === undefined ? 'py-2.5' : 'py-0.5'}`}
+          className="min-w-0 flex-1 !items-baseline justify-between rounded !gap-3 py-2.5 text-sm enabled:hover:underline focus-visible:ring-2 focus-visible:ring-brand-400"
           onClick={handleClickResolved}
         >
-          <span className="min-w-0 text-gray-700 [overflow-wrap:anywhere] group-enabled:group-hover:underline dark:text-neutral-300">
+          <span className="min-w-0 text-gray-700 [overflow-wrap:anywhere] dark:text-neutral-300">
             {label}
           </span>
           <span className="shrink-0 text-base font-semibold tabular-nums">
@@ -82,7 +85,7 @@ export function StatsResult({
         <FrontEndStatsResultDialog
           label={label}
           query={query}
-          mode={handleClone === undefined ? 'preview' : 'statistic'}
+          mode={mode}
           onClone={hasPermission ? handleClone : undefined}
           onClose={handleClose}
           onEdit={hasPermission ? handleEdit : undefined}

@@ -6,7 +6,6 @@ import { statsText } from '../../localization/stats';
 import { userText } from '../../localization/user';
 import type { RA } from '../../utils/types';
 import { filterArray } from '../../utils/types';
-import { Ul } from '../Atoms';
 import { Button } from '../Atoms/Button';
 import { className } from '../Atoms/className';
 import { Input } from '../Atoms/Form';
@@ -15,6 +14,8 @@ import type { Tables } from '../DataModel/types';
 import { getNoAccessTables } from '../QueryBuilder/helpers';
 import type { MoveDirection } from './Buttons';
 import { MoveButtons } from './Buttons';
+import type { CategoryMode } from './CategoryRows';
+import { CategoryRows } from './CategoryRows';
 import { DeleteStatsCategory } from './DeleteCategory';
 import { generateStatUrl, makeSerializedFieldsFromPaths } from './hooks';
 import { StatItem } from './StatItems';
@@ -35,7 +36,7 @@ import type {
  * up when doing dynamic categories.
  *
  */
-export function ItemOverride({
+function ItemOverride({
   item,
 }: {
   readonly item: CustomStat | DefaultStat;
@@ -82,7 +83,7 @@ export function ItemOverride({
   );
 }
 
-export function areItemsValid(items: RA<CustomStat | DefaultStat>): boolean {
+function areItemsValid(items: RA<CustomStat | DefaultStat>): boolean {
   const itemNameToSearch = new Set(['phantomItem', 'dynamicPhantomItem']);
   return !items.some(
     (item) =>
@@ -92,7 +93,7 @@ export function areItemsValid(items: RA<CustomStat | DefaultStat>): boolean {
   );
 }
 
-export const isVisible = (item: CustomStat | DefaultStat): boolean =>
+const isVisible = (item: CustomStat | DefaultStat): boolean =>
   item.type === 'CustomStat' || item.isVisible === undefined;
 
 export type StatTarget = {
@@ -133,6 +134,7 @@ export function getCategorySearchItems(
 }
 
 export function Categories({
+  mode,
   pageLayout,
   target,
   formatterSpec,
@@ -146,12 +148,13 @@ export function Categories({
   onEdit: handleEdit,
   onLoad,
 }: {
+  readonly mode: CategoryMode;
   readonly pageLayout: StatLayout | undefined;
   readonly target?: StatTarget;
   readonly formatterSpec: StatFormatterSpec;
   readonly hasPermission: boolean;
   readonly onAdd: ((categoryIndex: number | undefined) => void) | undefined;
-  readonly onClick: (
+  readonly onClick?: (
     item: CustomStat | DefaultStat,
     categoryIndex?: number,
     itemIndex?: number
@@ -181,7 +184,7 @@ export function Categories({
     | ((categoryIndex: number, itemIndex: number, newLabel: string) => void)
     | undefined;
 }): JSX.Element | null {
-  const checkEmptyItems = handleRemove === undefined;
+  const checkEmptyItems = mode === 'picker';
   const targetRef = React.useRef<HTMLElement | null>(null);
   const registerTarget = (element: HTMLElement | null): void => {
     targetRef.current = element;
@@ -215,9 +218,8 @@ export function Categories({
               className={
                 checkEmptyItems
                   ? ''
-                  : `flex h-auto max-h-80 flex-col content-center rounded bg-[color:var(--form-foreground)] 
-                      transition outline outline-1 outline-neutral-300 dark:outline-neutral-800 focus:ring-2 focus:ring-brand-400
-                     ${typeof handleAdd === 'function' ? 'gap-2 p-4' : ''}`
+                  : `flex min-w-0 flex-col rounded-lg border border-gray-200 bg-[color:var(--form-foreground)] shadow-sm focus:ring-2 focus:ring-brand-400 dark:border-neutral-700
+                     ${handleAdd === undefined ? '' : 'gap-2 p-4'}`
               }
               key={categoryIndex}
             >
@@ -225,7 +227,7 @@ export function Categories({
                 checkEmptyItems ? (
                   <h5 className="font-semibold">{label}</h5>
                 ) : (
-                  <h3 className="bg-brand-400 overflow-auto rounded-t p-3 pb-[0.1rem] pt-[0.1rem] text-lg font-semibold text-white">
+                  <h3 className="rounded-t-lg bg-[color:color-mix(in_srgb,var(--accent-color-300)_12%,transparent)] px-5 py-3 text-lg font-semibold leading-snug [overflow-wrap:anywhere]">
                     {label}
                   </h3>
                 )
@@ -251,13 +253,10 @@ export function Categories({
                   )}
                 </div>
               )}
-              <Ul
-                className={
-                  handleCategoryRename === undefined
-                    ? `flex-1 overflow-auto ${
-                        checkEmptyItems ? 'p-0' : 'p-3 pt-3'
-                      }`
-                    : 'grid grid-cols-[auto_minmax(5rem,1fr)_max-content_auto] items-center gap-2 overflow-auto p-2'
+              <CategoryRows
+                mode={mode === 'edit' && !hasPermission ? 'locked' : mode}
+                target={
+                  target?.categoryIndex === categoryIndex ? target : undefined
                 }
               >
                 {areItemsValid(items) ? (
@@ -289,7 +288,9 @@ export function Categories({
                             : undefined
                         }
                         onClick={
-                          item.type === 'DefaultStat' && checkEmptyItems
+                          item.type === 'DefaultStat' &&
+                          checkEmptyItems &&
+                          handleClick !== undefined
                             ? (): void =>
                                 handleClick({
                                   type: 'DefaultStat',
@@ -307,10 +308,15 @@ export function Categories({
                                 })
                             : undefined
                         }
-                        onClone={() => handleClick(item, categoryIndex)}
+                        onClone={
+                          handleClick &&
+                          ((): void => handleClick(item, categoryIndex))
+                        }
                         onEdit={
                           // REFACTOR: Use if/else conditions
-                          checkEmptyItems || handleEdit === undefined
+                          checkEmptyItems ||
+                          handleEdit === undefined ||
+                          handleClick === undefined
                             ? undefined
                             : item.type === 'DefaultStat'
                               ? (querySpec, itemName): void =>
@@ -357,7 +363,7 @@ export function Categories({
                 ) : (
                   <ItemOverride item={items[0]} />
                 )}
-              </Ul>
+              </CategoryRows>
               {typeof handleCategoryRename === 'function' ? (
                 <span className="-mt-2 flex-1" />
               ) : null}

@@ -113,8 +113,20 @@ describe('Statistics buttons use the button color preferences', () => {
     expect(getButton(commonText.cancel())).toHaveClass(colorClass('secondary'));
   });
 
-  test('page buttons use the secondary colors unless they are open', async () => {
-    await renderEmptyStatsPage();
+  test('the current page tab is underlined with the accent color', async () => {
+    const { user } = await renderEmptyStatsPage();
+    const [shared] = getPageButtons(statsText.shared());
+    const [personal] = getPageButtons(statsText.private());
+    expect(shared).toHaveClass('border-brand-400');
+    expect(personal).toHaveClass('border-transparent');
+    await user.click(personal);
+    expect(personal).toHaveClass('border-brand-400');
+    expect(shared).toHaveClass('border-transparent');
+  });
+
+  test('page buttons in the editor use secondary colors unless they are open', async () => {
+    const { user } = await renderEmptyStatsPage();
+    await enterEditMode(user);
     const [openPage] = getPageButtons(statsText.shared());
     const [closedPage] = getPageButtons(statsText.private());
 
