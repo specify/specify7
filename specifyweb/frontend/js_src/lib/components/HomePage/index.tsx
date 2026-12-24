@@ -73,32 +73,34 @@ function HomeSearchBar({
 
   return (
     <div
-      className={`relative mx-auto w-full max-w-lg [&_input[type=search]]:min-w-0 [&_input[type=search]]:pl-10 [&_input[type=search]]:pr-2 ${
+      className={`mx-auto flex w-full max-w-lg items-center gap-2 [&_input[type=search]]:min-w-0 [&_input[type=search]]:pl-10 [&_input[type=search]]:pr-2 ${
         showStatistics
           ? '[&_input[type=search]]:bg-white dark:[&_input[type=search]]:bg-neutral-900'
           : ''
       }`}
       role="search"
     >
-      <span
-        aria-hidden
-        className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-gray-500 dark:text-neutral-400 [&>svg]:h-5 [&>svg]:w-5"
-      >
-        {icons.search}
-      </span>
-      <SearchForm autoFocus={false} formId={formId}>
-        <Submit.Info>{commonText.search()}</Submit.Info>
-        {canEditExpressSearchConfig && (
-          <Button.BorderedGray
-            aria-label={commonText.configureExpressSearch()}
-            className="!px-2"
-            title={commonText.configureExpressSearch()}
-            onClick={(): void => setIsConfigOpen(true)}
-          >
-            {icons.cog}
-          </Button.BorderedGray>
-        )}
-      </SearchForm>
+      {canEditExpressSearchConfig && (
+        <Button.BorderedGray
+          aria-label={commonText.configureExpressSearch()}
+          className="!px-2"
+          title={commonText.configureExpressSearch()}
+          onClick={(): void => setIsConfigOpen(true)}
+        >
+          {icons.cog}
+        </Button.BorderedGray>
+      )}
+      <div className="relative min-w-0 flex-1">
+        <span
+          aria-hidden
+          className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-gray-500 dark:text-neutral-400 [&>svg]:h-5 [&>svg]:w-5"
+        >
+          {icons.search}
+        </span>
+        <SearchForm autoFocus={false} formId={formId}>
+          <Submit.Info>{commonText.search()}</Submit.Info>
+        </SearchForm>
+      </div>
       {canEditExpressSearchConfig && (
         <ExpressSearchConfigDialog
           isOpen={isConfigOpen}
