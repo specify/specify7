@@ -55,16 +55,18 @@ overrideAjax('/context/view.json?name=CollectionObject', {
   },
 });
 
-async function openBulkDelete(): Promise<UserEvent> {
+async function openBulkDelete(
+  selectedIds: readonly number[] = [1]
+): Promise<UserEvent> {
   const { user } = mount(
     <MemoryRouter>
       <UnloadProtectsContext.Provider value={[]}>
         <SetUnloadProtectsContext.Provider value={jest.fn()}>
           <QueryBulkDelete
             queryResource={new tables.SpQuery.Resource()}
-            recordIds={(): readonly number[] => [1]}
+            recordIds={(): readonly number[] => selectedIds}
             table={tables.CollectionObject}
-            totalCount={1}
+            totalCount={3}
             onDeleted={jest.fn()}
           />
         </SetUnloadProtectsContext.Provider>
@@ -77,6 +79,27 @@ async function openBulkDelete(): Promise<UserEvent> {
   );
   return user;
 }
+
+// [QueryBuilder] Match both bulk delete confirmations to the selected count
+test.each([
+  { ids: [1], noun: 'record' },
+  { ids: [1, 2], noun: 'records' },
+])(
+  'uses "$noun" in both bulk delete confirmations for $ids',
+  async ({ ids, noun }) => {
+    const user = await openBulkDelete(ids);
+    expect(screen.getByRole('dialog')).toHaveAccessibleName(
+      `Are you sure you want to permanently delete ${ids.length} Collection Object ${noun} from the database?`
+    );
+
+    await user.click(screen.getByRole('button', { name: commonText.delete() }));
+    expect(
+      screen.getByRole('button', {
+        name: `I want to delete ${ids.length} ${noun}`,
+      })
+    ).toBeInTheDocument();
+  }
+);
 
 test.each(['Cancel', 'Escape'])(
   'clears the bulk delete confirmation count after %s',
