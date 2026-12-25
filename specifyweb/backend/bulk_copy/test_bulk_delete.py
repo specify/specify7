@@ -3,7 +3,7 @@ from unittest.mock import patch
 from specifyweb.backend.bulk_copy.bulk_delete_task import bulk_delete_task
 from specifyweb.backend.permissions.models import UserPolicy
 from specifyweb.backend.permissions.permissions import NoMatchingRuleException
-from specifyweb.backend.stored_queries import models as query_models
+from specifyweb.backend.stored_queries import execution, models as query_models
 from specifyweb.backend.stored_queries.queryfieldspec import QueryFieldSpec
 from specifyweb.backend.stored_queries.tests.test_views.raw_query import get_simple_query
 from specifyweb.backend.stored_queries.tests.tests import SQLAlchemySetup
@@ -169,3 +169,13 @@ class TestBulkDeleteTask(SQLAlchemySetup):
         self.run_delete(query)
 
         self.assert_deleted(target)
+
+    def test_preserves_search_synonyms_when_resolving_the_query(self):
+        query = get_simple_query(self.specifyuser)
+        query["searchsynonymy"] = True
+        with patch.object(
+            execution, "search_on_synonyms", wraps=execution.search_on_synonyms
+        ) as search:
+            self.run_delete(query)
+
+        search.assert_called_once()
