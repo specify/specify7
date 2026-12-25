@@ -10,6 +10,8 @@ from specifyweb.backend.stored_queries import models
 from specifyweb.backend.stored_queries.execution import BuildQueryProps, build_query
 from specifyweb.backend.stored_queries.queryfield import fields_from_json
 from specifyweb.backend.stored_queries.selection import parse_selection
+from specifyweb.backend.trees.utils import get_treedef_scope_filters
+from specifyweb.specify import models as spmodels
 from specifyweb.specify.api.crud import delete_resource, get_model_or_404
 from specifyweb.specify.api.filter_by_col import filter_by_collection
 
@@ -32,8 +34,6 @@ def bulk_delete_task(
     query are resolved and then deleted.  The entire operation runs inside
     ``transaction.atomic`` so that any failure rolls back everything.
     """
-    import specifyweb.specify.models as spmodels
-
     collection = spmodels.Collection.objects.get(id=collection_id)
 
     def progress(current: int, total: int) -> None:
@@ -133,6 +133,16 @@ def _query_record_ids(collection, user, model, spquery: dict) -> list[int]:
         return [record_id for (record_id,) in query.with_entities(id_field).distinct()]
 
 
+def _deletion_targets(collection, model):
+    if model is spmodels.Taxon:
+        # Query Builder also includes trees linked by a Collection Object Type.
+        trees = spmodels.Taxontreedef.objects.filter(
+            get_treedef_scope_filters(collection, 'taxon')
+        )
+        return model.objects.filter(definition__in=trees)
+    return filter_by_collection(model.objects.all(), collection, strict=False)
+
+
 @transaction.atomic
 def do_bulk_delete(
     collection,
@@ -155,11 +165,14 @@ def do_bulk_delete(
     if not ids:
         raise ValueError('No record IDs to delete.')
 
+    # An explicit selection skips query execution. Scope each lookup as well
+    # so an ID from another collection aborts the transaction.
+    targets = _deletion_targets(collection, model)
     total = len(ids)
     for current, record_id in enumerate(ids, start=1):
         # delete_resource raises an exception on failure, causing
         # the entire transaction to roll back.
-        delete_resource(collection, agent, model, record_id, None)
+        delete_resource(collection, agent, targets, record_id, None)
         if progress is not None:
             progress(current, total)
     return total
