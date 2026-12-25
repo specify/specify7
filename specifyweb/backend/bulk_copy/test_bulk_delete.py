@@ -212,6 +212,22 @@ class TestBulkDeleteTask(SQLAlchemySetup):
         message = Message.objects.filter(user=self.specifyuser).latest("id")
         self.assertEqual(json.loads(message.content)["type"], "bulk-delete-failed")
 
+    def test_taxon_in_a_collection_object_type_tree_is_in_scope(self):
+        rank = Taxontreedefitem.objects.create(
+            treedef=self.taxontreedef, name="Species", rankid=1
+        )
+        taxon = Taxon.objects.create(
+            name="Species A", definition=self.taxontreedef, definitionitem=rank, rankid=1
+        )
+        self.assertIsNone(self.taxontreedef.discipline_id)
+        self.assertEqual(self.collectionobjecttype.taxontreedef_id, self.taxontreedef.id)
+
+        bulk_delete_task(
+            self.collection.id, self.specifyuser.id, self.agent.id, "Taxon", [taxon.id]
+        )
+
+        self.assertFalse(Taxon.objects.filter(pk=taxon.pk).exists())
+
     def test_search_synonyms_stays_in_the_requesting_collection(self):
         rank = Taxontreedefitem.objects.create(
             treedef=self.taxontreedef, name="Species", rankid=1
