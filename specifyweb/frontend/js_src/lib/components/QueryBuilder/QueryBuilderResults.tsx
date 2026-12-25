@@ -237,6 +237,7 @@ export function QueryBuilderResults({
       fields={state.fields}
       forceCollection={forceCollection}
       countOnly={isCountOnly}
+      queryOptions={query}
       queryResource={queryResource}
       queryRunCount={state.queryRunCount}
       refreshToken={refreshToken}

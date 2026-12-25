@@ -153,6 +153,7 @@ export type QueryResultsProps = {
   readonly selectedRows: GetSet<ReadonlySet<number>>;
   readonly selection?: GetSet<QuerySelection>;
   readonly executedQuery?: ExecutedQuery;
+  readonly isQueryStale?: boolean;
   readonly showSelectionControls?: boolean;
   readonly onResults?: (results: RA<QueryResultRow | undefined>) => void;
   readonly renderSplitPane?: (props: QueryResultsSplitPaneProps) => JSX.Element;
@@ -811,6 +812,7 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
                 totalCount={totalCount ?? 0}
                 recordIds={bulkDeleteIds}
                 executedQuery={selectedQuery.query}
+                isQueryStale={props.isQueryStale}
                 onDeleted={handleBulkDelete}
               />
             ) : undefined}

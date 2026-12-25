@@ -2801,4 +2801,7 @@ export const queryText = createDictionary({
   bulkDelete: {
     'en-us': 'Bulk Delete',
   },
+  rerunBeforeBulkDelete: {
+    'en-us': 'Run the query again before using Bulk Delete.',
+  },
 } as const);

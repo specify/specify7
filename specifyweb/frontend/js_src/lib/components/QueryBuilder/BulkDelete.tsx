@@ -24,15 +24,27 @@ type BulkDeleteProps = {
   readonly executedQuery: ExecutedQuery;
 };
 
-export function QueryBulkDelete(props: BulkDeleteProps): JSX.Element {
+export function QueryBulkDelete({
+  isQueryStale = false,
+  ...props
+}: BulkDeleteProps & { readonly isQueryStale?: boolean }): JSX.Element {
   const [isOpen, handleOpen, handleClose] = useBooleanState();
 
   return (
     <>
-      <Button.Small disabled={props.totalCount === 0} onClick={handleOpen}>
+      <Button.Small
+        disabled={props.totalCount === 0 || isQueryStale}
+        title={isQueryStale ? queryText.rerunBeforeBulkDelete() : undefined}
+        onClick={({ currentTarget }): void => {
+          // Invalid filter edits stay in the input until they pass validation.
+          if (currentTarget.form?.reportValidity() !== false) handleOpen();
+        }}
+      >
         {queryText.bulkDelete()}
       </Button.Small>
-      {isOpen && <BulkDeletionDialog {...props} onClose={handleClose} />}
+      {isOpen && !isQueryStale && (
+        <BulkDeletionDialog {...props} onClose={handleClose} />
+      )}
     </>
   );
 }
