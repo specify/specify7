@@ -179,3 +179,22 @@ class TestBulkDeleteTask(SQLAlchemySetup):
             self.run_delete(query)
 
         search.assert_called_once()
+
+    def test_rejects_queries_without_a_matching_record_scope(self):
+        query = get_simple_query(self.specifyuser)
+        agent_field = QueryFieldSpec.from_path(["Agent", "lastName"])
+        for changes in (
+            {"fields": []},
+            {"fields": [{**query["fields"][0], **agent_field.to_spquery_attrs()}]},
+            {"contexttableid": Agent.specify_model.tableId},
+            {"collectionid": self.collection.id + 1},
+            {"selectdistinct": True},
+            {"countonly": True},
+            {"smushed": True},
+        ):
+            with self.subTest(changes=changes):
+                with patch.object(query_models, "session_context") as session:
+                    with self.assertRaises(ValueError):
+                        self.run_delete({**query, **changes})
+                    session.assert_not_called()
+                self.assert_deleted()
