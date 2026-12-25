@@ -10,6 +10,7 @@ import { resourcesText } from '../../../localization/resources';
 import { overrideAjax } from '../../../tests/ajax';
 import { requireContext } from '../../../tests/helpers';
 import { mount } from '../../../tests/reactUtils';
+import * as ajaxModule from '../../../utils/ajax';
 import { serializeResource } from '../../DataModel/serializers';
 import { tables } from '../../DataModel/tables';
 import { makeDataViewQuery } from '../../DataViews/queries';
@@ -38,6 +39,14 @@ overrideAjax('/delete_blockers/count/collectionobject/1/', {
   results: [],
   total_count: 0,
 });
+const checkBlockers = jest.fn();
+overrideAjax(
+  '/bulk_copy/bulk_delete/blockers/CollectionObject/',
+  checkBlockers,
+  {
+    method: 'POST',
+  }
+);
 overrideAjax('/context/view.json?name=CollectionObject', {
   name: 'CollectionObject',
   class: 'edu.ku.brc.specify.datamodel.CollectionObject',
@@ -58,8 +67,14 @@ overrideAjax('/context/view.json?name=CollectionObject', {
 });
 
 async function openBulkDelete(
-  selectedIds: readonly number[] = [1]
+  selectedIds: readonly number[] = [1],
+  check = {
+    count: selectedIds.length || 3,
+    blocked: false,
+    tables: [] as readonly string[],
+  }
 ): Promise<UserEvent> {
+  checkBlockers.mockReturnValue(check);
   const { user } = mount(
     <MemoryRouter>
       <UnloadProtectsContext.Provider value={[]}>
@@ -83,6 +98,35 @@ async function openBulkDelete(
   );
   return user;
 }
+
+// [QueryBuilder] A single protected record blocks the whole batch
+test.each([
+  { ids: [1, 2], count: 2 },
+  { ids: [], count: 3 },
+])(
+  'shows the blocking table before deleting $count records',
+  async ({ ids, count }) => {
+    const user = await openBulkDelete(ids, {
+      count,
+      blocked: true,
+      tables: ['Project'],
+    });
+    const dialog = within(
+      screen.getByRole('dialog', { name: formsText.deleteBlocked() })
+    );
+    expect(dialog.getByRole('listitem')).toHaveTextContent(
+      tables.Project.label
+    );
+    const button = dialog.getByRole('button', { name: commonText.delete() });
+    expect(button).toBeDisabled();
+    await user.click(button);
+    expect(
+      screen.queryByRole('dialog', {
+        name: formsText.bulkDeleteFinalConfirmation(),
+      })
+    ).not.toBeInTheDocument();
+  }
+);
 
 // [QueryBuilder] Match both bulk delete confirmations to the selected count
 test.each([
