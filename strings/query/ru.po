@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: support@specifysoftware.org\n"
-"PO-Revision-Date: 2026-12-23 10:00+0000\n"
+"PO-Revision-Date: 2026-12-25 20:51+0000\n"
 "Last-Translator: Google Translate <noreply-mt-google-translate@weblate.org>\n"
 "Language-Team: Russian <https://hosted.weblate.org/projects/specify-7/query/"
 "ru/>\n"
@@ -920,7 +920,7 @@ msgstr ""
 #: components/QueryBuilder/Results.tsx:563
 #, fuzzy
 msgid "selectionCount"
-msgstr "{selected:string} из {total:string} строк результатов выбрано"
+msgstr "{selected:string} из {total:string} строк результатов выбраны"
 
 #. Used in: Components > Query Builder > Results
 #: components/QueryBuilder/Results.tsx:589
@@ -1455,7 +1455,7 @@ msgstr "Начинается с"
 #: components/QueryBuilder/FieldFilterSpec.tsx:528
 #, fuzzy
 msgid "endsWith"
-msgstr "Заканчивается"
+msgstr "Заканчивается на"
 
 #. Used in: Components > Query Builder > Field Filter Tool
 #: components/QueryBuilder/FieldFilterTool.tsx:60
