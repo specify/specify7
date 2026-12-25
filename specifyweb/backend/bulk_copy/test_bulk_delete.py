@@ -112,3 +112,17 @@ class TestBulkDeleteTask(SQLAlchemySetup):
                 self.assertEqual(denial.userid, self.specifyuser.id)
                 self.assertEqual((denial.resource, denial.action), missing)
                 self.assert_deleted()
+
+    def test_rejects_unauthorized_bulk_delete_before_queueing(self):
+        self.client.force_login(self.specifyuser)
+        self.grant_all_except(("/record/bulk_delete", "delete"))
+        with patch.object(bulk_delete_task, "apply_async") as enqueue:
+            enqueue.return_value.id = "task"
+            response = self.client.post(
+                "/bulk_copy/bulk_delete/CollectionObject/",
+                {"ids": [self.collectionobjects[0].id]},
+                content_type="application/json",
+            )
+
+        self.assertEqual(response.status_code, 403)
+        enqueue.assert_not_called()
