@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: support@specifysoftware.org\n"
-"PO-Revision-Date: 2026-12-23 10:01+0000\n"
+"PO-Revision-Date: 2026-12-25 20:51+0000\n"
 "Last-Translator: Google Translate <noreply-mt-google-translate@weblate.org>\n"
 "Language-Team: Ukrainian <https://hosted.weblate.org/projects/specify-7/"
 "query/uk/>\n"
@@ -1114,8 +1114,8 @@ msgstr "Створення файлу експорту"
 #, fuzzy
 msgid "queryExportStartedDescription"
 msgstr ""
-"З’явиться сповіщення, коли експорт файлу буде завершено та він буде готовий "
-"до завантаження."
+"З’явиться сповіщення, коли експорт файлу буде завершено та готово до "
+"завантаження."
 
 #. 🟥Used when selected pick list value is not one of allowed values. Used in: Components > Pick Lists > Index ⬤ Components > Query Builder > Formatter ⬤ Components > Schema Config > Components
 #: components/PickLists/index.tsx:188
@@ -1608,7 +1608,7 @@ msgstr ""
 #: components/QueryBuilder/Import.tsx:159
 #, fuzzy
 msgid "importHiddenFields"
-msgstr "У імпортованому запиті приховані такі поля:"
+msgstr "У імпортованому вами запиті приховані такі поля:"
 
 #. Used in: Components > Query Builder > Check Read Access
 #: components/QueryBuilder/CheckReadAccess.tsx:46
