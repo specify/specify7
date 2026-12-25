@@ -7,48 +7,32 @@ import { queryText } from '../../localization/query';
 import { resourcesText } from '../../localization/resources';
 import { ajax } from '../../utils/ajax';
 import type { RA } from '../../utils/types';
+import { keysToLowerCase } from '../../utils/utils';
 import { Button } from '../Atoms/Button';
 import { Input } from '../Atoms/Form';
 import { LoadingContext, ReadOnlyContext } from '../Core/Contexts';
-import type { SpecifyResource } from '../DataModel/legacyTypes';
 import type { SpecifyTable } from '../DataModel/specifyTable';
-import type { SpQuery } from '../DataModel/types';
 import { RecordSelectorFromIds } from '../FormSliders/RecordSelectorFromIds';
 import { Dialog } from '../Molecules/Dialog';
+import type { ExecutedQuery } from './selection';
 
-export function QueryBulkDelete({
-  table,
-  totalCount,
-  onDeleted,
-  recordIds,
-  queryResource,
-}: {
+type BulkDeleteProps = {
   readonly table: SpecifyTable;
   readonly totalCount: number;
   readonly onDeleted: (recordIds: RA<number>) => void;
-  readonly recordIds: () => RA<number>;
-  readonly queryResource: SpecifyResource<SpQuery> | undefined;
-}): JSX.Element {
+  readonly recordIds: RA<number>;
+  readonly executedQuery: ExecutedQuery;
+};
+
+export function QueryBulkDelete(props: BulkDeleteProps): JSX.Element {
   const [isOpen, handleOpen, handleClose] = useBooleanState();
 
   return (
     <>
-      <Button.Small
-        disabled={totalCount === 0 || queryResource === undefined}
-        onClick={handleOpen}
-      >
+      <Button.Small disabled={props.totalCount === 0} onClick={handleOpen}>
         {queryText.bulkDelete()}
       </Button.Small>
-      {isOpen && (
-        <BulkDeletionDialog
-          recordIds={recordIds}
-          table={table}
-          onClose={handleClose}
-          onDeleted={onDeleted}
-          queryResource={queryResource}
-          totalCount={totalCount}
-        />
-      )}
+      {isOpen && <BulkDeletionDialog {...props} onClose={handleClose} />}
     </>
   );
 }
@@ -56,23 +40,12 @@ export function QueryBulkDelete({
 export function BulkDeletionDialog({
   table,
   onDeleted,
-  recordIds,
+  recordIds: ids,
   onClose,
-  queryResource,
+  executedQuery,
   totalCount,
-}: {
-  readonly table: SpecifyTable;
-  readonly onDeleted: (recordIds: RA<number>) => void;
-  readonly recordIds: () => RA<number>;
-  readonly onClose: () => void;
-  readonly queryResource: SpecifyResource<SpQuery> | undefined;
-  readonly totalCount: number;
-}): JSX.Element {
+}: BulkDeleteProps & { readonly onClose: () => void }): JSX.Element {
   const loading = React.useContext(LoadingContext);
-  const recordIdsRef = React.useRef(recordIds);
-  recordIdsRef.current = recordIds;
-
-  const ids = recordIds();
   const deleteCount = ids.length === 0 ? totalCount : ids.length;
 
   const [isWarningOpen, openWarning, closeWarning] = useBooleanState();
@@ -88,16 +61,17 @@ export function BulkDeletionDialog({
         {
           method: 'POST',
           headers: { Accept: 'application/json' },
-          body: JSON.stringify({
-            ids: recordIdsRef.current(),
-            query: queryResource?.toJSON(),
-          }),
+          // Empty IDs tell the worker to resolve the entire executed query.
+          body:
+            ids.length === 0
+              ? { ids, query: keysToLowerCase(executedQuery) }
+              : { ids },
         }
       )
         .then(({ data }) => {
           // The worker will notify the user via notifications when done.
           // Still call onDeleted so the local query-results UI is updated.
-          onDeleted(recordIdsRef.current());
+          onDeleted(ids);
           return data.task_id;
         })
         .catch(console.error)

@@ -10,7 +10,9 @@ import { resourcesText } from '../../../localization/resources';
 import { overrideAjax } from '../../../tests/ajax';
 import { requireContext } from '../../../tests/helpers';
 import { mount } from '../../../tests/reactUtils';
+import { serializeResource } from '../../DataModel/serializers';
 import { tables } from '../../DataModel/tables';
+import { makeDataViewQuery } from '../../DataViews/queries';
 import {
   SetUnloadProtectsContext,
   UnloadProtectsContext,
@@ -63,8 +65,10 @@ async function openBulkDelete(
       <UnloadProtectsContext.Provider value={[]}>
         <SetUnloadProtectsContext.Provider value={jest.fn()}>
           <QueryBulkDelete
-            queryResource={new tables.SpQuery.Resource()}
-            recordIds={(): readonly number[] => selectedIds}
+            executedQuery={serializeResource(
+              makeDataViewQuery('CollectionObject', { fields: [] })
+            )}
+            recordIds={selectedIds}
             table={tables.CollectionObject}
             totalCount={3}
             onDeleted={jest.fn()}

@@ -805,12 +805,12 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
                 onMerged={handleMerged ?? handleReRun}
               />
             ) : undefined}
-            {bulkDeleteIds !== undefined ? (
+            {bulkDeleteIds !== undefined && selectedQuery !== undefined ? (
               <QueryBulkDelete
                 table={table}
                 totalCount={totalCount ?? 0}
-                recordIds={() => bulkDeleteIds}
-                queryResource={queryResource}
+                recordIds={bulkDeleteIds}
+                executedQuery={selectedQuery.query}
                 onDeleted={handleBulkDelete}
               />
             ) : undefined}
