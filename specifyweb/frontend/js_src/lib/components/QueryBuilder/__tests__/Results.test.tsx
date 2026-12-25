@@ -69,8 +69,12 @@ function lastNameFields(startValue: string): readonly QueryField[] {
   ];
 }
 
-async function renderBulkDeleteResults() {
+async function renderBulkDeleteResults(
+  getStatus: () => Promise<string> = async () => 'SUCCESS',
+  extraRows: readonly (readonly [number, string])[] = []
+) {
   const deleteUrl = '/bulk_copy/bulk_delete/Agent/';
+  const statusUrl = '/bulk_copy/bulk_delete/status/delete/';
   const ajax = jest
     .spyOn(ajaxModule, 'ajax')
     .mockImplementation(async (url, { body }) => {
@@ -80,7 +84,15 @@ async function renderBulkDeleteResults() {
         data:
           url === deleteUrl
             ? { task_id: 'delete' }
-            : { count: 1, results: [[filter === 'Smith' ? 11 : 12, filter]] },
+            : url === statusUrl
+              ? { taskstatus: await getStatus() }
+              : {
+                  count: 1 + extraRows.length,
+                  results: [
+                    [filter === 'Smith' ? 11 : 12, filter],
+                    ...extraRows,
+                  ],
+                },
         status: Http.OK,
         response: new Response('', { status: Http.OK }),
       };
@@ -215,6 +227,106 @@ test('submits only selected IDs when rows are selected', async () => {
   await confirmBulkDelete(user);
   expect(deleteRequests()).toHaveLength(1);
   expect(deleteRequests()[0]?.[1].body).toEqual({ ids: [11] });
+});
+
+// [QueryBuilder] A queued delete can still roll back
+test.each([false, true])(
+  'keeps results and selection when a bulk delete fails (row selected: %s)',
+  async (selected) => {
+    const status = jest.fn().mockResolvedValue('FAILURE');
+    const { user } = await renderBulkDeleteResults(status);
+    if (selected) await user.click(screen.getByText('Smith'));
+    await confirmBulkDelete(user);
+
+    expect(status).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('Smith')).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', {
+        name: selected ? 'Results: (1/1)' : 'Results: (0/1)',
+      })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: queryText.bulkDelete() })
+    ).toBeEnabled();
+  }
+);
+
+function pendingDelete() {
+  let finish!: (status: string) => void;
+  let fail!: (error: Error) => void;
+  const pending = new Promise<string>((resolve, reject) => {
+    finish = resolve;
+    fail = reject;
+  });
+  const status = jest
+    .fn()
+    .mockReturnValueOnce(pending)
+    .mockResolvedValue('SUCCESS');
+  return { status, finish, fail };
+}
+
+// [QueryBuilder] A lost status response does not cancel the job
+test.each(['PROGRESS', 'network error'])(
+  'keeps rows and prevents another delete after %s',
+  async (state) => {
+    const { status, finish, fail } = pendingDelete();
+    const { user } = await renderBulkDeleteResults(status);
+    await confirmBulkDelete(user);
+    jest.useFakeTimers();
+    try {
+      await act(async () => {
+        if (state === 'PROGRESS') finish(state);
+        else fail(new Error('Failed to fetch status'));
+      });
+      expect(screen.getByText('Smith')).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: queryText.bulkDelete() })
+      ).toBeDisabled();
+      await act(async () => jest.advanceTimersToNextTimerAsync());
+    } finally {
+      jest.useRealTimers();
+    }
+    expect(status).toHaveBeenCalledTimes(2);
+    expect(screen.queryByText('Smith')).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Results: (0/0)' })
+    ).toBeInTheDocument();
+  }
+);
+
+// [QueryBuilder] A new run must not be cleared by the old job
+test('keeps the new results when an earlier bulk delete succeeds', async () => {
+  const { status, finish } = pendingDelete();
+  const { user, filter, rerun } = await renderBulkDeleteResults(status);
+  await confirmBulkDelete(user);
+  await user.clear(filter);
+  await user.type(filter, 'Brown');
+  await user.tab();
+  rerun();
+  await screen.findByText('Brown');
+  expect(
+    screen.getByRole('button', { name: queryText.bulkDelete() })
+  ).toBeDisabled();
+  await act(async () => finish('SUCCESS'));
+  expect(screen.getByText('Brown')).toBeInTheDocument();
+  expect(
+    screen.getByRole('button', { name: queryText.bulkDelete() })
+  ).toBeEnabled();
+});
+
+// [QueryBuilder] Preserve another row selected while the job runs
+test('removes only the submitted selection after a successful delete', async () => {
+  const { status, finish } = pendingDelete();
+  const { user } = await renderBulkDeleteResults(status, [[13, 'Taylor']]);
+  await user.click(screen.getByText('Smith'));
+  await confirmBulkDelete(user);
+  await user.click(screen.getByText('Taylor'));
+  await act(async () => finish('SUCCESS'));
+  expect(screen.queryByText('Smith')).not.toBeInTheDocument();
+  expect(screen.getByText('Taylor')).toBeInTheDocument();
+  expect(
+    screen.getByRole('heading', { name: 'Results: (1/1)' })
+  ).toBeInTheDocument();
 });
 
 // [QueryBuilder] Do not give GeoMap an old exact count after editing a record

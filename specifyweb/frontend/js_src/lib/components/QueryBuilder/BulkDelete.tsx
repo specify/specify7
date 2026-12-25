@@ -3,6 +3,7 @@ import React from 'react';
 import { useBooleanState } from '../../hooks/useBooleanState';
 import { commonText } from '../../localization/common';
 import { formsText } from '../../localization/forms';
+import { notificationsText } from '../../localization/notifications';
 import { queryText } from '../../localization/query';
 import { resourcesText } from '../../localization/resources';
 import { ajax } from '../../utils/ajax';
@@ -10,31 +11,94 @@ import type { RA } from '../../utils/types';
 import { keysToLowerCase } from '../../utils/utils';
 import { Button } from '../Atoms/Button';
 import { Input } from '../Atoms/Form';
+import { SECOND } from '../Atoms/timeUnits';
 import { LoadingContext, ReadOnlyContext } from '../Core/Contexts';
 import type { SpecifyTable } from '../DataModel/specifyTable';
 import { RecordSelectorFromIds } from '../FormSliders/RecordSelectorFromIds';
 import { Dialog } from '../Molecules/Dialog';
 import type { ExecutedQuery } from './selection';
 
-type BulkDeleteProps = {
-  readonly table: SpecifyTable;
-  readonly totalCount: number;
-  readonly onDeleted: (recordIds: RA<number>) => void;
+type DeleteTarget = {
   readonly recordIds: RA<number>;
   readonly executedQuery: ExecutedQuery;
 };
 
+type DeleteJob = DeleteTarget & {
+  readonly taskId: string;
+};
+
+type BulkDeleteProps = DeleteTarget & {
+  readonly table: SpecifyTable;
+  readonly totalCount: number;
+  readonly onQueued: (job: DeleteJob) => void;
+};
+
+// Keep watching even when a rerun temporarily hides the Bulk Delete button.
+export function useBulkDeleteJob(onSuccess: (target: DeleteTarget) => void) {
+  const [job, setJob] = React.useState<DeleteJob>();
+  const onSuccessRef = React.useRef(onSuccess);
+  onSuccessRef.current = onSuccess;
+
+  // The POST only queues the task. Even the last record can block the batch.
+  React.useEffect(() => {
+    if (job === undefined) return;
+    let cancelled = false;
+    let timer: NodeJS.Timeout | undefined;
+    const checkStatus = (): void => {
+      void ajax<{ readonly taskstatus: string }>(
+        `/bulk_copy/bulk_delete/status/${job.taskId}/`,
+        { headers: { Accept: 'application/json' }, errorMode: 'silent' }
+      ).then(
+        ({ data }) => {
+          if (cancelled) return;
+          if (
+            !['SUCCESS', 'FAILURE', 'REVOKED', 'ABORTED'].includes(
+              data.taskstatus
+            )
+          ) {
+            timer = globalThis.setTimeout(checkStatus, SECOND);
+            return;
+          }
+          setJob(undefined);
+          if (data.taskstatus === 'SUCCESS') onSuccessRef.current(job);
+        },
+        () => {
+          // Losing a status response does not mean the worker stopped.
+          if (!cancelled)
+            timer = globalThis.setTimeout(checkStatus, 5 * SECOND);
+        }
+      );
+    };
+    checkStatus();
+    return (): void => {
+      cancelled = true;
+      globalThis.clearTimeout(timer);
+    };
+  }, [job]);
+  return [job !== undefined, setJob] as const;
+}
+
 export function QueryBulkDelete({
   isQueryStale = false,
+  isPending = false,
   ...props
-}: BulkDeleteProps & { readonly isQueryStale?: boolean }): JSX.Element {
+}: BulkDeleteProps & {
+  readonly isQueryStale?: boolean;
+  readonly isPending?: boolean;
+}): JSX.Element {
   const [isOpen, handleOpen, handleClose] = useBooleanState();
 
   return (
     <>
       <Button.Small
-        disabled={props.totalCount === 0 || isQueryStale}
-        title={isQueryStale ? queryText.rerunBeforeBulkDelete() : undefined}
+        disabled={props.totalCount === 0 || isQueryStale || isPending}
+        title={
+          isPending
+            ? notificationsText.bulkDeleteHasStarted()
+            : isQueryStale
+              ? queryText.rerunBeforeBulkDelete()
+              : undefined
+        }
         onClick={({ currentTarget }): void => {
           // Invalid filter edits stay in the input until they pass validation.
           if (currentTarget.form?.reportValidity() !== false) handleOpen();
@@ -51,7 +115,7 @@ export function QueryBulkDelete({
 
 export function BulkDeletionDialog({
   table,
-  onDeleted,
+  onQueued,
   recordIds: ids,
   onClose,
   executedQuery,
@@ -80,12 +144,9 @@ export function BulkDeletionDialog({
               : { ids },
         }
       )
-        .then(({ data }) => {
-          // The worker will notify the user via notifications when done.
-          // Still call onDeleted so the local query-results UI is updated.
-          onDeleted(ids);
-          return data.task_id;
-        })
+        .then(({ data }) =>
+          onQueued({ taskId: data.task_id, recordIds: ids, executedQuery })
+        )
         .catch(console.error)
     );
   };

@@ -71,7 +71,7 @@ async function openBulkDelete(
             recordIds={selectedIds}
             table={tables.CollectionObject}
             totalCount={3}
-            onDeleted={jest.fn()}
+            onQueued={jest.fn()}
           />
         </SetUnloadProtectsContext.Provider>
       </UnloadProtectsContext.Provider>

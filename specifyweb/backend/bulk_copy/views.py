@@ -5,7 +5,9 @@ from django.views.decorators.http import require_POST
 
 from specifyweb.backend.bulk_copy import bulk_copy
 from specifyweb.backend.bulk_copy.bulk_delete_task import bulk_delete_task
+from specifyweb.backend.bulk_copy.permissions import check_bulk_delete_permissions
 from specifyweb.middleware.general import require_GET
+from specifyweb.specify.api.crud import get_model_or_404
 from specifyweb.specify.views import api_view, login_maybe_required
 
 collection_bulk_copy = api_view(bulk_copy.collection_dispatch_bulk_copy)
@@ -25,6 +27,12 @@ def bulk_delete_background(request, model: str) -> http.JsonResponse:
     ids = data.get('ids', [])
     spquery = data.get('query')
 
+    check_bulk_delete_permissions(
+        request.specify_collection,
+        request.specify_user,
+        get_model_or_404(model),
+        from_query=not ids,
+    )
     async_result = bulk_delete_task.apply_async([
         request.specify_collection.id,
         request.specify_user.id,

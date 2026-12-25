@@ -116,7 +116,7 @@ class TreeTableReferencePaginatorTests(PaginatorTestMixin, TestTreeSetup):
         # Create the taxon tree and get a list of IDs for all descendents of a
         # node we're testing: the class Actinopterygii
         taxon_ids = self.populate_taxon_tree()
-        renumber_tree("taxon")
+        renumber_tree(models.Taxon._meta.db_table)
         # The paginator will use the in memory version of Actinopterygii, so
         # this will update the instance and fetch the nodeNumber and
         # highestChildNodeNumber
@@ -305,7 +305,7 @@ class TreeNodeToDefinitionPaginatorTests(PaginatorTestMixin, TestTreeSetup):
         self.make_taxon_ranks(other_definition)
         self.populate_tree(other_definition)
         self.record_ids = self.populate_tree(self.taxontreedef)
-        renumber_tree("Taxon")
+        renumber_tree(models.Taxon._meta.db_table)
 
     def populate_tree(self, treedef):
         treedef_items = treedef.treedefitems.order_by("rankid").all()
@@ -359,7 +359,7 @@ class TreeRankToDefinitionPaginatorTests(PaginatorTestMixin, TestTreeSetup):
         self.make_taxon_ranks(other_definition)
         self.populate_tree(other_definition)
         self.populate_tree(self.taxontreedef)
-        renumber_tree("Taxon")
+        renumber_tree(models.Taxon._meta.db_table)
         first_rank = models.Taxontreedefitem.objects.get(
             treedef=self.taxontreedef,
             rankid=0,

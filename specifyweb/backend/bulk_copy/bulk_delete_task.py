@@ -2,14 +2,18 @@ import json
 import logging
 
 from django.db import transaction
-from sqlalchemy import inspect
 
 from specifyweb.celery_tasks import LogErrorsTask, app
+from specifyweb.backend.bulk_copy.permissions import check_bulk_delete_permissions
 from specifyweb.backend.notifications.models import Message
 from specifyweb.backend.stored_queries import models
-from specifyweb.backend.stored_queries.execution import build_query
+from specifyweb.backend.stored_queries.execution import BuildQueryProps, build_query
 from specifyweb.backend.stored_queries.queryfield import fields_from_json
+from specifyweb.backend.stored_queries.selection import parse_selection
+from specifyweb.backend.trees.utils import get_treedef_scope_filters
+from specifyweb.specify import models as spmodels
 from specifyweb.specify.api.crud import delete_resource, get_model_or_404
+from specifyweb.specify.api.filter_by_col import filter_by_collection
 
 logger = logging.getLogger(__name__)
 
@@ -30,10 +34,7 @@ def bulk_delete_task(
     query are resolved and then deleted.  The entire operation runs inside
     ``transaction.atomic`` so that any failure rolls back everything.
     """
-    import specifyweb.specify.models as spmodels
-
     collection = spmodels.Collection.objects.get(id=collection_id)
-    agent = spmodels.Agent.objects.get(id=agent_id)
 
     def progress(current: int, total: int) -> None:
         if not self.request.called_directly:
@@ -54,7 +55,13 @@ def bulk_delete_task(
     )
 
     try:
-        do_bulk_delete(collection, agent, table_name, ids, spquery, progress)
+        # A queued job must still belong to the requesting user in this collection.
+        agent = (
+            filter_by_collection(spmodels.Agent.objects, collection)
+            .select_related('specifyuser')
+            .get(id=agent_id, specifyuser_id=user_id)
+        )
+        total = do_bulk_delete(collection, agent, table_name, ids, spquery, progress)
 
     except Exception:
         # 2a) Task failed – notify the user and re-raise
@@ -69,7 +76,6 @@ def bulk_delete_task(
         raise
 
     # 2b) Task succeeded
-    total = len(ids)
     if not self.request.called_directly:
         self.update_state(
             state='SUCCESS',
@@ -87,6 +93,56 @@ def bulk_delete_task(
     )
 
 
+def _query_record_ids(collection, user, model, spquery: dict) -> list[int]:
+    """Resolve the same ungrouped records as the Query Builder, without pagination."""
+    table_id = spquery['contexttableid']
+    if model.specify_model.tableId != table_id:
+        raise ValueError('Query table does not match bulk delete table.')
+    if spquery.get('collectionid') not in (None, collection.id):
+        raise ValueError('Query collection does not match bulk delete collection.')
+    if any(spquery.get(key) for key in ('countonly', 'selectdistinct', 'smushed')):
+        raise ValueError('Bulk delete requires individual query records.')
+
+    fields = fields_from_json(spquery['fields'])
+    if not fields or any(
+        field.fieldspec.root_table.tableId != table_id for field in fields
+    ):
+        raise ValueError('Bulk delete requires query fields for the target table.')
+
+    props = BuildQueryProps(
+        recordsetid=spquery.get('recordsetid'),
+        search_synonymy=bool(spquery.get('searchsynonymy')),
+        formatauditobjs=bool(spquery.get('formatauditrecids')),
+        selection=parse_selection(spquery.get('selection')),
+    )
+    with models.session_context() as session:
+        query, _ = build_query(session, collection, user, table_id, fields, props)
+        id_field = models.models_by_tableid[table_id]._id
+        if props.search_synonymy:
+            # Synonym expansion rebuilds the outer WHERE clause. A taxon may
+            # also identify objects outside the collection or source Record Set.
+            scope, _ = build_query(
+                session,
+                collection,
+                user,
+                table_id,
+                [],
+                BuildQueryProps(recordsetid=props.recordsetid),
+            )
+            query = query.filter(id_field.in_(scope))
+        return [record_id for (record_id,) in query.with_entities(id_field).distinct()]
+
+
+def _deletion_targets(collection, model):
+    if model is spmodels.Taxon:
+        # Query Builder also includes trees linked by a Collection Object Type.
+        trees = spmodels.Taxontreedef.objects.filter(
+            get_treedef_scope_filters(collection, 'taxon')
+        )
+        return model.objects.filter(definition__in=trees)
+    return filter_by_collection(model.objects.all(), collection, strict=False)
+
+
 @transaction.atomic
 def do_bulk_delete(
     collection,
@@ -95,45 +151,28 @@ def do_bulk_delete(
     ids: list[int],
     spquery: dict | None = None,
     progress=None,
-) -> None:
-    """Core deletion logic, wrapped in an atomic block."""
+) -> int:
+    """Delete the batch atomically and return the number of records deleted."""
 
     model = get_model_or_404(table_name)
+    check_bulk_delete_permissions(
+        collection, agent.specifyuser, model, from_query=not ids
+    )
 
-    # Resolve IDs from query if no explicit IDs were provided
-    if len(ids) == 0 and spquery is not None:
-        with models.session_context() as session:
-            tableid = spquery['contexttableid']
-            if model.specify_model.tableId != tableid:
-                raise ValueError(
-                    'Query table does not match bulk delete table.'
-                )
+    if ids == [] and spquery is not None:
+        ids = _query_record_ids(collection, agent.specifyuser, model, spquery)
 
-            field_specs = fields_from_json(spquery['fields'])
-            query, __ = build_query(
-                session,
-                collection,
-                None,         # user
-                tableid,
-                field_specs,
-            )
-
-            entity = query.column_descriptions[0]['entity']
-            pk_col = inspect(entity).primary_key[0]
-
-            ids = list(
-                session.execute(
-                    query.with_entities(pk_col).distinct()
-                ).scalars()
-            )
-
-    if len(ids) == 0:
+    if not ids:
         raise ValueError('No record IDs to delete.')
 
+    # An explicit selection skips query execution. Scope each lookup as well
+    # so an ID from another collection aborts the transaction.
+    targets = _deletion_targets(collection, model)
     total = len(ids)
     for current, record_id in enumerate(ids, start=1):
         # delete_resource raises an exception on failure, causing
         # the entire transaction to roll back.
-        delete_resource(collection, agent, model, record_id, None)
+        delete_resource(collection, agent, targets, record_id, None)
         if progress is not None:
             progress(current, total)
+    return total
