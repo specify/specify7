@@ -72,9 +72,14 @@ async function openBulkDelete(
     count: selectedIds.length || 3,
     blocked: false,
     tables: [] as readonly string[],
-  }
+  },
+  rowCount = check.count
 ): Promise<UserEvent> {
-  checkBlockers.mockReturnValue(check);
+  checkBlockers.mockReturnValue({
+    ...check,
+    row_count: rowCount,
+    target_digest: 'checked',
+  });
   const { user } = mount(
     <MemoryRouter>
       <UnloadProtectsContext.Provider value={[]}>
@@ -148,6 +153,33 @@ test('requires a rerun when the blocker check finds a different count', async ()
   expect(
     screen.getByRole('button', { name: commonText.delete() })
   ).toBeDisabled();
+});
+
+// [QueryBuilder] Joined rows can refer to the same record
+test('confirms two distinct records in three matching rows', async () => {
+  const user = await openBulkDelete(
+    [],
+    { count: 2, blocked: false, tables: [] },
+    3
+  );
+  expect(screen.getByRole('dialog')).toHaveAccessibleName(
+    formsText.bulkDeleteConfirmation({
+      count: 2,
+      tableName: tables.CollectionObject.label,
+    })
+  );
+  await user.click(screen.getByRole('button', { name: commonText.delete() }));
+  const dialog = within(
+    screen.getByRole('dialog', {
+      name: formsText.bulkDeleteFinalConfirmation(),
+    })
+  );
+  await user.type(dialog.getByRole('textbox'), '2');
+  expect(
+    dialog.getByRole('button', {
+      name: formsText.bulkDeleteFinalConfirmationOption({ count: 2 }),
+    })
+  ).toBeEnabled();
 });
 
 // [QueryBuilder] Only a completed blocker check can enable Delete
