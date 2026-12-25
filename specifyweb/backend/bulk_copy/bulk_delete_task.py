@@ -10,6 +10,7 @@ from specifyweb.backend.stored_queries import models
 from specifyweb.backend.stored_queries.execution import build_query
 from specifyweb.backend.stored_queries.queryfield import fields_from_json
 from specifyweb.specify.api.crud import delete_resource, get_model_or_404
+from specifyweb.specify.api.filter_by_col import filter_by_collection
 
 logger = logging.getLogger(__name__)
 
@@ -33,7 +34,6 @@ def bulk_delete_task(
     import specifyweb.specify.models as spmodels
 
     collection = spmodels.Collection.objects.get(id=collection_id)
-    agent = spmodels.Agent.objects.get(id=agent_id)
 
     def progress(current: int, total: int) -> None:
         if not self.request.called_directly:
@@ -54,6 +54,12 @@ def bulk_delete_task(
     )
 
     try:
+        # A queued job must still belong to the requesting user in this collection.
+        agent = (
+            filter_by_collection(spmodels.Agent.objects, collection)
+            .select_related('specifyuser')
+            .get(id=agent_id, specifyuser_id=user_id)
+        )
         do_bulk_delete(collection, agent, table_name, ids, spquery, progress)
 
     except Exception:
@@ -113,7 +119,7 @@ def do_bulk_delete(
             query, __ = build_query(
                 session,
                 collection,
-                None,         # user
+                agent.specifyuser,
                 tableid,
                 field_specs,
             )
