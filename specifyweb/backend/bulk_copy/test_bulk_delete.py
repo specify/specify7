@@ -1,9 +1,10 @@
 import json
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
+from django.db.models.deletion import ProtectedError
 from django.http import Http404
 
-from specifyweb.backend.bulk_copy.bulk_delete_task import bulk_delete_task
+from specifyweb.backend.bulk_copy.bulk_delete_task import bulk_delete_task, do_bulk_delete
 from specifyweb.backend.notifications.models import Message
 from specifyweb.backend.permissions.models import UserPolicy
 from specifyweb.backend.permissions.permissions import NoMatchingRuleException
@@ -17,7 +18,9 @@ from specifyweb.specify.models import (
     Collectionobject,
     Collectionobjecttype,
     Determination,
+    Project,
     Recordset,
+    Spauditlog,
     Specifyuser,
     Taxon,
     Taxontreedefitem,
@@ -211,6 +214,33 @@ class TestBulkDeleteTask(SQLAlchemySetup):
         self.assert_deleted()
         message = Message.objects.filter(user=self.specifyuser).latest("id")
         self.assertEqual(json.loads(message.content)["type"], "bulk-delete-failed")
+
+    def test_project_blocker_rolls_back_prior_deletes_and_audit_entries(self):
+        first, protected = self.collectionobjects[:2]
+        project = Project.objects.create(
+            projectname="Protected specimen", collectionmemberid=self.collection.id
+        )
+        project.collectionobjects.add(protected)
+        progress = Mock()
+        audits = Spauditlog.objects.filter(
+            tablenum=Collectionobject.specify_model.tableId,
+            recordid__in=[first.id, protected.id],
+        )
+        before = audits.count()
+
+        with self.assertRaises(ProtectedError):
+            do_bulk_delete(
+                self.collection,
+                self.agent,
+                "CollectionObject",
+                [first.id, protected.id],
+                progress=progress,
+            )
+
+        progress.assert_called_once_with(1, 2)
+        self.assert_deleted()
+        self.assertEqual(project.collectionobjects.get(), protected)
+        self.assertEqual(audits.count(), before)
 
     def test_taxon_in_a_collection_object_type_tree_is_in_scope(self):
         rank = Taxontreedefitem.objects.create(
