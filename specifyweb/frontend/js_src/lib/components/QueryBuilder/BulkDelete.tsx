@@ -32,6 +32,8 @@ type DeleteJob = DeleteTarget & {
 
 type BlockerCheck = {
   readonly count: number;
+  readonly row_count?: number;
+  readonly target_digest?: string;
   readonly blocked: boolean;
   readonly tables: RA<string>;
 };
@@ -136,7 +138,7 @@ export function BulkDeletionDialog({
   totalCount,
 }: BulkDeleteProps & { readonly onClose: () => void }): JSX.Element {
   const loading = React.useContext(LoadingContext);
-  const deleteCount = ids.length === 0 ? totalCount : ids.length;
+  const wholeQuery = ids.length === 0;
   // Check exactly the same selection or executed query that will be submitted.
   const body = React.useMemo(
     () =>
@@ -160,8 +162,13 @@ export function BulkDeletionDialog({
     ),
     false
   );
+  // Joined rows may refer to the same record. Confirm only distinct targets.
+  const deleteCount = wholeQuery ? (check?.count ?? totalCount) : ids.length;
+  const matchesResults = wholeQuery
+    ? check?.row_count === totalCount && Boolean(check.target_digest)
+    : check?.count === ids.length;
   const canDelete =
-    deleteCount > 0 && check?.blocked === false && check.count === deleteCount;
+    deleteCount > 0 && check?.blocked === false && matchesResults;
 
   const [isWarningOpen, openWarning, closeWarning] = useBooleanState();
   const [isPreviewOpen, openPreview, closePreview] = useBooleanState();
@@ -177,7 +184,9 @@ export function BulkDeletionDialog({
         {
           method: 'POST',
           headers: { Accept: 'application/json' },
-          body,
+          body: wholeQuery
+            ? { ...body, target_digest: check.target_digest }
+            : body,
         }
       )
         .then(({ data }) =>
@@ -231,7 +240,7 @@ export function BulkDeletionDialog({
                 </Ul>
               )}
             </>
-          ) : check.count !== deleteCount ? (
+          ) : !matchesResults ? (
             queryText.rerunBeforeBulkDelete()
           ) : (
             formsText.deleteConfirmationDescription()
