@@ -6,10 +6,12 @@ import {
   waitFor,
   within,
 } from '@testing-library/react';
+import type { UserEvent } from '@testing-library/user-event';
 import React from 'react';
 
 import * as infiniteScroll from '../../../hooks/useInfiniteScroll';
 import { commonText } from '../../../localization/common';
+import { formsText } from '../../../localization/forms';
 import { queryText } from '../../../localization/query';
 import { requireContext } from '../../../tests/helpers';
 import { mount } from '../../../tests/reactUtils';
@@ -129,6 +131,24 @@ async function renderBulkDeleteResults() {
   };
 }
 
+async function confirmBulkDelete(user: UserEvent): Promise<void> {
+  await user.click(
+    screen.getByRole('button', { name: queryText.bulkDelete() })
+  );
+  await user.click(screen.getByRole('button', { name: commonText.delete() }));
+  const warning = within(
+    screen.getByRole('dialog', {
+      name: formsText.bulkDeleteFinalConfirmation(),
+    })
+  );
+  await user.type(warning.getByRole('textbox'), '1');
+  await user.click(
+    warning.getByRole('button', {
+      name: formsText.bulkDeleteFinalConfirmationOption({ count: 1 }),
+    })
+  );
+}
+
 // [QueryBuilder] A filter edit takes effect when the input loses focus
 test.each([false, true])(
   'blocks bulk delete after a filter edit without rerunning (row selected: %s)',
@@ -160,6 +180,32 @@ test('blocks bulk delete when the filter is invalid', async () => {
   await user.type(filter, 'Smith');
   await user.click(button);
   expect(screen.getByRole('dialog')).toBeInTheDocument();
+});
+
+// [QueryBuilder] Rerun a filter that matches a different record with the same count
+test('deletes using the rerun filter even when the saved query differs', async () => {
+  const { user, filter, deleteRequests, rerun } =
+    await renderBulkDeleteResults();
+  await user.clear(filter);
+  await user.type(filter, 'Brown');
+  await user.tab();
+  expect(
+    screen.getByRole('button', { name: queryText.bulkDelete() })
+  ).toBeDisabled();
+  rerun();
+  await screen.findByText('Brown');
+  await confirmBulkDelete(user);
+  expect(deleteRequests()).toHaveLength(1);
+  expect(deleteRequests()[0]?.[1]).toMatchObject({
+    method: 'POST',
+    body: {
+      ids: [],
+      query: {
+        contexttableid: tables.Agent.tableId,
+        fields: [{ startvalue: 'Brown', operstart: 1 }],
+      },
+    },
+  });
 });
 
 // [QueryBuilder] Do not give GeoMap an old exact count after editing a record
