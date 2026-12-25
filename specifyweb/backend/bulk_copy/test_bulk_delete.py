@@ -70,3 +70,11 @@ class TestBulkDeleteTask(SQLAlchemySetup):
         self.run_delete(query)
 
         self.assert_deleted(target)
+
+    def test_deletes_selected_ids_without_running_a_query(self):
+        first, second = self.collectionobjects[:2]
+        with patch.object(query_models, "session_context") as session:
+            self.run_delete(ids=[first.id, second.id])
+
+        session.assert_not_called()
+        self.assert_deleted(first, second)
