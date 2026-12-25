@@ -148,6 +148,20 @@ test.each([false, true])(
   }
 );
 
+// [QueryBuilder] Invalid filter edits stay in the input until corrected
+test('blocks bulk delete when the filter is invalid', async () => {
+  const { user, filter, deleteRequests } = await renderBulkDeleteResults();
+  const button = screen.getByRole('button', { name: queryText.bulkDelete() });
+  await user.clear(filter);
+  expect(filter).toBeInvalid();
+  await user.click(button);
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  expect(deleteRequests()).toHaveLength(0);
+  await user.type(filter, 'Smith');
+  await user.click(button);
+  expect(screen.getByRole('dialog')).toBeInTheDocument();
+});
+
 // [QueryBuilder] Do not give GeoMap an old exact count after editing a record
 test('invalidates the map count before refreshed rows arrive', async () => {
   jest.spyOn(infiniteScroll, 'useInfiniteScroll').mockReturnValue({
