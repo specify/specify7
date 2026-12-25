@@ -74,6 +74,7 @@ async function renderBulkDeleteResults(
   extraRows: readonly (readonly [number, string])[] = []
 ) {
   const deleteUrl = '/bulk_copy/bulk_delete/Agent/';
+  const checkUrl = '/bulk_copy/bulk_delete/blockers/Agent/';
   const statusUrl = '/bulk_copy/bulk_delete/status/delete/';
   const ajax = jest
     .spyOn(ajaxModule, 'ajax')
@@ -82,17 +83,19 @@ async function renderBulkDeleteResults(
         ?.fields?.[0]?.startvalue;
       return {
         data:
-          url === deleteUrl
-            ? { task_id: 'delete' }
-            : url === statusUrl
-              ? { taskstatus: await getStatus() }
-              : {
-                  count: 1 + extraRows.length,
-                  results: [
-                    [filter === 'Smith' ? 11 : 12, filter],
-                    ...extraRows,
-                  ],
-                },
+          url === checkUrl
+            ? { blocked: false, tables: [], count: 1 }
+            : url === deleteUrl
+              ? { task_id: 'delete' }
+              : url === statusUrl
+                ? { taskstatus: await getStatus() }
+                : {
+                    count: 1 + extraRows.length,
+                    results: [
+                      [filter === 'Smith' ? 11 : 12, filter],
+                      ...extraRows,
+                    ],
+                  },
         status: Http.OK,
         response: new Response('', { status: Http.OK }),
       };
@@ -139,6 +142,7 @@ async function renderBulkDeleteResults(
     user,
     filter: screen.getByRole('textbox', { name: commonText.searchQuery() }),
     deleteRequests: () => ajax.mock.calls.filter(([url]) => url === deleteUrl),
+    blockerChecks: () => ajax.mock.calls.filter(([url]) => url === checkUrl),
     rerun: () => rerender(<ResultsForm run={2} />),
   };
 }
@@ -196,7 +200,7 @@ test('blocks bulk delete when the filter is invalid', async () => {
 
 // [QueryBuilder] Rerun a filter that matches a different record with the same count
 test('deletes using the rerun filter even when the saved query differs', async () => {
-  const { user, filter, deleteRequests, rerun } =
+  const { user, filter, deleteRequests, blockerChecks, rerun } =
     await renderBulkDeleteResults();
   await user.clear(filter);
   await user.type(filter, 'Brown');
@@ -208,6 +212,8 @@ test('deletes using the rerun filter even when the saved query differs', async (
   await screen.findByText('Brown');
   await confirmBulkDelete(user);
   expect(deleteRequests()).toHaveLength(1);
+  expect(blockerChecks()).toHaveLength(1);
+  expect(blockerChecks()[0]?.[1].body).toEqual(deleteRequests()[0]?.[1].body);
   expect(deleteRequests()[0]?.[1]).toMatchObject({
     method: 'POST',
     body: {
@@ -222,10 +228,13 @@ test('deletes using the rerun filter even when the saved query differs', async (
 
 // [QueryBuilder] Keep an explicit selection separate from a whole-query delete
 test('submits only selected IDs when rows are selected', async () => {
-  const { user, deleteRequests } = await renderBulkDeleteResults();
+  const { user, deleteRequests, blockerChecks } =
+    await renderBulkDeleteResults();
   await user.click(screen.getByText('Smith'));
   await confirmBulkDelete(user);
   expect(deleteRequests()).toHaveLength(1);
+  expect(blockerChecks()).toHaveLength(1);
+  expect(blockerChecks()[0]?.[1].body).toEqual({ ids: [11] });
   expect(deleteRequests()[0]?.[1].body).toEqual({ ids: [11] });
 });
 
