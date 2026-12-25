@@ -4,6 +4,7 @@ import React from 'react';
 import { requireContext } from '../../../tests/helpers';
 import * as ajaxModule from '../../../utils/ajax';
 import { Http } from '../../../utils/ajax/definitions';
+import { serializeResource } from '../../DataModel/serializers';
 import { tables } from '../../DataModel/tables';
 import {
   defaultDataViewQuery,
@@ -74,6 +75,7 @@ test('does not cancel an in-flight query when fields change without a new run', 
   expect(result.current?.initialData).toEqual([[3]]);
   expect(result.current?.totalCount).toBe(3);
   expect(result.current?.isLoading).toBe(false);
+  expect(result.current?.isQueryStale).toBe(false);
   expect(ajax).toHaveBeenCalledTimes(2);
 });
 
@@ -95,15 +97,38 @@ test('keeps the executed query snapshot until rerun and resets explicit selectio
     expect.objectContaining({ collectionId: 2, recordSetId: 4 })
   );
   expect(setSelection).toHaveBeenCalledTimes(1);
+  rerender({ ...props, recordSetId: 5 });
+  expect(result.current?.isQueryStale).toBe(true);
   rerender({ ...props, forceCollection: 9, fields: [...props.fields] });
   expect(result.current?.executedQuery).toBe(executed);
+  expect(result.current?.isQueryStale).toBe(true);
   expect(setSelection).toHaveBeenCalledTimes(1);
   rerender({ ...props, queryRunCount: 2, forceCollection: 9 });
   await waitFor(() =>
     expect(result.current?.executedQuery?.collectionId).toBe(9)
   );
   expect(setSelection).toHaveBeenCalledTimes(2);
+  expect(result.current?.isQueryStale).toBe(false);
 });
+
+// [QueryBuilder] Option changes reach the editor before the query resource
+test.each(['selectDistinct', 'smushed', 'searchSynonymy'] as const)(
+  'marks results stale until an edit to %s is undone or rerun',
+  async (key) => {
+    const ajax = jest.spyOn(ajaxModule, 'ajax').mockResolvedValue(response(3));
+    const props = makeProps();
+    const queryOptions = serializeResource(props.queryResource);
+    const { result, rerender } = renderHook(useQueryResultsWrapper, {
+      initialProps: { ...props, queryOptions },
+    });
+    await waitFor(() => expect(result.current?.isQueryStale).toBe(false));
+    rerender({ ...props, queryOptions: { ...queryOptions, [key]: true } });
+    expect(result.current?.isQueryStale).toBe(true);
+    rerender({ ...props, queryOptions });
+    expect(result.current?.isQueryStale).toBe(false);
+    expect(ajax).toHaveBeenCalledTimes(2);
+  }
+);
 
 test('keeps original Locality fields separate from map fields until rerun', async () => {
   jest.spyOn(ajaxModule, 'ajax').mockResolvedValue(response(3));
