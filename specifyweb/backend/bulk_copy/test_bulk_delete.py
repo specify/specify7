@@ -1,6 +1,8 @@
 from unittest.mock import patch
 
 from specifyweb.backend.bulk_copy.bulk_delete_task import bulk_delete_task
+from specifyweb.backend.permissions.models import UserPolicy
+from specifyweb.backend.permissions.permissions import NoMatchingRuleException
 from specifyweb.backend.stored_queries import models as query_models
 from specifyweb.backend.stored_queries.queryfieldspec import QueryFieldSpec
 from specifyweb.backend.stored_queries.tests.test_views.raw_query import get_simple_query
@@ -78,3 +80,35 @@ class TestBulkDeleteTask(SQLAlchemySetup):
 
         session.assert_not_called()
         self.assert_deleted(first, second)
+
+    query_permissions = (
+        ("/system/sp7/collection", "access"),
+        ("/record/bulk_delete", "delete"),
+        ("/querybuilder/query", "execute"),
+        ("/table/collectionobject", "read"),
+        ("/table/collectionobject", "delete"),
+    )
+
+    def grant_all_except(self, missing):
+        UserPolicy.objects.filter(specifyuser=self.specifyuser).delete()
+        for resource, action in self.query_permissions:
+            if (resource, action) != missing:
+                UserPolicy.objects.create(
+                    specifyuser=self.specifyuser,
+                    collection=self.collection,
+                    resource=resource,
+                    action=action,
+                )
+
+    def test_checks_requester_permissions_again_when_job_runs(self):
+        for missing in self.query_permissions:
+            with self.subTest(missing=missing):
+                self.grant_all_except(missing)
+
+                with self.assertRaises(NoMatchingRuleException) as denied:
+                    self.run_delete(get_simple_query(self.specifyuser))
+
+                denial = denied.exception.denials[0]
+                self.assertEqual(denial.userid, self.specifyuser.id)
+                self.assertEqual((denial.resource, denial.action), missing)
+                self.assert_deleted()
