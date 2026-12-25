@@ -293,6 +293,11 @@ class TestBulkDeleteTask(SQLAlchemySetup):
         self.assertEqual(response.status_code, 404)
         self.assert_deleted()
 
+    def test_blocker_check_requires_bulk_delete_permission(self):
+        self.grant_all_except(("/record/bulk_delete", "delete"))
+        response = self.check_blockers(ids=[self.collectionobjects[0].id])
+        self.assertEqual(response.status_code, 403)
+
     def test_taxon_in_a_collection_object_type_tree_is_in_scope(self):
         rank = Taxontreedefitem.objects.create(
             treedef=self.taxontreedef, name="Species", rankid=1
