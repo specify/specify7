@@ -9,6 +9,7 @@ from specifyweb.backend.bulk_copy.bulk_delete_task import (
     _deletion_targets,
     _query_record_ids,
     bulk_delete_task,
+    query_target_digest,
 )
 from specifyweb.backend.bulk_copy.permissions import check_bulk_delete_permissions
 from specifyweb.backend.delete_blockers.views import collect_delete_blockers
@@ -36,7 +37,7 @@ def bulk_delete_blockers(request, model: str) -> http.JsonResponse:
     """Check the worker's targets without scheduling or deleting anything."""
     try:
         data = json.loads(request.body)
-    except (ValueError, UnicodeDecodeError):
+    except ValueError:
         return http.JsonResponse({'error': 'Invalid request.'}, status=400)
     if not isinstance(data, dict):
         return http.JsonResponse({'error': 'Invalid request.'}, status=400)
@@ -47,6 +48,7 @@ def bulk_delete_blockers(request, model: str) -> http.JsonResponse:
     check_bulk_delete_permissions(collection, user, target, from_query=not ids)
     if not isinstance(ids, list) or any(type(pk) is not int or pk <= 0 for pk in ids):
         return http.JsonResponse({'error': 'Invalid record IDs.'}, status=400)
+    query_details = {}
     if ids:
         check_table_permissions(collection, user, target, 'read')
         if len(set(ids)) != len(ids):
@@ -56,9 +58,13 @@ def bulk_delete_blockers(request, model: str) -> http.JsonResponse:
         if not isinstance(query, dict):
             return http.JsonResponse({'error': 'Missing query.'}, status=400)
         try:
-            ids = _query_record_ids(collection, user, target, query)
+            ids, row_count = _query_record_ids(collection, user, target, query)
         except (KeyError, ValueError, TypeError, AssertionError):
             return http.JsonResponse({'error': 'Invalid query.'}, status=400)
+        query_details = {
+            'row_count': row_count,
+            'target_digest': query_target_digest(collection, target, ids),
+        }
 
     targets = _deletion_targets(collection, target)
     if target is Spqueryfield:
@@ -86,6 +92,7 @@ def bulk_delete_blockers(request, model: str) -> http.JsonResponse:
 
     # Never return related record IDs or identify tables the user cannot read.
     return http.JsonResponse({
+        **query_details,
         'count': len(ids),
         'blocked': bool(blocked_by),
         'tables': sorted(
@@ -100,9 +107,8 @@ def bulk_delete_blockers(request, model: str) -> http.JsonResponse:
 def bulk_delete_background(request, model: str) -> http.JsonResponse:
     """Dispatch a Celery task to bulk-delete records in the background.
 
-    Accepts a JSON body with ``ids`` (list of int) and an optional
-    ``query`` (dict representation of a :class:`SpQuery`).  Returns the
-    Celery task ID so the frontend can poll for progress.
+    Accepts selected ``ids`` or a ``query`` with the ``target_digest``
+    returned by the blocker check. Returns the Celery task ID.
     """
     data = json.loads(request.body)
     ids = data.get('ids', [])
@@ -121,6 +127,7 @@ def bulk_delete_background(request, model: str) -> http.JsonResponse:
         model,
         ids,
         spquery,
+        data.get('target_digest'),
     ])
 
     return http.JsonResponse({'task_id': async_result.id})
