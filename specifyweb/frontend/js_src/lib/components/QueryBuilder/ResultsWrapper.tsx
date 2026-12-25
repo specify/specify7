@@ -1,4 +1,5 @@
 import React from 'react';
+import _ from 'underscore';
 
 import { ajax } from '../../utils/ajax';
 import type { GetSet, RA } from '../../utils/types';
@@ -30,6 +31,11 @@ import { emptySelection } from './selection';
 
 // TODO: [FEATURE] allow customizing this and other constants as make sense
 const fetchSize = 40;
+const queryOptionKeys = [
+  'selectDistinct',
+  'smushed',
+  'searchSynonymy',
+] as const;
 
 export function QueryResultsWrapper({
   createRecordSet,
@@ -140,6 +146,10 @@ type ResultsProps = {
   readonly queryRunCount: number;
   readonly countOnly?: boolean;
   readonly queryResource: SpecifyResource<SpQuery>;
+  readonly queryOptions?: Pick<
+    SerializedResource<SpQuery>,
+    (typeof queryOptionKeys)[number]
+  >;
   readonly fields: RA<QueryField>;
   readonly recordSetId: number | undefined;
   readonly forceCollection: number | undefined;
@@ -226,6 +236,7 @@ export function useQueryResultsWrapper({
   queryRunCount,
   countOnly,
   queryResource,
+  queryOptions,
   fields,
   recordSetId,
   forceCollection,
@@ -264,6 +275,11 @@ export function useQueryResultsWrapper({
 
   const previousQueryRunCount = React.useRef(0);
   const requestGeneration = React.useRef(0);
+  const sourceFields = React.useMemo(
+    () =>
+      fields.filter(({ mappingPath }) => mappingPathIsComplete(mappingPath)),
+    [fields]
+  );
 
   React.useEffect(
     () => (): void => {
@@ -281,9 +297,6 @@ export function useQueryResultsWrapper({
     setTotalCount(undefined);
 
     const isDistinct = queryResource.get('selectDistinct') === true;
-    const sourceFields = fields.filter(({ mappingPath }) =>
-      mappingPathIsComplete(mappingPath)
-    );
     const allFields = augmentQueryFields(table.name, sourceFields, isDistinct);
 
     const fetchPayload = {
@@ -387,7 +400,7 @@ export function useQueryResultsWrapper({
         raise(error);
       });
   }, [
-    fields,
+    sourceFields,
     table,
     forceCollection,
     queryResource,
@@ -397,14 +410,28 @@ export function useQueryResultsWrapper({
     countOnly,
   ]);
 
-  return props === undefined
-    ? undefined
-    : {
-        ...props,
-        totalCount,
-        selectedRows: [selectedRows, setSelectedRows],
-        selection,
-        resultsRef,
-        isLoading,
-      };
+  if (props === undefined) return undefined;
+  const { executedQuery } = props;
+  // The editor can update an option before it syncs to the query resource.
+  const isQueryStale =
+    executedQuery !== undefined &&
+    (executedQuery.recordSetId !== recordSetId ||
+      executedQuery.collectionId !== forceCollection ||
+      !_.isEqual(props.sourceFields, sourceFields) ||
+      queryOptionKeys.some((key) => {
+        const value =
+          queryOptions === undefined
+            ? queryResource.get(key)
+            : queryOptions[key];
+        return Boolean(executedQuery[key]) !== Boolean(value);
+      }));
+  return {
+    ...props,
+    isQueryStale,
+    totalCount,
+    selectedRows: [selectedRows, setSelectedRows],
+    selection,
+    resultsRef,
+    isLoading,
+  };
 }
