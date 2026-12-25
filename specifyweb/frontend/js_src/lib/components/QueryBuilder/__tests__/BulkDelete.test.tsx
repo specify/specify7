@@ -139,6 +139,17 @@ test('prevents deletion when the blocking table cannot be shown', async () => {
   ).toBeDisabled();
 });
 
+// [QueryBuilder] Check the warning against the current number of targets
+test('requires a rerun when the blocker check finds a different count', async () => {
+  await openBulkDelete([], { count: 4, blocked: false, tables: [] });
+  expect(screen.getByRole('status')).toHaveTextContent(
+    queryText.rerunBeforeBulkDelete()
+  );
+  expect(
+    screen.getByRole('button', { name: commonText.delete() })
+  ).toBeDisabled();
+});
+
 // [QueryBuilder] Match both bulk delete confirmations to the selected count
 test.each([
   { ids: [1], noun: 'record' },
