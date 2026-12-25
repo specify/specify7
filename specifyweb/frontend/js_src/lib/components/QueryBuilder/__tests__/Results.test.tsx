@@ -208,6 +208,15 @@ test('deletes using the rerun filter even when the saved query differs', async (
   });
 });
 
+// [QueryBuilder] Keep an explicit selection separate from a whole-query delete
+test('submits only selected IDs when rows are selected', async () => {
+  const { user, deleteRequests } = await renderBulkDeleteResults();
+  await user.click(screen.getByText('Smith'));
+  await confirmBulkDelete(user);
+  expect(deleteRequests()).toHaveLength(1);
+  expect(deleteRequests()[0]?.[1].body).toEqual({ ids: [11] });
+});
+
 // [QueryBuilder] Do not give GeoMap an old exact count after editing a record
 test('invalidates the map count before refreshed rows arrive', async () => {
   jest.spyOn(infiniteScroll, 'useInfiniteScroll').mockReturnValue({
