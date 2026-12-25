@@ -273,6 +273,19 @@ class TestBulkDeleteTask(SQLAlchemySetup):
         self.assert_deleted()
         self.assertEqual(project.collectionobjects.get(), protected)
 
+    def test_blocker_check_uses_the_query_filter(self):
+        first, protected = self.collectionobjects[:2]
+        self.protect_with_project(protected)
+        query = get_simple_query(self.specifyuser)
+        for obj, blocked in [(first, False), (protected, True)]:
+            with self.subTest(record=obj.id):
+                query["fields"][0].update(operstart=1, startvalue=obj.catalognumber)
+                response = self.check_blockers(ids=[], query=query)
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(response.json()["count"], 1)
+                self.assertEqual(response.json()["blocked"], blocked)
+        self.assert_deleted()
+
     def test_taxon_in_a_collection_object_type_tree_is_in_scope(self):
         rank = Taxontreedefitem.objects.create(
             treedef=self.taxontreedef, name="Species", rankid=1
