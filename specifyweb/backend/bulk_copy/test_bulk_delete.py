@@ -323,6 +323,22 @@ class TestBulkDeleteTask(SQLAlchemySetup):
         query["recordsetid"] = -1
         self.assertEqual(self.check_blockers(ids=[], query=query).status_code, 400)
 
+    def test_blocker_check_respects_query_ownership(self):
+        other = Specifyuser.objects.create(
+            name="query-owner", isloggedin=False, isloggedinreport=False
+        )
+        query = Spquery.objects.create(
+            name="Other query", specifyuser=other, contextname="Agent", contexttableid=5
+        )
+        field = Spqueryfield.objects.create(
+            query=query, fieldname="lastName", stringid="5.agent.lastName",
+            tablelist="5", operstart=8, position=0, sorttype=0, startvalue="",
+        )
+        for obj in [query, field]:
+            with self.subTest(table=obj.specify_model.name):
+                response = self.check_blockers(obj.specify_model.name, ids=[obj.id])
+                self.assertEqual(response.status_code, 403)
+
     def test_taxon_in_a_collection_object_type_tree_is_in_scope(self):
         rank = Taxontreedefitem.objects.create(
             treedef=self.taxontreedef, name="Species", rankid=1
