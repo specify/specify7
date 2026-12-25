@@ -4,7 +4,7 @@ from specifyweb.backend.bulk_copy.bulk_delete_task import bulk_delete_task
 from specifyweb.backend.stored_queries import models as query_models
 from specifyweb.backend.stored_queries.tests.test_views.raw_query import get_simple_query
 from specifyweb.backend.stored_queries.tests.tests import SQLAlchemySetup
-from specifyweb.specify.models import Collectionobject
+from specifyweb.specify.models import Agent, Collectionobject
 
 
 class TestBulkDeleteTask(SQLAlchemySetup):
@@ -39,3 +39,11 @@ class TestBulkDeleteTask(SQLAlchemySetup):
         self.run_delete(query)
 
         self.assert_deleted(target)
+
+    def test_rejects_an_agent_unlinked_from_the_requesting_user(self):
+        Agent.objects.filter(pk=self.agent.pk).update(specifyuser=None)
+
+        with self.assertRaises(Agent.DoesNotExist):
+            self.run_delete(get_simple_query(self.specifyuser))
+
+        self.assert_deleted()
