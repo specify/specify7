@@ -5,6 +5,7 @@ from django.db import transaction
 from sqlalchemy import inspect
 
 from specifyweb.celery_tasks import LogErrorsTask, app
+from specifyweb.backend.bulk_copy.permissions import check_bulk_delete_permissions
 from specifyweb.backend.notifications.models import Message
 from specifyweb.backend.stored_queries import models
 from specifyweb.backend.stored_queries.execution import build_query
@@ -105,6 +106,7 @@ def do_bulk_delete(
     """Core deletion logic, wrapped in an atomic block."""
 
     model = get_model_or_404(table_name)
+    check_bulk_delete_permissions(collection, agent.specifyuser, model, from_query=not ids)
 
     # Resolve IDs from query if no explicit IDs were provided
     if len(ids) == 0 and spquery is not None:
