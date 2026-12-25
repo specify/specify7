@@ -251,6 +251,49 @@ test.each([false, true])(
   }
 );
 
+function pendingDelete() {
+  let finish!: (status: string) => void;
+  let fail!: (error: Error) => void;
+  const pending = new Promise<string>((resolve, reject) => {
+    finish = resolve;
+    fail = reject;
+  });
+  const status = jest
+    .fn()
+    .mockReturnValueOnce(pending)
+    .mockResolvedValue('SUCCESS');
+  return { status, finish, fail };
+}
+
+// [QueryBuilder] A lost status response does not cancel the job
+test.each(['PROGRESS', 'network error'])(
+  'keeps rows and prevents another delete after %s',
+  async (state) => {
+    const { status, finish, fail } = pendingDelete();
+    const { user } = await renderBulkDeleteResults(status);
+    await confirmBulkDelete(user);
+    jest.useFakeTimers();
+    try {
+      await act(async () => {
+        if (state === 'PROGRESS') finish(state);
+        else fail(new Error('Failed to fetch status'));
+      });
+      expect(screen.getByText('Smith')).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: queryText.bulkDelete() })
+      ).toBeDisabled();
+      await act(async () => jest.advanceTimersToNextTimerAsync());
+    } finally {
+      jest.useRealTimers();
+    }
+    expect(status).toHaveBeenCalledTimes(2);
+    expect(screen.queryByText('Smith')).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Results: (0/0)' })
+    ).toBeInTheDocument();
+  }
+);
+
 // [QueryBuilder] Do not give GeoMap an old exact count after editing a record
 test('invalidates the map count before refreshed rows arrive', async () => {
   jest.spyOn(infiniteScroll, 'useInfiniteScroll').mockReturnValue({
