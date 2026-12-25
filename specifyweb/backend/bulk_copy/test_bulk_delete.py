@@ -18,6 +18,7 @@ from specifyweb.specify.models import (
     Collectionobject,
     Collectionobjecttype,
     Determination,
+    Otheridentifier,
     Project,
     Recordset,
     Spauditlog,
@@ -167,6 +168,7 @@ class TestBulkDeleteTask(SQLAlchemySetup):
                 "CollectionObject",
                 [],
                 query,
+                None,
             ]
         )
 
@@ -344,6 +346,36 @@ class TestBulkDeleteTask(SQLAlchemySetup):
         self.assertEqual(response.status_code, 200)
         self.assertTrue(response.json()["blocked"])
         self.assertIn("Collection", response.json()["tables"])
+
+    def test_blocker_check_counts_one_object_with_two_result_rows(self):
+        obj = self.collectionobjects[0]
+        for value in ("A", "B"):
+            Otheridentifier.objects.create(
+                collectionobject=obj,
+                collectionmemberid=self.collection.id,
+                identifier=value,
+            )
+        query = get_simple_query(self.specifyuser)
+        field = QueryFieldSpec.from_path(
+            ["CollectionObject", "otherIdentifiers", "identifier"]
+        )
+        query["fields"][0].update(field.to_spquery_attrs(), operstart=10, startvalue="A,B")
+        response = self.check_blockers(ids=[], query=query)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["row_count"], 2)
+        self.assertEqual(response.json()["count"], 1)
+        self.assertFalse(response.json()["blocked"])
+
+        bulk_delete_task(
+            self.collection.id,
+            self.specifyuser.id,
+            self.agent.id,
+            "CollectionObject",
+            [],
+            query,
+            response.json()["target_digest"],
+        )
+        self.assert_deleted(obj)
 
     def test_taxon_in_a_collection_object_type_tree_is_in_scope(self):
         rank = Taxontreedefitem.objects.create(
