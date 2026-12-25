@@ -126,3 +126,27 @@ class TestBulkDeleteTask(SQLAlchemySetup):
 
         self.assertEqual(response.status_code, 403)
         enqueue.assert_not_called()
+
+    def test_queues_the_query_with_the_authenticated_user_and_agent(self):
+        self.client.force_login(self.specifyuser)
+        query = get_simple_query(self.specifyuser)
+        query["specifyuser"] = None
+        with patch.object(bulk_delete_task, "apply_async") as enqueue:
+            enqueue.return_value.id = "task"
+            response = self.client.post(
+                "/bulk_copy/bulk_delete/CollectionObject/",
+                {"ids": [], "query": query},
+                content_type="application/json",
+            )
+
+        self.assertEqual(response.status_code, 200)
+        enqueue.assert_called_once_with(
+            [
+                self.collection.id,
+                self.specifyuser.id,
+                self.agent.id,
+                "CollectionObject",
+                [],
+                query,
+            ]
+        )
