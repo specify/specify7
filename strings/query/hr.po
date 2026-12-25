@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: support@specifysoftware.org\n"
-"PO-Revision-Date: 2026-12-23 10:01+0000\n"
+"PO-Revision-Date: 2026-12-25 20:51+0000\n"
 "Last-Translator: Google Translate <noreply-mt-google-translate@weblate.org>\n"
 "Language-Team: Croatian <https://hosted.weblate.org/projects/specify-7/query/"
 "hr/>\n"
@@ -1261,7 +1261,7 @@ msgstr "(bilo koje drvo)"
 #: components/Toolbar/ListEdit.tsx:111
 #, fuzzy
 msgid "moveUp"
-msgstr "Pomakni gore"
+msgstr "Pomakni se gore"
 
 #. 🟥As in move it down. Used in: Components > Formatters > Fields ⬤ Components > Query Builder > Query Line Tools ⬤ Query Builder > __tests__ > Query Line Tools ⬤ Components > Toolbar > List Edit
 #: components/Formatters/Fields.tsx:251
@@ -1611,7 +1611,7 @@ msgstr "Sljedeća polja su skrivena u upitu koji ste uvezli:"
 #: components/QueryBuilder/CheckReadAccess.tsx:46
 #, fuzzy
 msgid "importNoReadPermission"
-msgstr "Upit koji ste uvezli sadrži tablice za koje nemate pristup za čitanje:"
+msgstr "Uvezeni upit sadrži tablice za koje nemate pristup za čitanje:"
 
 #. Used in: Components > Query Builder > Check Read Access
 #: components/QueryBuilder/CheckReadAccess.tsx:43
@@ -1682,7 +1682,7 @@ msgstr "{collectionObjectTableName: string}"
 #: components/Preferences/CollectionDefinitions.tsx:253
 #, fuzzy
 msgid "parentCatalogNumberInheritance"
-msgstr "{nazivkomponentneTableice: niz}"
+msgstr "{nazivTablecomponent: niz}"
 
 #. Used in: Components > Preferences > Collection Definitions
 #: components/Preferences/CollectionDefinitions.tsx:289
