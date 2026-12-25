@@ -1,6 +1,8 @@
 import json
 from unittest.mock import patch
 
+from django.http import Http404
+
 from specifyweb.backend.bulk_copy.bulk_delete_task import bulk_delete_task
 from specifyweb.backend.notifications.models import Message
 from specifyweb.backend.permissions.models import UserPolicy
@@ -198,6 +200,17 @@ class TestBulkDeleteTask(SQLAlchemySetup):
             collectionobjecttype=other_type,
         )
         obj.refresh_from_db()
+
+    def test_mixed_collection_selection_rolls_back_the_entire_delete(self):
+        first, outside = self.collectionobjects[:2]
+        self.move_to_other_collection(outside)
+
+        with self.assertRaises(Http404):
+            self.run_delete(ids=[first.id, outside.id])
+
+        self.assert_deleted()
+        message = Message.objects.filter(user=self.specifyuser).latest("id")
+        self.assertEqual(json.loads(message.content)["type"], "bulk-delete-failed")
 
     def test_search_synonyms_stays_in_the_requesting_collection(self):
         rank = Taxontreedefitem.objects.create(
