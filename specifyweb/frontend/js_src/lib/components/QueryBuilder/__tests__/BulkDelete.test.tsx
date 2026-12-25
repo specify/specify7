@@ -128,6 +128,17 @@ test.each([
   }
 );
 
+// [QueryBuilder] A restricted blocker is still a blocker
+test('prevents deletion when the blocking table cannot be shown', async () => {
+  await openBulkDelete([1], { count: 1, blocked: true, tables: [] });
+  expect(
+    screen.getByRole('dialog', { name: formsText.deleteBlocked() })
+  ).toBeInTheDocument();
+  expect(
+    screen.getByRole('button', { name: commonText.delete() })
+  ).toBeDisabled();
+});
+
 // [QueryBuilder] Match both bulk delete confirmations to the selected count
 test.each([
   { ids: [1], noun: 'record' },
