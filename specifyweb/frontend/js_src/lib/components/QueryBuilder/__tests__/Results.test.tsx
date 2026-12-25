@@ -69,8 +69,12 @@ function lastNameFields(startValue: string): readonly QueryField[] {
   ];
 }
 
-async function renderBulkDeleteResults() {
+async function renderBulkDeleteResults(
+  getStatus: () => Promise<string> = async () => 'SUCCESS',
+  extraRows: readonly (readonly [number, string])[] = []
+) {
   const deleteUrl = '/bulk_copy/bulk_delete/Agent/';
+  const statusUrl = '/bulk_copy/bulk_delete/status/delete/';
   const ajax = jest
     .spyOn(ajaxModule, 'ajax')
     .mockImplementation(async (url, { body }) => {
@@ -80,7 +84,15 @@ async function renderBulkDeleteResults() {
         data:
           url === deleteUrl
             ? { task_id: 'delete' }
-            : { count: 1, results: [[filter === 'Smith' ? 11 : 12, filter]] },
+            : url === statusUrl
+              ? { taskstatus: await getStatus() }
+              : {
+                  count: 1 + extraRows.length,
+                  results: [
+                    [filter === 'Smith' ? 11 : 12, filter],
+                    ...extraRows,
+                  ],
+                },
         status: Http.OK,
         response: new Response('', { status: Http.OK }),
       };
@@ -216,6 +228,28 @@ test('submits only selected IDs when rows are selected', async () => {
   expect(deleteRequests()).toHaveLength(1);
   expect(deleteRequests()[0]?.[1].body).toEqual({ ids: [11] });
 });
+
+// [QueryBuilder] A queued delete can still roll back
+test.each([false, true])(
+  'keeps results and selection when a bulk delete fails (row selected: %s)',
+  async (selected) => {
+    const status = jest.fn().mockResolvedValue('FAILURE');
+    const { user } = await renderBulkDeleteResults(status);
+    if (selected) await user.click(screen.getByText('Smith'));
+    await confirmBulkDelete(user);
+
+    expect(status).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('Smith')).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', {
+        name: selected ? 'Results: (1/1)' : 'Results: (0/1)',
+      })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: queryText.bulkDelete() })
+    ).toBeEnabled();
+  }
+);
 
 // [QueryBuilder] Do not give GeoMap an old exact count after editing a record
 test('invalidates the map count before refreshed rows arrive', async () => {
