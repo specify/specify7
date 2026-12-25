@@ -377,6 +377,29 @@ class TestBulkDeleteTask(SQLAlchemySetup):
         )
         self.assert_deleted(obj)
 
+    def test_worker_rejects_different_matches_with_the_same_count(self):
+        first, replacement = self.collectionobjects[:2]
+        query = get_simple_query(self.specifyuser)
+        query["fields"][0].update(operstart=1, startvalue=first.catalognumber)
+        preview = self.check_blockers(ids=[], query=query).json()
+        with patch.object(bulk_delete_task, "apply_async") as enqueue:
+            enqueue.return_value.id = "task"
+            response = self.client.post(
+                "/bulk_copy/bulk_delete/CollectionObject/",
+                {"ids": [], "query": query, "target_digest": preview["target_digest"]},
+                content_type="application/json",
+            )
+        self.assertEqual(response.status_code, 200)
+        Collectionobject.objects.filter(pk=first.id).update(catalognumber="changed")
+        Collectionobject.objects.filter(pk=replacement.id).update(
+            catalognumber=first.catalognumber
+        )
+
+        with self.assertRaisesRegex(ValueError, "changed"):
+            bulk_delete_task(*enqueue.call_args.args[0])
+
+        self.assert_deleted()
+
     def test_taxon_in_a_collection_object_type_tree_is_in_scope(self):
         rank = Taxontreedefitem.objects.create(
             treedef=self.taxontreedef, name="Species", rankid=1
