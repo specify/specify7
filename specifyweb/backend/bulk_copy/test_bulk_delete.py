@@ -22,6 +22,8 @@ from specifyweb.specify.models import (
     Recordset,
     Spauditlog,
     Specifyuser,
+    Spquery,
+    Spqueryfield,
     Taxon,
     Taxontreedefitem,
 )
@@ -217,10 +219,7 @@ class TestBulkDeleteTask(SQLAlchemySetup):
 
     def test_project_blocker_rolls_back_prior_deletes_and_audit_entries(self):
         first, protected = self.collectionobjects[:2]
-        project = Project.objects.create(
-            projectname="Protected specimen", collectionmemberid=self.collection.id
-        )
-        project.collectionobjects.add(protected)
+        project = self.protect_with_project(protected)
         progress = Mock()
         audits = Spauditlog.objects.filter(
             tablenum=Collectionobject.specify_model.tableId,
@@ -241,6 +240,38 @@ class TestBulkDeleteTask(SQLAlchemySetup):
         self.assert_deleted()
         self.assertEqual(project.collectionobjects.get(), protected)
         self.assertEqual(audits.count(), before)
+
+    def check_blockers(self, table="CollectionObject", **data):
+        self.client.force_login(self.specifyuser)
+        return self.client.post(
+            f"/bulk_copy/bulk_delete/blockers/{table}/",
+            data,
+            content_type="application/json",
+        )
+
+    def protect_with_project(self, obj):
+        project = Project.objects.create(
+            projectname="Protected specimen", collectionmemberid=self.collection.id
+        )
+        project.collectionobjects.add(obj)
+        return project
+
+    def test_blocker_check_respects_the_selection_without_queueing(self):
+        first, protected = self.collectionobjects[:2]
+        project = self.protect_with_project(protected)
+        with patch.object(bulk_delete_task, "apply_async") as enqueue:
+            clear = self.check_blockers(ids=[first.id])
+            blocked = self.check_blockers(ids=[first.id, protected.id])
+
+        enqueue.assert_not_called()
+        self.assertEqual(clear.status_code, 200)
+        self.assertEqual(clear.json(), {"count": 1, "blocked": False, "tables": []})
+        self.assertEqual(blocked.status_code, 200)
+        self.assertEqual(
+            blocked.json(), {"count": 2, "blocked": True, "tables": ["Project"]}
+        )
+        self.assert_deleted()
+        self.assertEqual(project.collectionobjects.get(), protected)
 
     def test_taxon_in_a_collection_object_type_tree_is_in_scope(self):
         rank = Taxontreedefitem.objects.create(
