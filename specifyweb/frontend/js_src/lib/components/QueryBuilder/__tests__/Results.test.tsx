@@ -12,17 +12,22 @@ import * as infiniteScroll from '../../../hooks/useInfiniteScroll';
 import { commonText } from '../../../localization/common';
 import { queryText } from '../../../localization/query';
 import { requireContext } from '../../../tests/helpers';
+import { mount } from '../../../tests/reactUtils';
 import * as ajaxModule from '../../../utils/ajax';
 import { Http } from '../../../utils/ajax/definitions';
+import { LoadingContext } from '../../Core/Contexts';
 import { serializeResource } from '../../DataModel/serializers';
 import { tables } from '../../DataModel/tables';
 import {
   defaultDataViewQuery,
   makeDataViewQuery,
 } from '../../DataViews/queries';
+import { UnloadProtectsContext } from '../../Router/UnloadProtect';
+import { QueryInputField } from '../FieldFilterSpec';
 import type { QueryField } from '../helpers';
-import { queryFieldsToFieldSpecs } from '../helpers';
+import { queryFieldsToFieldSpecs, unParseQueryFields } from '../helpers';
 import { QueryResults } from '../Results';
+import { QueryResultsWrapper } from '../ResultsWrapper';
 import type { QuerySelection } from '../selection';
 import { allSelection, emptySelection } from '../selection';
 import { QueryToMap } from '../ToMap';
@@ -49,6 +54,99 @@ function makeFields(names: readonly string[]): readonly QueryField[] {
     filters: [{ type: 'any', startValue: '', isNot: false, isStrict: false }],
   }));
 }
+
+function lastNameFields(startValue: string): readonly QueryField[] {
+  return [
+    {
+      id: 0,
+      mappingPath: ['lastName'],
+      sortType: undefined,
+      isDisplay: true,
+      filters: [{ type: 'equal', startValue, isNot: false, isStrict: false }],
+    },
+  ];
+}
+
+async function renderBulkDeleteResults() {
+  const deleteUrl = '/bulk_copy/bulk_delete/Agent/';
+  const ajax = jest
+    .spyOn(ajaxModule, 'ajax')
+    .mockImplementation(async (url, { body }) => {
+      const filter = (body as { fields?: readonly { startvalue: string }[] })
+        ?.fields?.[0]?.startvalue;
+      return {
+        data:
+          url === deleteUrl
+            ? { task_id: 'delete' }
+            : { count: 1, results: [[filter === 'Smith' ? 11 : 12, filter]] },
+        status: Http.OK,
+        response: new Response('', { status: Http.OK }),
+      };
+    });
+  // The saved filter can differ from both the last run and the current edit.
+  const queryResource = makeDataViewQuery('Agent', {
+    fields: unParseQueryFields('Agent', lastNameFields('Jones')),
+  });
+  function ResultsForm({ run }: { readonly run: number }): JSX.Element {
+    const [filter, setFilter] = React.useState('Smith');
+    const selection = React.useState<QuerySelection>(emptySelection);
+    return (
+      <UnloadProtectsContext.Provider value={[]}>
+        <LoadingContext.Provider value={jest.fn()}>
+          <form>
+            <QueryInputField
+              currentValue={filter}
+              fieldName="lastName"
+              parser={{ type: 'text', required: true }}
+              pickListItems={undefined}
+              onChange={setFilter}
+            />
+            <QueryResultsWrapper
+              createRecordSet={undefined}
+              extraButtons={undefined}
+              fields={lastNameFields(filter)}
+              forceCollection={undefined}
+              queryResource={queryResource}
+              queryRunCount={run}
+              recordSetId={undefined}
+              selectedRows={[new Set<number>(), jest.fn()]}
+              selection={selection}
+              table={tables.Agent}
+              onReRun={jest.fn()}
+            />
+          </form>
+        </LoadingContext.Provider>
+      </UnloadProtectsContext.Provider>
+    );
+  }
+  const { user, rerender } = mount(<ResultsForm run={1} />);
+  await screen.findByText('Smith');
+  return {
+    user,
+    filter: screen.getByRole('textbox', { name: commonText.searchQuery() }),
+    deleteRequests: () => ajax.mock.calls.filter(([url]) => url === deleteUrl),
+    rerun: () => rerender(<ResultsForm run={2} />),
+  };
+}
+
+// [QueryBuilder] A filter edit takes effect when the input loses focus
+test.each([false, true])(
+  'blocks bulk delete after a filter edit without rerunning (row selected: %s)',
+  async (selectRow) => {
+    const { user, filter, deleteRequests } = await renderBulkDeleteResults();
+    if (selectRow) await user.click(screen.getByText('Smith'));
+    const button = screen.getByRole('button', { name: queryText.bulkDelete() });
+    expect(button).toBeEnabled();
+    await user.clear(filter);
+    await user.type(filter, 'Brown');
+    await user.click(button);
+    expect(screen.getByText('Smith')).toBeInTheDocument();
+    expect(button).toBeDisabled();
+    expect(button).toHaveAttribute('title', queryText.rerunBeforeBulkDelete());
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(deleteRequests()).toHaveLength(0);
+  }
+);
 
 // [QueryBuilder] Do not give GeoMap an old exact count after editing a record
 test('invalidates the map count before refreshed rows arrive', async () => {
