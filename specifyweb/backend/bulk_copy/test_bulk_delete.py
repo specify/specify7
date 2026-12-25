@@ -2,9 +2,10 @@ from unittest.mock import patch
 
 from specifyweb.backend.bulk_copy.bulk_delete_task import bulk_delete_task
 from specifyweb.backend.stored_queries import models as query_models
+from specifyweb.backend.stored_queries.queryfieldspec import QueryFieldSpec
 from specifyweb.backend.stored_queries.tests.test_views.raw_query import get_simple_query
 from specifyweb.backend.stored_queries.tests.tests import SQLAlchemySetup
-from specifyweb.specify.models import Agent, Collectionobject
+from specifyweb.specify.models import Agent, Collectionobject, Specifyuser
 
 
 class TestBulkDeleteTask(SQLAlchemySetup):
@@ -47,3 +48,25 @@ class TestBulkDeleteTask(SQLAlchemySetup):
             self.run_delete(get_simple_query(self.specifyuser))
 
         self.assert_deleted()
+
+    def test_current_user_filter_uses_requester_instead_of_query_owner(self):
+        owner = Specifyuser.objects.create(
+            name="query-owner", isloggedin=False, isloggedinreport=False
+        )
+        owner_agent = Agent.objects.create(
+            agenttype=0, division=self.division, specifyuser=owner, lastname="Owner"
+        )
+        target, other = self.collectionobjects[:2]
+        Collectionobject.objects.filter(pk=target.pk).update(createdbyagent=self.agent)
+        Collectionobject.objects.filter(pk=other.pk).update(createdbyagent=owner_agent)
+        query = get_simple_query(owner)
+        creator = QueryFieldSpec.from_path(
+            ["CollectionObject", "createdByAgent", "specifyUser", "name"]
+        )
+        query["fields"][0].update(
+            creator.to_spquery_attrs(), operstart=1, startvalue="currentSpecifyUserName"
+        )
+
+        self.run_delete(query)
+
+        self.assert_deleted(target)
