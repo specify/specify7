@@ -32,7 +32,7 @@ import { fetchPickList } from '../PickLists/fetch';
 import { userPreferences } from '../Preferences/userPreferences';
 import { generateMappingPathPreview } from '../WbPlanView/mappingPreview';
 import { mappingPathToString } from '../WbPlanView/mappingHelpers';
-import { QueryBulkDelete } from './BulkDelete';
+import { QueryBulkDelete, useBulkDeleteJob } from './BulkDelete';
 import { recordSetFromQueryLoading } from './Components';
 import { CreateRecordSet } from './CreateRecordSet';
 import type { QueryFieldSpec } from './fieldSpec';
@@ -550,31 +550,42 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
     ]
   );
 
-  function handleBulkDelete(ids: RA<number>): void {
-    if (executedQueryRef.current !== props.executedQuery) return;
-    deleteCountGenerationRef.current++;
-    const deleted = new Set(ids);
-    if (deleted.size === 0) {
-      setResults([]);
-      setTotalCount(0);
-    } else {
-      let removed = 0;
-      setResults((rows) => {
-        const remaining = rows?.filter((row) => {
+  const [bulkDeletePending, handleBulkDeleteQueued] = useBulkDeleteJob(
+    ({ recordIds: ids, executedQuery }) => {
+      if (executedQuery !== props.executedQuery) return;
+      deleteCountGenerationRef.current++;
+      const deleted = new Set(ids);
+      if (deleted.size === 0) {
+        setResults([]);
+        setTotalCount(0);
+      } else {
+        const remaining = results?.filter((row) => {
           const id = row?.[queryIdField];
           return typeof id !== 'number' || !deleted.has(id);
         });
-        removed = (rows?.length ?? 0) - (remaining?.length ?? 0);
-        return remaining;
-      });
-      setTotalCount((count) =>
-        count === undefined ? undefined : Math.max(0, count - removed)
+        const removed = (results?.length ?? 0) - (remaining?.length ?? 0);
+        setResults(remaining);
+        setTotalCount((count) =>
+          count === undefined ? undefined : Math.max(0, count - removed)
+        );
+      }
+      setSelectedRows(new Set());
+      // A user may have changed their selection while the worker was running.
+      setExplicitSelection?.(
+        deleted.size === 0 || explicitSelection === undefined
+          ? emptySelection()
+          : {
+              ...explicitSelection,
+              ids: new Set(
+                Array.from(explicitSelection.ids).filter(
+                  (id) => !deleted.has(id)
+                )
+              ),
+            }
       );
+      lastSelectedRow.current = undefined;
     }
-    setSelectedRows(new Set());
-    setExplicitSelection?.(emptySelection());
-    lastSelectedRow.current = undefined;
-  }
+  );
 
   const [showLineNumber] = userPreferences.use(
     'queryBuilder',
@@ -813,7 +824,8 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
                 recordIds={bulkDeleteIds}
                 executedQuery={selectedQuery.query}
                 isQueryStale={props.isQueryStale}
-                onDeleted={handleBulkDelete}
+                isPending={bulkDeletePending}
+                onQueued={handleBulkDeleteQueued}
               />
             ) : undefined}
             {hasToolPermission('recordSets', 'create') &&
