@@ -286,6 +286,13 @@ class TestBulkDeleteTask(SQLAlchemySetup):
                 self.assertEqual(response.json()["blocked"], blocked)
         self.assert_deleted()
 
+    def test_blocker_check_rejects_an_out_of_collection_id(self):
+        first, outside = self.collectionobjects[:2]
+        self.move_to_other_collection(outside)
+        response = self.check_blockers(ids=[first.id, outside.id])
+        self.assertEqual(response.status_code, 404)
+        self.assert_deleted()
+
     def test_taxon_in_a_collection_object_type_tree_is_in_scope(self):
         rank = Taxontreedefitem.objects.create(
             treedef=self.taxontreedef, name="Species", rankid=1
