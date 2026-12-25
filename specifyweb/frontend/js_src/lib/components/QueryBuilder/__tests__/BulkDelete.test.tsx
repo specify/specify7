@@ -150,6 +150,30 @@ test('requires a rerun when the blocker check finds a different count', async ()
   ).toBeDisabled();
 });
 
+// [QueryBuilder] Only a completed blocker check can enable Delete
+test.each(['pending', 'failed'])(
+  'keeps Delete disabled when the blocker check is %s',
+  async (state) => {
+    const ajax = jest.spyOn(ajaxModule, 'ajax');
+    if (state === 'pending')
+      ajax.mockReturnValueOnce(new Promise<never>(() => undefined));
+    else ajax.mockRejectedValueOnce(new Error('Blocker check unavailable'));
+    try {
+      await openBulkDelete();
+      expect(screen.getByRole('status')).toHaveTextContent(
+        state === 'pending'
+          ? commonText.loading()
+          : formsText.bulkDeleteCheckFailed()
+      );
+      expect(
+        screen.getByRole('button', { name: commonText.delete() })
+      ).toBeDisabled();
+    } finally {
+      ajax.mockRestore();
+    }
+  }
+);
+
 // [QueryBuilder] Match both bulk delete confirmations to the selected count
 test.each([
   { ids: [1], noun: 'record' },
