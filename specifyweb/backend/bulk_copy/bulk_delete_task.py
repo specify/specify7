@@ -61,7 +61,7 @@ def bulk_delete_task(
             .select_related('specifyuser')
             .get(id=agent_id, specifyuser_id=user_id)
         )
-        do_bulk_delete(collection, agent, table_name, ids, spquery, progress)
+        total = do_bulk_delete(collection, agent, table_name, ids, spquery, progress)
 
     except Exception:
         # 2a) Task failed – notify the user and re-raise
@@ -76,7 +76,6 @@ def bulk_delete_task(
         raise
 
     # 2b) Task succeeded
-    total = len(ids)
     if not self.request.called_directly:
         self.update_state(
             state='SUCCESS',
@@ -130,8 +129,8 @@ def do_bulk_delete(
     ids: list[int],
     spquery: dict | None = None,
     progress=None,
-) -> None:
-    """Core deletion logic, wrapped in an atomic block."""
+) -> int:
+    """Delete the batch atomically and return the number of records deleted."""
 
     model = get_model_or_404(table_name)
     check_bulk_delete_permissions(
@@ -151,3 +150,4 @@ def do_bulk_delete(
         delete_resource(collection, agent, model, record_id, None)
         if progress is not None:
             progress(current, total)
+    return total
