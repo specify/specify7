@@ -314,6 +314,21 @@ test('keeps the new results when an earlier bulk delete succeeds', async () => {
   ).toBeEnabled();
 });
 
+// [QueryBuilder] Preserve another row selected while the job runs
+test('removes only the submitted selection after a successful delete', async () => {
+  const { status, finish } = pendingDelete();
+  const { user } = await renderBulkDeleteResults(status, [[13, 'Taylor']]);
+  await user.click(screen.getByText('Smith'));
+  await confirmBulkDelete(user);
+  await user.click(screen.getByText('Taylor'));
+  await act(async () => finish('SUCCESS'));
+  expect(screen.queryByText('Smith')).not.toBeInTheDocument();
+  expect(screen.getByText('Taylor')).toBeInTheDocument();
+  expect(
+    screen.getByRole('heading', { name: 'Results: (1/1)' })
+  ).toBeInTheDocument();
+});
+
 // [QueryBuilder] Do not give GeoMap an old exact count after editing a record
 test('invalidates the map count before refreshed rows arrive', async () => {
   jest.spyOn(infiniteScroll, 'useInfiniteScroll').mockReturnValue({
