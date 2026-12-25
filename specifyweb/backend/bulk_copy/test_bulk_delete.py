@@ -7,7 +7,7 @@ from specifyweb.backend.stored_queries import models as query_models
 from specifyweb.backend.stored_queries.queryfieldspec import QueryFieldSpec
 from specifyweb.backend.stored_queries.tests.test_views.raw_query import get_simple_query
 from specifyweb.backend.stored_queries.tests.tests import SQLAlchemySetup
-from specifyweb.specify.models import Agent, Collectionobject, Specifyuser
+from specifyweb.specify.models import Agent, Collectionobject, Recordset, Specifyuser
 
 
 class TestBulkDeleteTask(SQLAlchemySetup):
@@ -150,3 +150,22 @@ class TestBulkDeleteTask(SQLAlchemySetup):
                 query,
             ]
         )
+
+    def test_limits_query_to_record_set_and_selection(self):
+        target, excluded = self.collectionobjects[:2]
+        record_set = Recordset.objects.create(
+            collectionmemberid=self.collection.id,
+            dbtableid=Collectionobject.specify_model.tableId,
+            name="Bulk delete",
+            type=0,
+            specifyuser=self.specifyuser,
+        )
+        for obj in (target, excluded):
+            record_set.recordsetitems.create(recordid=obj.id)
+        query = get_simple_query(self.specifyuser)
+        query["recordsetid"] = record_set.id
+        query["selection"] = {"mode": "exclude", "ids": [excluded.id]}
+
+        self.run_delete(query)
+
+        self.assert_deleted(target)
