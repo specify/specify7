@@ -1,6 +1,8 @@
+import json
 from unittest.mock import patch
 
 from specifyweb.backend.bulk_copy.bulk_delete_task import bulk_delete_task
+from specifyweb.backend.notifications.models import Message
 from specifyweb.backend.permissions.models import UserPolicy
 from specifyweb.backend.permissions.permissions import NoMatchingRuleException
 from specifyweb.backend.stored_queries import execution, models as query_models
@@ -198,3 +200,11 @@ class TestBulkDeleteTask(SQLAlchemySetup):
                         self.run_delete({**query, **changes})
                     session.assert_not_called()
                 self.assert_deleted()
+
+    def test_success_message_counts_the_records_resolved_by_the_query(self):
+        self.run_delete(get_simple_query(self.specifyuser))
+
+        message = Message.objects.filter(user=self.specifyuser).latest("id")
+        content = json.loads(message.content)
+        self.assertEqual(content["type"], "bulk-delete-succeeded")
+        self.assertEqual(content["count"], len(self.collectionobjects))
