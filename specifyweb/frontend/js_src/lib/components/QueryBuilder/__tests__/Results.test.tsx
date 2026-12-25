@@ -84,7 +84,13 @@ async function renderBulkDeleteResults(
       return {
         data:
           url === checkUrl
-            ? { blocked: false, tables: [], count: 1 }
+            ? {
+                blocked: false,
+                tables: [],
+                count: 1,
+                row_count: 1,
+                target_digest: 'checked',
+              }
             : url === deleteUrl
               ? { task_id: 'delete' }
               : url === statusUrl
@@ -213,7 +219,10 @@ test('deletes using the rerun filter even when the saved query differs', async (
   await confirmBulkDelete(user);
   expect(deleteRequests()).toHaveLength(1);
   expect(blockerChecks()).toHaveLength(1);
-  expect(blockerChecks()[0]?.[1].body).toEqual(deleteRequests()[0]?.[1].body);
+  expect(deleteRequests()[0]?.[1].body).toEqual({
+    ...(blockerChecks()[0]?.[1].body as object),
+    target_digest: 'checked',
+  });
   expect(deleteRequests()[0]?.[1]).toMatchObject({
     method: 'POST',
     body: {
