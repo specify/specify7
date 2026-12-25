@@ -298,6 +298,14 @@ class TestBulkDeleteTask(SQLAlchemySetup):
         response = self.check_blockers(ids=[self.collectionobjects[0].id])
         self.assertEqual(response.status_code, 403)
 
+    def test_blocker_check_hides_unreadable_project_details(self):
+        obj = self.collectionobjects[0]
+        self.protect_with_project(obj)
+        self.grant_all_except(("/table/project", "read"))
+        response = self.check_blockers(ids=[obj.id])
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), {"count": 1, "blocked": True, "tables": []})
+
     def test_taxon_in_a_collection_object_type_tree_is_in_scope(self):
         rank = Taxontreedefitem.objects.create(
             treedef=self.taxontreedef, name="Species", rankid=1
