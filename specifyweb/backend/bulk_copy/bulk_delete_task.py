@@ -118,6 +118,18 @@ def _query_record_ids(collection, user, model, spquery: dict) -> list[int]:
     with models.session_context() as session:
         query, _ = build_query(session, collection, user, table_id, fields, props)
         id_field = models.models_by_tableid[table_id]._id
+        if props.search_synonymy:
+            # Synonym expansion rebuilds the outer WHERE clause. A taxon may
+            # also identify objects outside the collection or source Record Set.
+            scope, _ = build_query(
+                session,
+                collection,
+                user,
+                table_id,
+                [],
+                BuildQueryProps(recordsetid=props.recordsetid),
+            )
+            query = query.filter(id_field.in_(scope))
         return [record_id for (record_id,) in query.with_entities(id_field).distinct()]
 
 
