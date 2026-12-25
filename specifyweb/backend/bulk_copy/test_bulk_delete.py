@@ -5,11 +5,21 @@ from specifyweb.backend.bulk_copy.bulk_delete_task import bulk_delete_task
 from specifyweb.backend.notifications.models import Message
 from specifyweb.backend.permissions.models import UserPolicy
 from specifyweb.backend.permissions.permissions import NoMatchingRuleException
-from specifyweb.backend.stored_queries import execution, models as query_models
+from specifyweb.backend.stored_queries import models as query_models
 from specifyweb.backend.stored_queries.queryfieldspec import QueryFieldSpec
 from specifyweb.backend.stored_queries.tests.test_views.raw_query import get_simple_query
 from specifyweb.backend.stored_queries.tests.tests import SQLAlchemySetup
-from specifyweb.specify.models import Agent, Collectionobject, Recordset, Specifyuser
+from specifyweb.specify.models import (
+    Agent,
+    Collection,
+    Collectionobject,
+    Collectionobjecttype,
+    Determination,
+    Recordset,
+    Specifyuser,
+    Taxon,
+    Taxontreedefitem,
+)
 
 
 class TestBulkDeleteTask(SQLAlchemySetup):
@@ -172,15 +182,50 @@ class TestBulkDeleteTask(SQLAlchemySetup):
 
         self.assert_deleted(target)
 
-    def test_preserves_search_synonyms_when_resolving_the_query(self):
+    def move_to_other_collection(self, obj):
+        other_collection = Collection.objects.create(
+            collectionname="Other",
+            catalognumformatname="test",
+            discipline=self.discipline,
+            isembeddedcollectingevent=False,
+        )
+        other_type = Collectionobjecttype.objects.create(
+            name="Other", collection=other_collection, taxontreedef=self.taxontreedef
+        )
+        Collectionobject.objects.filter(pk=obj.pk).update(
+            collection=other_collection,
+            collectionmemberid=other_collection.id,
+            collectionobjecttype=other_type,
+        )
+        obj.refresh_from_db()
+
+    def test_search_synonyms_stays_in_the_requesting_collection(self):
+        rank = Taxontreedefitem.objects.create(
+            treedef=self.taxontreedef, name="Species", rankid=1
+        )
+        taxon_fields = dict(definition=self.taxontreedef, definitionitem=rank, rankid=1)
+        accepted = Taxon.objects.create(name="Accepted", **taxon_fields)
+        synonym = Taxon.objects.create(
+            name="Synonym", acceptedtaxon=accepted, **taxon_fields
+        )
+        first, second, outside = self.collectionobjects[:3]
+        self.move_to_other_collection(outside)
+        for obj, taxon in ((first, accepted), (second, synonym), (outside, synonym)):
+            Determination.objects.create(
+                collectionobject=obj, taxon=taxon, preferredtaxon=accepted, iscurrent=True
+            )
         query = get_simple_query(self.specifyuser)
         query["searchsynonymy"] = True
-        with patch.object(
-            execution, "search_on_synonyms", wraps=execution.search_on_synonyms
-        ) as search:
-            self.run_delete(query)
+        name = QueryFieldSpec.from_path(
+            ["CollectionObject", "determinations", "taxon", "name"]
+        )
+        query["fields"][0].update(
+            name.to_spquery_attrs(), operstart=1, startvalue=accepted.name
+        )
 
-        search.assert_called_once()
+        self.run_delete(query)
+
+        self.assert_deleted(first, second)
 
     def test_rejects_queries_without_a_matching_record_scope(self):
         query = get_simple_query(self.specifyuser)
