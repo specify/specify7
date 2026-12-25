@@ -294,6 +294,26 @@ test.each(['PROGRESS', 'network error'])(
   }
 );
 
+// [QueryBuilder] A new run must not be cleared by the old job
+test('keeps the new results when an earlier bulk delete succeeds', async () => {
+  const { status, finish } = pendingDelete();
+  const { user, filter, rerun } = await renderBulkDeleteResults(status);
+  await confirmBulkDelete(user);
+  await user.clear(filter);
+  await user.type(filter, 'Brown');
+  await user.tab();
+  rerun();
+  await screen.findByText('Brown');
+  expect(
+    screen.getByRole('button', { name: queryText.bulkDelete() })
+  ).toBeDisabled();
+  await act(async () => finish('SUCCESS'));
+  expect(screen.getByText('Brown')).toBeInTheDocument();
+  expect(
+    screen.getByRole('button', { name: queryText.bulkDelete() })
+  ).toBeEnabled();
+});
+
 // [QueryBuilder] Do not give GeoMap an old exact count after editing a record
 test('invalidates the map count before refreshed rows arrive', async () => {
   jest.spyOn(infiniteScroll, 'useInfiniteScroll').mockReturnValue({
