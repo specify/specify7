@@ -306,6 +306,23 @@ class TestBulkDeleteTask(SQLAlchemySetup):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json(), {"count": 1, "blocked": True, "tables": []})
 
+    def test_blocker_check_rejects_an_invalid_target(self):
+        first = self.collectionobjects[0].id
+        for ids in ([], [True], [0], [first, first], "invalid"):
+            with self.subTest(ids=ids):
+                self.assertEqual(self.check_blockers(ids=ids).status_code, 400)
+        for body in ("[1]", "{"):
+            with self.subTest(body=body):
+                response = self.client.post(
+                    "/bulk_copy/bulk_delete/blockers/CollectionObject/",
+                    body,
+                    content_type="application/json",
+                )
+                self.assertEqual(response.status_code, 400)
+        query = get_simple_query(self.specifyuser)
+        query["recordsetid"] = -1
+        self.assertEqual(self.check_blockers(ids=[], query=query).status_code, 400)
+
     def test_taxon_in_a_collection_object_type_tree_is_in_scope(self):
         rank = Taxontreedefitem.objects.create(
             treedef=self.taxontreedef, name="Species", rankid=1
