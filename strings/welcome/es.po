@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: support@specifysoftware.org\n"
-"PO-Revision-Date: 2026-12-23 10:01+0000\n"
+"PO-Revision-Date: 2026-12-26 23:51+0000\n"
 "Last-Translator: Google Translate <noreply-mt-google-translate@weblate.org>\n"
 "Language-Team: Spanish <https://hosted.weblate.org/projects/specify-7/"
 "welcome/es/>\n"
@@ -78,7 +78,7 @@ msgid "licence"
 msgstr ""
 "Specify 7, Copyright 2026, Centro de Investigación de la Universidad de "
 "Kansas. Specify se distribuye SIN GARANTÍA ALGUNA. Este es un software libre "
-"de código abierto, licenciado bajo la Licencia Pública General GNU v3."
+"de código abierto con licencia GNU General Public License v3."
 
 #. Used in: Components > Home Page > About Specify
 #: components/HomePage/AboutSpecify.tsx:95
