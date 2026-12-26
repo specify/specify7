@@ -55,6 +55,9 @@ def get_app_resource(collection, user, resource_name, additional_default=False):
     if resource_name == 'DataViewQueries':
         return get_data_view_queries_resource(collection, user)
 
+    if resource_name == 'UIFormatters' and not additional_default:
+        return get_ui_formatters_resource(collection, user)
+
     # Handling for DataObjFormatters to support fallback to defaults
     if resource_name == 'DataObjFormatters':
         custom_formatter = None
@@ -372,3 +375,46 @@ def merge_formatters(custom_xml, default_xml):
     
     # Convert the merged XML tree back to a string
     return ElementTree.tostring(custom_root, encoding='utf-8').decode('utf-8')
+
+
+def get_ui_formatters_resource(collection, user):
+    """Fill missing names in the most specific UIFormatters from Common and Backstop."""
+    merged = None
+    for level in DIR_LEVELS:
+        if merged is not None and level not in ('Common', 'Backstop'):
+            continue
+
+        resource = get_app_resource_from_db(collection, user, level, 'UIFormatters')
+        if resource is None:
+            resource = load_resource_at_level(collection, user, level, 'UIFormatters')
+        if resource is None:
+            continue
+        if level == 'Backstop' and merged is None:
+            return resource
+
+        try:
+            root = ElementTree.fromstring(resource[0] or b'')
+        except (ElementTree.ParseError, LookupError, ValueError) as exc:
+            logger.warning('Ignoring invalid UIFormatters at %s: %s', level, exc)
+            continue
+
+        if merged is None:
+            merged = root
+            _, mimetype, resource_id = resource
+            local_formats = merged.findall('format')
+            # The editor indexes the stored XML, which lacks the appended defaults.
+            merged.set('data-local-count', str(len(local_formats)))
+            names = {fmt.get('name') for fmt in local_formats}
+            continue
+
+        # Multiple formats can target the same field. As in the client, the
+        # last definition of a name within a default resource wins (SearchDate).
+        defaults = {fmt.get('name'): fmt for fmt in root.findall('format')}
+        for name, fmt in defaults.items():
+            if name and name not in names:
+                merged.append(fmt)
+                names.add(name)
+
+    if merged is None:
+        return None
+    return ElementTree.tostring(merged, encoding='unicode'), mimetype, resource_id

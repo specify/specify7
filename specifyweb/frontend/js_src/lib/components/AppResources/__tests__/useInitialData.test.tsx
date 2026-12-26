@@ -2,6 +2,7 @@ import { renderHook, waitFor } from '@testing-library/react';
 
 import { overrideAjax } from '../../../tests/ajax';
 import { requireContext } from '../../../tests/helpers';
+import { getAppResourceUrl } from '../../../utils/ajax/helpers';
 import { getResourceApiUrl } from '../../DataModel/resource';
 import { serializeResource } from '../../DataModel/serializers';
 import { tables } from '../../DataModel/tables';
@@ -82,5 +83,24 @@ describe('useInitialData', () => {
     await waitFor(() => {
       expect(typeof result.current).toBe('string');
     });
+  });
+
+  overrideAjax(
+    getAppResourceUrl('UIFormatters', 'quiet'),
+    '<formats data-local-count="1"><format name="Local"/><format name="Inherited"/></formats>'
+  );
+
+  test('a new field formatter resource only copies local definitions', async () => {
+    const formatters = new tables.SpAppResource.Resource({
+      name: 'UIFormatters',
+      mimeType: 'text/xml',
+    });
+    const { result } = renderHook(() =>
+      useInitialData(serializeResource(formatters), undefined, undefined)
+    );
+
+    await waitFor(() =>
+      expect(result.current).toBe('<formats><format name="Local"/></formats>')
+    );
   });
 });

@@ -24,6 +24,130 @@ from specifyweb.specify.tests.test_api import ApiTests
 FOUND_RESOURCE = ('<resource><text>"Value"</text></resource>', "text/xml", 4)
 
 
+class TestUIFormatters(ApiTests):
+    def get_formatters(self):
+        return get_app_resource(self.collection, self.specifyuser, 'UIFormatters')
+
+    def add_formatters(self, xml, **scope):
+        resource = Spappresource.objects.create(
+            spappresourcedir=Spappresourcedir.objects.create(**scope),
+            specifyuser=self.specifyuser,
+            level=0,
+            name='UIFormatters',
+            mimetype='text/xml',
+        )
+        Spappresourcedata.objects.create(spappresource=resource, data=xml)
+        return resource
+
+    def test_collection_locality_formatter_keeps_catalog_number_choices(self):
+        resource = self.add_formatters(
+            b'''<formats>
+              <format system="false" name="GridRefMGRS"
+                      class="edu.ku.brc.specify.datamodel.Locality" fieldname="text3">
+                <field type="regex" value="[A-Z]+" pattern="AA"/>
+              </format>
+            </formats>''',
+            collection=self.collection,
+            discipline=self.discipline,
+        )
+        self.client.force_login(self.specifyuser)
+        self.client.cookies['collection'] = str(self.collection.id)
+        response = self.client.get('/context/app.resource?name=UIFormatters')
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response['Content-Type'], 'text/xml')
+        self.assertEqual(response['X-Record-ID'], str(resource.id))
+        root = ElementTree.fromstring(response.content)
+        self.assertEqual(root.get('data-local-count'), '1')
+        self.assertEqual(root.find('format').get('name'), 'GridRefMGRS')
+        self.assertEqual(
+            [fmt.get('name') for fmt in root.findall('format[@fieldname="catalogNumber"]')],
+            [
+                'CatalogNumber',
+                'CatalogNumberAlphaNumByYear',
+                'CatalogNumberNumeric',
+                'CatalogNumberString',
+            ],
+        )
+        # Backstop defines SearchDate twice. The client uses the last one.
+        self.assertEqual(
+            [fmt.get('partialdate') for fmt in root.findall('format[@name="SearchDate"]')],
+            ['Search'],
+        )
+
+    def test_discipline_overrides_common_and_inherits_missing_defaults(self):
+        resource = self.add_formatters(
+            b'''<formats>
+              <format name="CatalogNumber"><field type="numeric" size="6"/></format>
+            </formats>''',
+            discipline=self.discipline,
+        )
+        self.add_formatters(b'''<formats>
+          <format name="CatalogNumber"><field type="regex" value="COMMON"/></format>
+          <format name="AccessionNumber"><field type="regex" value="COMMON"/></format>
+        </formats>''')
+
+        data, mimetype, resource_id = self.get_formatters()
+
+        self.assertEqual((mimetype, resource_id), ('text/xml', resource.id))
+        root = ElementTree.fromstring(data)
+        self.assertEqual(root.get('data-local-count'), '1')
+        self.assertEqual(
+            [part.get('type') for part in root.findall('format[@name="CatalogNumber"]/field')],
+            ['numeric'],
+        )
+        self.assertEqual(
+            [part.get('value') for part in root.findall('format[@name="AccessionNumber"]/field')],
+            ['COMMON'],
+        )
+        self.assertIsNotNone(root.find('format[@name="CatalogNumberNumeric"]/external'))
+
+    def test_collection_skips_discipline_and_invalid_common(self):
+        resource = self.add_formatters(
+            b'<formats><format name="Local"/></formats>',
+            collection=self.collection,
+            discipline=self.discipline,
+        )
+        self.add_formatters(
+            b'<formats><format name="DisciplineOnly"/></formats>',
+            discipline=self.discipline,
+        )
+        self.add_formatters(b'<formats>')
+
+        data, _, resource_id = self.get_formatters()
+
+        self.assertEqual(resource_id, resource.id)
+        root = ElementTree.fromstring(data)
+        self.assertIsNotNone(root.find('format[@name="Local"]'))
+        self.assertIsNone(root.find('format[@name="DisciplineOnly"]'))
+        self.assertIsNotNone(root.find('format[@name="CatalogNumber"]'))
+
+    def test_empty_resource_does_not_hide_common(self):
+        self.add_formatters(None, discipline=self.discipline)
+        common = self.add_formatters(b'<formats><format name="Shared"/></formats>')
+
+        data, _, resource_id = self.get_formatters()
+
+        self.assertEqual(resource_id, common.id)
+        root = ElementTree.fromstring(data)
+        self.assertIsNotNone(root.find('format[@name="Shared"]'))
+        self.assertIsNotNone(root.find('format[@name="CatalogNumber"]'))
+
+    def test_default_lookups_return_unmodified_backstop(self):
+        backstop = (
+            Path(settings.SPECIFY_CONFIG_DIR) / 'backstop' / 'uiformatters.xml'
+        ).read_text()
+        self.assertEqual(self.get_formatters(), (backstop, 'text/xml', None))
+
+        self.add_formatters(b'<formats><format name="Custom"/></formats>')
+        self.assertEqual(
+            get_app_resource(
+                self.collection, self.specifyuser, 'UIFormatters', additional_default=True
+            ),
+            (backstop, 'text/xml', None),
+        )
+
+
 class TestMergeFormatters(SimpleTestCase):
     def test_inherits_named_formats_and_aggregators_without_replacing_custom_ones(self):
         custom = '''<formatters>

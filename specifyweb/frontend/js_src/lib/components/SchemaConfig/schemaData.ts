@@ -50,7 +50,7 @@ type SimpleFieldFormatter = {
   readonly value: string;
   readonly field: LiteralField | undefined;
   readonly tableName: keyof Tables | undefined;
-  readonly index: number;
+  readonly index: number | undefined;
 };
 
 export const fetchSchemaData = async (): Promise<RawSchemaData> =>
