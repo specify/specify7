@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: support@specifysoftware.org\n"
-"PO-Revision-Date: 2026-12-21 10:19+0000\n"
+"PO-Revision-Date: 2026-12-26 12:51+0000\n"
 "Last-Translator: Google Translate <noreply-mt-google-translate@weblate.org>\n"
 "Language-Team: Ukrainian <https://hosted.weblate.org/projects/specify-7/"
 "attachments/uk/>\n"
@@ -487,7 +487,7 @@ msgstr ""
 msgid "attachmentUploadError"
 msgstr ""
 "Помилка завантаження вкладення. Сервер вкладень може бути недоступний або "
-"сталася помилка під час читання файлу."
+"сталася помилка читання файлу."
 
 #. Used in: Components > Attachments > Record Set Attachment ⬤ Components > Form Sliders > Attachments Collection
 #: components/Attachments/RecordSetAttachment.tsx:150
@@ -536,7 +536,7 @@ msgstr "Зробити вкладення загальнодоступними �
 msgid "publicDefaultDescription"
 msgstr ""
 "Це налаштування контролює, чи нові вкладення, додані до цієї колекції, "
-"позначатимуться як «Публічні» за замовчуванням. Публічні вкладення "
+"позначатимуться як \"Публічні\" за замовчуванням. Публічні вкладення "
 "автоматично відображатимуться на веб-порталі Specify. Цей параметр можна "
 "змінити для кожного вкладення окремо, і він не впливає на існуючі вкладення."
 
@@ -544,7 +544,7 @@ msgstr ""
 #: components/AttachmentsBulkImport/MatchingModeDialog.tsx:62
 #, fuzzy
 msgid "matchingMode"
-msgstr "Режим зіставлення"
+msgstr "Режим відповідності"
 
 #. Used in: Components > Attachments Bulk Import > Matching Mode Dialog
 #: components/AttachmentsBulkImport/MatchingModeDialog.tsx:82
@@ -594,7 +594,7 @@ msgstr "Дублікат у файлі зіставлення"
 #: components/AttachmentsBulkImport/MappingFileSetup.tsx:270
 #, fuzzy
 msgid "selectMatchValueColumn"
-msgstr "Стовпець зі значеннями відповідності"
+msgstr "Стовпець зі значенням відповідності"
 
 #. Used in: Components > Attachments Bulk Import > Mapping File Setup
 #: components/AttachmentsBulkImport/MappingFileSetup.tsx:296
