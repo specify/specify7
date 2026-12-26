@@ -1,14 +1,20 @@
-import { act, screen, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import React from 'react';
 import type { LocalizedString } from 'typesafe-i18n';
 
+import { commonText } from '../../../localization/common';
+import { mainText } from '../../../localization/main';
+import { notificationsText } from '../../../localization/notifications';
+import { resourcesText } from '../../../localization/resources';
 import { mount } from '../../../tests/reactUtils';
 import { ping } from '../../../utils/ajax/ping';
+import { ErrorDialog } from '../../Errors/ErrorDialog';
 import {
   NOTIFICATION_TOAST_DURATION,
   SetToastsContext,
   Toasts,
 } from '../../Errors/Toasts';
+import { Dialog } from '../../Molecules/Dialog';
 import { UnloadProtectsContext } from '../../Router/UnloadProtect';
 import { Notifications } from '../Notifications';
 import {
@@ -117,7 +123,7 @@ test('notification toast headings are announced', async () => {
       <NotificationToastHarness />
     </Toasts>
   );
-  const liveRegion = view.container.querySelector('[aria-live="polite"]');
+  const liveRegion = view.baseElement.querySelector('[aria-live="polite"]');
   expect(liveRegion).toBeInTheDocument();
   expect(liveRegion).toHaveTextContent('Timed notification');
   expect(
@@ -128,7 +134,9 @@ test('notification toast headings are announced', async () => {
   expect(liveRegion).toBeInTheDocument();
 });
 
-test('new notification toasts open the dialog with current notifications', async () => {
+function mockIncomingNotifications(): (
+  notifications: readonly GenericNotification[]
+) => void {
   mockedPing.mockResolvedValue(200);
   let handleIncoming:
     | ((notifications: readonly GenericNotification[]) => void)
@@ -145,6 +153,95 @@ test('new notification toasts open the dialog with current notifications', async
     return { notifications, setNotifications };
   });
 
+  return (notifications) =>
+    act(() => {
+      handleIncoming?.(notifications);
+    });
+}
+
+function mountWithPreview(children: JSX.Element) {
+  const closePreview = jest.fn();
+  const { user, baseElement } = mount(
+    <div id="root">
+      <UnloadProtectsContext.Provider value={[]}>
+        <Toasts>
+          <>
+            <Dialog
+              buttons={commonText.close()}
+              header={resourcesText.preview()}
+              onClose={closePreview}
+            >
+              Preview content
+            </Dialog>
+            {children}
+          </>
+        </Toasts>
+      </UnloadProtectsContext.Provider>
+    </div>
+  );
+  const preview = screen.getByRole('dialog', { name: resourcesText.preview() });
+  const root = document.getElementById('root');
+  expect(root).toHaveAttribute('inert');
+  return { user, preview, closePreview, root, baseElement };
+}
+
+// [Notifications] Open notification details without closing the preview
+test('keeps notification actions available while a modal preview is open', async () => {
+  const notify = mockIncomingNotifications();
+  const { user, preview, closePreview, root, baseElement } = mountWithPreview(
+    <Notifications isCollapsed />
+  );
+  notify([makeNotification('1', 'query-export-to-csv-complete', 'query.csv')]);
+  const details = screen.getByRole('button', { name: /Click to see details/i });
+  // jsdom allows clicks inside inert elements, unlike a browser.
+  expect(details.closest('[inert]')).toBeNull();
+  expect(
+    baseElement.querySelector('[aria-live="polite"]')?.closest('[inert]')
+  ).toBeNull();
+  expect(
+    screen
+      .getByRole('button', { name: commonText.dismiss() })
+      .closest('[inert]')
+  ).toBeNull();
+
+  await user.click(details);
+  const notifications = screen.getByRole('dialog', {
+    name: notificationsText.notifications(),
+  });
+  expect(notifications).toHaveTextContent('Query export to CSV completed.');
+  await user.click(
+    within(notifications).getByRole('button', { name: commonText.close() })
+  );
+  await waitFor(() => expect(notifications).not.toBeInTheDocument());
+  expect(preview).toBeInTheDocument();
+  expect(closePreview).not.toHaveBeenCalled();
+  expect(root).toHaveAttribute('inert');
+});
+
+// [Notifications] Open a preview error from the keyboard
+test('focuses the error action and opens its details with Enter over a preview', async () => {
+  const { user, preview, closePreview } = mountWithPreview(
+    <ErrorDialog
+      dismissible
+      copiableMessage="Preview error"
+      onClose={jest.fn()}
+    >
+      Preview error
+    </ErrorDialog>
+  );
+  const details = screen.getByRole('button', { name: /Click to see details/i });
+  expect(details.closest('[inert]')).toBeNull();
+  expect(details).toHaveFocus();
+  await user.keyboard('{Enter}');
+  expect(
+    screen.getByRole('dialog', { name: mainText.errorOccurred() })
+  ).toHaveTextContent('Preview error');
+  expect(preview).toBeInTheDocument();
+  expect(closePreview).not.toHaveBeenCalled();
+});
+
+test('new notification toasts open the dialog with current notifications', async () => {
+  const notify = mockIncomingNotifications();
   const view = mount(
     <UnloadProtectsContext.Provider value={[]}>
       <Toasts>
@@ -163,9 +260,7 @@ test('new notification toasts open the dialog with current notifications', async
     'query-export-to-kml-complete',
     'query.kml'
   );
-  act(() => {
-    handleIncoming?.([csv, dwca, kml]);
-  });
+  notify([csv, dwca, kml]);
 
   const csvToast = view.getByRole('button', {
     name: /Query export to CSV completed/i,

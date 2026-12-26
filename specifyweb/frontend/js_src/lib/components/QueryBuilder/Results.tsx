@@ -11,7 +11,7 @@ import { f } from '../../utils/functools';
 import { defined, filterArray, type GetSet, type RA } from '../../utils/types';
 import { Container, H3 } from '../Atoms';
 import { Button } from '../Atoms/Button';
-import { RecordMergingContext } from '../Core/Contexts';
+import { ReadOnlyContext, RecordMergingContext } from '../Core/Contexts';
 import type { SpecifyResource } from '../DataModel/legacyTypes';
 import { serializeResource } from '../DataModel/serializers';
 import { schema } from '../DataModel/schema';
@@ -32,6 +32,7 @@ import { fetchPickList } from '../PickLists/fetch';
 import { userPreferences } from '../Preferences/userPreferences';
 import { generateMappingPathPreview } from '../WbPlanView/mappingPreview';
 import { mappingPathToString } from '../WbPlanView/mappingHelpers';
+import { QueryBulkDelete, useBulkDeleteJob } from './BulkDelete';
 import { recordSetFromQueryLoading } from './Components';
 import { CreateRecordSet } from './CreateRecordSet';
 import type { QueryFieldSpec } from './fieldSpec';
@@ -152,6 +153,7 @@ export type QueryResultsProps = {
   readonly selectedRows: GetSet<ReadonlySet<number>>;
   readonly selection?: GetSet<QuerySelection>;
   readonly executedQuery?: ExecutedQuery;
+  readonly isQueryStale?: boolean;
   readonly showSelectionControls?: boolean;
   readonly onResults?: (results: RA<QueryResultRow | undefined>) => void;
   readonly renderSplitPane?: (props: QueryResultsSplitPaneProps) => JSX.Element;
@@ -548,6 +550,43 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
     ]
   );
 
+  const [bulkDeletePending, handleBulkDeleteQueued] = useBulkDeleteJob(
+    ({ recordIds: ids, executedQuery }) => {
+      if (executedQuery !== props.executedQuery) return;
+      deleteCountGenerationRef.current++;
+      const deleted = new Set(ids);
+      if (deleted.size === 0) {
+        setResults([]);
+        setTotalCount(0);
+      } else {
+        const remaining = results?.filter((row) => {
+          const id = row?.[queryIdField];
+          return typeof id !== 'number' || !deleted.has(id);
+        });
+        const removed = (results?.length ?? 0) - (remaining?.length ?? 0);
+        setResults(remaining);
+        setTotalCount((count) =>
+          count === undefined ? undefined : Math.max(0, count - removed)
+        );
+      }
+      setSelectedRows(new Set());
+      // A user may have changed their selection while the worker was running.
+      setExplicitSelection?.(
+        deleted.size === 0 || explicitSelection === undefined
+          ? emptySelection()
+          : {
+              ...explicitSelection,
+              ids: new Set(
+                Array.from(explicitSelection.ids).filter(
+                  (id) => !deleted.has(id)
+                )
+              ),
+            }
+      );
+      lastSelectedRow.current = undefined;
+    }
+  );
+
   const [showLineNumber] = userPreferences.use(
     'queryBuilder',
     'appearance',
@@ -663,6 +702,21 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
     typeof loadedResults?.[0]?.[0] === 'string' && loadedResults !== undefined;
   const metaColumns = (showLineNumber ? 1 : 0) + 2;
 
+  const canBulkDelete =
+    !React.useContext(ReadOnlyContext) &&
+    selectedQuery !== undefined &&
+    queryResource !== undefined &&
+    selectedQuery.query.collectionId === undefined &&
+    !isDistinct &&
+    !isLoading &&
+    !isRefreshPending &&
+    hasPermission('/record/bulk_delete', 'delete') &&
+    hasTablePermission(table.name, 'delete');
+  const bulkDeleteIds =
+    canBulkDelete && loadedResults !== undefined
+      ? getBulkDeleteIds(selectedQuery, loadedResults, totalCount)
+      : undefined;
+
   const queryResults = (
     <Container.Base
       className={`w-full !bg-[color:var(--form-background)] ${containerClassName}`}
@@ -761,6 +815,17 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
                   handleDeleted?.(recordId);
                 }}
                 onMerged={handleMerged ?? handleReRun}
+              />
+            ) : undefined}
+            {bulkDeleteIds !== undefined && selectedQuery !== undefined ? (
+              <QueryBulkDelete
+                table={table}
+                totalCount={totalCount ?? 0}
+                recordIds={bulkDeleteIds}
+                executedQuery={selectedQuery.query}
+                isQueryStale={props.isQueryStale}
+                isPending={bulkDeletePending}
+                onQueued={handleBulkDeleteQueued}
               />
             ) : undefined}
             {hasToolPermission('recordSets', 'create') &&
@@ -1120,6 +1185,28 @@ export function isResultRowSelected(
 ): boolean {
   const recordIds = getResultRecordIds(row);
   return recordIds.length > 0 && recordIds.every((id) => selectedRows.has(id));
+}
+
+// The bulk endpoint interprets [] as the entire query. Never send a partial
+// list or turn a selection with no matching records into a whole-query delete.
+function getBulkDeleteIds(
+  { query, selection }: SelectedQuery,
+  rows: RA<QueryResultRow | undefined>,
+  totalCount: number | undefined
+): RA<number> | undefined {
+  if (selection.mode === 'include' && selection.ids.size > 0)
+    return Array.from(selection.ids);
+  if (selection.ids.size === 0 && query.recordSetId === undefined) return [];
+
+  // The worker cannot apply exclusions or a Record Set filter yet.
+  if (rows.length !== totalCount) return undefined;
+  const ids = new Set<number>();
+  for (const row of rows) {
+    const id = row?.[queryIdField];
+    if (typeof id !== 'number') return undefined;
+    if (!selection.ids.has(id)) ids.add(id);
+  }
+  return ids.size > 0 ? Array.from(ids) : undefined;
 }
 
 export function canMerge(table: SpecifyTable): boolean {

@@ -1,3 +1,4 @@
+import { FloatingPortal } from '@floating-ui/react';
 import React from 'react';
 import type { LocalizedString } from 'typesafe-i18n';
 import type { State } from 'typesafe-reducer';
@@ -57,33 +58,36 @@ export function Toasts({
   return (
     <SetToastsContext.Provider value={setToasts}>
       {children}
-      <span aria-live="polite" aria-atomic="true" className="sr-only">
-        {announcement}
-      </span>
-      {toasts.length > 0 && (
-        <div
-          className={`
-            absolute right-0 top-0 z-[10000] flex max-h-full w-full max-w-[30rem]
-            flex-col gap-2 overflow-auto p-4
-          `}
-        >
-          {toasts.map((toast, index) => (
-            <Toast
-              key={
-                toast.type === 'Notification'
-                  ? `notification-${toast.messageId}`
-                  : index
-              }
-              toast={toast}
-              onClose={(): void =>
-                setToasts((toasts) =>
-                  toasts.filter((currentToast) => currentToast !== toast)
-                )
-              }
-            />
-          ))}
-        </div>
-      )}
+      {/* Modal dialogs make the app root inert, including its live regions. */}
+      <FloatingPortal id="portal-root">
+        <span aria-live="polite" aria-atomic="true" className="sr-only">
+          {announcement}
+        </span>
+        {toasts.length > 0 && (
+          <div
+            className={`
+              fixed right-0 top-0 z-[10000] flex max-h-full w-full max-w-[30rem]
+              flex-col gap-2 overflow-auto p-4
+            `}
+          >
+            {toasts.map((toast, index) => (
+              <Toast
+                key={
+                  toast.type === 'Notification'
+                    ? `notification-${toast.messageId}`
+                    : index
+                }
+                toast={toast}
+                onClose={(): void =>
+                  setToasts((toasts) =>
+                    toasts.filter((currentToast) => currentToast !== toast)
+                  )
+                }
+              />
+            ))}
+          </div>
+        )}
+      </FloatingPortal>
     </SetToastsContext.Provider>
   );
 }

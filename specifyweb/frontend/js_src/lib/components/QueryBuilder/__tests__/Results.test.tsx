@@ -6,23 +6,30 @@ import {
   waitFor,
   within,
 } from '@testing-library/react';
+import type { UserEvent } from '@testing-library/user-event';
 import React from 'react';
 
 import * as infiniteScroll from '../../../hooks/useInfiniteScroll';
 import { commonText } from '../../../localization/common';
+import { formsText } from '../../../localization/forms';
 import { queryText } from '../../../localization/query';
 import { requireContext } from '../../../tests/helpers';
+import { mount } from '../../../tests/reactUtils';
 import * as ajaxModule from '../../../utils/ajax';
 import { Http } from '../../../utils/ajax/definitions';
+import { LoadingContext } from '../../Core/Contexts';
 import { serializeResource } from '../../DataModel/serializers';
 import { tables } from '../../DataModel/tables';
 import {
   defaultDataViewQuery,
   makeDataViewQuery,
 } from '../../DataViews/queries';
+import { UnloadProtectsContext } from '../../Router/UnloadProtect';
+import { QueryInputField } from '../FieldFilterSpec';
 import type { QueryField } from '../helpers';
-import { queryFieldsToFieldSpecs } from '../helpers';
+import { queryFieldsToFieldSpecs, unParseQueryFields } from '../helpers';
 import { QueryResults } from '../Results';
+import { QueryResultsWrapper } from '../ResultsWrapper';
 import type { QuerySelection } from '../selection';
 import { allSelection, emptySelection } from '../selection';
 import { QueryToMap } from '../ToMap';
@@ -49,6 +56,296 @@ function makeFields(names: readonly string[]): readonly QueryField[] {
     filters: [{ type: 'any', startValue: '', isNot: false, isStrict: false }],
   }));
 }
+
+function lastNameFields(startValue: string): readonly QueryField[] {
+  return [
+    {
+      id: 0,
+      mappingPath: ['lastName'],
+      sortType: undefined,
+      isDisplay: true,
+      filters: [{ type: 'equal', startValue, isNot: false, isStrict: false }],
+    },
+  ];
+}
+
+async function renderBulkDeleteResults(
+  getStatus: () => Promise<string> = async () => 'SUCCESS',
+  extraRows: readonly (readonly [number, string])[] = []
+) {
+  const deleteUrl = '/bulk_copy/bulk_delete/Agent/';
+  const checkUrl = '/bulk_copy/bulk_delete/blockers/Agent/';
+  const statusUrl = '/bulk_copy/bulk_delete/status/delete/';
+  const ajax = jest
+    .spyOn(ajaxModule, 'ajax')
+    .mockImplementation(async (url, { body }) => {
+      const filter = (body as { fields?: readonly { startvalue: string }[] })
+        ?.fields?.[0]?.startvalue;
+      return {
+        data:
+          url === checkUrl
+            ? {
+                blocked: false,
+                tables: [],
+                count: 1,
+                row_count: 1,
+                target_digest: 'checked',
+              }
+            : url === deleteUrl
+              ? { task_id: 'delete' }
+              : url === statusUrl
+                ? { taskstatus: await getStatus() }
+                : {
+                    count: 1 + extraRows.length,
+                    results: [
+                      [filter === 'Smith' ? 11 : 12, filter],
+                      ...extraRows,
+                    ],
+                  },
+        status: Http.OK,
+        response: new Response('', { status: Http.OK }),
+      };
+    });
+  // The saved filter can differ from both the last run and the current edit.
+  const queryResource = makeDataViewQuery('Agent', {
+    fields: unParseQueryFields('Agent', lastNameFields('Jones')),
+  });
+  function ResultsForm({ run }: { readonly run: number }): JSX.Element {
+    const [filter, setFilter] = React.useState('Smith');
+    const selection = React.useState<QuerySelection>(emptySelection);
+    return (
+      <UnloadProtectsContext.Provider value={[]}>
+        <LoadingContext.Provider value={jest.fn()}>
+          <form>
+            <QueryInputField
+              currentValue={filter}
+              fieldName="lastName"
+              parser={{ type: 'text', required: true }}
+              pickListItems={undefined}
+              onChange={setFilter}
+            />
+            <QueryResultsWrapper
+              createRecordSet={undefined}
+              extraButtons={undefined}
+              fields={lastNameFields(filter)}
+              forceCollection={undefined}
+              queryResource={queryResource}
+              queryRunCount={run}
+              recordSetId={undefined}
+              selectedRows={[new Set<number>(), jest.fn()]}
+              selection={selection}
+              table={tables.Agent}
+              onReRun={jest.fn()}
+            />
+          </form>
+        </LoadingContext.Provider>
+      </UnloadProtectsContext.Provider>
+    );
+  }
+  const { user, rerender } = mount(<ResultsForm run={1} />);
+  await screen.findByText('Smith');
+  return {
+    user,
+    filter: screen.getByRole('textbox', { name: commonText.searchQuery() }),
+    deleteRequests: () => ajax.mock.calls.filter(([url]) => url === deleteUrl),
+    blockerChecks: () => ajax.mock.calls.filter(([url]) => url === checkUrl),
+    rerun: () => rerender(<ResultsForm run={2} />),
+  };
+}
+
+async function confirmBulkDelete(user: UserEvent): Promise<void> {
+  await user.click(
+    screen.getByRole('button', { name: queryText.bulkDelete() })
+  );
+  await user.click(screen.getByRole('button', { name: commonText.delete() }));
+  const warning = within(
+    screen.getByRole('dialog', {
+      name: formsText.bulkDeleteFinalConfirmation(),
+    })
+  );
+  await user.type(warning.getByRole('textbox'), '1');
+  await user.click(
+    warning.getByRole('button', {
+      name: formsText.bulkDeleteFinalConfirmationOption({ count: 1 }),
+    })
+  );
+}
+
+// [QueryBuilder] A filter edit takes effect when the input loses focus
+test.each([false, true])(
+  'blocks bulk delete after a filter edit without rerunning (row selected: %s)',
+  async (selectRow) => {
+    const { user, filter, deleteRequests } = await renderBulkDeleteResults();
+    if (selectRow) await user.click(screen.getByText('Smith'));
+    const button = screen.getByRole('button', { name: queryText.bulkDelete() });
+    expect(button).toBeEnabled();
+    await user.clear(filter);
+    await user.type(filter, 'Brown');
+    await user.click(button);
+    expect(screen.getByText('Smith')).toBeInTheDocument();
+    expect(button).toBeDisabled();
+    expect(button).toHaveAttribute('title', queryText.rerunBeforeBulkDelete());
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(deleteRequests()).toHaveLength(0);
+  }
+);
+
+// [QueryBuilder] Invalid filter edits stay in the input until corrected
+test('blocks bulk delete when the filter is invalid', async () => {
+  const { user, filter, deleteRequests } = await renderBulkDeleteResults();
+  const button = screen.getByRole('button', { name: queryText.bulkDelete() });
+  await user.clear(filter);
+  expect(filter).toBeInvalid();
+  await user.click(button);
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  expect(deleteRequests()).toHaveLength(0);
+  await user.type(filter, 'Smith');
+  await user.click(button);
+  expect(screen.getByRole('dialog')).toBeInTheDocument();
+});
+
+// [QueryBuilder] Rerun a filter that matches a different record with the same count
+test('deletes using the rerun filter even when the saved query differs', async () => {
+  const { user, filter, deleteRequests, blockerChecks, rerun } =
+    await renderBulkDeleteResults();
+  await user.clear(filter);
+  await user.type(filter, 'Brown');
+  await user.tab();
+  expect(
+    screen.getByRole('button', { name: queryText.bulkDelete() })
+  ).toBeDisabled();
+  rerun();
+  await screen.findByText('Brown');
+  await confirmBulkDelete(user);
+  expect(deleteRequests()).toHaveLength(1);
+  expect(blockerChecks()).toHaveLength(1);
+  expect(deleteRequests()[0]?.[1].body).toEqual({
+    ...(blockerChecks()[0]?.[1].body as object),
+    target_digest: 'checked',
+  });
+  expect(deleteRequests()[0]?.[1]).toMatchObject({
+    method: 'POST',
+    body: {
+      ids: [],
+      query: {
+        contexttableid: tables.Agent.tableId,
+        fields: [{ startvalue: 'Brown', operstart: 1 }],
+      },
+    },
+  });
+});
+
+// [QueryBuilder] Keep an explicit selection separate from a whole-query delete
+test('submits only selected IDs when rows are selected', async () => {
+  const { user, deleteRequests, blockerChecks } =
+    await renderBulkDeleteResults();
+  await user.click(screen.getByText('Smith'));
+  await confirmBulkDelete(user);
+  expect(deleteRequests()).toHaveLength(1);
+  expect(blockerChecks()).toHaveLength(1);
+  expect(blockerChecks()[0]?.[1].body).toEqual({ ids: [11] });
+  expect(deleteRequests()[0]?.[1].body).toEqual({ ids: [11] });
+});
+
+// [QueryBuilder] A queued delete can still roll back
+test.each([false, true])(
+  'keeps results and selection when a bulk delete fails (row selected: %s)',
+  async (selected) => {
+    const status = jest.fn().mockResolvedValue('FAILURE');
+    const { user } = await renderBulkDeleteResults(status);
+    if (selected) await user.click(screen.getByText('Smith'));
+    await confirmBulkDelete(user);
+
+    expect(status).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('Smith')).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', {
+        name: selected ? 'Results: (1/1)' : 'Results: (0/1)',
+      })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: queryText.bulkDelete() })
+    ).toBeEnabled();
+  }
+);
+
+function pendingDelete() {
+  let finish!: (status: string) => void;
+  let fail!: (error: Error) => void;
+  const pending = new Promise<string>((resolve, reject) => {
+    finish = resolve;
+    fail = reject;
+  });
+  const status = jest
+    .fn()
+    .mockReturnValueOnce(pending)
+    .mockResolvedValue('SUCCESS');
+  return { status, finish, fail };
+}
+
+// [QueryBuilder] A lost status response does not cancel the job
+test.each(['PROGRESS', 'network error'])(
+  'keeps rows and prevents another delete after %s',
+  async (state) => {
+    const { status, finish, fail } = pendingDelete();
+    const { user } = await renderBulkDeleteResults(status);
+    await confirmBulkDelete(user);
+    jest.useFakeTimers();
+    try {
+      await act(async () => {
+        if (state === 'PROGRESS') finish(state);
+        else fail(new Error('Failed to fetch status'));
+      });
+      expect(screen.getByText('Smith')).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: queryText.bulkDelete() })
+      ).toBeDisabled();
+      await act(async () => jest.advanceTimersToNextTimerAsync());
+    } finally {
+      jest.useRealTimers();
+    }
+    expect(status).toHaveBeenCalledTimes(2);
+    expect(screen.queryByText('Smith')).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Results: (0/0)' })
+    ).toBeInTheDocument();
+  }
+);
+
+// [QueryBuilder] A new run must not be cleared by the old job
+test('keeps the new results when an earlier bulk delete succeeds', async () => {
+  const { status, finish } = pendingDelete();
+  const { user, filter, rerun } = await renderBulkDeleteResults(status);
+  await confirmBulkDelete(user);
+  await user.clear(filter);
+  await user.type(filter, 'Brown');
+  await user.tab();
+  rerun();
+  await screen.findByText('Brown');
+  expect(
+    screen.getByRole('button', { name: queryText.bulkDelete() })
+  ).toBeDisabled();
+  await act(async () => finish('SUCCESS'));
+  expect(screen.getByText('Brown')).toBeInTheDocument();
+  expect(
+    screen.getByRole('button', { name: queryText.bulkDelete() })
+  ).toBeEnabled();
+});
+
+// [QueryBuilder] Preserve another row selected while the job runs
+test('removes only the submitted selection after a successful delete', async () => {
+  const { status, finish } = pendingDelete();
+  const { user } = await renderBulkDeleteResults(status, [[13, 'Taylor']]);
+  await user.click(screen.getByText('Smith'));
+  await confirmBulkDelete(user);
+  await user.click(screen.getByText('Taylor'));
+  await act(async () => finish('SUCCESS'));
+  expect(screen.queryByText('Smith')).not.toBeInTheDocument();
+  expect(screen.getByText('Taylor')).toBeInTheDocument();
+  expect(
+    screen.getByRole('heading', { name: 'Results: (1/1)' })
+  ).toBeInTheDocument();
+});
 
 // [QueryBuilder] Do not give GeoMap an old exact count after editing a record
 test('invalidates the map count before refreshed rows arrive', async () => {

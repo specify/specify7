@@ -209,4 +209,17 @@ export const notificationsText = createDictionary({
       '<userName /> vam je prenio vlasništvo nad skupom podataka <dataSetName />.',
     nb: '<userName /> overførte eierskapet av <dataSetName /> datasettet til deg.',
   },
+  bulkDeleteHasStarted: {
+    'en-us': 'Bulk delete has started in the background',
+  },
+  bulkDeleteHasSucceeded: {
+    'en-us':
+      'Bulk delete of {count:number} {tableName:string} {{count:record|records}} has completed.',
+  },
+  bulkDeleteHasSucceededWithoutCount: {
+    'en-us': 'Bulk delete completed for {tableName:string}.',
+  },
+  bulkDeleteHasFailed: {
+    'en-us': 'Bulk delete of {tableName:string} records has failed.',
+  },
 } as const);

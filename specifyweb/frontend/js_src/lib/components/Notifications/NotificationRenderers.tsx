@@ -546,6 +546,46 @@ export const notificationRenderers: IR<
   'collection-creation-starting'(notification) {
     return <p>{getNotificationHeading(notification)}</p>;
   },
+  'bulk-delete-started'(notification) {
+    const tableName = notification.payload.table;
+    const table = getTable(tableName);
+    return (
+      <>
+        <p>
+          {notificationsText.bulkDeleteHasStarted()} —{' '}
+          {table?.label ?? tableName}
+          {'.'}
+        </p>
+      </>
+    );
+  },
+  'bulk-delete-succeeded'(notification) {
+    const { table } = notification.payload;
+    const tableName = getTable(table)?.label ?? table;
+    const rawCount: unknown = notification.payload.count;
+    const count =
+      typeof rawCount === 'string' && /^\d+$/u.test(rawCount)
+        ? Number(rawCount)
+        : rawCount;
+    return (
+      <p>
+        {typeof count === 'number' && Number.isSafeInteger(count) && count >= 0
+          ? notificationsText.bulkDeleteHasSucceeded({ count, tableName })
+          : notificationsText.bulkDeleteHasSucceededWithoutCount({ tableName })}
+      </p>
+    );
+  },
+  'bulk-delete-failed'(notification) {
+    const tableName = notification.payload.table;
+    const table = getTable(tableName);
+    return (
+      <p>
+        {notificationsText.bulkDeleteHasFailed({
+          tableName: table?.label ?? tableName,
+        })}
+      </p>
+    );
+  },
   default(notification) {
     console.error('Unknown notification type', { notification });
     return <pre>{JSON.stringify(notification, null, 2)}</pre>;
