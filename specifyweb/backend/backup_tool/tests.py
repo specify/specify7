@@ -384,6 +384,33 @@ class BackupTests(SimpleTestCase):
             self.assertIn(path.name, response['Content-Disposition'])
 
     @patch.object(views, 'check_permission_targets')
+    @patch('celery.result.AsyncResult')
+    def test_task_rejects_multiple_exact_imported_matches(self, result, check):
+        legacy = self.public / 'museum.sql.gz'
+        second = self.public / 'second.gz'
+        legacy.write_bytes(OLDER)
+        second.write_bytes(gzip.compress(b'-- Dump completed on Friday\n'))
+        os.utime(legacy, (100, 100))
+        os.utime(second, (100, 100))
+        mtime_ns = legacy.stat().st_mtime_ns
+        result.return_value.state = 'SUCCESS'
+        result.return_value.info = {
+            'path': str(legacy), 'size': len(OLDER), 'mtime_ns': mtime_ns,
+        }
+        migrate_legacy_backups()
+        with closing(views.backup_download(self.request, 'task')) as response:
+            self.assertEqual(b''.join(response.streaming_content), OLDER)
+
+        second.rename(legacy)
+        migrate_legacy_backups()
+        imported = backup_path().parent.rglob('*.sql.gz')
+        self.assertEqual(
+            [(p.stat().st_size, p.stat().st_mtime_ns) for p in imported],
+            [(len(OLDER), mtime_ns)] * 2,
+        )
+        self.assertEqual(views.backup_download(self.request, 'task').status_code, 404)
+
+    @patch.object(views, 'check_permission_targets')
     @patch.object(views.Message.objects, 'filter')
     @patch('celery.result.AsyncResult')
     def test_missing_or_ambiguous_generation_never_returns_another_backup(
