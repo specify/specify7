@@ -16,6 +16,9 @@ from . import views
 from .backup_task import backup_database_task
 from .storage import backup_path, migrate_legacy_backups
 
+ARCHIVE = gzip.compress(b'CREATE TABLE example;\n-- Dump completed on Tuesday\n')
+OLDER = gzip.compress(b'-- Dump completed on Monday\n')
+
 
 class BackupTests(SimpleTestCase):
     def setUp(self):
@@ -31,40 +34,47 @@ class BackupTests(SimpleTestCase):
         self.request.specify_user = SimpleNamespace(id=7)
 
     def test_upgrade_moves_archives_and_unfinished_dumps_once(self):
-        for name in ('museum.sql.gz', 'other.sql.gz', 'museum.sql', 'export.csv'):
-            (self.public / name).write_text(name)
+        for name in ('museum.sql.gz', 'other.sql.gz'):
+            (self.public / name).write_bytes(ARCHIVE)
+        raw = self.public / 'unfinished.sql'
+        raw.write_bytes(b'unfinished')
+        os.utime(raw, (1, 1))
+        (self.public / 'export.csv').write_text('export')
         migrate_legacy_backups()
         migrate_legacy_backups()
         self.assertEqual(list(self.public.iterdir()), [self.public / 'export.csv'])
         private = backup_path().parent
         self.assertNotIn(self.public, backup_path().parents)
         self.assertEqual(private.stat().st_mode & 0o777, 0o700)
-        for name in ('museum.sql.gz', 'other.sql.gz', 'museum.sql'):
-            self.assertEqual((private / name).read_text(), name)
+        for name in ('museum.sql.gz', 'other.sql.gz'):
+            self.assertEqual((private / name).read_bytes(), ARCHIVE)
+        self.assertEqual(next(private.glob('*.incomplete')).read_bytes(), b'unfinished')
 
     def test_upgrade_preserves_both_copies_on_conflict(self):
-        backup_path().write_text('new')
-        (self.public / 'museum.sql.gz').write_text('old')
+        backup_path().write_bytes(ARCHIVE)
+        old = self.public / 'museum.sql.gz'
+        old.write_bytes(OLDER)
+        os.utime(old, (1, 1))
         migrate_legacy_backups()
-        self.assertEqual(backup_path().read_text(), 'new')
+        self.assertEqual(backup_path().read_bytes(), ARCHIVE)
         self.assertFalse(list(self.public.iterdir()))
-        self.assertCountEqual([p.read_text() for p in backup_path().parent.iterdir()], ['old', 'new'])
+        self.assertCountEqual([p.read_bytes() for p in backup_path().parent.iterdir()], [ARCHIVE, OLDER])
 
     def test_startup_logs_storage_failure_and_retries_next_time(self):
         source = self.public / 'museum.sql.gz'
-        source.write_bytes(b'archive')
+        source.write_bytes(ARCHIVE)
         config = apps.get_app_config('backup_tool')
         with (
-            patch('os.link', side_effect=OSError(errno.EPERM, 'Link denied')),
-            self.assertLogs(config.name + '.apps', level='ERROR') as logs,
+            patch('shutil.copy2', side_effect=OSError(errno.EPERM, 'Copy denied')),
+            self.assertLogs(config.name + '.storage', level='ERROR') as logs,
         ):
             config.ready()
         self.assertIn(str(self.public), logs.output[0])
-        self.assertIn('Link denied', logs.output[0])
-        self.assertEqual(source.read_bytes(), b'archive')
+        self.assertIn('Copy denied', logs.output[0])
+        self.assertEqual(source.read_bytes(), ARCHIVE)
         config.ready()
         self.assertFalse(source.exists())
-        self.assertEqual(backup_path().read_bytes(), b'archive')
+        self.assertEqual(backup_path().read_bytes(), ARCHIVE)
 
     def test_private_directory_error_identifies_path_and_required_mode(self):
         directory = backup_path().parent
@@ -76,31 +86,23 @@ class BackupTests(SimpleTestCase):
 
     def test_upgrade_across_filesystems(self):
         source = self.public / 'museum.sql.gz'
-        source.write_bytes(b'archive')
-        link = os.link
-
-        def link_on_same_device(src, dst):
-            if src == source:
-                raise OSError(errno.EXDEV, 'Cross-device link')
-            return link(src, dst)
-
-        with patch('os.link', side_effect=link_on_same_device):
+        source.write_bytes(ARCHIVE)
+        with patch('os.link', side_effect=OSError(errno.EXDEV, 'Cross-device link')):
             migrate_legacy_backups()
         self.assertFalse(source.exists())
-        self.assertEqual(backup_path().read_bytes(), b'archive')
+        self.assertEqual(backup_path().read_bytes(), ARCHIVE)
         self.assertEqual(list(backup_path().parent.iterdir()), [backup_path()])
 
     def test_failed_cross_device_copy_preserves_original(self):
         source = self.public / 'museum.sql.gz'
-        source.write_bytes(b'archive')
+        source.write_bytes(ARCHIVE)
         with (
-            patch('os.link', side_effect=OSError(errno.EXDEV, 'Cross-device link')),
             patch('shutil.copy2', side_effect=OSError(errno.ENOSPC, 'Disk full')),
-            self.assertRaises(OSError) as failure,
+            self.assertLogs(views.__package__ + ".storage", level="ERROR") as logs,
         ):
             migrate_legacy_backups()
-        self.assertEqual(failure.exception.errno, errno.ENOSPC)
-        self.assertEqual(source.read_bytes(), b'archive')
+        self.assertIn('Disk full', logs.output[0])
+        self.assertEqual(source.read_bytes(), ARCHIVE)
         self.assertFalse(list(backup_path().parent.iterdir()))
 
     @patch('specifyweb.backend.backup_tool.backup_task._estimate_db_size_bytes', return_value=1)
@@ -117,6 +119,7 @@ class BackupTests(SimpleTestCase):
         with patch('subprocess.Popen', side_effect=dump):
             result = backup_database_task.run()
             self.assertEqual(result['path'], str(backup_path()))
+            self.assertEqual(result['mtime_ns'], backup_path().stat().st_mtime_ns)
             self.assertEqual(gzip.decompress(backup_path().read_bytes()), contents)
             with patch('gzip.open', side_effect=OSError('disk full')):
                 with self.assertRaises(OSError):
@@ -142,20 +145,20 @@ class BackupTests(SimpleTestCase):
     @patch.object(views, 'check_permission_targets')
     def test_previous_backup_uses_protected_download(self, check):
         self.assertEqual(views.backup_download(self.request).status_code, 404)
-        (self.public / 'museum.sql.gz').write_bytes(b'archive')
+        (self.public / 'museum.sql.gz').write_bytes(ARCHIVE)
         migrate_legacy_backups()
         metadata = views.backup_previous(self.request)
         self.assertContains(metadata, '/api/backup/download/')
         self.assertIn('no-store', metadata['Cache-Control'])
         with closing(resolve('/api/backup/download/').func(self.request)) as response:
-            self.assertEqual(b''.join(response.streaming_content), b'archive')
+            self.assertEqual(b''.join(response.streaming_content), ARCHIVE)
             self.assertIn('no-store', response['Cache-Control'])
             self.assertIn('museum.sql.gz', response['Content-Disposition'])
 
     @patch.object(views, 'check_permission_targets')
     @patch('celery.result.AsyncResult')
     def test_task_download_only_serves_current_database(self, result, check):
-        backup_path().write_bytes(b'archive')
+        backup_path().write_bytes(ARCHIVE)
         task = result.return_value
         task.state = 'SUCCESS'
         task.info = {'path': str(self.public / 'export.csv')}
@@ -163,19 +166,94 @@ class BackupTests(SimpleTestCase):
         self.assertEqual(views.backup_download(self.request, 'task').status_code, 404)
         task.info = {'path': str(backup_path())}
         with closing(views.backup_download(self.request, 'task')) as response:
-            self.assertEqual(b''.join(response.streaming_content), b'archive')
+            self.assertEqual(b''.join(response.streaming_content), ARCHIVE)
 
     @patch.object(views, 'check_permission_targets')
     @patch('celery.result.AsyncResult')
     def test_legacy_task_download_only_opens_migrated_archive(self, result, check):
         legacy = self.public / 'museum.sql.gz'
-        legacy.write_bytes(b'archive')
+        legacy.write_bytes(ARCHIVE)
         task = result.return_value
         task.state = 'SUCCESS'
         task.info = {'path': str(legacy)}
-        self.assertEqual(views.backup_download(self.request, 'task').status_code, 404)
         migrate_legacy_backups()
         with closing(views.backup_download(self.request, 'task')) as response:
-            self.assertEqual(b''.join(response.streaming_content), b'archive')
+            self.assertEqual(b''.join(response.streaming_content), ARCHIVE)
         task.info = {'path': str(self.public / 'another.sql.gz')}
         self.assertEqual(views.backup_download(self.request, 'task').status_code, 404)
+
+    @patch.object(views, 'check_permission_targets')
+    @patch('celery.result.AsyncResult')
+    def test_late_worker_completion_publishes_new_archive_before_success(self, result, check):
+        backup_path().write_bytes(OLDER)
+        os.utime(backup_path(), (1, 1))
+        migrate_legacy_backups()
+        legacy = self.public / 'museum.sql.gz'
+        legacy.write_bytes(ARCHIVE)
+        result.return_value.state = 'SUCCESS'
+        result.return_value.info = {'path': str(legacy), 'size': len(ARCHIVE)}
+        self.assertContains(views.backup_status(self.request, 'task'), 'SUCCEEDED')
+        self.assertFalse(legacy.exists())
+        for task in ('task', None):
+            with closing(views.backup_download(self.request, task)) as response:
+                self.assertEqual(b''.join(response.streaming_content), ARCHIVE)
+        self.assertCountEqual([p.read_bytes() for p in backup_path().parent.iterdir()], [ARCHIVE, OLDER])
+
+    @patch.object(views, 'check_permission_targets')
+    @patch('celery.result.AsyncResult')
+    def test_incomplete_archives_are_never_offered(self, result, check):
+        legacy = self.public / 'museum.sql.gz'
+        result.return_value.state = 'SUCCESS'
+        result.return_value.info = {'path': str(legacy)}
+        for incomplete in (ARCHIVE[:-4], gzip.compress(b'no footer'), b'not gzip'):
+            with self.subTest(incomplete=incomplete):
+                legacy.write_bytes(incomplete)
+                migrate_legacy_backups()
+                self.assertFalse(legacy.exists())
+                self.assertFalse(backup_path().exists())
+                self.assertContains(views.backup_status(self.request, 'task'), 'FAILED')
+                self.assertEqual(views.backup_download(self.request).status_code, 404)
+                self.assertNotContains(views.backup_previous(self.request), 'filename')
+        backup_path().write_bytes(ARCHIVE)
+        self.assertContains(views.backup_previous(self.request), 'filename')
+        backup_path().write_bytes(ARCHIVE[:-1])
+        self.assertEqual(views.backup_download(self.request).status_code, 404)
+
+    @patch.object(views, 'check_permission_targets')
+    def test_notification_download_retries_after_legacy_writer_finishes(self, check):
+        raw = self.public / 'museum.sql'
+        raw.write_bytes(b'working')
+        legacy = self.public / 'museum.sql.gz'
+        legacy.write_bytes(ARCHIVE[:-4])
+        migrate_legacy_backups()
+        self.assertTrue(raw.exists())
+        self.assertTrue(legacy.exists())
+        self.assertEqual(views.backup_download(self.request).status_code, 404)
+        legacy.write_bytes(ARCHIVE)
+        raw.unlink()
+        with closing(views.backup_download(self.request)) as response:
+            self.assertEqual(b''.join(response.streaming_content), ARCHIVE)
+        self.assertFalse(legacy.exists())
+
+    @patch.object(views, 'check_permission_targets')
+    @patch('celery.result.AsyncResult')
+    def test_superseded_task_does_not_download_replacement(self, result, check):
+        path = backup_path()
+        path.write_bytes(ARCHIVE)
+        result.return_value.state = 'SUCCESS'
+        result.return_value.info = {
+            'path': str(path), 'size': len(ARCHIVE), 'mtime_ns': path.stat().st_mtime_ns,
+        }
+        os.utime(path, (1, 1))
+        self.assertContains(views.backup_status(self.request, 'task'), 'FAILED')
+        self.assertEqual(views.backup_download(self.request, 'task').status_code, 404)
+
+    def test_unfinished_dump_is_retired_after_writer_grace_period(self):
+        raw = self.public / 'museum.sql'
+        raw.write_bytes(b'partial')
+        migrate_legacy_backups()
+        self.assertTrue(raw.exists())
+        os.utime(raw, (1, 1))
+        with patch.object(views, 'check_permission_targets'):
+            self.assertNotContains(views.backup_previous(self.request), 'filename')
+        self.assertFalse(raw.exists())

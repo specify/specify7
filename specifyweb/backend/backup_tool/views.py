@@ -1,16 +1,14 @@
 import time
 from functools import wraps
-from pathlib import Path
 
 from django import http
-from django.conf import settings
 from django.urls import reverse
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 from specifyweb.middleware.general import require_GET
 from specifyweb.backend.permissions.permissions import PermissionTarget, PermissionTargetAction, check_permission_targets
 from .backup_task import backup_database_task
-from .storage import backup_path
+from .storage import available_backup
 
 
 class BackupPT(PermissionTarget):
@@ -61,6 +59,9 @@ def backup_status(request, taskid):
 
     taskstatus = status_map.get(state, 'FAILED')
 
+    if state == 'SUCCESS' and available_backup(meta) is None:
+        taskstatus = 'FAILED'
+
     taskprogress = {
         'current': int(meta.get('current') or 0),
         'total': max(int(meta.get('total') or 0), 1)
@@ -80,18 +81,16 @@ def backup_status(request, taskid):
 @require_GET
 @never_cache
 def backup_download(request, taskid=None):
-    path = backup_path()
+    task = None
     if taskid is not None:
         from celery.result import AsyncResult
         res = AsyncResult(taskid)
-        # Old tasks recorded the pre-migration location. Only open the private archive.
-        legacy_path = Path(settings.DEPOSITORY_DIR) / path.name
-        if (
-            res.state != 'SUCCESS'
-            or not isinstance(res.info, dict)
-            or res.info.get('path') not in (str(path), str(legacy_path))
-        ):
+        if res.state != 'SUCCESS' or not isinstance(res.info, dict):
             return http.HttpResponseNotFound('Not ready')
+        task = res.info
+    path = available_backup(task)
+    if path is None:
+        return http.HttpResponseNotFound('Not ready')
     try:
         archive = path.open('rb')
     except FileNotFoundError:
@@ -103,7 +102,9 @@ def backup_download(request, taskid=None):
 @require_GET
 @never_cache
 def backup_previous(request):
-    path = backup_path()
+    path = available_backup()
+    if path is None:
+        return http.JsonResponse({'exists': False})
     try:
         stat = path.stat()
     except FileNotFoundError:

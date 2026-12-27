@@ -13,7 +13,7 @@ import traceback
 from django.utils import timezone
 import gzip
 
-from .storage import backup_path
+from .storage import backup_path, publication_lock
 
 
 # We need to estimate the size of the database for progress reporting
@@ -158,7 +158,9 @@ def backup_database_task(self, user_id: int | None = None):
             with open(out_path, 'rb') as src, gzip.open(compressed, 'wb') as dst:
                 shutil.copyfileobj(src, dst)
             # Publish only a complete archive, preserving the last good backup on failure.
-            os.replace(compressed, gz_path)
+            with publication_lock(gz_path.parent):
+                os.replace(compressed, gz_path)
+                published = gz_path.stat()
     except Exception as e:
         # 6a) Notify failure
         ts = timezone.now().isoformat()
@@ -176,7 +178,7 @@ def backup_database_task(self, user_id: int | None = None):
         raise
 
     # 6b) Notify success with file info
-    size = os.path.getsize(gz_path) if os.path.exists(gz_path) else 0
+    size = published.st_size
     ts = timezone.now().isoformat()
     gz_filename = f"{db_name}.sql.gz"
     if user_id is not None:
@@ -190,4 +192,7 @@ def backup_database_task(self, user_id: int | None = None):
         except Exception:
             pass
 
-    return {'path': str(gz_path), 'filename': gz_filename, 'size': size, 'timestamp': ts}
+    return {
+        'path': str(gz_path), 'filename': gz_filename, 'size': size,
+        'mtime_ns': published.st_mtime_ns, 'timestamp': ts,
+    }
