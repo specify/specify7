@@ -382,3 +382,20 @@ class BackupTests(SimpleTestCase):
             'timestamp': '2026-01-01T00:00:00+00:00',
         }))
         self.assertEqual(views.backup_download(request).status_code, 404)
+
+    @patch.object(views, 'check_permission_targets')
+    @patch.object(views.Message.objects, 'filter')
+    def test_notification_handles_unavailable_storage(self, messages, check):
+        path = backup_path()
+        path.write_bytes(ARCHIVE)
+        messages.return_value.first.return_value = SimpleNamespace(content=json.dumps({
+            'type': 'backup-succeeded', 'file': path.name, 'size': len(ARCHIVE),
+            'mtime_ns': path.stat().st_mtime_ns,
+        }))
+        self.request.GET = {'notification': '7'}
+        path.parent.chmod(0o750)
+        with self.assertLogs(views.__package__ + '.storage', level='ERROR'):
+            self.assertEqual(views.backup_download(self.request).status_code, 404)
+        path.parent.chmod(0o700)
+        with closing(views.backup_download(self.request)) as response:
+            self.assertEqual(b''.join(response.streaming_content), ARCHIVE)

@@ -11,7 +11,7 @@ from specifyweb.backend.notifications.models import Message
 from specifyweb.middleware.general import require_GET
 from specifyweb.backend.permissions.permissions import PermissionTarget, PermissionTargetAction, check_permission_targets
 from .backup_task import backup_database_task
-from .storage import backup_filename, backup_path, legacy_path, open_backup
+from .storage import backup_filename, open_backup
 
 
 class BackupPT(PermissionTarget):
@@ -89,6 +89,7 @@ def backup_status(request, taskid):
 @never_cache
 def backup_download(request, taskid=None):
     task = None
+    notification = None
     if taskid is not None:
         from celery.result import AsyncResult
         res = AsyncResult(taskid)
@@ -103,18 +104,17 @@ def backup_download(request, taskid=None):
         if message is None:
             return http.HttpResponseNotFound()
         try:
-            task = json.loads(message.content)
+            notification = json.loads(message.content)
         except json.JSONDecodeError:
             return http.HttpResponseNotFound()
         if (
-            not isinstance(task, dict)
-            or task.get('type') != 'backup-succeeded'
-            or task.get('file') != backup_filename()
-            or not isinstance(task.get('size'), int)
+            not isinstance(notification, dict)
+            or notification.get('type') != 'backup-succeeded'
+            or notification.get('file') != backup_filename()
+            or not isinstance(notification.get('size'), int)
         ):
             return http.HttpResponseNotFound()
-        task['path'] = str(backup_path() if 'mtime_ns' in task else legacy_path())
-    archive = open_backup(task)
+    archive = open_backup(task, notification=notification)
     if archive is None:
         return http.HttpResponseNotFound('Not ready')
     return http.FileResponse(

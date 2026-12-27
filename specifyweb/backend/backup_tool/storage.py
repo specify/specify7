@@ -182,11 +182,15 @@ def _select_archive(path: Path, task: dict | None) -> Path | None:
     return imported[0] if imported else None
 
 
-def open_backup(task: dict | None = None) -> BinaryIO | None:
+def open_backup(
+    task: dict | None = None, *, notification: dict | None = None
+) -> BinaryIO | None:
     """Return the validated open file. The caller owns the handle."""
     try:
         path = backup_path()
         legacy = legacy_path()
+        if notification is not None:
+            task = {**notification, 'path': str(path if 'mtime_ns' in notification else legacy)}
         if task is not None and task.get('path') not in (str(path), str(legacy)):
             return None
         try:
