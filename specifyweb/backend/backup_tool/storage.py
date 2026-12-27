@@ -3,7 +3,6 @@ import gzip
 import logging
 import os
 import shutil
-import time
 import zlib
 from collections import deque
 from contextlib import ExitStack, contextmanager
@@ -15,7 +14,6 @@ from uuid import uuid4
 from django.conf import settings
 
 logger = logging.getLogger(__name__)
-LEGACY_WRITER_GRACE_SECONDS = 60 * 60
 
 
 def backup_directory() -> Path:
@@ -85,16 +83,10 @@ def _complete_file(path: Path) -> bool:
 
 
 def _move_legacy_backup(source: Path, target: Path) -> None:
-    # An old worker keeps the raw dump until it finishes compression. Leave
-    # recent work alone behind the nginx deny rule and retry on the next read.
-    raw = source.with_suffix('') if source.suffix == '.gz' else source
-    if raw.is_file():
-        compressed = raw.with_suffix('.sql.gz')
-        last_write = raw.stat().st_mtime
-        if compressed.is_file():
-            last_write = max(last_write, compressed.stat().st_mtime)
-        if time.time() - last_write < LEGACY_WRITER_GRACE_SECONDS:
-            return
+    # Old workers reopen the SQL file to validate and compress it. Neither
+    # its age nor a stable size tells us the worker has finished.
+    if source.with_suffix('').exists():
+        return
 
     # Never publish a hard link to a legacy writer's open file. A snapshot
     # also works when the depository is mounted on a different filesystem.
@@ -103,7 +95,7 @@ def _move_legacy_backup(source: Path, target: Path) -> None:
         staged = Path(workspace) / source.name
         shutil.copy2(source, staged)
         complete = source.suffix == '.gz' and _complete_file(staged)
-        if before != _identity(source.stat()):
+        if source.with_suffix('').exists() or before != _identity(source.stat()):
             return
         if not complete:
             target = target.with_name(f'{uuid4()}-{source.name}.incomplete')
@@ -120,26 +112,15 @@ def _move_legacy_backup(source: Path, target: Path) -> None:
         source.unlink()
 
 
-def _migrate(source: Path) -> None:
+def migrate_legacy_backups() -> None:
+    """Only the configured database's completed dump belongs to this instance."""
+    target = backup_path()
+    source = Path(settings.DEPOSITORY_DIR) / target.name
     if source.is_symlink() or not source.is_file():
         return
-    directory = backup_directory()
-    with publication_lock(directory):
+    with publication_lock(target.parent):
         if source.is_file() and not source.is_symlink():
-            _move_legacy_backup(source, directory / source.name)
-
-
-def migrate_legacy_backups() -> None:
-    """Retire old dumps for all databases sharing this depository on startup."""
-    depository = Path(settings.DEPOSITORY_DIR)
-    if not depository.is_dir():
-        return
-    for source in depository.iterdir():
-        if source.name.endswith(('.sql', '.sql.gz')):
-            try:
-                _migrate(source)
-            except OSError:
-                logger.exception('Could not migrate %s. Keep static access blocked and retry.', source)
+            _move_legacy_backup(source, target)
 
 
 def open_backup(task=None) -> BinaryIO | None:
@@ -149,11 +130,10 @@ def open_backup(task=None) -> BinaryIO | None:
         legacy = Path(settings.DEPOSITORY_DIR) / path.name
         if task is not None and task.get('path') not in (str(path), str(legacy)):
             return None
-        for source in (legacy.with_suffix(''), legacy):
-            try:
-                _migrate(source)
-            except OSError:
-                logger.exception('Could not migrate %s. Keep static access blocked and retry.', source)
+        try:
+            migrate_legacy_backups()
+        except OSError:
+            logger.exception('Could not migrate %s. Keep static access blocked and retry.', legacy)
         if task is not None and task.get('path') == str(legacy) and legacy.exists():
             return None
         with ExitStack() as files:

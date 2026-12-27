@@ -33,22 +33,17 @@ class BackupTests(SimpleTestCase):
         self.request.user = SimpleNamespace(is_authenticated=True)
         self.request.specify_user = SimpleNamespace(id=7)
 
-    def test_upgrade_moves_archives_and_unfinished_dumps_once(self):
+    def test_upgrade_only_migrates_the_configured_database(self):
         for name in ('museum.sql.gz', 'other.sql.gz'):
             (self.public / name).write_bytes(ARCHIVE)
-        raw = self.public / 'unfinished.sql'
-        raw.write_bytes(b'unfinished')
-        os.utime(raw, (1, 1))
         (self.public / 'export.csv').write_text('export')
         migrate_legacy_backups()
         migrate_legacy_backups()
-        self.assertEqual(list(self.public.iterdir()), [self.public / 'export.csv'])
+        self.assertCountEqual([p.name for p in self.public.iterdir()], ['export.csv', 'other.sql.gz'])
         private = backup_path().parent
         self.assertNotIn(self.public, backup_path().parents)
         self.assertEqual(private.stat().st_mode & 0o777, 0o700)
-        for name in ('museum.sql.gz', 'other.sql.gz'):
-            self.assertEqual((private / name).read_bytes(), ARCHIVE)
-        self.assertEqual(next(private.glob('*.incomplete')).read_bytes(), b'unfinished')
+        self.assertEqual(backup_path().read_bytes(), ARCHIVE)
 
     def test_upgrade_preserves_both_copies_on_conflict(self):
         backup_path().write_bytes(ARCHIVE)
@@ -66,7 +61,7 @@ class BackupTests(SimpleTestCase):
         config = apps.get_app_config('backup_tool')
         with (
             patch('shutil.copy2', side_effect=OSError(errno.EPERM, 'Copy denied')),
-            self.assertLogs(config.name + '.storage', level='ERROR') as logs,
+            self.assertLogs(config.name + '.apps', level='ERROR') as logs,
         ):
             config.ready()
         self.assertIn(str(self.public), logs.output[0])
@@ -98,10 +93,10 @@ class BackupTests(SimpleTestCase):
         source.write_bytes(ARCHIVE)
         with (
             patch('shutil.copy2', side_effect=OSError(errno.ENOSPC, 'Disk full')),
-            self.assertLogs(views.__package__ + ".storage", level="ERROR") as logs,
+            self.assertRaises(OSError) as failure,
         ):
             migrate_legacy_backups()
-        self.assertIn('Disk full', logs.output[0])
+        self.assertEqual(failure.exception.errno, errno.ENOSPC)
         self.assertEqual(source.read_bytes(), ARCHIVE)
         self.assertFalse(list(backup_path().parent.iterdir()))
 
@@ -248,15 +243,21 @@ class BackupTests(SimpleTestCase):
         self.assertContains(views.backup_status(self.request, 'task'), 'FAILED')
         self.assertEqual(views.backup_download(self.request, 'task').status_code, 404)
 
-    def test_unfinished_dump_is_retired_after_writer_grace_period(self):
+    @patch.object(views, 'check_permission_targets')
+    def test_idle_legacy_writer_keeps_its_paths_during_startup_and_reads(self, check):
         raw = self.public / 'museum.sql'
-        raw.write_bytes(b'partial')
-        migrate_legacy_backups()
-        self.assertTrue(raw.exists())
-        os.utime(raw, (1, 1))
-        with patch.object(views, 'check_permission_targets'):
+        legacy = self.public / 'museum.sql.gz'
+        legacy.write_bytes(ARCHIVE[:-4])
+        with raw.open('wb') as writer:
+            writer.write(b'partial')
+            writer.flush()
+            os.utime(raw, (1, 1))
+            os.utime(legacy, (1, 1))
+            migrate_legacy_backups()
             self.assertNotContains(views.backup_previous(self.request), 'filename')
-        self.assertFalse(raw.exists())
+            writer.write(b' completed')
+        self.assertEqual(raw.read_bytes(), b'partial completed')
+        self.assertEqual(legacy.read_bytes(), ARCHIVE[:-4])
 
     @patch.object(views, 'check_permission_targets')
     @patch('celery.result.AsyncResult')
