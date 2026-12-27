@@ -89,9 +89,12 @@ def _complete_archive(archive: BinaryIO) -> bool:
     return True
 
 
-def _complete_file(path: Path) -> bool:
-    with path.open('rb') as archive:
-        return _complete_archive(archive)
+def _sync_directory(path: Path) -> None:
+    fd = os.open(path, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
 
 
 def _move_legacy_backup(source: Path, target: Path) -> None:
@@ -106,7 +109,9 @@ def _move_legacy_backup(source: Path, target: Path) -> None:
     with TemporaryDirectory(dir=target.parent) as workspace:
         staged = Path(workspace) / source.name
         shutil.copy2(source, staged)
-        complete = _complete_file(staged)
+        with staged.open('rb') as archive:
+            complete = _complete_archive(archive)
+            os.fsync(archive.fileno())
         if source.with_suffix('').exists() or before != _identity(source.stat()):
             return
         if complete:
@@ -121,7 +126,14 @@ def _move_legacy_backup(source: Path, target: Path) -> None:
         else:
             destination = target.with_name(f'{uuid4()}-{source.name}.incomplete')
         os.replace(staged, destination)
-        source.unlink()
+        # Persist the rename and both potentially new directories before
+        # removing the restore point, even on a different source filesystem.
+        if destination.parent != target.parent:
+            _sync_directory(destination.parent)
+        _sync_directory(target.parent)
+        _sync_directory(target.parent.parent)
+        if not source.with_suffix('').exists() and before == _identity(source.stat()):
+            source.unlink()
 
 
 def migrate_legacy_backups() -> None:

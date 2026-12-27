@@ -47,6 +47,30 @@ class BackupTests(SimpleTestCase):
         with open_backup() as archive:
             self.assertEqual(archive.read(), ARCHIVE)
 
+    def test_import_keeps_source_until_file_and_directories_are_durable(self):
+        source = self.public / 'museum.sql.gz'
+        source.write_bytes(ARCHIVE)
+        private = backup_path().parent
+        with patch('os.fsync', side_effect=OSError('file sync failed')):
+            with self.assertRaisesRegex(OSError, 'file sync failed'):
+                migrate_legacy_backups()
+        self.assertEqual(source.read_bytes(), ARCHIVE)
+        self.assertFalse(list(private.rglob('*.sql.gz')))
+
+        with patch('os.fsync', side_effect=[None, OSError('directory sync failed')]):
+            with self.assertRaisesRegex(OSError, 'directory sync failed'):
+                migrate_legacy_backups()
+        self.assertEqual(source.read_bytes(), ARCHIVE)
+        imported, = private.rglob('*.sql.gz')
+        self.assertEqual(imported.read_bytes(), ARCHIVE)
+
+        with patch('os.fsync', wraps=os.fsync) as sync:
+            migrate_legacy_backups()
+        self.assertEqual(sync.call_count, 4)
+        self.assertFalse(source.exists())
+        self.assertEqual(list(private.rglob('*.sql.gz')), [imported])
+        self.assertEqual(imported.read_bytes(), ARCHIVE)
+
     def test_upgrade_preserves_both_copies_on_conflict(self):
         backup_path().write_bytes(ARCHIVE)
         old = self.public / 'museum.sql.gz'
