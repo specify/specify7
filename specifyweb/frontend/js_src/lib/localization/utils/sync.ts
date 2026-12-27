@@ -7,7 +7,8 @@ import gettextParser from 'gettext-parser';
 import { f } from '../../utils/functools';
 import type { RA } from '../../utils/types';
 import { filterArray, localized } from '../../utils/types';
-import { DEFAULT_LANGUAGE, type Language } from './config';
+import type { Language } from './config';
+import { DEFAULT_LANGUAGE } from './config';
 import { whitespaceSensitive } from './index';
 import type { DictionaryUsages } from './scanUsages';
 
@@ -175,16 +176,18 @@ function mergeComment(
 ): string {
   if (!refreshSourceComments && existing !== undefined) {
     if (key === 'reference') return existing.reference ?? '';
-    if (key === 'extracted') {
-      const usageMarker = 'Used in:';
-      const generated = local?.extracted ?? '';
-      const previous = existing.extracted ?? '';
-      const noteEnd = generated.lastIndexOf(usageMarker);
-      const usageStart = previous.lastIndexOf(usageMarker);
-      const note = noteEnd < 0 ? generated : generated.slice(0, noteEnd);
-      const usage = usageStart < 0 ? '' : previous.slice(usageStart);
-      return [note.trimEnd(), usage].filter(Boolean).join(' ');
-    }
+    if (key === 'extracted')
+      return mergeUsageNote(local?.extracted ?? '', existing.extracted ?? '');
   }
-  return local?.[key] || existing?.[key] || '';
+  const generated = local?.[key] ?? '';
+  return generated === '' ? (existing?.[key] ?? '') : generated;
+}
+
+function mergeUsageNote(generated: string, previous: string): string {
+  const usageMarker = 'Used in:';
+  const noteEnd = generated.lastIndexOf(usageMarker);
+  const usageStart = previous.lastIndexOf(usageMarker);
+  const note = noteEnd < 0 ? generated : generated.slice(0, noteEnd);
+  const usage = usageStart < 0 ? '' : previous.slice(usageStart);
+  return [note.trimEnd(), usage].filter(Boolean).join(' ');
 }

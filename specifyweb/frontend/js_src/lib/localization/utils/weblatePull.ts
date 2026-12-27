@@ -196,12 +196,15 @@ const trimStrings = (
       Object.fromEntries(
         Object.entries(values).map(([language, value]) => [
           language,
-          // PO line breaks are explicit. Only dictionary text has soft wraps.
-          // Encode each paragraph boundary once, even after repeated syncs.
+          // Fold dictionary soft wraps before encoding explicit paragraph breaks.
           (source === 'dictionary'
             ? whitespaceSensitive(localized(value!))
-            : value!.trim()
-          ).replaceAll(/[ \t]*(?:\r?\n[ \t]*)+/gu, '\n\n'),
+            : value!
+          )
+            .split('\n')
+            .map((line) => line.trim())
+            .filter(Boolean)
+            .join('\n\n'),
         ])
       ),
     ])
