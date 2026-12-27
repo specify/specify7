@@ -118,8 +118,6 @@ def backup_database_task(self, user_id: int | None = None):
         db_name,
     ]
 
-    gz_path = backup_path()
-
     # Used only for progress reporting in the UI
     total_bytes = _estimate_db_size_bytes(db_name)
 
@@ -127,6 +125,7 @@ def backup_database_task(self, user_id: int | None = None):
     env = {**os.environ, 'MYSQL_PWD': db_password or ''}
 
     try:
+        gz_path = backup_path()
         with TemporaryDirectory(dir=gz_path.parent) as workspace:
             out_path = Path(workspace) / 'dump.sql'
             compressed = Path(workspace) / 'dump.sql.gz'

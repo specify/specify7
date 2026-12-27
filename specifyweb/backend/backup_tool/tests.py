@@ -107,6 +107,19 @@ class BackupTests(SimpleTestCase):
 
     @patch('specifyweb.backend.backup_tool.backup_task._estimate_db_size_bytes', return_value=1)
     @patch('shutil.which', return_value='mysqldump')
+    @patch.object(views.Message.objects, 'create')
+    def test_storage_failure_notifies_requesting_user(self, create, which, estimate):
+        backup_path().parent.chmod(0o750)
+        with self.assertRaises(PermissionError):
+            backup_database_task.run(user_id=7)
+        create.assert_called_once()
+        self.assertEqual(create.call_args.kwargs['user_id'], 7)
+        message = json.loads(create.call_args.kwargs['content'])
+        self.assertEqual(message['type'], 'backup-failed')
+        self.assertIn('0700', message['exception'])
+
+    @patch('specifyweb.backend.backup_tool.backup_task._estimate_db_size_bytes', return_value=1)
+    @patch('shutil.which', return_value='mysqldump')
     @patch.object(backup_database_task, 'update_state')
     def test_private_dump_and_failed_replacement(self, progress, which, estimate):
         contents = b'-- Dump completed on Tuesday\n'
