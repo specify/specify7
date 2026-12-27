@@ -1,4 +1,6 @@
 import os
+from tempfile import TemporaryDirectory
+from pathlib import Path
 import time
 import shutil
 import subprocess
@@ -10,6 +12,8 @@ import json
 import traceback
 from django.utils import timezone
 import gzip
+
+from .storage import backup_path
 
 
 # We need to estimate the size of the database for progress reporting
@@ -64,7 +68,7 @@ def _tail_has_dump_completed_marker(path: str, lines: int = 5) -> bool:
 
 @app.task(bind=True)
 def backup_database_task(self, user_id: int | None = None):
-    """Create a compressed SQL dump (.sql.gz) of the default database in the Depository directory.
+    """Create a compressed SQL dump (.sql.gz) of the default database in private storage.
 
     1) Discover DB connection settings and a writable output folder.
     2) Find a dump tool (prefer mysqldump, fall back to mariadb-dump).
@@ -79,10 +83,6 @@ def backup_database_task(self, user_id: int | None = None):
     db_password = settings.MASTER_PASSWORD
     db_host = settings.DATABASE_HOST
     db_port = str(settings.DATABASE_PORT)
-
-    # Writable depository
-    deposit_dir = getattr(settings, 'DEPOSITORY_DIR', '/tmp')
-    os.makedirs(deposit_dir, exist_ok=True)
 
     # 2) Locate dump binary (mysqldump preferred; mariadb-dump is fine too)
     dump_bin = shutil.which('mysqldump') or shutil.which('mariadb-dump')
@@ -118,10 +118,7 @@ def backup_database_task(self, user_id: int | None = None):
         db_name,
     ]
 
-    # 4) Output file — always the same name so users can grab the latest dump
-    filename = f"{db_name}.sql"
-    out_path = os.path.join(deposit_dir, filename)
-    gz_path = out_path + '.gz'
+    gz_path = backup_path()
 
     # Used only for progress reporting in the UI
     total_bytes = _estimate_db_size_bytes(db_name)
@@ -130,42 +127,38 @@ def backup_database_task(self, user_id: int | None = None):
     env = {**os.environ, 'MYSQL_PWD': db_password or ''}
 
     try:
-        with open(out_path, 'wb') as fh:
-            proc = subprocess.Popen(cmd, stdout=fh, stderr=subprocess.PIPE, env=env)
+        with TemporaryDirectory(dir=gz_path.parent) as workspace:
+            out_path = Path(workspace) / 'dump.sql'
+            compressed = Path(workspace) / 'dump.sql.gz'
+            with open(out_path, 'wb') as fh:
+                proc = subprocess.Popen(cmd, stdout=fh, stderr=subprocess.PIPE, env=env)
 
-            # 5) Poll progress once per second by checking the growing file size
-            while True:
-                ret = proc.poll()
-                try:
-                    current = os.path.getsize(out_path)
-                except OSError:
-                    current = 0
-                try:
-                    self.update_state(state='PROGRESS', meta={'current': current, 'total': total_bytes})
-                except Exception:
-                    # Ignore reporting errors
-                    pass
-                if ret is not None:
-                    break
-                time.sleep(1)
-
-            stderr = proc.stderr.read().decode(errors='replace') if proc.stderr else ''
-            if proc.returncode != 0:
-                raise RuntimeError(stderr or 'dump failed')
-        # Validate the uncompressed dump footer without loading the whole file
-        if not _tail_has_dump_completed_marker(out_path):
-            raise RuntimeError('dump footer missing ("-- Dump completed")')
-        # Compress the dump to .sql.gz and remove the original .sql
-        try:
-            with open(out_path, 'rb') as src, gzip.open(gz_path, 'wb') as dst:
+                # 5) Poll progress once per second by checking the growing file size
                 while True:
-                    chunk = src.read(1024 * 1024)
-                    if not chunk:
+                    ret = proc.poll()
+                    try:
+                        current = os.path.getsize(out_path)
+                    except OSError:
+                        current = 0
+                    try:
+                        self.update_state(state='PROGRESS', meta={'current': current, 'total': total_bytes})
+                    except Exception:
+                        # Ignore reporting errors
+                        pass
+                    if ret is not None:
                         break
-                    dst.write(chunk)
-        except Exception as ce:
-            raise RuntimeError(f'compression failed: {ce}')
-        os.remove(out_path)
+                    time.sleep(1)
+
+                stderr = proc.stderr.read().decode(errors='replace') if proc.stderr else ''
+                if proc.returncode != 0:
+                    raise RuntimeError(stderr or 'dump failed')
+            # Validate the uncompressed dump footer without loading the whole file
+            if not _tail_has_dump_completed_marker(out_path):
+                raise RuntimeError('dump footer missing ("-- Dump completed")')
+            with open(out_path, 'rb') as src, gzip.open(compressed, 'wb') as dst:
+                shutil.copyfileobj(src, dst)
+            # Publish only a complete archive, preserving the last good backup on failure.
+            os.replace(compressed, gz_path)
     except Exception as e:
         # 6a) Notify failure
         ts = timezone.now().isoformat()
@@ -197,4 +190,4 @@ def backup_database_task(self, user_id: int | None = None):
         except Exception:
             pass
 
-    return {'path': gz_path, 'filename': gz_filename, 'size': size, 'timestamp': ts}
+    return {'path': str(gz_path), 'filename': gz_filename, 'size': size, 'timestamp': ts}

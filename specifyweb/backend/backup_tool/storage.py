@@ -1,0 +1,49 @@
+import os
+from pathlib import Path
+from uuid import uuid4
+
+from django.conf import settings
+
+
+def backup_directory() -> Path:
+    # Share the existing persistent volume with the worker, outside every
+    # directory published by nginx. Only the application user can enter it.
+    directory = Path(settings.DEPOSITORY_DIR).parent / 'private-backups'
+    directory.mkdir(mode=0o700, exist_ok=True)
+    if directory.is_symlink() or directory.stat().st_mode & 0o077:
+        raise PermissionError('Backup directory must be private')
+    return directory
+
+
+def backup_path() -> Path:
+    filename = f'{settings.DATABASE_NAME}.sql.gz'
+    if Path(filename).name != filename:
+        raise ValueError('Invalid database name')
+    return backup_directory() / filename
+
+
+def migrate_legacy_backups():
+    """Retire old dumps for all databases sharing this depository on startup."""
+    depository = Path(settings.DEPOSITORY_DIR)
+    if not depository.is_dir():
+        return
+    for source in depository.iterdir():
+        if (
+            not source.name.endswith(('.sql', '.sql.gz'))
+            or source.is_symlink()
+            or not source.is_file()
+        ):
+            continue
+        target = backup_directory() / source.name
+        # Concurrent web and worker startups must never overwrite a newer
+        # private backup. Keep conflicting or unfinished files for recovery.
+        try:
+            try:
+                os.link(source, target)
+            except FileExistsError:
+                if not source.samefile(target):
+                    os.link(source, target.with_name(f'{uuid4()}-{source.name}'))
+            source.unlink()
+        except FileNotFoundError:
+            if source.exists():
+                raise
