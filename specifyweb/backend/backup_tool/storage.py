@@ -1,5 +1,8 @@
+import errno
 import os
+import shutil
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from uuid import uuid4
 
 from django.conf import settings
@@ -22,7 +25,31 @@ def backup_path() -> Path:
     return backup_directory() / filename
 
 
-def migrate_legacy_backups():
+def _publish_legacy_backup(source: Path, target: Path) -> None:
+    """Create the private archive without replacing an existing backup."""
+    try:
+        os.link(source, target)
+    except FileExistsError:
+        if not source.samefile(target):
+            os.link(source, target.with_name(f'{uuid4()}-{source.name}'))
+
+
+def _move_legacy_backup(source: Path, target: Path) -> None:
+    try:
+        _publish_legacy_backup(source, target)
+    except OSError as exc:
+        if exc.errno != errno.EXDEV:
+            raise
+        # The depository may itself be a mount point. Stage the entire
+        # copy on the destination filesystem before making it available.
+        with TemporaryDirectory(dir=target.parent) as workspace:
+            staged = Path(workspace) / source.name
+            shutil.copy2(source, staged)
+            _publish_legacy_backup(staged, target)
+    source.unlink()
+
+
+def migrate_legacy_backups() -> None:
     """Retire old dumps for all databases sharing this depository on startup."""
     depository = Path(settings.DEPOSITORY_DIR)
     if not depository.is_dir():
@@ -35,15 +62,9 @@ def migrate_legacy_backups():
         ):
             continue
         target = backup_directory() / source.name
-        # Concurrent web and worker startups must never overwrite a newer
-        # private backup. Keep conflicting or unfinished files for recovery.
         try:
-            try:
-                os.link(source, target)
-            except FileExistsError:
-                if not source.samefile(target):
-                    os.link(source, target.with_name(f'{uuid4()}-{source.name}'))
-            source.unlink()
+            _move_legacy_backup(source, target)
         except FileNotFoundError:
+            # Another web or worker process may have finished the move.
             if source.exists():
                 raise

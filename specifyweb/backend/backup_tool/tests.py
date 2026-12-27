@@ -1,4 +1,6 @@
+import errno
 import gzip
+import os
 from contextlib import closing
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -46,6 +48,35 @@ class BackupTests(SimpleTestCase):
         self.assertEqual(backup_path().read_text(), 'new')
         self.assertFalse(list(self.public.iterdir()))
         self.assertCountEqual([p.read_text() for p in backup_path().parent.iterdir()], ['old', 'new'])
+
+    def test_upgrade_across_filesystems(self):
+        source = self.public / 'museum.sql.gz'
+        source.write_bytes(b'archive')
+        link = os.link
+
+        def link_on_same_device(src, dst):
+            if src == source:
+                raise OSError(errno.EXDEV, 'Cross-device link')
+            return link(src, dst)
+
+        with patch('os.link', side_effect=link_on_same_device):
+            migrate_legacy_backups()
+        self.assertFalse(source.exists())
+        self.assertEqual(backup_path().read_bytes(), b'archive')
+        self.assertEqual(list(backup_path().parent.iterdir()), [backup_path()])
+
+    def test_failed_cross_device_copy_preserves_original(self):
+        source = self.public / 'museum.sql.gz'
+        source.write_bytes(b'archive')
+        with (
+            patch('os.link', side_effect=OSError(errno.EXDEV, 'Cross-device link')),
+            patch('shutil.copy2', side_effect=OSError(errno.ENOSPC, 'Disk full')),
+            self.assertRaises(OSError) as failure,
+        ):
+            migrate_legacy_backups()
+        self.assertEqual(failure.exception.errno, errno.ENOSPC)
+        self.assertEqual(source.read_bytes(), b'archive')
+        self.assertFalse(list(backup_path().parent.iterdir()))
 
     @patch('specifyweb.backend.backup_tool.backup_task._estimate_db_size_bytes', return_value=1)
     @patch('shutil.which', return_value='mysqldump')
