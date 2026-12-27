@@ -1,4 +1,5 @@
 from django.test import Client
+from specifyweb.backend.permissions.models import UserPolicy
 from specifyweb.specify.models import Collection, Collectionobject, Geologictimeperiod
 import json
 
@@ -12,6 +13,40 @@ class TestRows(GeoTimeTestsContext):
         c = Client()
         c.force_login(self.specifyuser)
         self.c = c
+
+    def test_private_user_fields_are_unavailable_with_read_only_access(self):
+        UserPolicy.objects.filter(specifyuser=self.specifyuser).delete()
+        for resource, action in (
+            ('/system/sp7/collection', 'access'),
+            ('/table/specifyuser', 'read'),
+            ('/table/agent', 'read'),
+        ):
+            UserPolicy.objects.create(
+                specifyuser=self.specifyuser, collection=self.collection,
+                resource=resource, action=action,
+            )
+        response = self.c.get('/table_rows/specify_rows/specifyuser/', {
+            'fields': 'name', 'id': self.specifyuser.id,
+        })
+        self.assertEqual(response.json(), [[self.specifyuser.name]])
+
+
+        for model, params in (
+            ('specifyuser', {'fields': 'name,password'}),
+            ('agent', {'fields': 'specifyuser__password'}),
+            ('agent', {'fields': 'id', 'specifyuser__password__isnull': 'true'}),
+            ('specifyuser', {'fields': 'id', 'orderby': '-password'}),
+            ('agent', {'fields': 'id', 'orderby': 'id,-specifyuser__password'}),
+        ):
+            with self.subTest(model=model, params=params):
+                response = self.c.get(f'/table_rows/specify_rows/{model}/', params)
+                self.assertEqual(response.status_code, 400)
+
+    def test_public_user_fields_remain_available(self):
+        response = self.c.get('/table_rows/specify_rows/agent/', {
+            'fields': 'specifyuser__name', 'id': self.agent.id,
+        })
+        self.assertEqual(response.json(), [[self.specifyuser.name]])
 
     def test_simple_fetch(self):
         
