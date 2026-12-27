@@ -1,7 +1,9 @@
 import time
 from functools import wraps
+from pathlib import Path
 
 from django import http
+from django.conf import settings
 from django.urls import reverse
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
@@ -82,10 +84,12 @@ def backup_download(request, taskid=None):
     if taskid is not None:
         from celery.result import AsyncResult
         res = AsyncResult(taskid)
+        # Old tasks recorded the pre-migration location. Only open the private archive.
+        legacy_path = Path(settings.DEPOSITORY_DIR) / path.name
         if (
             res.state != 'SUCCESS'
             or not isinstance(res.info, dict)
-            or res.info.get('path') != str(path)
+            or res.info.get('path') not in (str(path), str(legacy_path))
         ):
             return http.HttpResponseNotFound('Not ready')
     try:

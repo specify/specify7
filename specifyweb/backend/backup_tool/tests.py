@@ -164,3 +164,18 @@ class BackupTests(SimpleTestCase):
         task.info = {'path': str(backup_path())}
         with closing(views.backup_download(self.request, 'task')) as response:
             self.assertEqual(b''.join(response.streaming_content), b'archive')
+
+    @patch.object(views, 'check_permission_targets')
+    @patch('celery.result.AsyncResult')
+    def test_legacy_task_download_only_opens_migrated_archive(self, result, check):
+        legacy = self.public / 'museum.sql.gz'
+        legacy.write_bytes(b'archive')
+        task = result.return_value
+        task.state = 'SUCCESS'
+        task.info = {'path': str(legacy)}
+        self.assertEqual(views.backup_download(self.request, 'task').status_code, 404)
+        migrate_legacy_backups()
+        with closing(views.backup_download(self.request, 'task')) as response:
+            self.assertEqual(b''.join(response.streaming_content), b'archive')
+        task.info = {'path': str(self.public / 'another.sql.gz')}
+        self.assertEqual(views.backup_download(self.request, 'task').status_code, 404)
