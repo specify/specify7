@@ -215,16 +215,50 @@ class TestDownloadAllWithRecordSet(ApiTests):
         )
         self.assertEqual(response.status_code, 403)
         stream.assert_not_called()
-        self.assertEqual(self.download(recordsetid=self.recordset.pk).status_code, 200)
-        self.assertEqual(stream.call_args.args[:2], ([], []))
+        self.assertEqual(self.download(recordsetid=self.recordset.pk).status_code, 403)
+        stream.assert_not_called()
 
     @patch("specifyweb.backend.attachment_gw.views.stream_attachment_zip")
     def test_record_set_respects_parent_record_scope(self, stream):
         models.Collectionobject.objects.filter(pk=self.collectionobjects[0].pk).update(
             collectionmemberid=self.collection.pk + 1,
         )
-        self.assertEqual(self.download(recordsetid=self.recordset.pk).status_code, 200)
-        self.assertEqual(stream.call_args.args[:2], ([], []))
+        self.assertEqual(self.download(recordsetid=self.recordset.pk).status_code, 403)
+        stream.assert_not_called()
+
+    @patch("specifyweb.backend.attachment_gw.views.stream_attachment_zip")
+    def test_mixed_visibility_rejects_entire_archive(self, stream):
+        models.Recordsetitem.objects.create(
+            recordset=self.recordset, recordid=self.collectionobjects[1].pk,
+        )
+        models.Attachment.objects.filter(pk=self.other_attachment.pk).update(
+            scopetype=ScopeType.COLLECTION.value, scopeid=self.collection.pk + 1,
+        )
+        self.assertEqual(self.download(recordsetid=self.recordset.pk).status_code, 403)
+        stream.assert_not_called()
+
+    @patch("specifyweb.backend.attachment_gw.views.stream_attachment_zip")
+    def test_division_scoped_parents_without_collection_objects(self, stream):
+        other = models.Division.objects.create(institution=self.institution, name="Other")
+        for table, join in (
+            (models.Conservdescription, models.Conservdescriptionattachment),
+            (models.Treatmentevent, models.Treatmenteventattachment),
+        ):
+            with self.subTest(table=table):
+                parent = table.objects.create(division=self.division)
+                join.objects.create(
+                    **{table._meta.model_name: parent}, ordinal=0, attachment=self.attachment,
+                )
+                models.Recordset.objects.filter(pk=self.recordset.pk).update(
+                    dbtableid=table.specify_model.tableId,
+                )
+                self.recordset.recordsetitems.update(recordid=parent.pk)
+                self.assertEqual(self.download(recordsetid=self.recordset.pk).status_code, 200)
+                self.assertEqual(stream.call_args.args[0], ["stored-photo.jpg"])
+                stream.reset_mock()
+                table.objects.filter(pk=parent.pk).update(division=other)
+                self.assertEqual(self.download(recordsetid=self.recordset.pk).status_code, 403)
+                stream.assert_not_called()
 
     @patch("specifyweb.backend.attachment_gw.views.stream_attachment_zip")
     def test_visible_explicit_attachments_preserve_order(self, stream):

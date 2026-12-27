@@ -18,6 +18,7 @@ from django.conf import settings
 from django.http import HttpResponse, HttpResponseBadRequest, HttpResponseForbidden, \
     StreamingHttpResponse
 from django.db import transaction
+from django.db.models import Q
 from django.utils.translation import gettext as _
 from django.views.decorators.cache import cache_control, never_cache
 from django.views.decorators.http import require_POST
@@ -464,15 +465,25 @@ def download_all(request):
 
         # Scope both sides of the join, even when the record set itself is visible.
         items = recordset.recordsetitems.values('recordid')
-        records = filter_by_collection(
-            table.objects.filter(pk__in=items), collection, strict=False
+        if table in (models.Conservdescription, models.Treatmentevent):
+            # These records can belong directly to a division without a collection object.
+            records = table.objects.filter(
+                Q(collectionobject__collection=collection)
+                | Q(collectionobject__isnull=True, division=collection.discipline.division)
+            )
+        else:
+            records = filter_by_collection(table.objects.all(), collection, strict=False)
+
+        # Check every link in the same query, before sending any part of the ZIP.
+        links = join_table.objects.filter(**{f'{name}_id__in': items}).values_list(
+            Q(**{f'{name}__in': records}, attachment__in=visible),
+            'attachment__attachmentlocation', 'attachment__origfilename',
         )
-        links = join_table.objects.filter(
-            **{f'{name}__in': records}, attachment__in=visible,
-        ).values_list('attachment__attachmentlocation', 'attachment__origfilename')
         attachment_locations = []
         orig_filenames = []
-        for location, original in links:
+        for allowed, location, original in links:
+            if not allowed:
+                return HttpResponseForbidden()
             if location:
                 attachment_locations.append(location)
                 orig_filenames.append(os.path.basename(original or location))
