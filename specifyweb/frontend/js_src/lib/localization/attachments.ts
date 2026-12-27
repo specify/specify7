@@ -867,6 +867,9 @@ export const attachmentsText = createDictionary({
     'hr-hr': 'Preuzmi sve',
     nb: 'Last ned alle',
   },
+  saveBeforeDownload: {
+    'en-us': 'Save the record before downloading all attachments.',
+  },
   downloadAllDescription: {
     'en-us': 'Download all found attachments',
     'de-ch': 'Alle gefundenen Anhänge herunterladen',

@@ -59,6 +59,9 @@ export function AttachmentsCollection({
   const isAttachmentsNotLoaded = attachments.some(
     (attachment) => attachment.attachmentLocation === null
   );
+  const needsSave =
+    attachments.length > 1 &&
+    attachments.some(({ id }) => typeof id !== 'number');
   const loading = React.useContext(LoadingContext);
 
   return attachments.length > 0 ? (
@@ -75,8 +78,12 @@ export function AttachmentsCollection({
           buttons={
             <>
               <Button.Info
-                disabled={isAttachmentsNotLoaded}
-                title={attachmentsText.downloadAllDescription()}
+                disabled={isAttachmentsNotLoaded || needsSave}
+                title={
+                  needsSave
+                    ? attachmentsText.saveBeforeDownload()
+                    : attachmentsText.downloadAllDescription()
+                }
                 onClick={(): void =>
                   loading(downloadAllAttachments(attachments))
                 }
