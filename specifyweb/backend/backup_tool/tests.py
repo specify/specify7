@@ -1,5 +1,6 @@
 import errno
 import gzip
+import json
 import os
 from contextlib import closing
 from pathlib import Path
@@ -14,7 +15,7 @@ from django.urls import resolve
 from specifyweb.backend.permissions.permissions import NoMatchingRuleException
 from . import views
 from .backup_task import backup_database_task
-from .storage import backup_path, migrate_legacy_backups
+from .storage import backup_path, migrate_legacy_backups, open_backup
 
 ARCHIVE = gzip.compress(b'CREATE TABLE example;\n-- Dump completed on Tuesday\n')
 OLDER = gzip.compress(b'-- Dump completed on Monday\n')
@@ -43,7 +44,8 @@ class BackupTests(SimpleTestCase):
         private = backup_path().parent
         self.assertNotIn(self.public, backup_path().parents)
         self.assertEqual(private.stat().st_mode & 0o777, 0o700)
-        self.assertEqual(backup_path().read_bytes(), ARCHIVE)
+        with open_backup() as archive:
+            self.assertEqual(archive.read(), ARCHIVE)
 
     def test_upgrade_preserves_both_copies_on_conflict(self):
         backup_path().write_bytes(ARCHIVE)
@@ -51,9 +53,10 @@ class BackupTests(SimpleTestCase):
         old.write_bytes(OLDER)
         os.utime(old, (1, 1))
         migrate_legacy_backups()
-        self.assertEqual(backup_path().read_bytes(), ARCHIVE)
+        with open_backup() as archive:
+            self.assertEqual(archive.read(), ARCHIVE)
         self.assertFalse(list(self.public.iterdir()))
-        self.assertCountEqual([p.read_bytes() for p in backup_path().parent.iterdir()], [ARCHIVE, OLDER])
+        self.assertCountEqual([p.read_bytes() for p in backup_path().parent.rglob('*.sql.gz')], [ARCHIVE, OLDER])
 
     def test_startup_logs_storage_failure_and_retries_next_time(self):
         source = self.public / 'museum.sql.gz'
@@ -69,7 +72,8 @@ class BackupTests(SimpleTestCase):
         self.assertEqual(source.read_bytes(), ARCHIVE)
         config.ready()
         self.assertFalse(source.exists())
-        self.assertEqual(backup_path().read_bytes(), ARCHIVE)
+        with open_backup() as archive:
+            self.assertEqual(archive.read(), ARCHIVE)
 
     def test_private_directory_error_identifies_path_and_required_mode(self):
         directory = backup_path().parent
@@ -85,8 +89,9 @@ class BackupTests(SimpleTestCase):
         with patch('os.link', side_effect=OSError(errno.EXDEV, 'Cross-device link')):
             migrate_legacy_backups()
         self.assertFalse(source.exists())
-        self.assertEqual(backup_path().read_bytes(), ARCHIVE)
-        self.assertEqual(list(backup_path().parent.iterdir()), [backup_path()])
+        with open_backup() as archive:
+            self.assertEqual(archive.read(), ARCHIVE)
+        self.assertEqual(len(list(backup_path().parent.rglob('*.sql.gz'))), 1)
 
     def test_failed_cross_device_copy_preserves_original(self):
         source = self.public / 'museum.sql.gz'
@@ -192,7 +197,7 @@ class BackupTests(SimpleTestCase):
         for task in ('task', None):
             with closing(views.backup_download(self.request, task)) as response:
                 self.assertEqual(b''.join(response.streaming_content), ARCHIVE)
-        self.assertCountEqual([p.read_bytes() for p in backup_path().parent.iterdir()], [ARCHIVE, OLDER])
+        self.assertCountEqual([p.read_bytes() for p in backup_path().parent.rglob('*.sql.gz')], [ARCHIVE, OLDER])
 
     @patch.object(views, 'check_permission_targets')
     @patch('celery.result.AsyncResult')
@@ -303,3 +308,65 @@ class BackupTests(SimpleTestCase):
             with closing(views.backup_download(self.request, 'task')) as response:
                 self.assertEqual(b''.join(response.streaming_content), ARCHIVE)
         self.assertEqual(path.read_bytes(), OLDER)
+
+    @patch.object(views, 'check_permission_targets')
+    @patch('celery.result.AsyncResult')
+    def test_legacy_task_selects_retained_generation_not_newer_private_file(self, result, check):
+        legacy = self.public / 'museum.sql.gz'
+        result.return_value.state = 'SUCCESS'
+        result.return_value.info = {
+            'path': str(legacy), 'size': len(OLDER), 'timestamp': '2026-01-01T00:00:00+00:00',
+        }
+        legacy.write_bytes(OLDER)
+        os.utime(legacy, (1, 1))
+        same_size = gzip.compress(b'-- Dump completed on Friday\n')
+        self.assertEqual(len(same_size), len(OLDER))
+        for private in (ARCHIVE, same_size):
+            with self.subTest(size=len(private)):
+                backup_path().write_bytes(private)
+                self.assertContains(views.backup_status(self.request, 'task'), 'SUCCEEDED')
+                with closing(views.backup_download(self.request, 'task')) as response:
+                    self.assertEqual(b''.join(response.streaming_content), OLDER)
+                with closing(views.backup_download(self.request)) as response:
+                    self.assertEqual(b''.join(response.streaming_content), private)
+        legacy.write_bytes(same_size)
+        os.utime(legacy, (1800000000, 1800000000))
+        migrate_legacy_backups()
+        with closing(views.backup_download(self.request, 'task')) as response:
+            self.assertEqual(b''.join(response.streaming_content), OLDER)
+
+    @patch.object(views, 'check_permission_targets')
+    @patch.object(views.Message.objects, 'filter')
+    def test_notification_download_is_bound_to_user_and_archive(self, messages, check):
+        legacy = self.public / 'museum.sql.gz'
+        legacy.write_bytes(OLDER)
+        os.utime(legacy, (1, 1))
+        path = backup_path()
+        path.write_bytes(ARCHIVE)
+        request = RequestFactory().get('/', {'notification': '7'})
+        request.user = self.request.user
+        request.specify_user = self.request.specify_user
+        os.utime(path, (1700000000, 1700000000))
+        first = messages.return_value.first
+        first.return_value = None
+        self.assertEqual(views.backup_download(request).status_code, 404)
+        messages.assert_called_once_with(pk='7', user=request.specify_user)
+        for data, expected in (
+            ({'timestamp': '2026-01-01T00:00:00+00:00'}, OLDER),
+            ({'timestamp': '2026-01-01T00:00:00+00:00'}, ARCHIVE),
+            ({'mtime_ns': path.stat().st_mtime_ns}, ARCHIVE),
+        ):
+            first.return_value = SimpleNamespace(content=json.dumps({
+                'type': 'backup-succeeded', 'file': path.name, 'size': len(expected), **data,
+            }))
+            with closing(views.backup_download(request)) as response:
+                self.assertEqual(b''.join(response.streaming_content), expected)
+                self.assertIn(path.name, response['Content-Disposition'])
+
+        path.write_bytes(gzip.compress(b'-- Dump completed on Friday\n'))
+        os.utime(path, (1700000000, 1700000000))
+        first.return_value = SimpleNamespace(content=json.dumps({
+            'type': 'backup-succeeded', 'file': path.name, 'size': len(OLDER),
+            'timestamp': '2026-01-01T00:00:00+00:00',
+        }))
+        self.assertEqual(views.backup_download(request).status_code, 404)

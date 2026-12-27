@@ -68,7 +68,7 @@ test('shows the completed backup and download link', async () => {
   expect(dialog).toHaveTextContent('Database backup completed.');
   const link = within(dialog).getByRole('link', { name: 'Download' });
   expect(link).toHaveAttribute('download');
-  expect(link).toHaveAttribute('href', '/api/backup/download/');
+  expect(link).toHaveAttribute('href', '/api/backup/download/?notification=1');
 });
 
 function NotificationToastHarness(): null {

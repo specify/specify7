@@ -6,6 +6,7 @@ import shutil
 import zlib
 from collections import deque
 from contextlib import ExitStack, contextmanager
+from datetime import datetime
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import BinaryIO
@@ -29,11 +30,23 @@ def backup_directory() -> Path:
     return directory
 
 
-def backup_path() -> Path:
+def backup_filename() -> str:
     filename = f'{settings.DATABASE_NAME}.sql.gz'
     if Path(filename).name != filename:
         raise ValueError('Invalid database name')
-    return backup_directory() / filename
+    return filename
+
+
+def backup_path() -> Path:
+    return backup_directory() / backup_filename()
+
+
+def legacy_path() -> Path:
+    return Path(settings.DEPOSITORY_DIR) / backup_filename()
+
+
+def _versions(path: Path) -> Path:
+    return path.with_name(path.name + '.legacy')
 
 
 @contextmanager
@@ -94,40 +107,86 @@ def _move_legacy_backup(source: Path, target: Path) -> None:
     with TemporaryDirectory(dir=target.parent) as workspace:
         staged = Path(workspace) / source.name
         shutil.copy2(source, staged)
-        complete = source.suffix == '.gz' and _complete_file(staged)
+        complete = _complete_file(staged)
         if source.with_suffix('').exists() or before != _identity(source.stat()):
             return
-        if not complete:
-            target = target.with_name(f'{uuid4()}-{source.name}.incomplete')
-        elif target.exists():
-            alternate = target.with_name(f'{uuid4()}-{source.name}')
-            if (
-                target.stat().st_mtime_ns > staged.stat().st_mtime_ns
-                and _complete_file(target)
-            ):
-                target = alternate
-            else:
-                os.link(target, alternate)
-        os.replace(staged, target)
+        if complete:
+            # Keep imported generations separate from the mutable worker output.
+            # A legacy task has a completion timestamp and size, but no inode ID.
+            versions = _versions(target)
+            versions.mkdir(mode=0o700, exist_ok=True)
+            if versions.is_symlink():
+                raise PermissionError(f'Unexpected symlink at {versions}')
+            # A failed source unlink can be retried without growing a second copy.
+            destination = versions / ('-'.join(map(str, before)) + '.sql.gz')
+        else:
+            destination = target.with_name(f'{uuid4()}-{source.name}.incomplete')
+        os.replace(staged, destination)
         source.unlink()
 
 
 def migrate_legacy_backups() -> None:
     """Only the configured database's completed dump belongs to this instance."""
-    target = backup_path()
-    source = Path(settings.DEPOSITORY_DIR) / target.name
+    source = legacy_path()
     if source.is_symlink() or not source.is_file():
         return
+    target = backup_path()
     with publication_lock(target.parent):
         if source.is_file() and not source.is_symlink():
             _move_legacy_backup(source, target)
 
 
-def open_backup(task=None) -> BinaryIO | None:
+def _imported_archives(path: Path) -> list[Path]:
+    versions = _versions(path)
+    if not versions.is_dir() or versions.is_symlink():
+        return []
+    return [p for p in versions.glob('*.sql.gz') if not p.is_symlink() and p.is_file()]
+
+
+def _select_archive(path: Path, task: dict | None) -> Path | None:
+    if task is not None and task.get('path') == str(path):
+        return path
+
+    imported = _imported_archives(path)
+    if task is None:
+        if path.is_file():
+            imported.append(path)
+        return max(imported, key=lambda p: p.stat().st_mtime_ns, default=None)
+
+    # An older worker recorded its completion time just after closing the gzip.
+    # Never substitute the current worker's file, even for equal-sized dumps.
+    timestamp = task.get('timestamp')
+    if timestamp:
+        try:
+            completed = datetime.fromisoformat(timestamp).timestamp()
+        except (TypeError, ValueError, OverflowError):
+            return None
+        # Early private workers emitted notifications without a generation.
+        # Only a notification (never a legacy task) can refer to either location.
+        candidates = []
+        for candidate in imported:
+            stat = candidate.stat()
+            if stat.st_mtime <= completed and stat.st_size == task.get('size', stat.st_size):
+                candidates.append(candidate)
+        if task.get('type') == 'backup-succeeded' and path.is_file():
+            stat = path.stat()
+            if stat.st_mtime <= completed and stat.st_size == task['size']:
+                # An old message has no source path. Do not guess between stores.
+                return None if candidates else path
+        imported = candidates
+    if len(imported) > 1 and not timestamp:
+        return None
+    imported.sort(key=lambda p: p.stat().st_mtime_ns, reverse=True)
+    if len(imported) > 1 and imported[0].stat().st_mtime_ns == imported[1].stat().st_mtime_ns:
+        return None
+    return imported[0] if imported else None
+
+
+def open_backup(task: dict | None = None) -> BinaryIO | None:
     """Return the validated open file. The caller owns the handle."""
     try:
         path = backup_path()
-        legacy = Path(settings.DEPOSITORY_DIR) / path.name
+        legacy = legacy_path()
         if task is not None and task.get('path') not in (str(path), str(legacy)):
             return None
         try:
@@ -136,8 +195,11 @@ def open_backup(task=None) -> BinaryIO | None:
             logger.exception('Could not migrate %s. Keep static access blocked and retry.', legacy)
         if task is not None and task.get('path') == str(legacy) and legacy.exists():
             return None
+        selected = _select_archive(path, task)
+        if selected is None:
+            return None
         with ExitStack() as files:
-            archive = files.enter_context(path.open('rb'))
+            archive = files.enter_context(selected.open('rb'))
             stat = os.fstat(archive.fileno())
             if task is not None and (
                 task.get('size', stat.st_size) != stat.st_size

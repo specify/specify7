@@ -1,3 +1,4 @@
+import json
 import os
 import time
 from functools import wraps
@@ -6,10 +7,11 @@ from django import http
 from django.urls import reverse
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
+from specifyweb.backend.notifications.models import Message
 from specifyweb.middleware.general import require_GET
 from specifyweb.backend.permissions.permissions import PermissionTarget, PermissionTargetAction, check_permission_targets
 from .backup_task import backup_database_task
-from .storage import open_backup
+from .storage import backup_filename, backup_path, legacy_path, open_backup
 
 
 class BackupPT(PermissionTarget):
@@ -93,10 +95,31 @@ def backup_download(request, taskid=None):
         if res.state != 'SUCCESS' or not isinstance(res.info, dict):
             return http.HttpResponseNotFound('Not ready')
         task = res.info
+    elif 'notification' in request.GET:
+        message_id = request.GET['notification']
+        if not message_id.isdecimal() or len(message_id) > 18:
+            return http.HttpResponseNotFound()
+        message = Message.objects.filter(pk=message_id, user=request.specify_user).first()
+        if message is None:
+            return http.HttpResponseNotFound()
+        try:
+            task = json.loads(message.content)
+        except json.JSONDecodeError:
+            return http.HttpResponseNotFound()
+        if (
+            not isinstance(task, dict)
+            or task.get('type') != 'backup-succeeded'
+            or task.get('file') != backup_filename()
+            or not isinstance(task.get('size'), int)
+        ):
+            return http.HttpResponseNotFound()
+        task['path'] = str(backup_path() if 'mtime_ns' in task else legacy_path())
     archive = open_backup(task)
     if archive is None:
         return http.HttpResponseNotFound('Not ready')
-    return http.FileResponse(archive, as_attachment=True, content_type='application/gzip')
+    return http.FileResponse(
+        archive, as_attachment=True, filename=backup_filename(), content_type='application/gzip'
+    )
 
 
 @backup_required
@@ -110,7 +133,7 @@ def backup_previous(request):
         stat = os.fstat(archive.fileno())
     return http.JsonResponse({
         'exists': True,
-        'filename': os.path.basename(archive.name),
+        'filename': backup_filename(),
         'size': stat.st_size,
         'url': reverse('backup_latest'),
         'last_modified': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime(stat.st_mtime)),

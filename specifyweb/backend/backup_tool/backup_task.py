@@ -187,6 +187,7 @@ def backup_database_task(self, user_id: int | None = None):
                 'type': 'backup-succeeded',
                 'file': gz_filename,
                 'size': size,
+                'mtime_ns': published.st_mtime_ns,
                 'timestamp': ts,
             }))
         except Exception:
