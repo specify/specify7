@@ -7,6 +7,7 @@ from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 from unittest.mock import patch
 
+from django.apps import apps
 from django.test import RequestFactory, SimpleTestCase
 from django.urls import resolve
 
@@ -48,6 +49,30 @@ class BackupTests(SimpleTestCase):
         self.assertEqual(backup_path().read_text(), 'new')
         self.assertFalse(list(self.public.iterdir()))
         self.assertCountEqual([p.read_text() for p in backup_path().parent.iterdir()], ['old', 'new'])
+
+    def test_startup_logs_storage_failure_and_retries_next_time(self):
+        source = self.public / 'museum.sql.gz'
+        source.write_bytes(b'archive')
+        config = apps.get_app_config('backup_tool')
+        with (
+            patch('os.link', side_effect=OSError(errno.EPERM, 'Link denied')),
+            self.assertLogs(config.name + '.apps', level='ERROR') as logs,
+        ):
+            config.ready()
+        self.assertIn(str(self.public), logs.output[0])
+        self.assertIn('Link denied', logs.output[0])
+        self.assertEqual(source.read_bytes(), b'archive')
+        config.ready()
+        self.assertFalse(source.exists())
+        self.assertEqual(backup_path().read_bytes(), b'archive')
+
+    def test_private_directory_error_identifies_path_and_required_mode(self):
+        directory = backup_path().parent
+        directory.chmod(0o750)
+        with self.assertRaises(PermissionError) as failure:
+            backup_path()
+        self.assertIn(str(directory), str(failure.exception))
+        self.assertIn('0700', str(failure.exception))
 
     def test_upgrade_across_filesystems(self):
         source = self.public / 'museum.sql.gz'

@@ -14,7 +14,10 @@ def backup_directory() -> Path:
     directory = Path(settings.DEPOSITORY_DIR).parent / 'private-backups'
     directory.mkdir(mode=0o700, exist_ok=True)
     if directory.is_symlink() or directory.stat().st_mode & 0o077:
-        raise PermissionError('Backup directory must be private')
+        raise PermissionError(
+            f'Backup directory {directory.absolute()} must not be a symlink or '
+            'grant group or other access (use mode 0700).'
+        )
     return directory
 
 
