@@ -257,3 +257,48 @@ class BackupTests(SimpleTestCase):
         with patch.object(views, 'check_permission_targets'):
             self.assertNotContains(views.backup_previous(self.request), 'filename')
         self.assertFalse(raw.exists())
+
+    @patch.object(views, 'check_permission_targets')
+    @patch('celery.result.AsyncResult')
+    def test_failed_migration_does_not_hide_private_archive(self, result, check):
+        path = backup_path()
+        path.write_bytes(ARCHIVE)
+        legacy = self.public / path.name
+        legacy.write_bytes(OLDER)
+        result.return_value.state = 'SUCCESS'
+        result.return_value.info = {'path': str(path), 'size': len(ARCHIVE)}
+        with (
+            patch('shutil.copy2', side_effect=OSError(errno.ENOSPC, 'Disk full')),
+            self.assertLogs(views.__package__ + '.storage', level='ERROR'),
+        ):
+            self.assertContains(views.backup_status(self.request, 'task'), 'SUCCEEDED')
+            self.assertContains(views.backup_previous(self.request), path.name)
+            for taskid in (None, 'task'):
+                with closing(views.backup_download(self.request, taskid)) as response:
+                    self.assertEqual(b''.join(response.streaming_content), ARCHIVE)
+            result.return_value.info = {'path': str(legacy)}
+            self.assertEqual(views.backup_download(self.request, 'task').status_code, 404)
+        self.assertEqual(legacy.read_bytes(), OLDER)
+
+    @patch.object(views, 'check_permission_targets')
+    @patch('celery.result.AsyncResult')
+    def test_download_streams_validated_file_when_replaced(self, result, check):
+        from . import storage
+
+        path = backup_path()
+        path.write_bytes(ARCHIVE)
+        replacement = path.with_suffix('.next')
+        replacement.write_bytes(OLDER)
+        result.return_value.state = 'SUCCESS'
+        result.return_value.info = {'path': str(path), 'size': len(ARCHIVE)}
+        validate = storage._complete_archive
+
+        def replace_after_validation(archive):
+            valid = validate(archive)
+            os.replace(replacement, path)
+            return valid
+
+        with patch.object(storage, '_complete_archive', side_effect=replace_after_validation):
+            with closing(views.backup_download(self.request, 'task')) as response:
+                self.assertEqual(b''.join(response.streaming_content), ARCHIVE)
+        self.assertEqual(path.read_bytes(), OLDER)

@@ -1,3 +1,4 @@
+import os
 import time
 from functools import wraps
 
@@ -8,7 +9,7 @@ from django.views.decorators.http import require_POST
 from specifyweb.middleware.general import require_GET
 from specifyweb.backend.permissions.permissions import PermissionTarget, PermissionTargetAction, check_permission_targets
 from .backup_task import backup_database_task
-from .storage import available_backup
+from .storage import open_backup
 
 
 class BackupPT(PermissionTarget):
@@ -59,8 +60,12 @@ def backup_status(request, taskid):
 
     taskstatus = status_map.get(state, 'FAILED')
 
-    if state == 'SUCCESS' and available_backup(meta) is None:
-        taskstatus = 'FAILED'
+    if state == 'SUCCESS':
+        archive = open_backup(meta)
+        if archive is None:
+            taskstatus = 'FAILED'
+        else:
+            archive.close()
 
     taskprogress = {
         'current': int(meta.get('current') or 0),
@@ -88,30 +93,24 @@ def backup_download(request, taskid=None):
         if res.state != 'SUCCESS' or not isinstance(res.info, dict):
             return http.HttpResponseNotFound('Not ready')
         task = res.info
-    path = available_backup(task)
-    if path is None:
+    archive = open_backup(task)
+    if archive is None:
         return http.HttpResponseNotFound('Not ready')
-    try:
-        archive = path.open('rb')
-    except FileNotFoundError:
-        return http.HttpResponseNotFound('File missing')
-    return http.FileResponse(archive, as_attachment=True, filename=path.name, content_type='application/gzip')
+    return http.FileResponse(archive, as_attachment=True, content_type='application/gzip')
 
 
 @backup_required
 @require_GET
 @never_cache
 def backup_previous(request):
-    path = available_backup()
-    if path is None:
+    archive = open_backup()
+    if archive is None:
         return http.JsonResponse({'exists': False})
-    try:
-        stat = path.stat()
-    except FileNotFoundError:
-        return http.JsonResponse({'exists': False})
+    with archive:
+        stat = os.fstat(archive.fileno())
     return http.JsonResponse({
         'exists': True,
-        'filename': path.name,
+        'filename': os.path.basename(archive.name),
         'size': stat.st_size,
         'url': reverse('backup_latest'),
         'last_modified': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime(stat.st_mtime)),

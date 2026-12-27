@@ -5,10 +5,11 @@ import os
 import shutil
 import time
 import zlib
-from contextlib import contextmanager
-from functools import lru_cache
+from collections import deque
+from contextlib import ExitStack, contextmanager
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from typing import BinaryIO
 from uuid import uuid4
 
 from django.conf import settings
@@ -48,23 +49,39 @@ def publication_lock(directory: Path):
         os.close(fd)
 
 
-def _identity(path: Path):
-    stat = path.stat()
+def _identity(stat: os.stat_result) -> tuple[int, ...]:
     return stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns
 
 
-@lru_cache(maxsize=32)
-def _complete_archive(path: Path, identity: tuple) -> bool:
-    # Read through EOF for gzip's checksum, retaining only the SQL footer.
-    # The identity in the cache key changes when a file is replaced or modified.
+# Cache only the identities of verified files, never the open descriptors.
+_verified = deque(maxlen=32)
+
+
+def _complete_archive(archive: BinaryIO) -> bool:
+    identity = _identity(os.fstat(archive.fileno()))
+    if identity in _verified:
+        return True
     tail = b''
     try:
-        with gzip.open(path, 'rb') as archive:
-            while chunk := archive.read(1024 * 1024):
+        # Read through EOF for gzip's checksum, retaining only the SQL footer.
+        with gzip.GzipFile(fileobj=archive, mode='rb') as contents:
+            while chunk := contents.read(1024 * 1024):
                 tail = (tail + chunk)[-65536:]
     except (EOFError, gzip.BadGzipFile, zlib.error):
         return False
-    return any(b'-- Dump completed' in line for line in tail.splitlines()[-5:])
+    finally:
+        archive.seek(0)
+    if identity != _identity(os.fstat(archive.fileno())):
+        return False
+    if not any(b'-- Dump completed' in line for line in tail.splitlines()[-5:]):
+        return False
+    _verified.append(identity)
+    return True
+
+
+def _complete_file(path: Path) -> bool:
+    with path.open('rb') as archive:
+        return _complete_archive(archive)
 
 
 def _move_legacy_backup(source: Path, target: Path) -> None:
@@ -81,12 +98,12 @@ def _move_legacy_backup(source: Path, target: Path) -> None:
 
     # Never publish a hard link to a legacy writer's open file. A snapshot
     # also works when the depository is mounted on a different filesystem.
-    before = _identity(source)
+    before = _identity(source.stat())
     with TemporaryDirectory(dir=target.parent) as workspace:
         staged = Path(workspace) / source.name
         shutil.copy2(source, staged)
-        complete = source.suffix == '.gz' and _complete_archive(staged, _identity(staged))
-        if before != _identity(source):
+        complete = source.suffix == '.gz' and _complete_file(staged)
+        if before != _identity(source.stat()):
             return
         if not complete:
             target = target.with_name(f'{uuid4()}-{source.name}.incomplete')
@@ -94,7 +111,7 @@ def _move_legacy_backup(source: Path, target: Path) -> None:
             alternate = target.with_name(f'{uuid4()}-{source.name}')
             if (
                 target.stat().st_mtime_ns > staged.stat().st_mtime_ns
-                and _complete_archive(target, _identity(target))
+                and _complete_file(target)
             ):
                 target = alternate
             else:
@@ -125,26 +142,31 @@ def migrate_legacy_backups() -> None:
                 logger.exception('Could not migrate %s. Keep static access blocked and retry.', source)
 
 
-def available_backup(task=None) -> Path | None:
-    """Resolve the same complete private archive for status and both downloads."""
+def open_backup(task=None) -> BinaryIO | None:
+    """Return the validated open file. The caller owns the handle."""
     try:
         path = backup_path()
         legacy = Path(settings.DEPOSITORY_DIR) / path.name
         if task is not None and task.get('path') not in (str(path), str(legacy)):
             return None
-        _migrate(legacy.with_suffix(''))
-        _migrate(legacy)
+        for source in (legacy.with_suffix(''), legacy):
+            try:
+                _migrate(source)
+            except OSError:
+                logger.exception('Could not migrate %s. Keep static access blocked and retry.', source)
         if task is not None and task.get('path') == str(legacy) and legacy.exists():
             return None
-        identity = _identity(path)
-        if task is not None:
-            stat = path.stat()
-            if task.get('size', stat.st_size) != stat.st_size:
+        with ExitStack() as files:
+            archive = files.enter_context(path.open('rb'))
+            stat = os.fstat(archive.fileno())
+            if task is not None and (
+                task.get('size', stat.st_size) != stat.st_size
+                or task.get('mtime_ns', stat.st_mtime_ns) != stat.st_mtime_ns
+            ):
                 return None
-            if task.get('mtime_ns', stat.st_mtime_ns) != stat.st_mtime_ns:
-                return None
-        if _complete_archive(path, identity) and identity == _identity(path):
-            return path
+            if _complete_archive(archive):
+                files.pop_all()
+                return archive
     except FileNotFoundError:
         return None
     except OSError:
