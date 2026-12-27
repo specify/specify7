@@ -1,0 +1,7 @@
+diff --git a/node_modules/eslint-plugin-unicorn/rules/expiring-todo-comments.js b/node_modules/eslint-plugin-unicorn/rules/expiring-todo-comments.js
+--- a/node_modules/eslint-plugin-unicorn/rules/expiring-todo-comments.js
++++ b/node_modules/eslint-plugin-unicorn/rules/expiring-todo-comments.js
+@@ -295,1 +295,2 @@
+-	const rules = baseRule.create(fakeContext);
++	fakeContext.sourceCode = fakeContext.getSourceCode();
++	const rules = baseRule.create(fakeContext);
