@@ -6,7 +6,6 @@ import shutil
 import zlib
 from collections import deque
 from contextlib import ExitStack, contextmanager
-from datetime import datetime
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import BinaryIO
@@ -153,33 +152,14 @@ def _select_archive(path: Path, task: dict | None) -> Path | None:
             imported.append(path)
         return max(imported, key=lambda p: p.stat().st_mtime_ns, default=None)
 
-    # An older worker recorded its completion time just after closing the gzip.
-    # Never substitute the current worker's file, even for equal-sized dumps.
-    timestamp = task.get('timestamp')
-    if timestamp:
-        try:
-            completed = datetime.fromisoformat(timestamp).timestamp()
-        except (TypeError, ValueError, OverflowError):
-            return None
-        # Early private workers emitted notifications without a generation.
-        # Only a notification (never a legacy task) can refer to either location.
-        candidates = []
-        for candidate in imported:
-            stat = candidate.stat()
-            if stat.st_mtime <= completed and stat.st_size == task.get('size', stat.st_size):
-                candidates.append(candidate)
-        if task.get('type') == 'backup-succeeded' and path.is_file():
-            stat = path.stat()
-            if stat.st_mtime <= completed and stat.st_size == task['size']:
-                # An old message has no source path. Do not guess between stores.
-                return None if candidates else path
-        imported = candidates
-    if len(imported) > 1 and not timestamp:
-        return None
-    imported.sort(key=lambda p: p.stat().st_mtime_ns, reverse=True)
-    if len(imported) > 1 and imported[0].stat().st_mtime_ns == imported[1].stat().st_mtime_ns:
-        return None
-    return imported[0] if imported else None
+    # A completion timestamp only bounds the write time. A missing generation
+    # must never resolve to an earlier archive of the same size.
+    matches = []
+    for candidate in imported:
+        stat = candidate.stat()
+        if stat.st_mtime_ns == task.get('mtime_ns') and stat.st_size == task.get('size'):
+            matches.append(candidate)
+    return matches[0] if len(matches) == 1 else None
 
 
 def open_backup(
@@ -190,7 +170,7 @@ def open_backup(
         path = backup_path()
         legacy = legacy_path()
         if notification is not None:
-            task = {**notification, 'path': str(path if 'mtime_ns' in notification else legacy)}
+            task = {**notification, 'path': str(path)}
         if task is not None and task.get('path') not in (str(path), str(legacy)):
             return None
         try:
@@ -206,8 +186,8 @@ def open_backup(
             archive = files.enter_context(selected.open('rb'))
             stat = os.fstat(archive.fileno())
             if task is not None and (
-                task.get('size', stat.st_size) != stat.st_size
-                or task.get('mtime_ns', stat.st_mtime_ns) != stat.st_mtime_ns
+                task.get('size') != stat.st_size
+                or task.get('mtime_ns') != stat.st_mtime_ns
             ):
                 return None
             if _complete_archive(archive):
