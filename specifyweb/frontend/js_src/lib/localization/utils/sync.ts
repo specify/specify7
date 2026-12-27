@@ -43,7 +43,7 @@ export const syncStrings = async (
       const directoryPath = path.join(emitPath, categoryName);
       fs.mkdirSync(directoryPath, { recursive: true });
 
-      languages.map(async (language) => {
+      return languages.map(async (language) => {
         const spec = {
           charset: 'utf8',
           headers: {},
