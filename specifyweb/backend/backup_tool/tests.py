@@ -34,6 +34,21 @@ class BackupTests(SimpleTestCase):
         self.request.user = SimpleNamespace(is_authenticated=True)
         self.request.specify_user = SimpleNamespace(id=7)
 
+    def assert_task_status(self, expected, *, download_available):
+        response = views.backup_status(self.request, 'task')
+        self.assertEqual(response.status_code, 200)
+        data = json.loads(response.content)
+        self.assertEqual(data['taskstatus'], expected)
+        self.assertIs(data['download_available'], download_available)
+
+    @patch.object(views, 'check_permission_targets')
+    @patch('celery.result.AsyncResult')
+    def test_failed_worker_reports_failure_even_with_previous_backup(self, result, check):
+        backup_path().write_bytes(ARCHIVE)
+        result.return_value.state = 'FAILURE'
+        result.return_value.traceback = None
+        self.assert_task_status('FAILED', download_available=False)
+
     def test_upgrade_only_migrates_the_configured_database(self):
         for name in ('museum.sql.gz', 'other.sql.gz'):
             (self.public / name).write_bytes(ARCHIVE)
@@ -235,7 +250,7 @@ class BackupTests(SimpleTestCase):
         result.return_value.info = {
             'path': str(legacy), 'size': len(ARCHIVE), 'mtime_ns': legacy.stat().st_mtime_ns,
         }
-        self.assertContains(views.backup_status(self.request, 'task'), 'SUCCEEDED')
+        self.assert_task_status('SUCCEEDED', download_available=True)
         self.assertFalse(legacy.exists())
         for task in ('task', None):
             with closing(views.backup_download(self.request, task)) as response:
@@ -254,7 +269,7 @@ class BackupTests(SimpleTestCase):
                 migrate_legacy_backups()
                 self.assertFalse(legacy.exists())
                 self.assertFalse(backup_path().exists())
-                self.assertContains(views.backup_status(self.request, 'task'), 'FAILED')
+                self.assert_task_status('SUCCEEDED', download_available=False)
                 self.assertEqual(views.backup_download(self.request).status_code, 404)
                 self.assertNotContains(views.backup_previous(self.request), 'filename')
         backup_path().write_bytes(ARCHIVE)
@@ -288,7 +303,7 @@ class BackupTests(SimpleTestCase):
             'path': str(path), 'size': len(ARCHIVE), 'mtime_ns': path.stat().st_mtime_ns,
         }
         os.utime(path, (1, 1))
-        self.assertContains(views.backup_status(self.request, 'task'), 'FAILED')
+        self.assert_task_status('SUCCEEDED', download_available=False)
         self.assertEqual(views.backup_download(self.request, 'task').status_code, 404)
 
     @patch.object(views, 'check_permission_targets')
@@ -322,7 +337,7 @@ class BackupTests(SimpleTestCase):
             patch('shutil.copy2', side_effect=OSError(errno.ENOSPC, 'Disk full')),
             self.assertLogs(views.__package__ + '.storage', level='ERROR'),
         ):
-            self.assertContains(views.backup_status(self.request, 'task'), 'SUCCEEDED')
+            self.assert_task_status('SUCCEEDED', download_available=True)
             self.assertContains(views.backup_previous(self.request), path.name)
             for taskid in (None, 'task'):
                 with closing(views.backup_download(self.request, taskid)) as response:
@@ -372,7 +387,7 @@ class BackupTests(SimpleTestCase):
         for private in (ARCHIVE, same_size):
             with self.subTest(size=len(private)):
                 backup_path().write_bytes(private)
-                self.assertContains(views.backup_status(self.request, 'task'), 'SUCCEEDED')
+                self.assert_task_status('SUCCEEDED', download_available=True)
                 with closing(views.backup_download(self.request, 'task')) as response:
                     self.assertEqual(b''.join(response.streaming_content), OLDER)
                 with closing(views.backup_download(self.request)) as response:
@@ -459,7 +474,7 @@ class BackupTests(SimpleTestCase):
                 messages.return_value.first.return_value = SimpleNamespace(content=json.dumps({
                     'type': 'backup-succeeded', 'file': legacy.name, **metadata,
                 }))
-                self.assertContains(views.backup_status(self.request, 'task'), 'FAILED')
+                self.assert_task_status('SUCCEEDED', download_available=False)
                 self.assertEqual(views.backup_download(self.request, 'task').status_code, 404)
                 self.assertEqual(views.backup_download(self.request).status_code, 404)
         with open_backup() as latest:

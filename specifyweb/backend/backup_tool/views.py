@@ -62,12 +62,10 @@ def backup_status(request, taskid):
 
     taskstatus = status_map.get(state, 'FAILED')
 
-    if state == 'SUCCESS':
-        archive = open_backup(meta)
-        if archive is None:
-            taskstatus = 'FAILED'
-        else:
-            archive.close()
+    # A later job can replace this archive before the first status poll.
+    archive = open_backup(meta) if state == 'SUCCESS' else None
+    if archive is not None:
+        archive.close()
 
     taskprogress = {
         'current': int(meta.get('current') or 0),
@@ -78,6 +76,7 @@ def backup_status(request, taskid):
 
     return http.JsonResponse({
         'taskstatus': taskstatus,
+        'download_available': archive is not None,
         'taskprogress': taskprogress,
         'taskid': taskid,
         'response': response,

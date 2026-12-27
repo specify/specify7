@@ -16,6 +16,16 @@ import { OverlayContext } from '../Router/Router';
 
 type TaskStatus = 'FAILED' | 'RUNNING' | 'SUCCEEDED';
 
+type BackupTask = {
+  readonly taskstatus: TaskStatus;
+  readonly taskprogress: {
+    readonly total: number;
+    readonly current: number;
+  };
+  readonly download_available?: boolean;
+  readonly response?: string;
+};
+
 export function BackupStatus({
   taskId,
   onClose: handleClose,
@@ -23,31 +33,26 @@ export function BackupStatus({
   readonly taskId: string;
   readonly onClose: () => void;
 }): JSX.Element {
-  const [status, setStatus] = React.useState<TaskStatus>('RUNNING');
-  const [total, setTotal] = React.useState(1);
-  const [current, setCurrent] = React.useState(0);
-  const [traceback, setTraceback] = React.useState<string | null>(null);
-  const percentage = Math.round((current / total) * 100);
+  const [task, setTask] = React.useState<BackupTask>({
+    taskstatus: 'RUNNING',
+    taskprogress: { total: 1, current: 0 },
+  });
+  const { taskstatus: status, response: traceback } = task;
+  const { total, current } = task.taskprogress;
+  const canDownload =
+    status === 'SUCCEEDED' && task.download_available !== false;
+  const percentage = Math.round((current / Math.max(1, total)) * 100);
 
   React.useEffect(() => {
     let stop = false;
     const tick = () =>
-      void ajax<{
-        readonly taskstatus: TaskStatus;
-        readonly taskprogress: {
-          readonly total: number;
-          readonly current: number;
-        };
-        readonly response?: string;
-      }>(`/api/backup/status/${taskId}/`, {
+      void ajax<BackupTask>(`/api/backup/status/${taskId}/`, {
         headers: { Accept: 'application/json' } as any,
       })
         .then(({ data }) => {
-          setStatus(data.taskstatus);
-          setTotal(Math.max(1, data.taskprogress.total));
-          setCurrent(data.taskprogress.current);
-          setTraceback(data.response ?? null);
-          if (!stop && data.taskstatus === 'RUNNING')
+          if (stop) return;
+          setTask(data);
+          if (data.taskstatus === 'RUNNING')
             globalThis.setTimeout(tick, 2 * SECOND);
         })
         .catch(() => {
@@ -64,7 +69,7 @@ export function BackupStatus({
   return (
     <Dialog
       buttons={
-        status === 'SUCCEEDED' ? (
+        canDownload ? (
           <div className="flex gap-2">
             <Button.Info
               onClick={() => {
@@ -97,6 +102,7 @@ export function BackupStatus({
       ) : status === 'SUCCEEDED' ? (
         <div className="flex flex-col gap-2">
           <p>{backupText.completed()}</p>
+          {!canDownload && <p>{backupText.archiveUnavailable()}</p>}
         </div>
       ) : (
         <div className="flex flex-col gap-2">

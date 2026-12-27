@@ -9,6 +9,10 @@ import { createDictionary } from './utils';
 // Refer to "Guidelines for Programmers" in ./README.md before editing this file
 
 export const backupText = createDictionary({
+  archiveUnavailable: {
+    'en-us':
+      'This copy is no longer available. Open Backup Database to check for the latest backup.',
+  },
   completed: {
     'en-us': 'Backup completed successfully.',
     'de-ch': 'Datensicherung erfolgreich abgeschlossen.',
