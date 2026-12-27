@@ -11,7 +11,7 @@ import { BackupDatabaseOverlay } from '../BackupDatabase';
 
 overrideAjax('/api/backup/previous/', {
   exists: true,
-  url: '/api/backup/download/test/',
+  url: '/api/backup/download/',
   filename: 'backup.sql.gz',
   size: 1_500_000,
   last_modified: '2026-12-17T10:00:00Z',
