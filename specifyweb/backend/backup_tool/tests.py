@@ -83,17 +83,16 @@ class BackupTests(SimpleTestCase):
         self.assertIn(str(directory), str(failure.exception))
         self.assertIn('0700', str(failure.exception))
 
-    def test_upgrade_across_filesystems(self):
+    def test_migration_publishes_one_readable_private_copy(self):
         source = self.public / 'museum.sql.gz'
         source.write_bytes(ARCHIVE)
-        with patch('os.link', side_effect=OSError(errno.EXDEV, 'Cross-device link')):
-            migrate_legacy_backups()
+        migrate_legacy_backups()
         self.assertFalse(source.exists())
         with open_backup() as archive:
             self.assertEqual(archive.read(), ARCHIVE)
         self.assertEqual(len(list(backup_path().parent.rglob('*.sql.gz'))), 1)
 
-    def test_failed_cross_device_copy_preserves_original(self):
+    def test_failed_staging_copy_preserves_original(self):
         source = self.public / 'museum.sql.gz'
         source.write_bytes(ARCHIVE)
         with (
