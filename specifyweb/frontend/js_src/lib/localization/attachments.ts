@@ -573,7 +573,7 @@ export const attachmentsText = createDictionary({
     'pt-br':
       'Mostrar ou ocultar os botões de zoom (aumentar e diminuir), redefinir e ocultar/exibir formulário ao visualizar um anexo.',
     'hr-hr':
-      'Gumbi za zumiranje, smanjivanje, resetiranje i skrivanje/prikazivanje obrasca pri pregledu privitka prikazuju ili skrivaju privitak.',
+      'Gumbi za zumiranje, smanjivanje, resetiranje i skrivanje/prikazivanje obrasca pri pregledu privitka prikazuju ili skrivaju prilog.',
     nb: 'Vis eller skjul knappene for å zoome inn, zoome ut, tilbakestille og skjul/vis skjema for vedlegg når du viser et vedlegg.',
   },
   multipleMatches: {
@@ -832,7 +832,7 @@ export const attachmentsText = createDictionary({
     'uk-ua':
       'Видалення набору даних остаточно видаляє його та шлях завантаження. Також після видалення відкат більше не буде можливим для завантаженого набору даних.',
     'pt-br':
-      'A exclusão de um conjunto de dados remove permanentemente o conjunto e seu caminho de upload. Além disso, após a exclusão, a opção de reversão (rollback) não estará mais disponível para o conjunto de dados carregado.',
+      'A exclusão de um conjunto de dados remove permanentemente o conjunto e seu caminho de upload. Além disso, após a exclusão, a opção de reversão não estará mais disponível para o conjunto de dados carregado.',
     'hr-hr':
       'Trajnim brisanjem skupa podataka uklanja se on i njegov put prijenosa. Također, nakon brisanja, vraćanje na prethodno stanje više neće biti moguće za preneseni skup podataka.',
     nb: 'Hvis du sletter et datasett permanent, fjernes dét og opplastingsbanen. Etter sletting vil heller ikke tilbakerulling lenger være et alternativ for et opplastet datasett.',
@@ -849,7 +849,7 @@ export const attachmentsText = createDictionary({
     'ru-ru':
       'Ошибка при загрузке вложения. Возможно, сервер вложений недоступен или произошла ошибка при чтении файла.',
     'uk-ua':
-      'Помилка завантаження вкладення. Сервер вкладень може бути недоступний або сталася помилка під час читання файлу.',
+      'Помилка завантаження вкладення. Сервер вкладень може бути недоступний або сталася помилка читання файлу.',
     'pt-br':
       'Erro ao enviar o anexo. O servidor de anexos pode estar indisponível ou ocorreu um erro ao ler o arquivo.',
     'hr-hr':
@@ -934,7 +934,7 @@ export const attachmentsText = createDictionary({
     'en-us':
       'This controls whether or not new attachments added to this collection are flagged as "Public" by default. Public attachments will automatically be visible on a Specify Web Portal. This setting can be overridden on a per-attachment basis and does not affect existing attachments.',
     'de-ch':
-      'Diese Einstellung legt fest, ob neu hinzugefügte Anhänge dieser Sammlung standardmäßig als „öffentlich“ gekennzeichnet werden. Öffentliche Anhänge sind automatisch im Specific-Webportal sichtbar. Diese Einstellung kann für jeden Anhang einzeln angepasst werden und hat keine Auswirkungen auf bereits vorhandene Anhänge.',
+      'Diese Einstellung legt fest, ob neu hinzugefügte Anhänge dieser Sammlung standardmäßig als „öffentlich“ gekennzeichnet werden. Öffentliche Anhänge sind automatisch im Webportal sichtbar. Diese Einstellung kann für jeden Anhang einzeln angepasst werden und hat keine Auswirkungen auf bereits vorhandene Anhänge.',
     'es-es':
       'Esto controla si los nuevos archivos adjuntos añadidos a esta colección se marcan como "Públicos" por defecto. Los archivos adjuntos públicos serán visibles automáticamente en un portal web específico. Esta configuración se puede modificar para cada archivo adjunto individualmente y no afecta a los archivos adjuntos existentes.',
     'fr-fr':
@@ -944,9 +944,9 @@ export const attachmentsText = createDictionary({
     'ru-ru':
       'Этот параметр определяет, будут ли новые вложения, добавленные в эту коллекцию, помечены по умолчанию как «Общедоступные». Общедоступные вложения будут автоматически отображаться на указанном веб-портале. Этот параметр можно переопределить для каждого вложения отдельно, и он не влияет на существующие вложения.',
     'uk-ua':
-      'Це налаштування контролює, чи нові вкладення, додані до цієї колекції, позначатимуться як «Публічні» за замовчуванням. Публічні вкладення автоматично відображатимуться на веб-порталі Specify. Цей параметр можна змінити для кожного вкладення окремо, і він не впливає на існуючі вкладення.',
+      'Це налаштування контролює, чи нові вкладення, додані до цієї колекції, позначатимуться як "Публічні" за замовчуванням. Публічні вкладення автоматично відображатимуться на веб-порталі Specify. Цей параметр можна змінити для кожного вкладення окремо, і він не впливає на існуючі вкладення.',
     'hr-hr':
-      'Ovo kontrolira hoće li se novi privitci dodani u ovu kolekciju prema zadanim postavkama označavati kao "Javni". Javni privitci automatski će biti vidljivi na Navedite web portalu. Ova se postavka može poništiti za svaki pojedinačni privitak i ne utječe na postojeće privitke.',
+      'Ovo kontrolira hoće li se novi privitci dodani u ovu kolekciju prema zadanim postavkama označavati kao "Javni". Javni privitci automatski će biti vidljivi na web portalu Specify. Ova se postavka može poništiti za svaki pojedinačni privitak i ne utječe na postojeće privitke.',
     nb: 'Dette kontrollerer om nye vedlegg som legges til i denne samlingen skal flagges som «Offentlige» som standard. Offentlige vedlegg vil automatisk være synlige på en Specify-nettportal. Denne innstillingen kan overstyres for hvert vedlegg og påvirker ikke eksisterende vedlegg.',
   },
   matchingMode: {
@@ -955,7 +955,7 @@ export const attachmentsText = createDictionary({
     'es-es': 'Modo de coincidencia',
     'fr-fr': 'Mode de correspondance',
     'ru-ru': 'Режим сопоставления',
-    'uk-ua': 'Режим зіставлення',
+    'uk-ua': 'Режим відповідності',
     'pt-br': 'Modo de correspondência',
     'hr-hr': 'Način podudaranja',
     nb: 'Matching modus',
@@ -1045,7 +1045,7 @@ export const attachmentsText = createDictionary({
     'es-es': 'Columna de valor coincidente',
     'fr-fr': 'Colonne de valeur correspondante',
     'ru-ru': 'Столбец «Значение совпадения»',
-    'uk-ua': 'Стовпець зі значеннями відповідності',
+    'uk-ua': 'Стовпець зі значенням відповідності',
     'pt-br': 'Coluna de valor correspondente',
     'hr-hr': 'Stupac vrijednosti podudaranja',
     nb: 'Match verdi kolonne',
@@ -1149,7 +1149,7 @@ export const attachmentsText = createDictionary({
     'de-ch': 'Abgleichswert',
     'es-es': 'Valor coincidente',
     'fr-fr': 'Valeur de correspondance',
-    'ru-ru': 'Соответствие',
+    'ru-ru': 'Соответствие цены',
     'uk-ua': 'Значення збігу',
     'pt-br': 'Valor correspondente',
     'hr-hr': 'Vrijednost podudaranja',

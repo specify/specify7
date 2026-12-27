@@ -1332,7 +1332,7 @@ export const queryText = createDictionary({
     nb: '{selected:string} av {total:string} resultatrader valgt',
     'pt-br':
       '{selected:string} de {total:string} linhas de resultado selecionadas',
-    'ru-ru': '{selected:string} из {total:string} строк результатов выбрано',
+    'ru-ru': '{selected:string} из {total:string} строк результатов выбраны',
     'uk-ua': 'Вибрано рядків результатів: {selected:string} з {total:string}',
   },
   selectionUnavailable: {
@@ -1367,7 +1367,7 @@ export const queryText = createDictionary({
       'Podržan je najviše {limit:number} pojedinačnih odabira ili izuzeća. Pročistite upit kako biste odabrali veći podskup.',
     nb: 'Maksimalt {limit:number} individuelle valg eller ekskluderinger støttes. Avgrens spørringen for å velge et større delsett.',
     'pt-br':
-      'No máximo {limit:number} seleções ou exclusões individuais são suportadas. Refine a consulta para selecionar um subconjunto maior.',
+      'São suportadas no máximo {limit:number} seleções ou exclusões individuais. Refine a consulta para selecionar um subconjunto maior.',
     'ru-ru':
       'Поддерживается максимум {limit:number} выбор отдельных элементов или исключений. Уточните запрос, чтобы выбрать большее подмножество.',
     'uk-ua':
@@ -1662,7 +1662,7 @@ export const queryText = createDictionary({
     'es-es':
       'Aparecerá una notificación cuando el archivo de exportación esté completo y listo para su descarga.',
     'uk-ua':
-      'З’явиться сповіщення, коли експорт файлу буде завершено та він буде готовий до завантаження.',
+      'З’явиться сповіщення, коли експорт файлу буде завершено та готово до завантаження.',
     'de-ch':
       'Eine Benachrichtigung wird angezeigt, sobald die Exportdatei fertiggestellt und zum Download bereit ist.',
     'fr-fr':
@@ -1922,7 +1922,7 @@ export const queryText = createDictionary({
     'uk-ua': 'Перемістити вгору',
     'de-ch': 'Aufsteigen',
     'pt-br': 'Subir de nível',
-    'hr-hr': 'Pomakni gore',
+    'hr-hr': 'Pomakni se gore',
     nb: 'Flytt opp',
   },
   moveDown: {
@@ -2228,7 +2228,7 @@ export const queryText = createDictionary({
     'es-es': 'Termina con',
     'fr-fr': 'Se termine par',
     'pt-br': 'Termina com',
-    'ru-ru': 'Заканчивается',
+    'ru-ru': 'Заканчивается на',
     'uk-ua': 'Закінчується на',
     'hr-hr': 'Završava s',
     nb: 'Slutter med',
@@ -2295,7 +2295,7 @@ export const queryText = createDictionary({
     'fr-fr': 'Exporter la requête pour créer une archive DwC',
     'uk-ua': 'Експорт запиту для визначення DwCA',
     'de-ch': 'Exportabfrage für DwCA-Definition',
-    'pt-br': 'Consulta de exportação para definição de DwCA',
+    'pt-br': 'Exportar consulta para definição de DwCA',
     'hr-hr': 'Izvoz upita za definiciju DwCA-a',
     nb: 'Eksportforespørsel for DwCA-definisjon',
   },
@@ -2506,7 +2506,7 @@ export const queryText = createDictionary({
     'fr-fr':
       'Les champs suivants sont masqués dans la requête que vous avez importée :',
     'ru-ru': 'В импортированном вами запросе скрыты следующие поля:',
-    'uk-ua': 'У імпортованому запиті приховані такі поля:',
+    'uk-ua': 'У імпортованому вами запиті приховані такі поля:',
     'de-ch':
       'Die folgenden Felder sind in der importierten Abfrage ausgeblendet:',
     'pt-br': 'Os seguintes campos estão ocultos na consulta que você importou:',
@@ -2528,8 +2528,7 @@ export const queryText = createDictionary({
       'Die importierte Abfrage enthält Tabellen, für die Sie keine Leseberechtigung haben:',
     'pt-br':
       'A consulta que você importou contém tabelas às quais você não tem acesso de leitura:',
-    'hr-hr':
-      'Upit koji ste uvezli sadrži tablice za koje nemate pristup za čitanje:',
+    'hr-hr': 'Uvezeni upit sadrži tablice za koje nemate pristup za čitanje:',
     nb: 'Søket du importerte inneholder tabeller du ikke har lesetilgang til:',
   },
   noReadPermission: {
@@ -2650,7 +2649,7 @@ export const queryText = createDictionary({
     'pt-br': '{componentTableName: string}',
     'ru-ru': '{componentTableName: string}',
     'uk-ua': '{componentTableName: рядок}',
-    'hr-hr': '{nazivkomponentneTableice: niz}',
+    'hr-hr': '{nazivTablecomponent: niz}',
     nb: '{komponentTabellnavn: streng}',
   },
   uniqueCatalogNumberAcrossComponentAndCoTitle: {

@@ -106,7 +106,7 @@ export const welcomeText = createDictionary({
     'pt-br':
       'O Specify é desenvolvido pelo Specify Collections Consortium (SCC), uma iniciativa colaborativa governada por seus membros e apoiada por parceiros institucionais. O suporte e o desenvolvimento do software são viabilizados pelos membros do consórcio, incluindo o Consórcio UniMus:Natur da Noruega, a Organização de Pesquisa Científica e Industrial da Commonwealth (CSIRO), o Conselho Superior de Investigações Científicas (CSIC), o Consórcio de Museus da Dinamarca, o Museu de História Natural de Genebra, a Universidade da Flórida, a Universidade do Kansas e a Universidade de Michigan, juntamente com inúmeras outras coleções e instituições membros do Consórcio. O SCC opera sob o status de organização sem fins lucrativos 501(c)(3) do Centro de Pesquisa da Universidade do Kansas e recebeu apoio de bolsas da Fundação Nacional de Ciência dos EUA de 1996 a 2018.',
     'ru-ru':
-      'Программа Specify разработана Консорциумом Specify Collections (SCC), совместной инициативой, управляемой его членами и поддерживаемой институциональными партнерами. Поддержка и разработка программного обеспечения стали возможны благодаря членам консорциума, включая консорциум UniMus:Natur из Норвегии, Организацию научных и промышленных исследований Содружества (CSIRO), Высший совет по научным исследованиям (CSIC), Датский консорциум музеев, Музей естественной истории Женевы, Университет Флориды, Университет Канзаса и Университет Мичигана, а также многочисленные другие коллекции и учреждения-члены консорциума. SCC работает в рамках некоммерческого налогового статуса 501(c)(3) Центра исследований Университета Канзаса и получал поддержку в виде грантов Национального научного фонда США с 1996 по 2018 год.',
+      'Программа Specify разработана Консорциумом Specify Collections (SCC), совместной инициативой, управляемой его членами и поддерживаемой институциональными партнерами. Поддержка и разработка программного обеспечения стали возможны благодаря членам консорциума, включая консорциум UniMus:Natur из Норвегии, Организацию научных и промышленных исследований Содружества (CSIRO), Высший совет по научным исследованиям (CSIC), Датский консорциум музеев, Женевский музей естественной истории, Университет Флориды, Университет Канзаса и Университет Мичигана, а также многочисленные другие коллекции и учреждения-члены консорциума. SCC работает в рамках некоммерческого налогового статуса 501(c)(3) Центра исследований Университета Канзаса и получал поддержку в виде грантов Национального научного фонда США с 1996 по 2018 год.',
     'uk-ua':
       'Specify розроблено Консорціумом колекцій Specify (SCC), спільною ініціативою, що керується його членами та підтримується інституційними партнерами. Підтримка та розробка програмного забезпечення здійснюється завдяки членам консорціуму, включаючи Консорціум UniMus:Natur Норвегії, Організацію наукових та промислових досліджень Співдружності (CSIRO), Вищу раду наукових досліджень (CSIC), Данський консорціум музеїв, Музей природної історії Женеви, Університет Флориди, Університет Канзасу та Університет Мічигану, а також численні інші колекції та установи-члени Консорціуму. SCC працює відповідно до некомерційного статусу Центру досліджень Канзаського університету, що підпадає під дію 501(c)(3) податкового кодексу США, та отримував підтримку від грантів Національного наукового фонду США з 1996 по 2018 рік.',
   },
@@ -116,7 +116,7 @@ export const welcomeText = createDictionary({
     'de-ch':
       'Specify 7, Copyright 2026, University of Kansas Center for Research. Specify wird OHNE JEGLICHE GEWÄHRLEISTUNG bereitgestellt. Dies ist freie Open-Source-Software, lizenziert unter der GNU General Public License v3.',
     'es-es':
-      'Specify 7, Copyright 2026, Centro de Investigación de la Universidad de Kansas. Specify se distribuye SIN GARANTÍA ALGUNA. Este es un software libre de código abierto, licenciado bajo la Licencia Pública General GNU v3.',
+      'Specify 7, Copyright 2026, Centro de Investigación de la Universidad de Kansas. Specify se distribuye SIN GARANTÍA ALGUNA. Este es un software libre de código abierto con licencia GNU General Public License v3.',
     'fr-fr':
       "Specify 7, © 2026, Centre de recherche de l'Université du Kansas. Specify est fourni SANS AUCUNE GARANTIE. Il s'agit d'un logiciel libre et open source distribué sous licence GNU GPL v3.",
     'hr-hr':
@@ -180,7 +180,7 @@ export const welcomeText = createDictionary({
     'fr-fr': 'Version de Specify 6 :',
     'uk-ua': 'Вкажіть 6 версію:',
     'de-ch': 'Specify 6 Version:',
-    'pt-br': 'Especifique a versão 6:',
+    'pt-br': 'Especificar versão 6:',
     'hr-hr': 'Navedite 6 verzija:',
     nb: 'Specify 6 versjon:',
   },

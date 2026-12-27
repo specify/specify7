@@ -517,11 +517,12 @@ export const localityText = createDictionary({
   },
   localityUpdateWentWrong: {
     'en-us': 'Something went wrong during the Locality Update process',
-    'de-ch': 'Bei der Aktualisierung der Ortsdaten ist ein Fehler aufgetreten.',
+    'de-ch':
+      'Während des Lokalisierungs-Update-Prozesses ist ein Fehler aufgetreten.',
     'es-es': 'Algo salió mal durante el proceso de actualización de localidad.',
     'fr-fr':
       "Une erreur s'est produite lors du processus de mise à jour des localités",
-    'ru-ru': 'В процессе обновления данных о местности произошла ошибка.',
+    'ru-ru': 'В процессе обновления данных о местоположении произошла ошибка.',
     'uk-ua': 'Щось пішло не так під час процесу оновлення місцевості',
     'pt-br': 'Algo deu errado durante o processo de atualização de localidade.',
     'hr-hr': 'Došlo je do pogreške tijekom procesa ažuriranja lokacije',
@@ -555,7 +556,7 @@ export const localityText = createDictionary({
     'fr-fr':
       "Mise à jour des localités {taskId:chaîne} Rapport d'incident - {date:chaîne}",
     'ru-ru':
-      'Обновление локальной инфраструктуры {taskId: string} Отчет о сбое - {date: string}',
+      'Обновление локальной среды {taskId: string} Отчет о сбое - {date: string}',
     'uk-ua':
       'Оновлення місцевості {taskId: string} Звіт про збій - {date: string}',
     'pt-br':
@@ -580,7 +581,7 @@ export const localityText = createDictionary({
     'de-ch': "Keine Lokalisierung mit GUID: '{guid:string}'",
     'es-es': "No hay localidad con guid: '{guid:string}'",
     'fr-fr': "Aucune localité avec guid : '{guid:string}'",
-    'ru-ru': "Нет локальной сети с guid: '{guid:string}'",
+    'ru-ru': "Нет локальности с guid: '{guid:string}'",
     'uk-ua': "Немає місцевості з guid: '{guid:string}'",
     'pt-br': "Nenhuma localidade com guid: '{guid:string}'",
     'hr-hr': "Nema lokaliteta s guid-om: '{guid:string}'",
