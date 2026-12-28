@@ -128,7 +128,7 @@ export const treeText = createDictionary({
     'ru-ru': 'Переместите "{nodeName:string}" сюда',
     'es-es': 'Mueva "{nodeName:string}" aquí',
     'fr-fr': 'Déplacer « {nodeName:string} » ici',
-    'uk-ua': 'Перемістіть "{nodeName:string}" сюди',
+    'uk-ua': 'Перемістити сюди "{nodeName:string}"',
     'de-ch': 'Verschiebe "{nodeName:string}" hierhin',
     'pt-br': 'Mova "{nodeName:string}" para cá',
     'hr-hr': 'Premjesti "{nodeName:string}" ovdje',
@@ -352,7 +352,7 @@ export const treeText = createDictionary({
     'ru-ru':
       'Выберите целевой объект для "{nodeName:string}", который будет синонимизирован.',
     'es-es':
-      'Seleccione un destino para que "{nodeName:string}" sea sinonimizado.',
+      'Seleccione un destino para que "{nodeName:string}" se convierta en sinónimo.',
     'fr-fr':
       'Sélectionnez une cible pour que « {nodeName:string} » y soit synonymisé',
     'uk-ua': 'Виберіть ціль для синонімізації "{nodeName:string}"',
