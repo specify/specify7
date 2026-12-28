@@ -192,7 +192,7 @@ exports[`field formatters are fetched and parsed correctly 1`] = `
     "field": "[literalField CollectionObject.catalogNumber]",
     "isSystem": true,
     "name": "CatalogNumberNumeric",
-    "originalIndex": 0,
+    "originalIndex": 6,
     "parts": [
       CatalogNumberNumericField {
         "autoIncrement": true,
@@ -228,7 +228,7 @@ exports[`field formatters are fetched and parsed correctly 1`] = `
     "field": "[literalField CollectionObject.catalogNumber]",
     "isSystem": true,
     "name": "CatalogNumberString",
-    "originalIndex": 0,
+    "originalIndex": 7,
     "parts": [
       VariableLengthAnyCharPart {
         "autoIncrement": false,
@@ -375,7 +375,7 @@ exports[`field formatters are fetched and parsed correctly 1`] = `
     "field": "[literalField CollectionObject.catalogNumber]",
     "isSystem": true,
     "name": "CatalogNumberNumeric",
-    "originalIndex": 0,
+    "originalIndex": 12,
     "parts": [
       CatalogNumberNumericField {
         "autoIncrement": true,

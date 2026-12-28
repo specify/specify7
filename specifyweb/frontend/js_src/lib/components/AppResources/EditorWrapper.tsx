@@ -32,7 +32,7 @@ import type { AppResourcesOutlet } from './index';
 import { globalResourceKey } from './tree';
 import type { ScopedAppResourceDir } from './types';
 import { appResourceSubTypes } from './types';
-import { replaceViewsetNameInXml } from './xmlUtils';
+import { getFieldFormatterTemplate, replaceViewsetNameInXml } from './xmlUtils';
 
 export function AppResourceView(): JSX.Element {
   return <Wrapper mode="appResources" />;
@@ -255,17 +255,20 @@ function useInitialData(
         toResource(resource, 'SpAppResource'),
         getAppResourceType
       );
-      if (typeof subType === 'string') {
-        const type = appResourceSubTypes[subType];
-        const useTemplate =
-          typeof type.name === 'string' &&
-          (!('useTemplate' in type) || type.useTemplate);
-        if (useTemplate)
-          return ajax(getAppResourceUrl(type.name, 'quiet'), {
-            headers: {},
-          }).then(({ data }) => replaceViewsetName(data));
-      }
-      return false;
+      if (typeof subType !== 'string') return false;
+      const type = appResourceSubTypes[subType];
+      if (
+        typeof type.name !== 'string' ||
+        ('useTemplate' in type && !type.useTemplate)
+      )
+        return false;
+
+      const { data } = await ajax(getAppResourceUrl(type.name, 'quiet'), {
+        headers: {},
+      });
+      return subType === 'uiFormatters'
+        ? getFieldFormatterTemplate(data)
+        : replaceViewsetName(data);
     }, [initialDataFrom, templateFile]),
     false
   )[0];
