@@ -2,17 +2,14 @@ import React from 'react';
 import { useOutletContext } from 'react-router';
 
 import { useLiveState } from '../../hooks/useLiveState';
-import { f } from '../../utils/functools';
-import type { RA } from '../../utils/types';
+import type { GetSet, RA } from '../../utils/types';
 import { defined } from '../../utils/types';
 import type { AppResourcesOutlet } from '../AppResources';
 import type { AppResourceTabProps } from '../AppResources/TabDefinitions';
 import type { SerializedResource } from '../DataModel/helperTypes';
 import type { Discipline } from '../DataModel/types';
 import { createXmlContext, XmlEditor } from '../Formatters';
-import { clearViewLocal, getViewSetApiUrl } from '../FormParse';
 import { SafeOutlet } from '../Router/RouterUtils';
-import { clearUrlCache } from '../RouterCommands/CacheBuster';
 import type { SpecToJson } from '../Syncer';
 import { updateXml } from '../Syncer/xmlToString';
 import { getOriginalSyncerInput } from '../Syncer/xmlUtils';
@@ -33,10 +30,7 @@ export function FormEditor(props: AppResourceTabProps): JSX.Element {
 }
 
 export type FormEditorOutlet = {
-  readonly viewSets: readonly [
-    ViewSets,
-    (viewSets: ViewSets, changedViewNames: RA<string>) => void,
-  ];
+  readonly viewSets: GetSet<ViewSets>;
   readonly disciplines: RA<SerializedResource<Discipline>>;
 };
 
@@ -45,7 +39,6 @@ export function FormEditorWrapper(): JSX.Element {
     parsed: [initialParsed],
     syncer: { deserializer },
     onChange: handleChange,
-    onSetCleanup: handleSetCleanup,
   } = React.useContext(FormEditorContext)!;
 
   const originalParsed = React.useRef<ViewSets | undefined>(undefined);
@@ -57,7 +50,6 @@ export function FormEditorWrapper(): JSX.Element {
     }, [initialParsed])
   );
 
-  const changedRef = React.useRef<ReadonlySet<string>>(new Set());
   const disciplines =
     useOutletContext<AppResourcesOutlet>().getSet[0].disciplines;
 
@@ -66,22 +58,9 @@ export function FormEditorWrapper(): JSX.Element {
       disciplines={disciplines}
       viewSets={[
         parsed,
-        (parsed, changedViewNames): void => {
-          changedRef.current = new Set([
-            ...changedRef.current,
-            ...changedViewNames,
-          ]);
+        (parsed): void => {
           setParsed(parsed);
           handleChange(() => updateXml(deserializer(parsed)));
-          handleSetCleanup(async () =>
-            Promise.all(
-              Array.from(changedRef.current, async (viewName) =>
-                clearUrlCache(getViewSetApiUrl(viewName)).then(() =>
-                  clearViewLocal(viewName)
-                )
-              )
-            ).then(f.void)
-          );
         },
       ]}
     />

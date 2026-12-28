@@ -10,6 +10,7 @@ import type {
   SpLocaleContainerItem,
 } from '../DataModel/types';
 import { softFail } from '../Errors/Crash';
+import { userPreferences } from '../Preferences/userPreferences';
 import { formatUrl } from '../Router/queryString';
 import type { WithFetchedStrings } from '../Toolbar/SchemaConfig';
 import { fetchContainerItems, fetchContainerString } from './data';
@@ -306,25 +307,28 @@ export function useSchemaConfigTable(tableName: string): {
 export const handleSchemaSaved = async (
   rawLanguage: string,
   tableName: string
-): Promise<void> =>
-  ping(
-    // Flush schema cache
-    formatUrl('/context/schema_localization.json', {
-      lang: rawLanguage,
-    }),
-    {
-      method: 'HEAD',
-      cache: 'no-cache',
-    }
-  )
-    // Reload the page after schema changes
-    .then((): void =>
-      globalThis.location.assign(
-        tableName === ''
-          ? `/specify/schema-config/${rawLanguage}/`
-          : `/specify/schema-config/${rawLanguage}/${tableName}/`
-      )
-    );
+): Promise<void> => {
+  // The active schema can inherit captions from the edited language.
+  const languages = new Set([
+    rawLanguage,
+    userPreferences.get('form', 'schema', 'language'),
+  ]);
+  await Promise.all(
+    Array.from(languages, async (lang) =>
+      ping(formatUrl('/context/schema_localization.json', { lang }), {
+        method: 'GET',
+        cache: 'reload',
+        headers: { Accept: 'application/json' },
+      })
+    )
+  );
+
+  globalThis.location.assign(
+    tableName === ''
+      ? `/specify/schema-config/${rawLanguage}/`
+      : `/specify/schema-config/${rawLanguage}/${tableName}/`
+  );
+};
 
 export const exportsForTests = {
   buildSaveRequests,

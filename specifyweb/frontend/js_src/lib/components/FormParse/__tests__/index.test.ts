@@ -2,6 +2,7 @@ import { overrideAjax } from '../../../tests/ajax';
 import { requireContext } from '../../../tests/helpers';
 import { theories } from '../../../tests/utils';
 import { Http } from '../../../utils/ajax/definitions';
+import { exportsForTests as cache, removeCache } from '../../../utils/cache';
 import type { RA } from '../../../utils/types';
 import { ensure, localized } from '../../../utils/types';
 import { removeKey } from '../../../utils/utils';
@@ -19,10 +20,10 @@ import {
   parseViewDefinition,
   resolveViewDefinition,
 } from '../index';
+import { invalidateViews } from '../viewCache';
 import { attachmentView } from '../webOnlyViews';
 
 const {
-  views,
   parseViewDefinitions,
   resolveAltView,
   parseFormTableDefinition,
@@ -244,16 +245,45 @@ describe('fetchView', () => {
     JSON.stringify(viewDefinition)
   );
   test('caches fetched view', async () => {
-    await expect(fetchView(viewName)).resolves.toEqual(viewDefinition);
-    expect(views[viewName]).toEqual(viewDefinition);
+    const first = await fetchView(viewName);
+    expect(first).toEqual(viewDefinition);
+    await expect(fetchView(viewName)).resolves.toBe(first);
   });
 
-  const secondViewName = 'abc2';
-  const secondViewDefinition = baseViewDefinition as ViewDefinition;
-  test('retries cached view', async () => {
-    views[secondViewName] = secondViewDefinition;
-    await expect(fetchView(secondViewName)).resolves.toEqual(viewDefinition);
-    expect(views[viewName]).toEqual(secondViewDefinition);
+  describe('after a view set is saved', () => {
+    const updated = { ...baseViewDefinition, name: 'Updated' };
+    const name = 'Edited';
+    const version = 123;
+    overrideAjax('/context/view.json?name=Edited', viewDefinition);
+    overrideAjax(`/context/view.json?name=Edited&version=${version}`, updated);
+
+    afterEach(() => {
+      jest.restoreAllMocks();
+      removeCache('forms', 'viewVersion');
+    });
+
+    test('an older request cannot refill the cache after a save', async () => {
+      const pending = fetchView(name);
+      jest.spyOn(Date, 'now').mockReturnValue(version);
+      invalidateViews();
+      await expect(pending).resolves.toEqual(viewDefinition);
+      await expect(fetchView(name)).resolves.toEqual(updated);
+    });
+
+    test('reopening a form uses the version saved in another tab', async () => {
+      await expect(fetchView(name)).resolves.toEqual(viewDefinition);
+      const key = cache.formatCacheKey('forms', 'viewVersion');
+      const newValue = version.toString();
+      localStorage.setItem(key, newValue);
+      globalThis.dispatchEvent(
+        new StorageEvent('storage', {
+          storageArea: localStorage,
+          key,
+          newValue,
+        })
+      );
+      await expect(fetchView(name)).resolves.toEqual(updated);
+    });
   });
 
   const notFoundViewName = 'abc3';

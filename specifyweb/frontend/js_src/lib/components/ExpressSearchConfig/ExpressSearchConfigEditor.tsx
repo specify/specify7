@@ -180,7 +180,6 @@ export function ExpressSearchConfigEditor({
   readonly initialXmlData?: string | null;
   readonly useResolvedConfig?: boolean;
   readonly resourceKey?: string;
-  readonly onSetCleanup?: AppResourceTabProps['onSetCleanup'];
 }): JSX.Element {
   /*
    * Keep a stable ref to `onChange` so effects that use it don't need to list
@@ -298,7 +297,6 @@ export function ExpressSearchConfigResourceEditor(
       resourceKey={String(props.resource.resource_uri)}
       useResolvedConfig={false}
       onChange={props.onChange}
-      onSetCleanup={props.onSetCleanup}
     />
   );
 }

@@ -57,7 +57,6 @@ describe('ExpressSearchConfigEditor', () => {
     mount(
       <ExpressSearchConfigEditor
         onChange={jest.fn()}
-        onSetCleanup={jest.fn()}
         onChangeJSON={onChangeJSON}
         initialXmlData={xml}
         useResolvedConfig={false}
@@ -100,10 +99,7 @@ describe('ExpressSearchConfigEditor', () => {
 
   test('renders loading state initially', async () => {
     const { getByText } = mount(
-      <ExpressSearchConfigEditor
-        onChange={jest.fn()}
-        onSetCleanup={jest.fn()}
-      />
+      <ExpressSearchConfigEditor onChange={jest.fn()} />
     );
     expect(getByText('Loading...')).toBeInTheDocument();
 
@@ -165,10 +161,7 @@ describe('ExpressSearchConfigEditor', () => {
 
   test('renders tabs after data load', async () => {
     const { findByRole } = mount(
-      <ExpressSearchConfigEditor
-        onChange={jest.fn()}
-        onSetCleanup={jest.fn()}
-      />
+      <ExpressSearchConfigEditor onChange={jest.fn()} />
     );
 
     expect(await findByRole('tablist')).toBeInTheDocument();
@@ -176,10 +169,7 @@ describe('ExpressSearchConfigEditor', () => {
 
   test('switches tabs correctly', async () => {
     const { findByRole, findByText, getByRole, user } = mount(
-      <ExpressSearchConfigEditor
-        onChange={jest.fn()}
-        onSetCleanup={jest.fn()}
-      />
+      <ExpressSearchConfigEditor onChange={jest.fn()} />
     );
 
     // Initial tab

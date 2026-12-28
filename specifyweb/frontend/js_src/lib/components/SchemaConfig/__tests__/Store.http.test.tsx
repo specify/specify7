@@ -1,6 +1,7 @@
 import { overrideAjax } from '../../../tests/ajax';
 import { requireContext } from '../../../tests/helpers';
 import { Http } from '../../../utils/ajax/definitions';
+import * as pingModule from '../../../utils/ajax/ping';
 import type { RA } from '../../../utils/types';
 import { addMissingFields } from '../../DataModel/addMissingFields';
 import type { SerializedResource } from '../../DataModel/helperTypes';
@@ -11,9 +12,45 @@ import {
 } from '../../DataModel/resource';
 import { serializeResource } from '../../DataModel/serializers';
 import type { SpLocaleContainer } from '../../DataModel/types';
+import { userPreferences } from '../../Preferences/userPreferences';
 import { fetchContainerItems, fetchContainerString } from '../data';
+import { handleSchemaSaved } from '../Store';
 
 requireContext();
+
+describe('handleSchemaSaved', () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  test.each([
+    { active: 'en', expected: ['en'] },
+    { active: 'en-us', expected: ['en', 'en-us'] },
+  ])(
+    'reloads the edited and active schemas once each ($active) before navigating',
+    async ({ active, expected }) => {
+      jest.spyOn(userPreferences, 'get').mockReturnValue(active as never);
+      const ping = jest
+        .spyOn(pingModule, 'ping')
+        .mockRejectedValue(new Error('Refresh failed'));
+
+      // A failed refresh must propagate to the import dialog without navigating.
+      await expect(handleSchemaSaved('en', 'Agent')).rejects.toThrow(
+        'Refresh failed'
+      );
+      expect(ping.mock.calls).toEqual(
+        expected.map((language) => [
+          `/context/schema_localization.json?lang=${language}`,
+          {
+            method: 'GET',
+            cache: 'reload',
+            headers: { Accept: 'application/json' },
+          },
+        ])
+      );
+    }
+  );
+});
 
 describe('fetchContainerItems', () => {
   const container = {

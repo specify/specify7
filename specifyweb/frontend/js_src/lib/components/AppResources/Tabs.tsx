@@ -42,7 +42,6 @@ export function AppResourcesTab({
   isFullScreen: [isFullScreen, _],
   onChange: handleChange,
   onSwitchToXmlEditor,
-  onSetCleanup: setCleanup,
   onSetSaveConfirmation: setSaveConfirmation,
   footer,
 }: {
@@ -58,7 +57,6 @@ export function AppResourcesTab({
     data: string | (() => string | null | undefined) | null
   ) => void;
   readonly onSwitchToXmlEditor?: () => void;
-  readonly onSetCleanup: (callback: () => Promise<void>) => void;
   readonly onSetSaveConfirmation: AppResourceTabProps['onSetSaveConfirmation'];
   readonly footer: JSX.Element;
 }): JSX.Element {
@@ -71,7 +69,6 @@ export function AppResourcesTab({
         resource={resource}
         onChange={handleChange}
         onSwitchToXmlEditor={onSwitchToXmlEditor}
-        onSetCleanup={setCleanup}
         onSetSaveConfirmation={setSaveConfirmation}
       />
     </ErrorBoundary>

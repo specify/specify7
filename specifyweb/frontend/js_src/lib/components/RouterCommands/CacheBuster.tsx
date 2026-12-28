@@ -9,19 +9,22 @@ import { commonText } from '../../localization/common';
 import { headerText } from '../../localization/header';
 import { Http } from '../../utils/ajax/definitions';
 import { ping } from '../../utils/ajax/ping';
+import { invalidateViews } from '../FormParse/viewCache';
 import { cachableUrls } from '../InitialContext';
 import { Dialog } from '../Molecules/Dialog';
 
 export const clearAllCache = async (): Promise<true> =>
   Promise.all(Array.from(cachableUrls, clearUrlCache)).then(() => {
     localStorage.clear();
+    invalidateViews();
     return true;
   });
 
+/** Reload the response body since Firefox can retain a cached GET after HEAD. */
 export const clearUrlCache = async (url: string): Promise<void> =>
   ping(url, {
-    method: 'HEAD',
-    cache: 'no-cache',
+    method: 'GET',
+    cache: 'reload',
     errorMode: 'silent',
     expectedErrors: [Http.NOT_FOUND, Http.NOT_ALLOWED],
   }).then(() => console.log(`Cleaned cache from ${url}`));

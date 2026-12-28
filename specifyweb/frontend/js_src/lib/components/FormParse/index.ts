@@ -8,6 +8,7 @@ import type { State } from 'typesafe-reducer';
 
 import { ajax } from '../../utils/ajax';
 import { Http } from '../../utils/ajax/definitions';
+import { getCache } from '../../utils/cache';
 import { f } from '../../utils/functools';
 import type { IR, R, RA } from '../../utils/types';
 import {
@@ -33,7 +34,6 @@ import {
   pushContext,
   setLogContext,
 } from '../Errors/logContext';
-import { cacheableUrl } from '../InitialContext';
 import { formatUrl } from '../Router/queryString';
 import type { SimpleXmlNode } from '../Syncer/xmlToJson';
 import { toSimpleXmlNode, xmlToJson } from '../Syncer/xmlToJson';
@@ -93,10 +93,12 @@ export type FormMode = 'edit' | 'search' | 'view';
 const defaultColumnDefinitionOs = 'lnx';
 
 let views: R<ViewDefinition | undefined> = {};
+let viewsVersion: number | undefined;
 
-export const getViewSetApiUrl = (viewName: string): string =>
+const getViewSetApiUrl = (viewName: string, version?: number): string =>
   formatUrl('/context/view.json', {
     name: viewName,
+    version,
     // Don't spam the console with errors needlessly
     quiet:
       // BUG: viewName is not always same as tableName, thus getTable() won't work
@@ -111,36 +113,30 @@ export function clearViewLocal(viewName: string): void {
 
 export const fetchView = async (
   name: string
-): Promise<ViewDefinition | undefined> =>
-  name in views
-    ? views[name]
-    : ajax(
-        /*
-         * NOTE: If getView hasn't yet been invoked, the view URL won't be
-         * marked as cachable
-         */
-        cacheableUrl(getViewSetApiUrl(name)),
-        {
-          headers: { Accept: 'text/plain' },
-          expectedErrors: [Http.NOT_FOUND],
-        }
-      )
-        .then(async ({ data, status }) => {
-          if (status === Http.NOT_FOUND)
-            console.error(
-              `Unable to find a view definition for the "${name}" view`
-            );
+): Promise<ViewDefinition | undefined> => {
+  // The editor may have saved a view set in another tab.
+  const version = getCache('forms', 'viewVersion');
+  if (viewsVersion !== version) {
+    viewsVersion = version;
+    views = {};
+  }
+  if (name in views) return views[name];
 
-          return status === Http.NOT_FOUND || status === Http.NO_CONTENT
-            ? undefined
-            : correctDefaultViewDefinition(JSON.parse(data) as ViewDefinition);
-        })
-        .then((viewDefinition) => {
-          // FEATURE: add an easy way to cache ajax responses:
-          views[name] = viewDefinition;
+  // An in-flight request must not repopulate a cache invalidated by a save.
+  const cache = views;
+  const { data, status } = await ajax(getViewSetApiUrl(name, version), {
+    headers: { Accept: 'text/plain' },
+    expectedErrors: [Http.NOT_FOUND],
+  });
+  if (status === Http.NOT_FOUND)
+    console.error(`Unable to find a view definition for the "${name}" view`);
 
-          return views[name];
-        });
+  cache[name] =
+    status === Http.NOT_FOUND || status === Http.NO_CONTENT
+      ? undefined
+      : await correctDefaultViewDefinition(JSON.parse(data) as ViewDefinition);
+  return cache[name];
+};
 
 // REFACTOR: Remove the need for this once Specify 7 has its own default forms
 async function correctDefaultViewDefinition(
@@ -595,7 +591,6 @@ const parseRows = async (
   );
 
 export const exportsForTests = {
-  views,
   parseViewDefinitions,
   resolveAltView,
   parseFormTableDefinition,

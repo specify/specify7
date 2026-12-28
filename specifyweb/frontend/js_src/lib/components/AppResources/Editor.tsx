@@ -29,6 +29,7 @@ import type {
   SpAppResourceData,
   SpViewSetObj as SpViewSetObject,
 } from '../DataModel/types';
+import { invalidateViews } from '../FormParse/viewCache';
 import { useResourceView } from '../Forms/BaseResourceView';
 import { SaveButton } from '../Forms/Save';
 import { AppTitle } from '../Molecules/AppTitle';
@@ -238,13 +239,6 @@ export function AppResourceEditor({
   const lastDataRef = React.useRef(lastData);
   lastDataRef.current = lastData;
   const possiblyChanged = typeof lastData === 'function';
-  const [cleanup, setCleanup] = React.useState<
-    (() => Promise<void>) | undefined
-  >(undefined);
-  const handleSetCleanup = React.useCallback(
-    (callback: (() => Promise<void>) | undefined) => setCleanup(() => callback),
-    []
-  );
   const [saveConfirmation, setSaveConfirmation] = React.useState<
     SaveConfirmation | undefined
   >(undefined);
@@ -376,7 +370,7 @@ export function AppResourceEditor({
               await appResourceData.save();
               if (appResource.specifyTable.name === 'SpAppResource')
                 await clearUrlCache(getAppResourceUrl(appResource.get('name')));
-              await cleanup?.();
+              else invalidateViews();
 
               setResourceData(
                 serializeResource(
@@ -434,7 +428,6 @@ export function AppResourceEditor({
             else setResourceData({ ...resourceData, data });
           }}
           onSwitchToXmlEditor={(): void => handleChangeTab(1)}
-          onSetCleanup={handleSetCleanup}
           onSetSaveConfirmation={setSaveConfirmation}
         />
       </AppResourceContext.Provider>
