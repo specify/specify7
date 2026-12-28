@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: support@specifysoftware.org\n"
-"PO-Revision-Date: 2026-12-28 01:52+0000\n"
+"PO-Revision-Date: 2026-12-28 17:52+0000\n"
 "Last-Translator: Google Translate <noreply-mt-google-translate@weblate.org>\n"
 "Language-Team: Ukrainian <https://hosted.weblate.org/projects/specify-7/"
 "preferences/uk/>\n"
@@ -91,7 +91,7 @@ msgstr "Використати системні налаштування"
 #: components/Preferences/UserDefinitions.tsx:293
 #, fuzzy
 msgid "inheritOsSettings"
-msgstr "Копіює значення з налаштувань вашої операційної системи"
+msgstr "Копіює значення з налаштувань операційної системи"
 
 #. 🟥Light mode. Used in: Components > Preferences > User Definitions
 #: components/Preferences/UserDefinitions.tsx:219
@@ -206,7 +206,7 @@ msgstr "Сімейство шрифтів"
 msgid "fontFamilyDescription"
 msgstr ""
 "Ви можете вказати будь-який шрифт, який є на вашому комп’ютері, навіть якщо "
-"його немає у списку. Також підтримується список шрифтів, розділених комами, "
+"його немає у списку. Також підтримується список шрифтів, розділений комами, "
 "де кожен наступний шрифт буде використано, якщо попередній недоступний."
 
 #. Used in: Components > Preferences > Renderers
@@ -411,7 +411,7 @@ msgstr ""
 #: components/Preferences/UserDefinitions.tsx:888
 #, fuzzy
 msgid "updatePageTitleFormDescription"
-msgstr "Чи слід оновлювати заголовок сторінки відповідно до поточного запису."
+msgstr "Чи оновлювати заголовок сторінки відповідно до поточного запису."
 
 #. Used in: Components > Preferences > User Definitions
 #: components/Preferences/UserDefinitions.tsx:1229
@@ -748,7 +748,7 @@ msgstr "Кількість порожніх рядків в кінці"
 #: components/Preferences/UserDefinitions.tsx:2191
 #, fuzzy
 msgid "autoWrapCols"
-msgstr "Перейти на інший бік, коли дістатися до крайньої колони"
+msgstr "Перейти на інший бік, досягнувши крайньої колони"
 
 #. Used in: Components > Preferences > User Definitions
 #: components/Preferences/UserDefinitions.tsx:2198
@@ -966,7 +966,7 @@ msgstr "Вкажіть значок мережі"
 #: components/Preferences/UserDefinitions.tsx:1047
 #, fuzzy
 msgid "useAccessibleFullDatePicker"
-msgstr "Використовуйте доступний повний вибір дати"
+msgstr "Використовуйте доступний засіб вибору повної дати"
 
 #. Used in: Components > Preferences > User Definitions
 #: components/Preferences/UserDefinitions.tsx:1054
@@ -1394,7 +1394,7 @@ msgstr "URL-адреса"
 #: components/Molecules/SyncAttachmentPicker.tsx:102
 #, fuzzy
 msgid "pickAttachment"
-msgstr "Виберіть вкладення"
+msgstr "Виберіть вкладений файл"
 
 #. Used in: Components > Molecules > Sync Attachment Picker
 #: components/Molecules/SyncAttachmentPicker.tsx:130
