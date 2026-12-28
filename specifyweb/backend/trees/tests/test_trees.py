@@ -107,6 +107,52 @@ class TestTreeSetup(ApiTests):
         self.collection.save()
 
 
+class TestRebuildFullname(TestTreeSetup):
+    def test_rebuilds_only_changed_names_in_requested_scope(self):
+        accepted = models.Taxon.objects.create(
+            name="Accepted",
+            rankid=0,
+            definition=self.taxontreedef,
+            definitionitem=self.taxon_root,
+        )
+        synonym = models.Taxon.objects.create(
+            name="Synonym",
+            rankid=10,
+            parent=accepted,
+            acceptedtaxon=accepted,
+            isaccepted=False,
+            definition=self.taxontreedef,
+            definitionitem=self.taxon_kingdom,
+        )
+        set_fullnames(self.taxontreedef, include_synonyms=True)
+        models.Taxon.objects.filter(pk=accepted.pk).update(fullname="accepted")
+        models.Taxon.objects.filter(pk=synonym.pk).update(fullname="stale")
+
+        client = Client()
+        client.force_login(self.specifyuser)
+        url = f"/trees/specify_tree/taxon/{self.taxontreedef.pk}/rebuild_fullname/"
+
+        response = client.post(url)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["changed"], {"accepted": 1, "synonyms": 0, "total": 1})
+        accepted.refresh_from_db()
+        synonym.refresh_from_db()
+        self.assertEqual(accepted.fullname, "Accepted")
+        self.assertEqual(synonym.fullname, "stale")
+
+        response = client.post(url + "?rebuild_synonyms=true")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["changed"], {"accepted": 0, "synonyms": 1, "total": 1})
+        synonym.refresh_from_db()
+        self.assertEqual(synonym.fullname, "Synonym")
+        self.assertEqual(synonym.accepted_id, accepted.pk)
+        self.assertEqual(client.post(url + "?rebuild_synonyms=true").json()["changed"]["total"], 0)
+
+        another_tree = models.Taxontreedef.objects.create(name="Out of scope")
+        response = client.post(f"/trees/specify_tree/taxon/{another_tree.pk}/rebuild_fullname/")
+        self.assertEqual(response.status_code, 404)
+
+
 class TestTree:
 
     def test_deleting_taxon_audits_cascaded_children(self):

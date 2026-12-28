@@ -250,6 +250,15 @@ export const headerText = createDictionary({
     'hr-hr': 'Popravak drveća je završen.',
     nb: 'Reparasjonen av treet er fullført.',
   },
+  treeOptions: {
+    'en-us': 'Tree options',
+    'ru-ru': 'Параметры дерева',
+    'es-es': 'Opciones del árbol',
+    'fr-fr': "Options de l'arbre",
+    'uk-ua': 'Параметри дерева',
+    'de-ch': 'Baumoptionen',
+    'pt-br': 'Opções da árvore',
+  },
   choose: {
     'en-us': 'Choose',
     'de-ch': 'Wählen',

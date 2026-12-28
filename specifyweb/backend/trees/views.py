@@ -28,7 +28,11 @@ from specifyweb.backend.stored_queries.group_concat import group_concat
 from specifyweb.backend.notifications.models import Message
 
 from specifyweb.backend.trees.default_tree_files import load_default_tree_json
-from specifyweb.backend.trees.utils import get_tree_defs_in_collection
+from specifyweb.backend.trees.utils import (
+    get_tree_defs_in_collection,
+    get_treedef_model,
+    get_treedef_scope_filters,
+)
 from specifyweb.backend.trees.defaults import create_default_tree_task, queue_create_default_tree_task, get_active_create_default_tree_tasks
 from specifyweb.specify.utils.field_change_info import FieldChangeInfo
 from specifyweb.backend.trees.ranks import tree_rank_count
@@ -472,6 +476,48 @@ def repair_tree(request, tree: TREE_TABLE):
     table = tree_model.name.lower()
     extras.renumber_tree(table)
     extras.validate_tree_numbering(table)
+
+
+@login_maybe_required
+@require_POST
+@transaction.atomic
+def rebuild_fullname(request, tree: TREE_TABLE, id: int):
+    """Rebuild fullname values for the specified tree definition.
+
+    By default only accepted (preferred) nodes are processed. Pass
+    ?rebuild_synonyms=true to also rebuild fullname values for synonym nodes.
+    """
+    check_permission_targets(
+        request.specify_collection.id,
+        request.specify_user.id,
+        [perm_target(tree).rebuild_fullname],
+    )
+
+    rebuild_synonyms = request.GET.get('rebuild_synonyms', 'false').lower() == 'true'
+
+    treedefs = get_treedef_model(tree).objects.filter(
+        get_treedef_scope_filters(request.specify_collection, tree)
+    ).distinct()
+    treedef = get_object_or_404(treedefs, id=id)
+
+    accepted_changed = extras.set_fullnames(treedef)
+
+    synonyms_changed = 0
+    if rebuild_synonyms:
+        synonyms_changed = extras.set_fullnames(treedef, synonyms_only=True)
+
+    payload = {
+        "success": True,
+        "rebuild_synonyms": rebuild_synonyms,
+        "changed": {
+            "accepted": accepted_changed,
+            "synonyms": synonyms_changed,
+            "total": accepted_changed + synonyms_changed,
+        },
+    }
+
+    return HttpResponse(toJson(payload), content_type="application/json")
+
 
 @tree_mutation
 def add_root(request, tree, treeid): 
