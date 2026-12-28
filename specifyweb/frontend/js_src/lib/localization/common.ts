@@ -974,7 +974,7 @@ export const commonText = createDictionary({
     'es-es': 'Mensaje de error de descarga',
     'fr-fr': "Message d'erreur de téléchargement",
     'uk-ua': 'Повідомлення про помилку завантаження',
-    'de-ch': 'Download-Fehlermeldung',
+    'de-ch': 'Downloadfehlermeldung',
     'pt-br': 'Mensagem de erro de download',
     'hr-hr': 'Poruka o pogrešci preuzimanja',
     nb: 'Last ned feilmelding',
