@@ -154,15 +154,16 @@ def _imported_archives(path: Path) -> list[Path]:
     return [p for p in versions.glob('*.sql.gz') if not p.is_symlink() and p.is_file()]
 
 
-def _select_archive(path: Path, task: dict | None) -> Path | None:
+def _archive_candidates(path: Path, task: dict | None) -> list[Path]:
+    """Only the latest-backup request may fall back to an older archive."""
     if task is not None and task.get('path') == str(path):
-        return path
+        return [path]
 
     imported = _imported_archives(path)
     if task is None:
         if path.is_file():
             imported.append(path)
-        return max(imported, key=lambda p: p.stat().st_mtime_ns, default=None)
+        return sorted(imported, key=lambda p: p.stat().st_mtime_ns, reverse=True)
 
     # A completion timestamp only bounds the write time. A missing generation
     # must never resolve to an earlier archive of the same size.
@@ -171,7 +172,7 @@ def _select_archive(path: Path, task: dict | None) -> Path | None:
         stat = candidate.stat()
         if stat.st_mtime_ns == task.get('mtime_ns') and stat.st_size == task.get('size'):
             matches.append(candidate)
-    return matches[0] if len(matches) == 1 else None
+    return matches if len(matches) == 1 else []
 
 
 def open_backup(
@@ -191,20 +192,18 @@ def open_backup(
             logger.exception('Could not migrate %s. Keep static access blocked and retry.', legacy)
         if task is not None and task.get('path') == str(legacy) and legacy.exists():
             return None
-        selected = _select_archive(path, task)
-        if selected is None:
-            return None
-        with ExitStack() as files:
-            archive = files.enter_context(selected.open('rb'))
-            stat = os.fstat(archive.fileno())
-            if task is not None and (
-                task.get('size') != stat.st_size
-                or task.get('mtime_ns') != stat.st_mtime_ns
-            ):
-                return None
-            if _complete_archive(archive):
-                files.pop_all()
-                return archive
+        for selected in _archive_candidates(path, task):
+            with ExitStack() as files:
+                archive = files.enter_context(selected.open('rb'))
+                stat = os.fstat(archive.fileno())
+                if task is not None and (
+                    task.get('size') != stat.st_size
+                    or task.get('mtime_ns') != stat.st_mtime_ns
+                ):
+                    return None
+                if _complete_archive(archive):
+                    files.pop_all()
+                    return archive
     except FileNotFoundError:
         return None
     except OSError:

@@ -62,6 +62,36 @@ class BackupTests(SimpleTestCase):
         with open_backup() as archive:
             self.assertEqual(archive.read(), ARCHIVE)
 
+    @patch.object(views, 'check_permission_targets')
+    @patch.object(views.Message.objects, 'filter')
+    @patch('celery.result.AsyncResult')
+    def test_only_latest_download_skips_corrupt_newer_archive(self, result, messages, check):
+        path = backup_path()
+        legacy = self.public / path.name
+        for modified, data in ((100, OLDER), (200, ARCHIVE)):
+            legacy.write_bytes(data)
+            os.utime(legacy, (modified, modified))
+            migrate_legacy_backups()
+        path.write_bytes(ARCHIVE[:-4])
+        os.utime(path, (300, 300))
+
+        previous = json.loads(views.backup_previous(self.request).content)
+        self.assertTrue(previous['exists'])
+        self.assertEqual(previous['size'], len(ARCHIVE))
+        self.assertEqual(previous['last_modified'], '1970-01-01T00:03:20Z')
+        with closing(views.backup_download(self.request)) as response:
+            self.assertEqual(b''.join(response.streaming_content), ARCHIVE)
+
+        metadata = {'size': path.stat().st_size, 'mtime_ns': path.stat().st_mtime_ns}
+        result.return_value.state = 'SUCCESS'
+        result.return_value.info = {'path': str(path), **metadata}
+        self.assertEqual(views.backup_download(self.request, 'task').status_code, 404)
+        messages.return_value.first.return_value = SimpleNamespace(content=json.dumps({
+            'type': 'backup-succeeded', 'file': path.name, **metadata,
+        }))
+        self.request.GET = {'notification': '7'}
+        self.assertEqual(views.backup_download(self.request).status_code, 404)
+
     def test_import_keeps_source_until_file_and_directories_are_durable(self):
         source = self.public / 'museum.sql.gz'
         source.write_bytes(ARCHIVE)
