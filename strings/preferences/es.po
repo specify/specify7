@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: support@specifysoftware.org\n"
-"PO-Revision-Date: 2026-12-28 01:52+0000\n"
+"PO-Revision-Date: 2026-12-28 17:51+0000\n"
 "Last-Translator: Google Translate <noreply-mt-google-translate@weblate.org>\n"
 "Language-Team: Spanish <https://hosted.weblate.org/projects/specify-7/"
 "preferences/es/>\n"
@@ -441,7 +441,7 @@ msgstr "Algoritmo de búsqueda (para relaciones con tablas de árbol)"
 #: components/Preferences/UserDefinitions.tsx:1259
 #, fuzzy
 msgid "startsWithInsensitive"
-msgstr "Comienza con (sin distinción de mayúsculas y minúsculas)"
+msgstr "Comienza con (sin distinción entre mayúsculas y minúsculas)"
 
 #. Used in: Components > Preferences > User Definitions
 #: components/Preferences/UserDefinitions.tsx:1192
@@ -561,9 +561,9 @@ msgstr "Campo utilizado por el botón de consulta de taxones"
 #, fuzzy
 msgid "queryButtonTaxonFieldDescription"
 msgstr ""
-"Seleccione si el botón de consulta del árbol de taxones filtra por taxón o "
-"por taxón preferido. El taxón preferido coincide con el recuento del árbol; "
-"el taxón sigue el taxón de determinación original."
+"Elija si el botón de consulta del árbol de taxones filtra por taxón o por "
+"taxón preferido. El taxón preferido coincide con el recuento del árbol; el "
+"taxón sigue el taxón de determinación original."
 
 #. Used in: Components > Preferences > User Definitions
 #: components/Preferences/UserDefinitions.tsx:1715
@@ -669,7 +669,7 @@ msgstr "Permite consultar datos de cualquier campo en cualquier tabla."
 #, fuzzy
 msgid "noRestrictionsModeWarning"
 msgstr ""
-"ADVERTENCIA: habilitar esta opción puede provocar la pérdida de datos o la "
+"ADVERTENCIA: habilitar esta función puede provocar la pérdida de datos o la "
 "corrupción de la base de datos. Asegúrese de saber lo que está haciendo."
 
 #. Used in: Components > Preferences > Index
