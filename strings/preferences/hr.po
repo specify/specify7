@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: support@specifysoftware.org\n"
-"PO-Revision-Date: 2026-12-28 01:54+0000\n"
+"PO-Revision-Date: 2026-12-28 17:52+0000\n"
 "Last-Translator: Google Translate <noreply-mt-google-translate@weblate.org>\n"
 "Language-Team: Croatian <https://hosted.weblate.org/projects/specify-7/"
 "preferences/hr/>\n"
@@ -504,7 +504,7 @@ msgstr ""
 #: components/Preferences/UserDefinitions.tsx:1213
 #, fuzzy
 msgid "highlightMatch"
-msgstr "Označi podudarni podniz"
+msgstr "Označi odgovarajući podniz"
 
 #. Used in: Components > Preferences > User Definitions
 #: components/Preferences/UserDefinitions.tsx:867
@@ -1001,7 +1001,7 @@ msgstr "Ograniči maksimalnu širinu polja"
 #: components/Preferences/UserDefinitions.tsx:2032
 #, fuzzy
 msgid "condenseQueryResults"
-msgstr "Sažeti rezultati upita"
+msgstr "Sažeti rezultate upita"
 
 #. Used in: Components > Preferences > User Definitions
 #: components/Preferences/UserDefinitions.tsx:561
