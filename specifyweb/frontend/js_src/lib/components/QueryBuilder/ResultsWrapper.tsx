@@ -1,5 +1,6 @@
 import React from 'react';
 
+import { notificationsText } from '../../localization/notifications';
 import { ajax } from '../../utils/ajax';
 import type { GetSet, RA } from '../../utils/types';
 import { keysToLowerCase, replaceItem } from '../../utils/utils';
@@ -30,6 +31,7 @@ import { emptySelection } from './selection';
 
 // TODO: [FEATURE] allow customizing this and other constants as make sense
 const fetchSize = 40;
+type AttachmentUrlWarning = 'unavailable' | 'protected';
 
 export function QueryResultsWrapper({
   createRecordSet,
@@ -79,13 +81,14 @@ export function QueryResultsWrapper({
     return props.queryRunCount === 0 ? null : (
       <div className="flex-1 snap-start">{loadingGif}</div>
     );
-  const { isLoading, sourceFields, ...newProps } = wrappedProps;
+  const { isLoading, sourceFields, attachmentUrlWarning, ...newProps } =
+    wrappedProps;
   const actions =
     newProps.executedQuery === undefined
       ? undefined
       : renderActions?.(newProps.executedQuery, sourceFields);
 
-  const queryResults = (
+  const resultsPane = (
     <div
       className="flex flex-1 snap-start overflow-hidden"
       ref={renderSplitPane === undefined ? undefined : splitContainerRef}
@@ -114,6 +117,20 @@ export function QueryResultsWrapper({
       </ErrorBoundary>
     </div>
   );
+
+  const queryResults =
+    attachmentUrlWarning === undefined ? (
+      resultsPane
+    ) : (
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <p role="status">
+          {attachmentUrlWarning === 'protected'
+            ? notificationsText.attachmentUrlAssetServerProtected()
+            : notificationsText.attachmentUrlAssetServerUnavailable()}
+        </p>
+        {resultsPane}
+      </div>
+    );
 
   return splitPane === undefined ? (
     queryResults
@@ -183,10 +200,12 @@ export const runQuery = async <ROW_TYPE extends QueryResultRow>(
     readonly limit: number;
     readonly offset: number;
     readonly recordSetId: number;
-  }> = {}
+  }> = {},
+  onAttachmentUrlWarning?: (warning: AttachmentUrlWarning | undefined) => void
 ): Promise<RA<ROW_TYPE>> =>
   ajax<{
     readonly results: RA<ROW_TYPE>;
+    readonly attachmentUrlWarning?: AttachmentUrlWarning;
   }>('/stored_query/ephemeral/', {
     method: 'POST',
     errorMode: 'dismissible',
@@ -196,7 +215,10 @@ export const runQuery = async <ROW_TYPE extends QueryResultRow>(
       ...query,
       ...extras,
     }),
-  }).then(({ data }) => data.results);
+  }).then(({ data }) => {
+    onAttachmentUrlWarning?.(data.attachmentUrlWarning);
+    return data.results;
+  });
 
 const runQueryCount = async (
   query: SerializedRecord<SpQuery> | SerializedResource<SpQuery>,
@@ -205,8 +227,14 @@ const runQueryCount = async (
     readonly limit: number;
     readonly recordSetId: number;
   }> = {}
-): Promise<number> =>
-  ajax<{ readonly count: number }>('/stored_query/ephemeral/', {
+): Promise<{
+  readonly count: number;
+  readonly attachmentUrlWarning?: AttachmentUrlWarning;
+}> =>
+  ajax<{
+    readonly count: number;
+    readonly attachmentUrlWarning?: AttachmentUrlWarning;
+  }>('/stored_query/ephemeral/', {
     method: 'POST',
     errorMode: 'dismissible',
     headers: { Accept: 'application/json' },
@@ -215,7 +243,7 @@ const runQueryCount = async (
       ...extras,
       countOnly: true,
     }),
-  }).then(({ data }) => data.count);
+  }).then(({ data }) => data);
 
 /**
  * Extracting the logic into a hook so that can be reused even outside the
@@ -244,6 +272,7 @@ export function useQueryResultsWrapper({
   | (PartialProps & {
       readonly isLoading: boolean;
       readonly sourceFields: RA<QueryField>;
+      readonly attachmentUrlWarning: AttachmentUrlWarning | undefined;
     })
   | undefined {
   /*
@@ -253,6 +282,7 @@ export function useQueryResultsWrapper({
   const [props, setProps] = React.useState<
     | (Omit<PartialProps, 'resultsRef' | 'selectedRows' | 'totalCount'> & {
         readonly sourceFields: RA<QueryField>;
+        readonly attachmentUrlWarning: AttachmentUrlWarning | undefined;
       })
     | undefined
   >(undefined);
@@ -307,16 +337,31 @@ export function useQueryResultsWrapper({
     };
 
     const fetchCount = async (): Promise<number> =>
-      runQueryCount(query, fetchPayload);
-    fetchCount()
-      .then((count) => {
-        if (generation === requestGeneration.current) setTotalCount(count);
-      })
-      .catch(raise);
+      (await runQueryCount(query, fetchPayload)).count;
+    const countRequest = runQueryCount(query, fetchPayload);
+    if (!isCountOnly)
+      countRequest
+        .then(({ count }) => {
+          if (generation === requestGeneration.current) setTotalCount(count);
+        })
+        .catch(raise);
 
     const initialData = isCountOnly
-      ? Promise.resolve(undefined)
-      : runQuery(query, { offset: 0, ...fetchPayload });
+      ? countRequest.then(({ count, attachmentUrlWarning }) => ({
+          initialData: undefined,
+          count,
+          attachmentUrlWarning,
+        }))
+      : (() => {
+          let attachmentUrlWarning: AttachmentUrlWarning | undefined;
+          return runQuery(query, { offset: 0, ...fetchPayload }, (warning) => {
+            attachmentUrlWarning = warning;
+          }).then((initialData) => ({
+            initialData,
+            count: undefined,
+            attachmentUrlWarning,
+          }));
+        })();
     const fieldSpecsAndFields = queryFieldsToFieldSpecs(
       table.name,
       displayedFields
@@ -327,10 +372,12 @@ export function useQueryResultsWrapper({
     const queryFields = fieldSpecsAndFields.map(([field]) => field);
 
     initialData
-      .then((initialData) => {
+      .then(({ initialData, count, attachmentUrlWarning }) => {
         if (generation !== requestGeneration.current) return;
+        if (count !== undefined) setTotalCount(count);
         setProps({
           sourceFields,
+          attachmentUrlWarning,
           executedQuery: {
             ...query,
             collectionId: forceCollection,

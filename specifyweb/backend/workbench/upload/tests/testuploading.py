@@ -42,6 +42,64 @@ class TreeMatchingTests(UploadTreeSetup):
     def setUp(self) -> None:
         super().setUp()
 
+    def test_attachment_sources_conflict_during_validation_and_upload(self):
+        plan = UploadTable(
+            name="Attachment",
+            wbcols={
+                "origfilename": parse_column_options("filename"),
+                "attachmentlocation": parse_column_options("location"),
+                "resourceurl": parse_column_options("url"),
+            },
+            overrideScope=None,
+            static={},
+            toMany={},
+            toOne={},
+        )
+        row = {
+            "filename": "image.jpg",
+            "location": "image.jpg",
+            "url": "https://example.org/image.jpg",
+        }
+        for no_commit in (True, False):
+            with self.subTest(no_commit=no_commit):
+                result = do_upload(
+                    self.collection, [row], plan, self.agent.id, no_commit=no_commit
+                )[0]
+                self.assertIsInstance(result.record_result, FailedBusinessRule)
+                self.assertEqual(
+                    result.record_result.payload["localizationKey"],
+                    "attachmentSourceConflict",
+                )
+                self.assertFalse(
+                    get_table("Attachment").objects.filter(
+                        attachmentlocation="image.jpg"
+                    ).exists()
+                )
+
+        legacy = get_table("Attachment").objects.create(
+            origfilename="image.jpg", attachmentlocation="image.jpg"
+        )
+        get_table("Attachment").objects.filter(id=legacy.id).update(
+            resourceurl="https://example.org/image.jpg"
+        )
+        result = do_upload(self.collection, [row], plan, self.agent.id)[0]
+        self.assertIsInstance(result.record_result, FailedBusinessRule)
+        self.assertEqual(
+            result.record_result.payload["localizationKey"],
+            "attachmentSourceConflict",
+        )
+
+        valid_rows = [
+            {
+                "filename": "external.jpg", "location": "",
+                "url": "https://example.org/a.jpg",
+            },
+            {"filename": "managed.jpg", "location": "managed.jpg", "url": ""},
+        ]
+        results = do_upload(self.collection, valid_rows, plan, self.agent.id)
+        for result in results:
+            self.assertIsInstance(result.record_result, Uploaded)
+
     def test_enforced_state(self) -> None:
         state = get_table("Geographytreedefitem").objects.get(name="State")
         state.isenforced = True

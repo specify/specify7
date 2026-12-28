@@ -1060,6 +1060,7 @@ def run_batch_edit_query(props: BatchEditProps):
             offset=offset,
             recordsetid=recordsetid,
             formatauditobjs=False,
+            resolve_attachment_urls=False,
             formatter_props=ObjectFormatterProps(
                 format_agent_type=True,
                 format_picklist=True,

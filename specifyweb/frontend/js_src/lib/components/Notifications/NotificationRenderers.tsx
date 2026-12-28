@@ -97,6 +97,19 @@ export const getNotificationHeading = (
   return heading?.(notification) ?? notificationsText.notifications();
 };
 
+function AttachmentUrlWarning({
+  notification,
+}: {
+  readonly notification: GenericNotification;
+}): JSX.Element | null {
+  const warning = notification.payload.attachmentUrlWarning;
+  return warning === 'unavailable' ? (
+    <p>{notificationsText.attachmentUrlAssetServerUnavailable()}</p>
+  ) : warning === 'protected' ? (
+    <p>{notificationsText.attachmentUrlAssetServerProtected()}</p>
+  ) : null;
+}
+
 export const notificationRenderers: IR<
   (notification: GenericNotification) => React.ReactNode
 > = {
@@ -105,6 +118,7 @@ export const notificationRenderers: IR<
     return (
       <>
         {getNotificationHeading(notification)}
+        <AttachmentUrlWarning notification={notification} />
         {filename !== null && (
           <Link.Success
             className="w-fit normal-case"
@@ -140,6 +154,7 @@ export const notificationRenderers: IR<
     return (
       <>
         {getNotificationHeading(notification)}
+        <AttachmentUrlWarning notification={notification} />
         <Link.Success
           className="w-fit"
           download
@@ -173,6 +188,7 @@ export const notificationRenderers: IR<
     return (
       <>
         {getNotificationHeading(notification)}
+        <AttachmentUrlWarning notification={notification} />
         <Link.Success
           className="w-fit"
           download
@@ -231,6 +247,7 @@ export const notificationRenderers: IR<
     return (
       <>
         {getNotificationHeading(notification)}
+        <AttachmentUrlWarning notification={notification} />
         <Link.Success
           className="w-fit"
           download
@@ -247,6 +264,7 @@ export const notificationRenderers: IR<
     return (
       <>
         {getNotificationHeading(notification)}
+        <AttachmentUrlWarning notification={notification} />
         <Link.Success
           className="w-fit"
           download

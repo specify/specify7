@@ -9,6 +9,14 @@ import { createDictionary } from './utils';
 // Refer to "Guidelines for Programmers" in ./README.md before editing this file
 
 export const notificationsText = createDictionary({
+  attachmentUrlAssetServerUnavailable: {
+    'en-us':
+      'Managed attachment URLs may be blank because the Asset Server is unavailable or unconfigured.',
+  },
+  attachmentUrlAssetServerProtected: {
+    'en-us':
+      'Managed attachment URLs may be blank because the Asset Server requires temporary read tokens.',
+  },
   notifications: {
     'en-us': 'Notifications',
     'ru-ru': 'Уведомления',

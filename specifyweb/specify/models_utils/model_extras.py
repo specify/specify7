@@ -1,6 +1,6 @@
 import logging
 
-from django.db import models
+from django.db import models, router, transaction
 from django.contrib.auth.base_user import BaseUserManager
 from django.conf import settings
 from specifyweb.specify.datamodel import Table
@@ -18,6 +18,30 @@ class ModelWithTable(models.Model):
     objects: models.Manager["ModelWithTable"]
     class Meta:
         abstract = True
+
+
+class Attachment(models.Model):
+    def save(self, *args, **kwargs):
+        if self.pk is None:
+            return super().save(*args, **kwargs)
+
+        using = (
+            kwargs.get('using')
+            or (args[2] if len(args) > 2 else None)
+            or router.db_for_write(type(self), instance=self)
+        )
+        if len(args) > 2:
+            args = (*args[:2], using, *args[3:])
+        else:
+            kwargs['using'] = using
+        with transaction.atomic(using=using):
+            # Keep the row locked through pre-save validation and the write.
+            type(self)._base_manager.using(using).select_for_update().filter(pk=self.pk).exists()
+            return super().save(*args, **kwargs)
+
+    class Meta:
+        abstract = True
+
 
 class SpecifyUserManager(BaseUserManager):
     def create_user(self, name, password=None):

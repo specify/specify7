@@ -60,6 +60,8 @@ export const className = {
   button: buttonClassName,
   link: 'link',
   icon: 'icon link',
+  neutralIcon:
+    'rounded p-1 hover:!text-inherit hover:bg-gray-400/20 active:!bg-gray-400/30 focus-visible:outline focus-visible:outline-2',
   secondaryButton,
   secondaryLightButton,
   niceButton,

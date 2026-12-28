@@ -1,14 +1,14 @@
 import React from 'react';
 
-import { useBooleanState } from '../../hooks/useBooleanState';
 import { useIsModified } from '../../hooks/useIsModified';
 import { attachmentsText } from '../../localization/attachments';
 import { commonText } from '../../localization/common';
 import type { GetSet } from '../../utils/types';
-import { localized } from '../../utils/types';
 import { Button } from '../Atoms/Button';
+import { className } from '../Atoms/className';
 import { Form } from '../Atoms/Form';
 import { icons } from '../Atoms/Icons';
+import { toTable } from '../DataModel/helpers';
 import type { AnySchema, SerializedResource } from '../DataModel/helperTypes';
 import type { SpecifyResource } from '../DataModel/legacyTypes';
 import {
@@ -16,16 +16,15 @@ import {
   serializeResource,
 } from '../DataModel/serializers';
 import type { SpecifyTable } from '../DataModel/specifyTable';
-import { tables } from '../DataModel/tables';
 import type { Attachment } from '../DataModel/types';
 import { SaveButton } from '../Forms/Save';
-import { Dialog } from '../Molecules/Dialog';
-import { userPreferences } from '../Preferences/userPreferences';
-import { AttachmentViewer } from './Viewer';
+import { Dialog, dialogClassNames } from '../Molecules/Dialog';
+import { hasTablePermission } from '../Permissions/helpers';
+import { AttachmentViewer, useAttachmentForm } from './Viewer';
 
 export function AttachmentDialog({
   attachment,
-  related,
+  related: [related, setRelated],
   onClose: handleClose,
   onChange: handleChange,
   onPrevious: handlePrevious,
@@ -44,25 +43,24 @@ export function AttachmentDialog({
     () => deserializeResource(attachment),
     [attachment]
   );
+  // Share the editable child with Save without mutating the gallery's cached parent.
+  const parent = React.useMemo(() => {
+    if (
+      related === undefined ||
+      related.getDependentResource('attachment')?.id !== resource.id
+    )
+      return undefined;
+    return new related.specifyTable.Resource({
+      ...related.toJSON(),
+      attachment: resource as never,
+    });
+  }, [related, resource]);
 
   const [form, setForm] = React.useState<HTMLFormElement | null>(null);
 
   const isModified = useIsModified(resource);
 
-  const [collapseFormByDefault] = userPreferences.use(
-    'attachments',
-    'behavior',
-    'collapseFormByDefault'
-  );
-  const [controlsVisiblePreference] = userPreferences.use(
-    'attachments',
-    'behavior',
-    'showControls'
-  );
-  const areControlsVisible = controlsVisiblePreference;
-  const preferCollapsed = collapseFormByDefault && areControlsVisible;
-
-  const [showMeta, , , toggleShowMeta] = useBooleanState(!preferCollapsed);
+  const [showMeta, toggleShowMeta] = useAttachmentForm();
 
   return (
     <Dialog
@@ -80,50 +78,54 @@ export function AttachmentDialog({
           {form !== null && (
             <SaveButton
               form={form}
-              resource={related[0] ?? resource}
+              resource={parent ?? resource}
+              saveRequired={isModified}
               onAdd={undefined}
               onSaved={(): void => {
-                handleChange(serializeResource(resource));
+                if (parent !== undefined) setRelated(parent);
+                const saved =
+                  parent?.getDependentResource('attachment') ?? resource;
+                handleChange(
+                  serializeResource(toTable(saved, 'Attachment') ?? resource)
+                );
                 handleClose();
               }}
             />
           )}
         </>
       }
+      className={{ container: dialogClassNames.wideContainer }}
       dimensionsKey="AttachmentViewer"
-      header={localized(
-        attachment.title ?? attachment.origFilename ?? tables.Attachment.label
-      )}
-      headerButtons={
-        <>
-          <span className="-ml-4 flex-1" />
-          <Button.Info onClick={toggleShowMeta}>
-            {showMeta ? attachmentsText.hideForm() : attachmentsText.showForm()}
-          </Button.Info>
-        </>
-      }
+      header={attachmentsText.attachments()}
       icon={icons.photos}
       onClose={handleClose}
     >
-      <div className="flex flex-1 gap-4 overflow-auto">
+      <div className="flex flex-1 gap-1 overflow-auto">
         {/* FEATURE: keyboard navigation support */}
         <Button.Icon
-          className="p-4"
+          className={className.neutralIcon}
           icon="chevronLeft"
           title={commonText.previous()}
           onClick={handlePrevious}
         />
-        <Form className="flex flex-1 !flex-row gap-8" forwardRef={setForm}>
+        <Form
+          className="min-w-0 flex-1 [container:gallery/inline-size]"
+          forwardRef={setForm}
+        >
           <AttachmentViewer
             attachment={resource}
-            related={related}
+            editable={
+              parent === undefined ||
+              hasTablePermission(parent.specifyTable.name, 'update')
+            }
+            related={[parent, setRelated]}
             showMeta={showMeta}
             onToggleSidebar={toggleShowMeta}
             onViewRecord={handleViewRecord}
           />
         </Form>
         <Button.Icon
-          className="p-4"
+          className={className.neutralIcon}
           icon="chevronRight"
           title={commonText.next()}
           onClick={handleNext}

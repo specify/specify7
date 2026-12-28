@@ -13,11 +13,12 @@ import { formsText } from '../../localization/forms';
 import { f } from '../../utils/functools';
 import type { GetOrSet } from '../../utils/types';
 import { Progress } from '../Atoms';
+import { icons } from '../Atoms/Icons';
 import { LoadingContext, ReadOnlyContext } from '../Core/Contexts';
 import { toTable } from '../DataModel/helpers';
 import type { AnySchema } from '../DataModel/helperTypes';
 import type { SpecifyResource } from '../DataModel/legacyTypes';
-import { getTable } from '../DataModel/tables';
+import { getTable, tables } from '../DataModel/tables';
 import type { Attachment } from '../DataModel/types';
 import { raise } from '../Errors/Crash';
 import { loadingBar } from '../Molecules';
@@ -25,21 +26,32 @@ import { Dialog } from '../Molecules/Dialog';
 import { FilePicker } from '../Molecules/FilePicker';
 import { ProtectedTable } from '../Permissions/PermissionDenied';
 import { collectionPreferences } from '../Preferences/collectionPreferences';
-import { userPreferences } from '../Preferences/userPreferences';
 import { AttachmentPluginSkeleton } from '../SkeletonLoaders/AttachmentPlugin';
-import { attachmentSettingsPromise, uploadFile } from './attachments';
-import { AttachmentViewer } from './Viewer';
+import {
+  attachmentSettingsPromise,
+  externalFileName,
+  uploadFile,
+} from './attachments';
+import type { MediaUrlState } from './MediaUrl';
+import { MediaUrlInput } from './MediaUrl';
+import { AttachmentViewer, useAttachmentForm } from './Viewer';
 
-export function AttachmentsPlugin(
-  props: Parameters<typeof ProtectedAttachmentsPlugin>[0]
-): JSX.Element | null {
+export function AttachmentsPlugin(props: {
+  readonly resource: SpecifyResource<AnySchema> | undefined;
+}): JSX.Element | null {
   const [available] = usePromise(attachmentSettingsPromise, true);
-  return available === undefined ? null : available ? (
+  // Keep the panel choice across slides, but reset pending uploads per record.
+  const [showMeta, toggleShowMeta] = useAttachmentForm();
+  return available === undefined ? null : (
     <ProtectedTable action="read" tableName="Attachment">
-      <ProtectedAttachmentsPlugin {...props} />
+      <ProtectedAttachmentsPlugin
+        {...props}
+        attachmentServerAvailable={available}
+        key={props.resource?.cid}
+        showMeta={showMeta}
+        onToggleSidebar={toggleShowMeta}
+      />
     </ProtectedTable>
-  ) : (
-    <p>{attachmentsText.attachmentServerUnavailable()}</p>
   );
 }
 
@@ -61,8 +73,14 @@ export function useAttachment(
 
 function ProtectedAttachmentsPlugin({
   resource,
+  attachmentServerAvailable,
+  showMeta,
+  onToggleSidebar,
 }: {
+  readonly showMeta: boolean;
+  readonly onToggleSidebar: (() => void) | undefined;
   readonly resource: SpecifyResource<AnySchema> | undefined;
+  readonly attachmentServerAvailable: boolean;
 }): JSX.Element | null {
   const [attachment, setAttachment] = useAttachment(resource);
   const isReadOnly = React.useContext(ReadOnlyContext);
@@ -73,50 +91,29 @@ function ProtectedAttachmentsPlugin({
   const related = useTriggerState(
     resource?.specifyTable.name === 'Attachment' ? undefined : resource
   );
-  const [collapseFormByDefault] = userPreferences.use(
-    'attachments',
-    'behavior',
-    'collapseFormByDefault'
-  );
-  const [controlsVisiblePreference] = userPreferences.use(
-    'attachments',
-    'behavior',
-    'showControls'
-  );
-  const areControlsVisible = controlsVisiblePreference;
-  const preferCollapsed = collapseFormByDefault && areControlsVisible;
 
-  const [showMeta, handleShowMeta, handleHideMeta, toggleShowMeta] =
-    useBooleanState(!preferCollapsed);
-
-  React.useEffect(() => {
-    if (typeof attachment !== 'object') return;
-    if (preferCollapsed) {
-      handleHideMeta();
-    } else {
-      handleShowMeta();
-    }
-  }, [attachment, handleHideMeta, handleShowMeta, preferCollapsed]);
   return attachment === undefined ? (
     <AttachmentPluginSkeleton />
   ) : (
     <div
-      className="flex h-full gap-4 overflow-x-auto"
+      className="flex h-full min-w-0"
       ref={filePickerContainer}
       tabIndex={-1}
     >
       {typeof attachment === 'object' ? (
         <AttachmentViewer
           attachment={attachment}
+          editable
           related={related}
           showMeta={showMeta}
-          onToggleSidebar={toggleShowMeta}
+          onToggleSidebar={onToggleSidebar}
           onViewRecord={undefined}
         />
       ) : isReadOnly ? (
         <p>{formsText.noData()}</p>
       ) : (
         <UploadAttachment
+          attachmentServerAvailable={attachmentServerAvailable}
           onUploaded={(attachment): void => {
             // Fix focus loss when <FilePicker would be removed from DOM
             filePickerContainer.current?.focus();
@@ -145,9 +142,12 @@ function ProtectedAttachmentsPlugin({
 
 export function UploadAttachment({
   onUploaded: handleUploaded,
+  attachmentServerAvailable,
 }: {
   readonly onUploaded: (attachment: SpecifyResource<Attachment>) => void;
+  readonly attachmentServerAvailable?: boolean;
 }): JSX.Element {
+  const [mediaUrl, setMediaUrl] = React.useState<MediaUrlState>({ value: '' });
   const [uploadProgress, setUploadProgress] = React.useState<
     number | true | undefined
   >(undefined);
@@ -159,10 +159,19 @@ export function UploadAttachment({
     'attachments',
     'attachment.is_public_default'
   );
+  const canUploadFile = attachmentServerAvailable ?? true;
 
-  return isFailed ? (
-    <p>{attachmentsText.attachmentServerUnavailable()}</p>
-  ) : typeof uploadProgress === 'object' ? (
+  const addExternalAttachment = (url: URL): void => {
+    const attachment = new tables.Attachment.Resource({
+      resourceurl: url.href,
+      origfilename: externalFileName(url),
+      title: url.hostname,
+      isPublic: attachmentIsPublicDefault,
+    });
+    handleUploaded(attachment);
+  };
+
+  return uploadProgress !== undefined ? (
     <Dialog
       buttons={undefined}
       header={attachmentsText.uploadingInline()}
@@ -177,27 +186,48 @@ export function UploadAttachment({
       </div>
     </Dialog>
   ) : (
-    <FilePicker
-      acceptedFormats={undefined}
-      onFileSelected={(file): void =>
-        loading(
-          uploadFile({
-            file,
-            handleProgress: setUploadProgress,
-            attachmentIsPublicDefault,
-          })
-            .then((attachment) =>
-              attachment === undefined
-                ? handleFailed()
-                : handleUploaded(attachment)
-            )
-            .catch((error) => {
-              handleFailed();
-              raise(error);
-            })
-            .finally(() => setUploadProgress(undefined))
-        )
-      }
-    />
+    <div className="flex w-full min-w-0 flex-wrap items-center gap-x-5 gap-y-3 self-start p-2">
+      {(isFailed || !canUploadFile) && (
+        <p className="flex basis-full items-center gap-2 text-sm" role="status">
+          {icons.exclamationCircle}
+          <span>{attachmentsText.attachmentServerUnavailable()}</span>
+        </p>
+      )}
+      {canUploadFile && (
+        <FilePicker
+          acceptedFormats={undefined}
+          containerClassName="min-h-20 min-w-0 grow basis-72 self-stretch"
+          onFileSelected={(file): void | false => {
+            if (mediaUrl.value.trim().length > 0) {
+              setMediaUrl({ ...mediaUrl, error: 'fileConflict' });
+              return false;
+            }
+            setUploadProgress(true);
+            loading(
+              uploadFile({
+                file,
+                handleProgress: setUploadProgress,
+                attachmentIsPublicDefault,
+              })
+                .then((attachment) =>
+                  attachment === undefined
+                    ? handleFailed()
+                    : handleUploaded(attachment)
+                )
+                .catch((error) => {
+                  handleFailed();
+                  raise(error);
+                })
+                .finally(() => setUploadProgress(undefined))
+            );
+          }}
+        />
+      )}
+      <MediaUrlInput
+        state={mediaUrl}
+        onApply={addExternalAttachment}
+        onChange={setMediaUrl}
+      />
+    </div>
   );
 }

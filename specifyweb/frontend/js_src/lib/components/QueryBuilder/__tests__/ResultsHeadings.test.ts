@@ -77,6 +77,23 @@ test('names an additional visible aggregation while keeping the default heading 
   ).toBeUndefined();
 });
 
+test('uses the media label in a result heading for a saved attachment aggregation', () => {
+  const path = [
+    'collectionObjectAttachments',
+    formatToManyIndex(1),
+    formattedEntry,
+  ];
+  const media = makeField(path, 'Attachment URLs');
+  expect(
+    getResultHeaderFormatSuffix(
+      media,
+      [makeField(path), media],
+      'CollectionObjectAttachment',
+      formatters
+    )
+  ).toBe(' (Associated Media)');
+});
+
 test('uses the same rule for formatted fields and ignores unrelated paths', () => {
   const path = [formattedEntry];
   const defaultField = makeField(path);

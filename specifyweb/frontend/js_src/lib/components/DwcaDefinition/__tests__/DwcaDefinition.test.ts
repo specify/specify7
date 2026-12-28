@@ -1446,6 +1446,30 @@ describe('DwCA query field term mapping', () => {
     ]);
   });
 
+  test.each(['attachment', 'resourceURL', 'attachmentLocation'])(
+    'automatically maps attachment %s to associatedMedia in the core',
+    (field) => {
+      const [mapping] = parseDefinition(
+        `<archive><core rowType="http://rs.tdwg.org/dwc/terms/Occurrence"><queries><query name="occurrence.csv" contextTableId="1"><field stringId="1,111-collectionObjectAttachments,41.attachment.${field}" /></query></queries></core></archive>`
+      );
+
+      expect(mapping?.terms).toEqual([
+        occurrenceId,
+        'http://rs.tdwg.org/dwc/terms/associatedMedia',
+      ]);
+    }
+  );
+
+  test('automatically maps an attachment aggregation to associatedMedia', () => {
+    const [mapping] = parseDefinition(
+      `<archive><core rowType="http://rs.tdwg.org/dwc/terms/Occurrence"><queries><query name="occurrence.csv" contextTableId="1"><field stringId="1,111-collectionObjectAttachments.collectionobjectattachment.collectionObjectAttachments" isRelFld="true" formatName="Attachment URLs" /></query></queries></core></archive>`
+    );
+    expect(mapping?.terms).toEqual([
+      occurrenceId,
+      'http://rs.tdwg.org/dwc/terms/associatedMedia',
+    ]);
+  });
+
   test('limits templates to the matching mapping', () => {
     const coreTemplate = defaultTemplates[0];
     const extensionTemplate = defaultTemplates[1];

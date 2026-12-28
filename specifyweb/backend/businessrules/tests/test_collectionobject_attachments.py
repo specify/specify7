@@ -2,6 +2,7 @@ from unittest.mock import patch
 
 from django.db.models.deletion import ProtectedError
 
+from specifyweb.backend.businessrules.exceptions import BusinessRuleException
 from specifyweb.backend.workbench.models import Spdataset, Spdatasetattachment
 from specifyweb.specify import models
 from specifyweb.specify.api.crud import (
@@ -12,6 +13,40 @@ from specifyweb.specify.tests.test_api import ApiTests, skip_perms_check
 
 
 class CollectionObjectAttachmentTests(ApiTests):
+    def test_api_rejects_nested_attachment_with_invalid_external_url(self):
+        with self.assertRaises(BusinessRuleException):
+            post_resource(
+                self.collection, self.agent, 'collectionobjectattachment', {
+                    'collectionobject': uri_for_model(
+                        'collectionobject', self.collectionobjects[0].id
+                    ),
+                    'ordinal': 0,
+                    'attachment': {
+                        'origfilename': 'image.jpg',
+                        'resourceurl': 'javascript:alert(1)',
+                    },
+                },
+            )
+        self.assertFalse(
+            models.Attachment.objects.filter(resourceurl='javascript:alert(1)').exists()
+        )
+
+    def test_api_rejects_attachment_with_both_sources(self):
+        with self.assertRaises(BusinessRuleException):
+            post_resource(
+                self.collection, self.agent, 'collectionobjectattachment', {
+                    'collectionobject': uri_for_model(
+                        'collectionobject', self.collectionobjects[0].id
+                    ),
+                    'ordinal': 0,
+                    'attachment': {
+                        'origfilename': 'image.jpg',
+                        'attachmentlocation': 'image.jpg',
+                        'resourceurl': 'https://example.org/image.jpg',
+                    },
+                },
+            )
+
     def _add_attachment(self, co, filename, ordinal=0):
         # File transfer is covered by uploadFile.test.ts; persist its metadata
         # through the same API service used to save record attachments.

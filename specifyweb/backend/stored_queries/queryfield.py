@@ -5,6 +5,10 @@ from typing import Any, NamedTuple, Literal
 
 from .query_ops import QueryOps, QUERYFIELD_OPERATION_NUMBER
 from .queryfieldspec import QueryFieldSpec
+from .attachment_urls import (
+    ATTACHMENT_URL_AGGREGATOR, attachment_link_relationship,
+    validate_attachment_aggregate_filter,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -14,6 +18,14 @@ QUREYFIELD_SORT_T = Literal[
     1,  # Ascending
     2  # Descending
 ]
+
+
+def _filter_is_absent(op_num, value, negate):
+    value_required = QueryOps.OPERATIONS[op_num] not in (
+        "op_true", "op_false", "op_empty", "op_trueornull", "op_falseornull",
+    )
+    return value == "" and value_required and not negate
+
 
 # REFACTOR: Base QueryField from this class, or merge the two classes
 class EphemeralField(NamedTuple):
@@ -64,6 +76,18 @@ class QueryField(NamedTuple):
             field.stringId, field.isRelFld)
 
         if field.isRelFld:
+            if (
+                field.formatName == ATTACHMENT_URL_AGGREGATOR
+                and fieldspec.is_relationship()
+                and fieldspec.get_field().type in ('one-to-many', 'many-to-many')
+                and attachment_link_relationship(fieldspec.table) is not None
+            ):
+                filter_value = field.startValue if value is None else value
+                op_num = (
+                    None if _filter_is_absent(field.operStart, filter_value, field.isNot)
+                    else field.operStart
+                )
+                validate_attachment_aggregate_filter(op_num, field.isNot)
             # force no filtering on formatted / aggregated fields
             value = ""
 
@@ -80,17 +104,7 @@ class QueryField(NamedTuple):
 
     def add_to_query(self, query, no_filter=False, formatauditobjs=False, collection=None, user=None):
         logger.info("adding field %s", self)
-        value_required_for_filter = QueryOps.OPERATIONS[self.op_num] not in (
-            "op_true",  # 6
-            "op_false",  # 7
-            "op_empty",  # 12
-            "op_trueornull",  # 13
-            "op_falseornull",  # 14
-        )
-
-        no_filter = no_filter or (
-            self.value == "" and value_required_for_filter and not self.negate
-        )
+        no_filter = no_filter or _filter_is_absent(self.op_num, self.value, self.negate)
 
         return self.fieldspec.add_to_query(
             query,

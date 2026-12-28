@@ -1,5 +1,6 @@
 import React from 'react';
 
+import { attachmentsText } from '../../localization/attachments';
 import { backEndText } from '../../localization/backEnd';
 import { preferencesText } from '../../localization/preferences';
 import { className } from '../Atoms/className';
@@ -146,7 +147,11 @@ function formatTreeBusinessRuleException(response: JsonResponse): JSX.Element {
  */
 export function resolveBackendLocalization(jsonResponseData: any): string {
   const localizationKey: string = jsonResponseData.localizationKey;
-  if (localizationKey === 'dwcaMissingRowType')
+  if (localizationKey === 'attachmentSourceConflict')
+    return attachmentsText.attachmentSourceConflict();
+  else if (localizationKey === 'invalidExternalResourceUrl')
+    return attachmentsText.invalidExternalResourceUrl();
+  else if (localizationKey === 'dwcaMissingRowType')
     return backEndText.dwcaMissingRowType();
   else if (localizationKey === 'dwcaMissingQueries')
     return backEndText.dwcaMissingQueries();

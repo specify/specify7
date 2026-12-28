@@ -69,7 +69,9 @@ const setAttachmentServerStatus = (newStatus: AttachmentServerStatus): void => {
 
 export const attachmentSettingsPromise = load<AttachmentSettings | IR<never>>(
   attachmentSettingsPath,
-  'application/json'
+  'application/json',
+  // A successful health check doesn't validate the browser's cached asset URLs.
+  true
 ).then(async (data) => {
   if (Object.keys(data).length > 0) {
     settings = data as AttachmentSettings;
@@ -85,6 +87,46 @@ export const attachmentSettingsPromise = load<AttachmentSettings | IR<never>>(
 });
 
 export const attachmentsAvailable = (): boolean => typeof settings === 'object';
+
+export const MAX_EXTERNAL_RESOURCE_URL_LENGTH = 1024;
+
+/** The schema requires a filename even for a link without an uploaded file. */
+export function externalFileName(url: URL): string {
+  const name = url.pathname.split('/').at(-1) ?? '';
+  if (!/\S\.\w+$/u.test(name)) return url.hostname;
+  try {
+    return decodeURIComponent(name).replaceAll(/[/\\]/gu, '_');
+  } catch {
+    // A valid URL can still have a malformed percent escape in the path.
+    return name;
+  }
+}
+
+type ExternalResourceURLValidation =
+  | { readonly normalizedUrl: string }
+  | { readonly error: 'invalid' | 'tooLong' };
+
+export function validateExternalResourceURL(
+  value: string
+): ExternalResourceURLValidation {
+  try {
+    const url = new URL(value.trim());
+    if (url.protocol !== 'http:' && url.protocol !== 'https:')
+      return { error: 'invalid' };
+    if (url.href.length > MAX_EXTERNAL_RESOURCE_URL_LENGTH)
+      return { error: 'tooLong' };
+    return { normalizedUrl: url.href };
+  } catch {
+    return { error: 'invalid' };
+  }
+}
+
+export function normalizeExternalResourceURL(
+  value: string
+): string | undefined {
+  const result = validateExternalResourceURL(value);
+  return 'normalizedUrl' in result ? result.normalizedUrl : undefined;
+}
 
 const checkAttachmentServer = async (): Promise<number> => {
   const { status } = await ajax('/attachment_gw/health/', {
@@ -266,7 +308,86 @@ export type AttachmentThumbnail = {
   readonly width: number;
   readonly height: number;
   readonly isServerBacked?: boolean;
+  readonly externalFallback?: string;
 };
+
+export type ExternalPagePreview = {
+  readonly thumbnail: string | null;
+  readonly mediaType?: 'audio' | 'model' | 'video';
+  readonly title?: string;
+  readonly description?: string;
+  readonly favicon?: string;
+};
+
+const externalThumbnailCache = new Map<
+  string,
+  { readonly expires: number; readonly result: Promise<ExternalPagePreview> }
+>();
+const maxExternalThumbnailCacheEntries = 100;
+
+export async function resolveExternalPreview(
+  url: string
+): Promise<ExternalPagePreview> {
+  const now = Date.now();
+  for (const [key, entry] of externalThumbnailCache)
+    if (entry.expires <= now) externalThumbnailCache.delete(key);
+  const cached = externalThumbnailCache.get(url);
+  if (cached !== undefined) {
+    externalThumbnailCache.delete(url);
+    externalThumbnailCache.set(url, cached);
+    return cached.result;
+  }
+  if (externalThumbnailCache.size >= maxExternalThumbnailCacheEntries) {
+    const oldest = externalThumbnailCache.keys().next().value;
+    if (oldest !== undefined) externalThumbnailCache.delete(oldest);
+  }
+
+  const result = ajax<ExternalPagePreview>(
+    '/attachment_gw/external_thumbnail/',
+    {
+      method: 'POST',
+      headers: { Accept: 'application/json' },
+      body: { url },
+      errorMode: 'silent',
+      expectedErrors: [429, Http.BAD_GATEWAY, Http.UNAVAILABLE],
+    }
+  ).then(({ data, status }) => {
+    if (status !== Http.OK)
+      throw new Error('External thumbnail resolution failed');
+    return data;
+  });
+  externalThumbnailCache.set(url, {
+    expires: now + 24 * 60 * 60 * 1000,
+    result,
+  });
+  try {
+    return await result;
+  } catch (error) {
+    if (externalThumbnailCache.get(url)?.result === result)
+      externalThumbnailCache.delete(url);
+    throw error;
+  }
+}
+
+export function externalMediaType(
+  url: string,
+  mimeType: string | null
+): string {
+  if (typeof mimeType === 'string' && mimeType.length > 0) return mimeType;
+  const extension = new URL(url).pathname.split('.').at(-1)?.toLowerCase();
+  if (
+    ['jpg', 'jpeg', 'png', 'gif', 'webp', 'tif', 'tiff'].includes(
+      extension ?? ''
+    )
+  )
+    return 'image/unknown';
+  if (['mp4', 'mov', 'webm', 'avi', 'm4v', 'ogv'].includes(extension ?? ''))
+    return 'video/unknown';
+  if (['mp3', 'wav', 'ogg', 'flac'].includes(extension ?? ''))
+    return 'audio/unknown';
+  if (extension === 'pdf') return 'application/pdf';
+  return 'text/html';
+}
 
 export async function fetchThumbnail(
   attachment: SerializedResource<Attachment>,
@@ -276,6 +397,20 @@ export async function fetchThumbnail(
     'attachmentThumbnailSize'
   )
 ): Promise<AttachmentThumbnail | undefined> {
+  const externalUrl = normalizeExternalResourceURL(
+    attachment.resourceURL ?? ''
+  );
+  if (externalUrl !== undefined)
+    return {
+      src: externalUrl,
+      alt: undefined,
+      width: scale,
+      height: scale,
+      externalFallback: iconForMimeType(
+        externalMediaType(externalUrl, attachment.mimeType)
+      ).src,
+    };
+
   const mimeType = attachment.mimeType ?? undefined;
   const thumbnail =
     mimeType === undefined || thumbnailable.has(mimeType)

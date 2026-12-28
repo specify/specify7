@@ -27,6 +27,7 @@ import { hasTablePermission } from '../Permissions/helpers';
 import { userPreferences } from '../Preferences/userPreferences';
 import { reportEvents } from '../Reports/events';
 import { UnloadProtectDialog } from '../Router/UnloadProtect';
+import type { ResourceViewProps } from './BaseResourceView';
 import { useResourceView } from './BaseResourceView';
 import { DeleteButtonWrapped } from './DeleteButton';
 import { SaveButton } from './Save';
@@ -109,6 +110,7 @@ export function ResourceView<SCHEMA extends AnySchema>({
   onDeleted: handleDeleted = handleClose,
   children,
   viewName,
+  filterRow,
   title: titleOverride,
   onParentDeleted: handleParentDeleted,
   onParentSaved: handleParentSaved,
@@ -121,11 +123,13 @@ export function ResourceView<SCHEMA extends AnySchema>({
   isCollapsed,
   preHeaderButtons,
   containerRef,
+  subFormRef,
   isInRecordSet,
 }: {
   readonly isLoading?: boolean;
   readonly resource: SpecifyResource<SCHEMA> | undefined;
   readonly viewName?: string;
+  readonly filterRow?: ResourceViewProps<SCHEMA>['filterRow'];
   readonly headerButtons?: (
     specifyNetworkBadge: JSX.Element | undefined,
     showParentResourceButton: JSX.Element | undefined
@@ -151,6 +155,7 @@ export function ResourceView<SCHEMA extends AnySchema>({
   readonly isCollapsed?: boolean;
   readonly preHeaderButtons?: JSX.Element | undefined;
   readonly containerRef?: React.RefObject<HTMLDivElement>;
+  readonly subFormRef?: React.RefObject<HTMLDivElement> | undefined;
   readonly isInRecordSet?: boolean;
 }): JSX.Element {
   const [isDeleted, setDeleted, setNotDeleted] = useBooleanState();
@@ -197,6 +202,7 @@ export function ResourceView<SCHEMA extends AnySchema>({
     jsxFormatted,
     specifyNetworkBadge,
   } = useResourceView({
+    filterRow,
     isLoading,
     isSubForm,
     mode: propsToFormMode(isReadOnly, isInSearchDialog),
@@ -363,15 +369,8 @@ export function ResourceView<SCHEMA extends AnySchema>({
       </>
     );
 
-    return isSubForm ? (
-      <DataEntry.SubForm>
-        <DataEntry.SubFormHeader>
-          {preHeaderButtons}
-          <DataEntry.SubFormTitle>
-            {customTitle ?? jsxFormatted}
-          </DataEntry.SubFormTitle>
-          {headerComponents}
-        </DataEntry.SubFormHeader>
+    if (isSubForm) {
+      const subFormBody = (
         <div
           className={
             isCollapsed
@@ -385,8 +384,27 @@ export function ResourceView<SCHEMA extends AnySchema>({
         >
           {formattedChildren}
         </div>
-      </DataEntry.SubForm>
-    ) : (
+      );
+      return (
+        <DataEntry.SubForm>
+          <DataEntry.SubFormHeader>
+            {preHeaderButtons}
+            <DataEntry.SubFormTitle>
+              {customTitle ?? jsxFormatted}
+            </DataEntry.SubFormTitle>
+            {headerComponents}
+          </DataEntry.SubFormHeader>
+          {/* Keep temporary scroll space outside the current attachment's border. */}
+          {subFormRef === undefined ? (
+            subFormBody
+          ) : (
+            <div ref={subFormRef}>{subFormBody}</div>
+          )}
+        </DataEntry.SubForm>
+      );
+    }
+
+    return (
       <>
         <Container.FullGray>
           <Container.Center className="!w-auto">

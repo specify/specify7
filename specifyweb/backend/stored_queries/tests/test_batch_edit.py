@@ -111,6 +111,19 @@ class QueryConstructionTests(SQLAlchemySetup):
             self, QueryConstructionTests.test_session_context
         )
 
+    @patch("specifyweb.backend.attachment_gw.views.server_urls", {"read": "https://assets.example/fileget"})
+    def test_attachment_resource_url_remains_raw_in_batch_edit(self):
+        models.Attachment.objects.create(
+            origfilename="image.jpg", attachmentlocation="image.jpg", resourceurl=None
+        )
+        field = BatchEditPack._query_field(
+            QueryFieldSpec.from_path(("Attachment", "resourceURL")), 0
+        )._replace(op_num=12)
+        headers, rows, _, _, _ = run_batch_edit_query(self.build_props([field], "Attachment"))
+        self.assertIn("Attachment resourceURL", headers)
+        url_index = headers.index("Attachment resourceURL")
+        self.assertTrue(any(row[url_index] is None for row in rows))
+
     def test_query_construction(self):
         self.maxDiff = None
         query = json.load(open("specifyweb/backend/stored_queries/tests/static/co_query.json"))

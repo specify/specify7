@@ -42,6 +42,133 @@ export const attachmentsText = createDictionary({
     'hr-hr': 'Poslužitelj priloga nije dostupan',
     nb: 'Vedleggsserveren utilgjengelig',
   },
+  addExternalResource: {
+    'en-us': 'Link Media',
+    'ru-ru': 'Привязать медиафайл',
+    'es-es': 'Vincular contenido multimedia',
+    'fr-fr': 'Lier un média',
+    'uk-ua': 'Прив’язати медіафайл',
+    'de-ch': 'Medien verknüpfen',
+    'pt-br': 'Vincular mídia',
+    'hr-hr': 'Poveži medij',
+    nb: 'Koble til mediefil',
+  },
+  editMediaUrl: {
+    'en-us': 'Edit Media URL',
+    'ru-ru': 'Изменить URL-адрес медиафайла',
+    'es-es': 'Editar URL del contenido multimedia',
+    'fr-fr': 'Modifier l’URL du média',
+    'uk-ua': 'Змінити URL-адресу медіафайлу',
+    'de-ch': 'Medien-URL bearbeiten',
+    'pt-br': 'Editar URL da mídia',
+    'hr-hr': 'Uredi URL medija',
+    nb: 'Rediger nettadresse til mediefil',
+  },
+  linkedMedia: {
+    'en-us': 'Linked Media',
+    'ru-ru': 'Связанный медиафайл',
+    'es-es': 'Contenido multimedia vinculado',
+    'fr-fr': 'Média lié',
+    'uk-ua': 'Пов’язаний медіафайл',
+    'de-ch': 'Verknüpfte Medien',
+    'pt-br': 'Mídia vinculada',
+    'hr-hr': 'Povezani medij',
+    nb: 'Tilknyttet mediefil',
+  },
+  externalResourceUrl: {
+    'en-us': 'Media URL',
+    'ru-ru': 'URL-адрес медиафайла',
+    'es-es': 'URL del contenido multimedia',
+    'fr-fr': 'URL du média',
+    'uk-ua': 'URL-адреса медіафайлу',
+    'de-ch': 'Medien-URL',
+    'pt-br': 'URL da mídia',
+    'hr-hr': 'URL medija',
+    nb: 'Nettadresse til mediefil',
+  },
+  mediaUrlDescription: {
+    'en-us':
+      'Enter a URL to link to externally hosted media, such as an image, audio recording, video, or 3D model.',
+    'ru-ru':
+      'Укажите ссылку на изображение, аудиозапись, видео или 3D-модель на другом сайте.',
+    'es-es':
+      'Introduce el enlace a una imagen, grabación de audio, vídeo o modelo 3D de otro sitio.',
+    'fr-fr':
+      'Indiquez le lien vers une image, un enregistrement audio, une vidéo ou un modèle 3D hébergé sur un autre site.',
+    'uk-ua':
+      'Вкажіть посилання на зображення, аудіозапис, відео або 3D-модель на іншому сайті.',
+    'de-ch':
+      'Verlinken Sie ein extern gespeichertes Bild, eine Tonaufnahme, ein Video oder ein 3D-Modell.',
+    'pt-br':
+      'Insira o link de uma imagem, gravação de áudio, vídeo ou modelo 3D hospedado em outro site.',
+    'hr-hr':
+      'Unesite poveznicu na sliku, zvučnu snimku, videozapis ili 3D model s drugog web-mjesta.',
+    nb: 'Lenk til et bilde, et lydopptak, en video eller en 3D-modell på et annet nettsted.',
+  },
+  invalidExternalResourceUrl: {
+    'en-us': 'Enter a valid HTTP or HTTPS media URL.',
+    'ru-ru': 'Укажите действительный HTTP- или HTTPS-адрес медиафайла.',
+    'es-es':
+      'Introduce una URL HTTP o HTTPS válida para el contenido multimedia.',
+    'fr-fr': 'Saisissez une URL HTTP ou HTTPS valide pour le média.',
+    'uk-ua': 'Введіть дійсну HTTP- або HTTPS-адресу медіафайлу.',
+    'de-ch': 'Geben Sie eine gültige Medien-URL mit HTTP oder HTTPS ein.',
+    'pt-br': 'Insira uma URL HTTP ou HTTPS válida para a mídia.',
+    'hr-hr': 'Unesite valjani HTTP ili HTTPS URL medija.',
+    nb: 'Skriv inn en gyldig HTTP- eller HTTPS-adresse til mediefilen.',
+  },
+  externalResourceUrlTooLong: {
+    'en-us': 'Media URL must be 1,024 characters or fewer.',
+    'ru-ru': 'URL-адрес медиафайла не может содержать более 1024 символов.',
+    'es-es':
+      'La URL del contenido multimedia debe tener 1024 caracteres como máximo.',
+    'fr-fr': 'L’URL du média ne doit pas dépasser 1 024 caractères.',
+    'uk-ua': 'URL-адреса медіафайлу має містити не більше 1024 символів.',
+    'de-ch': 'Die Medien-URL darf höchstens 1024 Zeichen enthalten.',
+    'pt-br': 'A URL da mídia deve ter no máximo 1.024 caracteres.',
+    'hr-hr': 'URL medija može imati najviše 1024 znaka.',
+    nb: 'Nettadressen til mediefilen kan ha høyst 1024 tegn.',
+  },
+  attachmentSourceConflict: {
+    'en-us': 'An attachment cannot have both a media URL and a managed file.',
+    'ru-ru':
+      'Вложение не может одновременно содержать ссылку на медиафайл и файл на сервере вложений.',
+    'es-es':
+      'Un adjunto no puede tener a la vez una URL de contenido multimedia y un archivo gestionado.',
+    'fr-fr':
+      'Une pièce jointe ne peut pas contenir à la fois une URL de média et un fichier géré par Specify.',
+    'uk-ua':
+      'Вкладення не може одночасно містити посилання на медіафайл і файл на сервері вкладень.',
+    'de-ch':
+      'Ein Anhang kann nicht gleichzeitig eine Medien-URL und eine verwaltete Datei enthalten.',
+    'pt-br':
+      'Um anexo não pode ter uma URL de mídia e um arquivo gerenciado ao mesmo tempo.',
+    'hr-hr':
+      'Prilog ne može istodobno sadržavati URL medija i datoteku na poslužitelju priloga.',
+    nb: 'Et vedlegg kan ikke ha både en nettadresse til en mediefil og en fil på vedleggsserveren.',
+  },
+  clearExternalUrlBeforeUpload: {
+    'en-us': 'Clear the media URL before uploading a file.',
+    'ru-ru': 'Перед загрузкой файла удалите ссылку на медиафайл.',
+    'es-es': 'Borra la URL del contenido multimedia antes de subir un archivo.',
+    'fr-fr': 'Effacez l’URL du média avant d’importer un fichier.',
+    'uk-ua': 'Перед завантаженням файлу видаліть посилання на медіафайл.',
+    'de-ch': 'Entfernen Sie die Medien-URL, bevor Sie eine Datei hochladen.',
+    'pt-br': 'Apague a URL da mídia antes de enviar um arquivo.',
+    'hr-hr': 'Izbrišite URL medija prije prijenosa datoteke.',
+    nb: 'Fjern nettadressen til mediefilen før du laster opp en fil.',
+  },
+  openExternalResource: {
+    'en-us': 'Open Media',
+    'ru-ru': 'Открыть медиафайл',
+    'es-es': 'Abrir contenido multimedia',
+    'fr-fr': 'Ouvrir le média',
+    'uk-ua': 'Відкрити медіафайл',
+    'de-ch': 'Medien öffnen',
+    'pt-br': 'Abrir mídia',
+    'hr-hr': 'Otvori medij',
+    nb: 'Åpne mediefil',
+  },
   attachmentServerUnavailableDescription: {
     'en-us': 'Setup your attachment server',
     'es-es': 'Configura tu servidor de archivos adjuntos',

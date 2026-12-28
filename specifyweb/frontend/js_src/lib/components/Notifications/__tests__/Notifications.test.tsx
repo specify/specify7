@@ -13,6 +13,7 @@ import { UnloadProtectsContext } from '../../Router/UnloadProtect';
 import { Notifications } from '../Notifications';
 import {
   getNotificationHeading,
+  notificationRenderers,
   type GenericNotification,
 } from '../NotificationRenderers';
 import { useNotificationsFetch } from '../hooks';
@@ -44,6 +45,30 @@ test('unknown notification types use the generic heading', () => {
     'Notifications'
   );
 });
+
+test.each([
+  ['dwca-export-complete', 'unavailable', /unavailable or unconfigured/],
+  ['query-export-to-csv-complete', 'protected', /temporary read tokens/],
+  ['feed-item-updated', 'unavailable', /unavailable or unconfigured/],
+])(
+  'shows attachment URL warnings in %s notifications',
+  (type, warning, text) => {
+    const notification = makeNotification('1', type, 'export.zip');
+    const view = mount(
+      <>
+        {notificationRenderers[type]?.({
+          ...notification,
+          payload: {
+            ...notification.payload,
+            attachmentUrlWarning: warning as LocalizedString,
+          },
+        })}
+      </>
+    );
+    expect(view.getByText(text)).toBeInTheDocument();
+    expect(view.getByRole('link')).toBeInTheDocument();
+  }
+);
 
 // [Notifications] Show the download link after a backup
 test('shows the completed backup and download link', async () => {
