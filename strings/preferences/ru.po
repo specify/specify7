@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: support@specifysoftware.org\n"
-"PO-Revision-Date: 2026-12-28 01:52+0000\n"
+"PO-Revision-Date: 2026-12-28 17:51+0000\n"
 "Last-Translator: Google Translate <noreply-mt-google-translate@weblate.org>\n"
 "Language-Team: Russian <https://hosted.weblate.org/projects/specify-7/"
 "preferences/ru/>\n"
@@ -358,7 +358,7 @@ msgstr "Цвет акцента дерева"
 #: components/Preferences/UserDefinitions.tsx:1865
 #, fuzzy
 msgid "synonymColor"
-msgstr "Синоним цвета"
+msgstr "цвет синонима"
 
 #. Used in: Components > Preferences > User Definitions
 #: components/Preferences/UserDefinitions.tsx:2301
@@ -1000,7 +1000,7 @@ msgstr "Отобразить границы вокруг дочерних пре
 #: components/Preferences/UserDefinitions.tsx:1033
 #, fuzzy
 msgid "limitMaxFieldWidth"
-msgstr "Ограничить максимальную ширину поля"
+msgstr "Ограничение максимальной ширины поля"
 
 #. Used in: Components > Preferences > User Definitions
 #: components/Preferences/UserDefinitions.tsx:2032
@@ -1245,8 +1245,8 @@ msgstr ""
 #, fuzzy
 msgid "autoPopulateDescription"
 msgstr ""
-"При открытии диалогового окна слияния объединенная запись автоматически "
-"заполняется значениями из дубликатов."
+"При открытии диалога слияния объединенная запись автоматически заполняется "
+"значениями из дубликатов."
 
 #. Used in: Components > Preferences > User Definitions
 #: components/Preferences/UserDefinitions.tsx:2119
@@ -1366,7 +1366,7 @@ msgstr "Автоматическое воспроизведение медиаф
 #: components/Preferences/UserDefinitions.tsx:339
 #, fuzzy
 msgid "useCustomTooltips"
-msgstr "Используйте современные всплывающие подсказки."
+msgstr "Используйте современные всплывающие подсказки"
 
 #. Used in: Components > Preferences > User Definitions
 #: components/Preferences/UserDefinitions.tsx:1272
@@ -1421,7 +1421,7 @@ msgstr "Расширенная ссылка на изображение"
 #: components/Preferences/UserDefinitions.tsx:699
 #, fuzzy
 msgid "customLogoCollapsed"
-msgstr "Свернутая ссылка на изображение"
+msgstr "URL свернутого изображения"
 
 #. Used in: Components > Preferences > User Definitions
 #: components/Preferences/UserDefinitions.tsx:696
@@ -1566,8 +1566,8 @@ msgstr ""
 #, fuzzy
 msgid "inheritanceCatNumberPref"
 msgstr ""
-"Включить наследование {catalogNumberFieldName: string} для соседних "
-"элементов {collectionObjectGroupTableName: string}"
+"Включить наследование {catalogNumberFieldName: string} для соседних таблиц "
+"{collectionObjectGroupTableName: string}"
 
 #. Used in: Components > Preferences > Collection Definitions
 #: components/Preferences/CollectionDefinitions.tsx:262
@@ -1589,7 +1589,7 @@ msgstr ""
 #: components/Preferences/CollectionDefinitions.tsx:37
 #, fuzzy
 msgid "scopeEntireTablePicklists"
-msgstr "Область действия: Списки выбора \"Вся таблица\""
+msgstr "Область действия: Выпадающие списки \"Вся таблица\""
 
 #. Used in: Components > Preferences > Collection Definitions
 #: components/Preferences/CollectionDefinitions.tsx:38
