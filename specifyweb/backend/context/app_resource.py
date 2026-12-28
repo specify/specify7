@@ -336,6 +336,8 @@ def merge_formatters(custom_xml, default_xml):
             custom_root.append(element)
             custom_keys.add(key)
 
+    # Inherit backstop aggregators for tables without a custom default,
+    # including the targets of many-to-many relationships.
     default_aggregators = default_root.find('aggregators')
     if default_aggregators is not None:
         custom_aggregators = custom_root.find('aggregators')
@@ -355,20 +357,23 @@ def merge_formatters(custom_xml, default_xml):
             if custom_aggregators is not None else set()
         )
         for element in default_aggregators.findall('aggregator'):
-            if element.get('name') not in required_aggregators or (
-                element.get('class'), element.get('name')
-            ) in existing:
+            class_name = element.get('class')
+            name = element.get('name')
+            key = (class_name, name)
+            if key in existing or (
+                class_name in custom_default_classes and name not in required_aggregators
+            ):
                 continue
             if custom_aggregators is None:
                 custom_aggregators = ElementTree.SubElement(custom_root, 'aggregators')
             if (
-                element.get('class') in custom_default_classes
+                class_name in custom_default_classes
                 and element.get('default') is not None
             ):
                 element = copy.deepcopy(element)
                 element.attrib.pop('default')
             custom_aggregators.append(element)
-            existing.add((element.get('class'), element.get('name')))
+            existing.add(key)
     
     # Convert the merged XML tree back to a string
     return ElementTree.tostring(custom_root, encoding='utf-8').decode('utf-8')

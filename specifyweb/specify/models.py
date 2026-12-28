@@ -7422,11 +7422,18 @@ class Treatmentevent(models.Model):
     # Relationships: Many-to-One
     accession = models.ForeignKey('Accession', db_column='AccessionID', related_name='treatmentevents', null=True, on_delete=protect_with_blockers)
     authorizedby = models.ForeignKey('Agent', db_column='AuthorizedByID', related_name='+', null=True, on_delete=protect_with_blockers)
-    collectionobject = models.ForeignKey('CollectionObject', db_column='CollectionObjectID', related_name='treatmentevents', null=True, on_delete=models.CASCADE)
     createdbyagent = models.ForeignKey('Agent', db_column='CreatedByAgentID', related_name='+', null=True, on_delete=protect_with_blockers)
     division = models.ForeignKey('Division', db_column='DivisionID', related_name='+', null=True, on_delete=protect_with_blockers)
     modifiedbyagent = models.ForeignKey('Agent', db_column='ModifiedByAgentID', related_name='+', null=True, on_delete=protect_with_blockers)
     performedby = models.ForeignKey('Agent', db_column='PerformedByID', related_name='+', null=True, on_delete=protect_with_blockers)
+
+    collectionobjects = models.ManyToManyField(
+        'CollectionObject',
+        through='Treatmentevent_collectionobject',
+        through_fields=('treatmentevent', 'collectionobject'),
+        related_name='treatmentevents',
+        blank=True,
+    )
 
     class Meta:
         db_table = 'treatmentevent'
@@ -7440,6 +7447,25 @@ class Treatmentevent(models.Model):
 
     
     save = partialmethod(custom_save)
+
+class Treatmentevent_collectionobject(models.Model):
+    id = models.AutoField(primary_key=True, db_column='TreatmentEventCollectionObjectID')
+    treatmentevent = models.ForeignKey(
+        'Treatmentevent', db_column='TreatmentEventID', on_delete=models.CASCADE, related_name='+'
+    )
+    collectionobject = models.ForeignKey(
+        'Collectionobject', db_column='CollectionObjectID', on_delete=models.CASCADE, related_name='+'
+    )
+
+    class Meta:
+        db_table = 'treatmentevent_collectionobject'
+        constraints = [
+            models.UniqueConstraint(
+                fields=['treatmentevent', 'collectionobject'],
+                name='treatmentevent_collectionobject_pair',
+            )
+        ]
+
 
 class Treatmenteventattachment(models.Model):
     specify_model = datamodel.get_table_strict('treatmenteventattachment')

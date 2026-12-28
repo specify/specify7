@@ -280,6 +280,9 @@ export function searchFields({
         // this should be re-enabled.
         if (
           relationship.isVirtual ||
+          (!spec.includeReadOnly &&
+            relationship.type === 'many-to-many' &&
+            !relationship.supportsManyToManyLinks) ||
           fieldSearchExcludedTables.has(relationship.relatedTable.name)
         )
           return false;

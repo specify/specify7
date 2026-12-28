@@ -1,10 +1,11 @@
 import csv
 import io
+import json
 from datetime import datetime
 from decimal import Decimal
 from uuid import uuid4
 
-from jsonschema import validate  # type: ignore
+from jsonschema import Draft7Validator, validate  # type: ignore
 
 from specifyweb.backend.businessrules.rules.cogtype_rules import (
     SYSTEM_COGTYPES_PICKLIST,
@@ -18,7 +19,8 @@ from specifyweb.backend.workbench.upload.auditor import DEFAULT_AUDITOR_PROPS
 from .base import UploadTestsBase
 from ..parsing import filter_and_upload
 from ..treerecord import TreeRecord, BoundTreeRecord, TreeDefItemWithParseResults
-from ..upload import do_upload, do_upload_csv
+from ..upload import do_upload, do_upload_csv, unupload_dataset, unupload_record
+from ..upload_results_schema import schema as upload_results_schema
 from ..upload_plan_schema import schema, parse_plan, parse_column_options
 from ..upload_result import (
     Uploaded,
@@ -762,6 +764,256 @@ class CogParentUploadTests(UploadTestsBase):
         )
         self.assertEqual(join.parentcog, self.parent_cog)
 class UploadTests(UploadTestsBase):
+
+    def test_nested_project_link_under_matched_collecting_event_rolls_back(self):
+        from specifyweb.backend.workbench.models import Spdataset
+
+        project = get_table('Project').objects.create(
+            collectionmemberid=self.collection.pk, projectname='Nested project',
+        )
+        plan = parse_plan({
+            'baseTableName': 'collectingevent',
+            'uploadable': {'uploadTable': {
+                'wbcols': {'stationfieldnumber': 'Station'},
+                'static': {}, 'toOne': {},
+                'toMany': {'collectionobjects': [{
+                    'wbcols': {'catalognumber': 'Catalog Number'},
+                    'static': {}, 'toOne': {},
+                    'toMany': {'projects': [{
+                        'wbcols': {'projectname': 'Project'},
+                        'static': {}, 'toOne': {},
+                    }]},
+                }]},
+            }},
+        })
+        rows = [{'Station': 'Nested link test', 'Catalog Number': '101',
+                 'Project': project.projectname}]
+        initial, = do_upload(
+            self.collection, [{**rows[0], 'Project': ''}], plan, self.agent.id,
+        )
+        self.assertFalse(initial.contains_failure(), initial)
+        event = get_table('CollectingEvent').objects.get(pk=initial.get_id())
+        specimen = event.collectionobjects.get()
+        other_specimen = get_table('CollectionObject').objects.create(
+            collection=self.collection, collectionmemberid=self.collection.pk,
+            catalognumber='102',
+        )
+        project.collectionobjects.add(other_specimen)
+        results = do_upload(self.collection, rows, plan, self.agent.id)
+        for result in results:
+            self.assertIsInstance(result.record_result, Matched, result)
+            self.assertEqual(result.get_id(), event.pk)
+        self.assertCountEqual(project.collectionobjects.all(), [specimen, other_specimen])
+
+        dataset = Spdataset.objects.create(
+            name='Nested project rollback', importedfilename='nested.csv',
+            columns=list(rows[0]), data=[list(row.values()) for row in rows],
+            collection=self.collection, specifyuser=self.agent.specifyuser,
+            rowresults=json.dumps([result.to_json() for result in results]),
+        )
+        unupload_dataset(dataset, self.agent)
+
+        self.assertCountEqual(project.collectionobjects.all(), [other_specimen])
+        self.assertCountEqual(event.collectionobjects.all(), [specimen])
+
+    def test_new_nested_project_under_matched_collecting_event_rolls_back(self):
+        from specifyweb.backend.workbench.models import Spdataset
+
+        plan = parse_plan({
+            'baseTableName': 'collectingevent',
+            'uploadable': {'uploadTable': {
+                'wbcols': {'stationfieldnumber': 'Station'},
+                'static': {}, 'toOne': {},
+                'toMany': {'collectionobjects': [{
+                    'wbcols': {'catalognumber': 'Catalog Number'},
+                    'static': {}, 'toOne': {},
+                    'toMany': {'projects': [{
+                        'wbcols': {'projectname': 'Project'},
+                        'static': {}, 'toOne': {},
+                    }]},
+                }]},
+            }},
+        })
+        rows = [{'Station': 'Nested link test', 'Catalog Number': '101',
+                 'Project': 'New nested project'}]
+        initial, = do_upload(
+            self.collection, [{**rows[0], 'Project': ''}], plan, self.agent.id,
+        )
+        self.assertFalse(initial.contains_failure(), initial)
+        event = get_table('CollectingEvent').objects.get(pk=initial.get_id())
+        specimen = event.collectionobjects.get()
+        results = do_upload(self.collection, rows, plan, self.agent.id)
+        for result in results:
+            self.assertIsInstance(result.record_result, Matched, result)
+            self.assertEqual(result.get_id(), event.pk)
+        projects = get_table('Project').objects
+        project = projects.get(projectname='New nested project')
+        self.assertCountEqual(project.collectionobjects.all(), [specimen])
+
+        dataset = Spdataset.objects.create(
+            name='Nested project rollback', importedfilename='nested.csv',
+            columns=list(rows[0]), data=[list(row.values()) for row in rows],
+            collection=self.collection, specifyuser=self.agent.specifyuser,
+            rowresults=json.dumps([result.to_json() for result in results]),
+        )
+        unupload_dataset(dataset, self.agent)
+
+        self.assertFalse(projects.filter(pk=project.pk).exists())
+        self.assertCountEqual(event.collectionobjects.all(), [specimen])
+
+    def test_new_project_through_matched_preparation_rolls_back(self):
+        from specifyweb.backend.workbench.models import Spdataset
+        from ..disambiguation import DisambiguationInfo
+
+        plan = parse_plan({
+            'baseTableName': 'preparation',
+            'uploadable': {'uploadTable': {
+                'wbcols': {'barcode': 'Barcode'},
+                'static': {},
+                'toOne': {'preptype': {'uploadTable': {
+                    'wbcols': {'name': 'Prep Type'}, 'static': {}, 'toOne': {},
+                }}, 'collectionobject': {'uploadTable': {
+                    'wbcols': {'catalognumber': 'Catalog Number'},
+                    'static': {}, 'toOne': {},
+                    'toMany': {'projects': [{
+                        'wbcols': {'projectname': 'Project'},
+                        'static': {}, 'toOne': {},
+                    }]},
+                }}},
+            }},
+        })
+        rows = [{'Barcode': 'Nested project test', 'Catalog Number': '101', 'Prep Type': 'Nested test type',
+                 'Project': 'New nested project'}]
+        initial, = do_upload(
+            self.collection, [{**rows[0], 'Project': ''}], plan, self.agent.id,
+        )
+        self.assertFalse(initial.contains_failure(), initial)
+        preparation = get_table('Preparation').objects.get(pk=initial.get_id())
+        specimen = preparation.collectionobject
+        alternate = get_table('CollectionObject').objects.create(
+            collection=self.collection, collectionmemberid=self.collection.pk,
+            catalognumber='102',
+        )
+        result, = do_upload(
+            self.collection, [{**rows[0], 'Catalog Number': alternate.catalognumber}],
+            plan, self.agent.id, [DisambiguationInfo({(): preparation.pk})],
+        )
+        self.assertIsInstance(result.record_result, Matched, result)
+        self.assertEqual(result.get_id(), preparation.pk)
+        projects = get_table('Project').objects
+        project = projects.get(projectname='New nested project')
+        self.assertCountEqual(project.collectionobjects.all(), [specimen])
+
+        dataset = Spdataset.objects.create(
+            name='Nested project rollback', importedfilename='nested.csv',
+            columns=list(rows[0]), data=[list(row.values()) for row in rows],
+            collection=self.collection, specifyuser=self.agent.specifyuser,
+            rowresults=json.dumps([result.to_json()]),
+        )
+        unupload_dataset(dataset, self.agent)
+
+        self.assertFalse(projects.filter(pk=project.pk).exists())
+        preparation.refresh_from_db()
+        self.assertEqual(preparation.collectionobject, specimen)
+
+    def test_new_nested_project_under_matched_preparation(self):
+        from specifyweb.backend.workbench.models import Spdataset
+
+        plan = parse_plan({
+            'baseTableName': 'preparation',
+            'uploadable': {'uploadTable': {
+                'wbcols': {'barcode': 'Barcode'},
+                'static': {},
+                'toOne': {'preptype': {'uploadTable': {
+                    'wbcols': {'name': 'Prep Type'}, 'static': {}, 'toOne': {},
+                }}, 'collectionobject': {'uploadTable': {
+                    'wbcols': {'catalognumber': 'Catalog Number'},
+                    'static': {}, 'toOne': {},
+                    'toMany': {'projects': [{
+                        'wbcols': {'projectname': 'Project'},
+                        'static': {}, 'toOne': {},
+                    }]},
+                }}},
+            }},
+        })
+        row = {
+            'Barcode': 'Matched preparation project test',
+            'Catalog Number': '101',
+            'Prep Type': 'Matched preparation type',
+            'Project': '',
+        }
+        initial, = do_upload(self.collection, [row], plan, self.agent.id)
+        self.assertFalse(initial.contains_failure(), initial)
+
+        result, = do_upload(
+            self.collection,
+            [{**row, 'Project': 'New project under matched preparation'}],
+            plan,
+            self.agent.id,
+        )
+        self.assertIsInstance(result.record_result, Matched, result)
+        project = get_table('Project').objects.get(
+            projectname='New project under matched preparation',
+        )
+        specimen = get_table('Preparation').objects.get(
+            pk=initial.get_id(),
+        ).collectionobject
+        self.assertCountEqual(project.collectionobjects.all(), [specimen])
+
+        dataset = Spdataset.objects.create(
+            name='Matched preparation project rollback',
+            importedfilename='matched-preparation.csv',
+            columns=list(row),
+            data=[list({**row, 'Project': 'New project under matched preparation'}.values())],
+            collection=self.collection,
+            specifyuser=self.agent.specifyuser,
+            rowresults=json.dumps([result.to_json()]),
+        )
+        unupload_dataset(dataset, self.agent)
+
+        self.assertFalse(get_table('Project').objects.filter(pk=project.pk).exists())
+        self.assertCountEqual(specimen.projects.all(), [])
+
+    def test_upload_links_to_a_shared_project_and_rolls_back_only_new_links(self):
+        from ..disambiguation import DisambiguationInfo
+
+        Project = get_table('Project')
+        project = Project.objects.create(
+            collectionmemberid=self.collection.pk, projectname='Shared Project',
+        )
+        plan = parse_plan({
+            'baseTableName': 'collectionobject',
+            'uploadable': {'uploadTable': {
+                'wbcols': {'catalognumber': 'Catalog Number'},
+                'static': {}, 'toOne': {},
+                'toMany': {'projects': [{
+                    'wbcols': {'projectname': 'Project'}, 'static': {}, 'toOne': {},
+                }]},
+            }},
+        })
+        CollectionObject = get_table('CollectionObject')
+        original_rows = [{'Catalog Number': number} for number in ('101', '102')]
+        initial = do_upload(self.collection, [{**row, 'Project': ''} for row in original_rows], plan, self.agent.id)
+        self.assertTrue(all(not result.contains_failure() for result in initial), initial)
+        first, second = [CollectionObject.objects.get(pk=result.get_id()) for result in initial]
+        project.collectionobjects.add(first)
+        rows = [{**row, 'Project': project.projectname} for row in original_rows]
+
+        results = do_upload(
+            self.collection, rows, plan, self.agent.id,
+            [None, DisambiguationInfo({(): second.pk})],
+        )
+        self.assertTrue(all(not result.contains_failure() for result in results), results)
+        self.assertEqual(results[1].get_id(), second.pk)
+        self.assertCountEqual(project.collectionobjects.all(), [first, second])
+        self.assertEqual(Project.objects.count(), 1)
+        serialized = [result.to_json() for result in results]
+        Draft7Validator(upload_results_schema).validate(serialized)
+        for result in reversed(serialized):
+            unupload_record(UploadResult.from_json(result), self.agent)
+
+        self.assertEqual(list(project.collectionobjects.all()), [first])
+        self.assertTrue(CollectionObject.objects.filter(pk=second.pk).exists())
 
     def test_upload_taxon_to_non_default_tree(self) -> None:
         taxon_model = get_table("Taxon")

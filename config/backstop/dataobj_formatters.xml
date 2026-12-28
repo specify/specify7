@@ -441,6 +441,21 @@
 			</fields>
 		</switch>
 	</format>
+	<format name="Project" title="Project" class="edu.ku.brc.specify.datamodel.Project" default="true">
+		<switch single="true">
+			<fields>
+				<field>projectName</field>
+			</fields>
+		</switch>
+	</format>
+	<format name="TreatmentEvent" title="Treatment Event" class="edu.ku.brc.specify.datamodel.TreatmentEvent" default="true">
+		<switch single="true">
+			<fields>
+				<field>treatmentNumber</field>
+				<field sep=" - ">type</field>
+			</fields>
+		</switch>
+	</format>
 	<format name="ReferenceWork" title="ReferenceWork" class="edu.ku.brc.specify.datamodel.ReferenceWork" default="true">
 		<switch single="true">
 			<fields>
@@ -658,10 +673,12 @@
 		<aggregator name="PermitAttachment" title="PermitAttachment" class="edu.ku.brc.specify.datamodel.PermitAttachment" default="true" separator="; " ending="" format="identity" orderfieldname="ordinal"/>
 		<aggregator name="Preparation" title="Preparation" class="edu.ku.brc.specify.datamodel.Preparation" default="true" separator="; " ending="" format="Preparation"/>
 		<aggregator name="PreparationAttachment" title="PreparationAttachment" class="edu.ku.brc.specify.datamodel.PreparationAttachment" default="true" separator="; " ending="" format="identity" orderfieldname="ordinal"/>
+		<aggregator name="Project" title="Project" class="edu.ku.brc.specify.datamodel.Project" default="true" separator="; " ending="" format="Project"/>
 		<aggregator name="ReferenceWorkAttachment" title="ReferenceWorkAttachment" class="edu.ku.brc.specify.datamodel.ReferenceWorkAttachment" default="true" separator="; " ending="" format="identity" orderfieldname="ordinal"/>
 		<aggregator name="RepositoryAgreementAttachment" title="RepositoryAgreementAttachment" class="edu.ku.brc.specify.datamodel.RepositoryAgreementAttachment" default="true" separator="; " ending="" format="identity" orderfieldname="ordinal"/>
 		<aggregator name="PcrPerson" title="PcrPerson" class="edu.ku.brc.specify.datamodel.PcrPerson" default="true" separator="; " ending="" format="PcrPerson" orderfieldname="orderNumber"/>
 		<aggregator name="TaxonAttachment" title="TaxonAttachment" class="edu.ku.brc.specify.datamodel.TaxonAttachment" default="true" separator="; " ending="" format="identity" orderfieldname="ordinal"/>
+		<aggregator name="TreatmentEvent" title="Treatment Event" class="edu.ku.brc.specify.datamodel.TreatmentEvent" default="true" separator="; " ending="" format="TreatmentEvent"/>
 		<aggregator name="CollectionObjectGroupJoin" title="Collection Object Group Join" class="edu.ku.brc.specify.datamodel.CollectionObjectGroupJoin" default="true" separator="; " ending="" format=""/>
 		<aggregator name="Collection" title="Collection" class="edu.ku.brc.specify.datamodel.Collection" default="true" separator=" | " ending="" format=""/>
 		<aggregator name="Discipline" title="Discipline" class="edu.ku.brc.specify.datamodel.Discipline" default="true" separator=" | " ending="" format=""/>

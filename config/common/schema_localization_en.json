@@ -1397,7 +1397,7 @@
       "timestampcreated": {"name": "Timestamp Created", "desc": "The timestamp the record was created.", "format": null, "ishidden": true, "isuiformatter": false, "picklistname": null, "type": "java.sql.Timestamp", "isrequired": false, "weblinkname": null},
       "timestampmodified": {"name": "Modified Date", "desc": "The timestamp the record was last modified.", "format": null, "ishidden": false, "isuiformatter": false, "picklistname": null, "type": "java.sql.Timestamp", "isrequired": false, "weblinkname": null},
       "totalvalue": {"name": "Total Value", "desc": "Total Value", "format": null, "ishidden": true, "isuiformatter": false, "picklistname": null, "type": null, "isrequired": false, "weblinkname": null},
-      "treatmentevents": {"name": "Treatment Events", "desc": "Treatment Events", "format": null, "ishidden": true, "isuiformatter": false, "picklistname": null, "type": null, "isrequired": false, "weblinkname": null},
+      "treatmentevents": {"name": "Treatment Events", "desc": "Treatment Events", "format": null, "ishidden": true, "isuiformatter": false, "picklistname": null, "type": "ManyToMany", "isrequired": false, "weblinkname": null},
       "uniqueidentifier": {"name": "Unique Identifier", "desc": "Unique Identifier", "format": null, "ishidden": true, "isuiformatter": false, "picklistname": null, "type": null, "isrequired": false, "weblinkname": null},
       "version": {"name": "Version", "desc": "Version", "format": null, "ishidden": true, "isuiformatter": false, "picklistname": null, "type": null, "isrequired": false, "weblinkname": null},
       "visibility": {"name": "Visibility", "desc": "Visibility", "format": null, "ishidden": true, "isuiformatter": false, "picklistname": null, "type": "java.lang.Integer", "isrequired": false, "weblinkname": null},
@@ -6953,7 +6953,7 @@
     "items": {
       "accession": {"name": "Accession", "desc": "Accession", "format": null, "ishidden": false, "isuiformatter": false, "picklistname": null, "type": null, "isrequired": false, "weblinkname": null},
       "authorizedby": {"name": "Authorized By", "desc": "Authorized By", "format": null, "ishidden": false, "isuiformatter": false, "picklistname": null, "type": null, "isrequired": false, "weblinkname": null},
-      "collectionobject": {"name": "Collection Object", "desc": "Collection Object", "format": null, "ishidden": false, "isuiformatter": false, "picklistname": null, "type": null, "isrequired": false, "weblinkname": null},
+      "collectionobjects": {"name": "Collection Objects", "desc": "Collection objects linked to this treatment event.", "format": null, "ishidden": false, "isuiformatter": false, "picklistname": null, "type": "ManyToMany", "isrequired": false, "weblinkname": null},
       "createdbyagent": {"name": "Created By Agent", "desc": "Created By Agent", "format": null, "ishidden": true, "isuiformatter": false, "picklistname": null, "type": null, "isrequired": false, "weblinkname": null},
       "dateboxed": {"name": "Date Boxed", "desc": "Date Boxed", "format": null, "ishidden": true, "isuiformatter": false, "picklistname": null, "type": null, "isrequired": false, "weblinkname": null},
       "datecleaned": {"name": "Date Cleaned", "desc": "Date Cleaned", "format": null, "ishidden": true, "isuiformatter": false, "picklistname": null, "type": null, "isrequired": false, "weblinkname": null},

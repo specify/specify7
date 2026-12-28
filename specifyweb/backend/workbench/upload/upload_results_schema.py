@@ -15,6 +15,16 @@ schema = {
                     'type': 'object',
                     'properties': {
                         'record_result': { '$ref': '#/definitions/RecordResult' },
+                        'created_link': {
+                            'type': 'object',
+                            'properties': {
+                                'parent_table': {'type': 'string'},
+                                'relationship': {'type': 'string'},
+                                'id': {'type': 'integer'},
+                            },
+                            'required': ['parent_table', 'relationship', 'id'],
+                            'additionalProperties': False,
+                        },
                         'toOne': {
                             'type': 'object',
                             'description': 'Maps the names of -to-one relationships of the table to upload results for each.',

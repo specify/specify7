@@ -300,6 +300,14 @@ export class Relationship extends FieldBase {
 
   public readonly isRelationship: true = true;
 
+  public get supportsManyToManyLinks(): boolean {
+    return (
+      this.type === 'many-to-many' &&
+      !this.table.isSystem &&
+      !this.relatedTable.isSystem
+    );
+  }
+
   public constructor(
     table: SpecifyTable,
     relationshipDefinition: RelationshipDefinition

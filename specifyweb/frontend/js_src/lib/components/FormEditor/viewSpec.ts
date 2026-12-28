@@ -377,9 +377,13 @@ const subViewSpec = (
             );
             return undefined;
           }
-          if (field?.type === 'many-to-many') {
-            // ResourceApi does not support .rget() on a many-to-many
-            console.warn('Many-to-many relationships are not supported');
+          if (
+            field?.type === 'many-to-many' &&
+            !field.supportsManyToManyLinks
+          ) {
+            console.warn(
+              'This many-to-many relationship is not supported in subviews'
+            );
           }
           return fields;
         },

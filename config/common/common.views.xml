@@ -6552,8 +6552,6 @@
 					<cell type="field" id="11" name="treatmentNumber" uitype="text" isrequired="true"/>
 					<cell type="label" labelfor="12"/>
 					<cell type="field" id="12" name="type" uitype="combobox"/>
-					<cell type="label" labelfor="1"/>
-					<cell type="field" id="1" name="collectionObject" uitype="querycbx" initialize="name=CollectionObject;editbtn=false;newbtn=false"/>
 				</row>
 				<row>
 					<cell type="label" labelfor="7"/>
@@ -6580,6 +6578,9 @@
 				<row>
 					<cell type="label" labelfor="10"/>
 					<cell type="field" id="10" name="remarks" uitype="textareabrief" rows="2" colspan="10"/>
+				</row>
+				<row>
+					<cell type="subview" viewname="CollectionObjectSub" id="collectionObjects" colspan="17" name="collectionObjects" initialize="addsearch=true"/>
 				</row>
 				<row>
 					<cell type="subview" id="attachments" viewname="ObjectAttachment" name="treatmentEventAttachments" colspan="13" initialize="btn=true;icon=TreatmentEventAttachment"/>
@@ -6623,8 +6624,6 @@
 					<cell type="field" id="11" name="treatmentNumber" uitype="text"/>
 					<cell type="label" labelfor="12"/>
 					<cell type="field" id="12" name="type" uitype="combobox"/>
-					<cell type="label" labelfor="1"/>
-					<cell type="field" id="1" name="collectionObject" uitype="querycbx" initialize="name=CollectionObject;editbtn=false;newbtn=false"/>
 				</row>
 				<row>
 					<cell type="label" labelfor="7"/>
@@ -6645,6 +6644,9 @@
 				<row>
 					<cell type="label" labelfor="10"/>
 					<cell type="field" id="10" name="remarks" uitype="textareabrief" rows="2" colspan="10"/>
+				</row>
+				<row>
+					<cell type="subview" id="collectionObjects" viewname="CollectionObjectSub" name="collectionObjects" colspan="13" initialize="btn=true"/>
 				</row>
 			</rows>
 		</viewdef>

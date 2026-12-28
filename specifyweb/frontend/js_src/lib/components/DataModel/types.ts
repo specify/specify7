@@ -1478,11 +1478,13 @@ export type CollectionObject = {
     readonly preparations: RA<Preparation>;
     readonly relativeAges: RA<RelativeAge>;
     readonly rightSideRels: RA<CollectionRelationship>;
-    readonly treatmentEvents: RA<TreatmentEvent>;
     readonly voucherRelationships: RA<VoucherRelationship>;
     readonly components: RA<Component>;
   };
-  readonly toManyIndependent: { readonly projects: RA<Project> };
+  readonly toManyIndependent: {
+    readonly projects: RA<Project>;
+    readonly treatmentEvents: RA<TreatmentEvent>;
+  };
 };
 export type CollectionObjectAttachment = {
   readonly tableName: 'CollectionObjectAttachment';
@@ -6122,7 +6124,6 @@ export type TreatmentEvent = {
   readonly toOneIndependent: {
     readonly accession: Accession | null;
     readonly authorizedBy: Agent | null;
-    readonly collectionObject: CollectionObject | null;
     readonly createdByAgent: Agent | null;
     readonly division: Division | null;
     readonly modifiedByAgent: Agent | null;
@@ -6131,7 +6132,9 @@ export type TreatmentEvent = {
   readonly toManyDependent: {
     readonly treatmentEventAttachments: RA<TreatmentEventAttachment>;
   };
-  readonly toManyIndependent: RR<never, never>;
+  readonly toManyIndependent: {
+    readonly collectionObjects: RA<CollectionObject>;
+  };
 };
 export type TreatmentEventAttachment = {
   readonly tableName: 'TreatmentEventAttachment';

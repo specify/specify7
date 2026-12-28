@@ -128,6 +128,24 @@ class TestRunEphemeralQuery(SQLAlchemySetup):
             result,
         )
 
+    @patch("specifyweb.backend.stored_queries.execution.models.session_context")
+    def test_query_treatment_event_links_by_current_and_legacy_field_name(self, context: Mock):
+        context.side_effect = TestRunEphemeralQuery.test_session_context
+        event = models.Treatmentevent.objects.create(division=self.division)
+        event.collectionobjects.add(*self.collectionobjects[:2])
+
+        query = deepcopy(simple_query)
+        query["contexttableid"] = 122
+        for relation in ("collectionObjects", "collectionObject"):
+            with self.subTest(relation=relation):
+                query["fields"] = [self._make_field(
+                    0, f"122,1-{relation}.collectionobject.catalogNumber", "catalogNumber",
+                )]
+                result = run_ephemeral_query(self.collection, self.specifyuser, query)
+                self.assertCountEqual(result["results"], [
+                    (event.pk, obj.catalognumber) for obj in self.collectionobjects[:2]
+                ])
+
     @patch("specifyweb.backend.stored_queries.format.app_resource.get_app_resource")
     @patch("specifyweb.backend.stored_queries.execution.models.session_context")
     def test_query_project_many_to_many_relationship(
