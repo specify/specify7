@@ -49,7 +49,11 @@ import {
   LanguagePreferencesItem,
   SchemaLanguagePreferenceItem,
 } from '../Toolbar/Language';
-import type { MenuPreferences, WelcomePageMode } from './Renderers';
+import type {
+  HomePageDestination,
+  MenuPreferences,
+  WelcomePageMode,
+} from './Renderers';
 import {
   CollectionSortOrderPreferenceItem,
   ColorPickerPreferenceItem,
@@ -614,6 +618,32 @@ export const userPreferenceDefinitions = {
             visible: true,
             defaultValue: true,
             type: 'java.lang.Boolean',
+          }),
+        },
+      },
+    },
+  },
+  homePage: {
+    title: preferencesText.homePageDestination(),
+    subCategories: {
+      general: {
+        title: preferencesText.general(),
+        items: {
+          destination: definePref<HomePageDestination>({
+            title: preferencesText.homePageDestination(),
+            requiresReload: false,
+            visible: true,
+            defaultValue: 'welcome',
+            values: [
+              {
+                value: 'welcome',
+                title: preferencesText.welcomePageOption(),
+              },
+              {
+                value: 'statistics',
+                title: preferencesText.statisticsPageOption(),
+              },
+            ],
           }),
         },
       },
