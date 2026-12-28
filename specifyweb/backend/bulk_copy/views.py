@@ -16,6 +16,7 @@ from specifyweb.backend.bulk_copy import bulk_copy
 from specifyweb.backend.bulk_copy.bulk_delete_task import (
     _deletion_targets,
     _query_record_ids,
+    _record_set_ids,
     bulk_delete_task,
     query_target_digest,
 )
@@ -51,27 +52,47 @@ def _job_service_unavailable() -> http.JsonResponse:
     return http.JsonResponse({'error': 'Bulk delete service unavailable.'}, status=503)
 
 
+def _delete_request(request) -> dict | None:
+    try:
+        data = json.loads(request.body)
+    except ValueError:
+        return None
+    if not isinstance(data, dict):
+        return None
+    if 'record_set_id' in data:
+        # A set is a complete target. Never fall back to a query or client IDs.
+        pk = data['record_set_id']
+        if type(pk) is not int or pk <= 0 or 'ids' in data or 'query' in data:
+            return None
+    return data
+
+
 @login_maybe_required
 @require_POST
 def bulk_delete_blockers(request, model: str) -> http.HttpResponse:
     """Check the worker's targets without scheduling or deleting anything."""
-    try:
-        data = json.loads(request.body)
-    except ValueError:
-        return http.JsonResponse({'error': 'Invalid request.'}, status=400)
-    if not isinstance(data, dict):
+    data = _delete_request(request)
+    if data is None:
         return http.JsonResponse({'error': 'Invalid request.'}, status=400)
     ids = data.get('ids', [])
+    record_set_id = data.get('record_set_id')
     collection = request.specify_collection
     user = request.specify_user
     target = get_model_or_404(model)
-    check_bulk_delete_permissions(collection, user, target, from_query=not ids)
+    check_bulk_delete_permissions(
+        collection, user, target,
+        from_query=not ids and record_set_id is None,
+        from_record_set=record_set_id is not None,
+    )
     if not request.specify_user_agent:
         return http.HttpResponseForbidden()
     if not isinstance(ids, list) or any(type(pk) is not int or pk <= 0 for pk in ids):
         return http.JsonResponse({'error': 'Invalid record IDs.'}, status=400)
-    query_details = {}
-    if ids:
+    query_details: dict = {}
+    if record_set_id is not None:
+        ids = _record_set_ids(collection, user, target, record_set_id)
+        query_details['target_digest'] = query_target_digest(collection, target, ids, record_set_id)
+    elif ids:
         check_table_permissions(collection, user, target, 'read')
         if len(set(ids)) != len(ids):
             return http.JsonResponse({'error': 'Duplicate record IDs.'}, status=400)
@@ -142,19 +163,31 @@ def bulk_delete_blockers(request, model: str) -> http.HttpResponse:
 def bulk_delete_background(request, model: str) -> http.HttpResponse:
     """Dispatch a Celery task to bulk-delete records in the background.
 
-    Accepts selected ``ids`` or a ``query`` with the ``target_digest``
-    returned by the blocker check. Returns the Celery task ID.
+    Accepts selected IDs, a query, or a checked Record Set.
     """
-    data = json.loads(request.body)
+    data = _delete_request(request)
+    if data is None:
+        return http.JsonResponse({'error': 'Invalid request.'}, status=400)
     ids = data.get('ids', [])
     spquery = data.get('query')
+    record_set_id = data.get('record_set_id')
+    from_query = not ids and record_set_id is None
+    target = get_model_or_404(model)
     collection = request.specify_collection
     user = request.specify_user
     check_bulk_delete_permissions(
-        collection, user, get_model_or_404(model), from_query=not ids
+        collection, user, target, from_query=from_query, from_record_set=record_set_id is not None
     )
     if not request.specify_user_agent:
         return http.HttpResponseForbidden()
+    if record_set_id is not None:
+        if not data.get('target_digest'):
+            return http.JsonResponse({'error': 'Missing Record Set confirmation.'}, status=400)
+        members = _record_set_ids(collection, user, target, record_set_id)
+        if not members or data['target_digest'] != query_target_digest(
+            collection, target, members, record_set_id
+        ):
+            return http.JsonResponse({'error': 'Record Set members changed.'}, status=409)
 
     # Celery has no result metadata while a task is waiting for a worker.
     # Register its owner before dispatch so even pending jobs are private.
@@ -164,7 +197,11 @@ def bulk_delete_background(request, model: str) -> http.HttpResponse:
         jobs = RedisString(RedisConnection())
         jobs.set(
             key,
-            json.dumps({'model': model, 'from_query': not ids}),
+            json.dumps({
+                'model': model,
+                'from_query': from_query,
+                'from_record_set': record_set_id is not None,
+            }),
             time_to_live=bulk_delete_task.app.conf.result_expires or timedelta(days=1),
         )
     except (ValueError, RedisError):
@@ -179,6 +216,7 @@ def bulk_delete_background(request, model: str) -> http.HttpResponse:
                 ids,
                 spquery,
                 data.get('target_digest'),
+                *([record_set_id] if record_set_id is not None else []),
             ],
             task_id=task_id,
         )
@@ -206,7 +244,8 @@ def bulk_delete_status(request, task_id: str) -> http.HttpResponse:
         return http.HttpResponseNotFound()
     scope = json.loads(job)
     check_bulk_delete_permissions(
-        collection, user, get_model_or_404(scope['model']), from_query=scope['from_query']
+        collection, user, get_model_or_404(scope['model']),
+        from_query=scope['from_query'], from_record_set=scope.get('from_record_set', False),
     )
     if not request.specify_user_agent:
         return http.HttpResponseForbidden()

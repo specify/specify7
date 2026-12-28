@@ -283,6 +283,33 @@ export const formsText = createDictionary({
     'en-us':
       'Permanently delete all {count:number} {tableName:string} records matching this query?',
   },
+  bulkDeleteRecordSet: {
+    'en-us':
+      'Permanently delete all {count:number} {tableName:string} records in the Record Set “{recordSetName:string}”?',
+  },
+  bulkDeleteRecordSetOnlyMember: {
+    'en-us':
+      'Permanently delete the only {tableName:string} record in the Record Set “{recordSetName:string}”?',
+  },
+  bulkDeleteKeepSet: {
+    'en-us':
+      'The Record Set will be kept. These records will be deleted from the database and removed from any other Record Sets that contain them.',
+  },
+  bulkDeleteEmptyRecordSet: {
+    'en-us': 'This Record Set is empty. There are no records to delete.',
+  },
+  bulkDeleteRecordSetChanged: {
+    'en-us':
+      'The records in this set could not be verified. Close this dialog and try Bulk Delete again.',
+  },
+  bulkDeleteRecordSetConfirm: {
+    'en-us':
+      'Type {count:number} to delete {{count:the only record|all records}} in “{recordSetName:string}” from the database. The Record Set will remain.',
+  },
+  bulkDeleteStatusUnknown: {
+    'en-us':
+      'Check your notifications before trying to delete these records again.',
+  },
   bulkDeleteBlocked: {
     'en-us':
       'One or more records in this batch cannot be deleted. No records will be deleted.',

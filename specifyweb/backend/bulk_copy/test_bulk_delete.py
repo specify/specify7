@@ -17,6 +17,7 @@ from specifyweb.backend.stored_queries.queryfieldspec import QueryFieldSpec
 from specifyweb.backend.stored_queries.tests.test_views.raw_query import get_simple_query
 from specifyweb.backend.stored_queries.tests.tests import SQLAlchemySetup
 from specifyweb.backend.workbench.models import Spdataset, Spdatasetattachment
+from specifyweb.backend.workbench.upload import auditcodes
 from specifyweb.specify.models import (
     Agent,
     Attachment,
@@ -351,6 +352,192 @@ class TestBulkDeleteTask(SQLAlchemySetup):
             self.assertNotIn(b"private", response.content)
             self.assertEqual(self.client.get(url).json()["taskstatus"], "SUCCESS")
 
+    def make_record_set(self, *members, **overrides):
+        fields = {
+            "collectionmemberid": self.collection.id,
+            "dbtableid": Collectionobject.specify_model.tableId,
+            "name": "Bulk delete",
+            "type": 0,
+            "specifyuser": self.specifyuser,
+        }
+        fields.update(overrides)
+        record_set = Recordset.objects.create(**fields)
+        for member in members:
+            record_set.recordsetitems.create(recordid=member.pk)
+        return record_set
+
+    def queue_record_set(self, record_set):
+        preview = self.check_blockers(record_set_id=record_set.pk).json()
+        self.assertFalse(preview["blocked"])
+        return self.queue_delete(
+            record_set_id=record_set.pk, target_digest=preview["target_digest"]
+        )
+
+    def test_record_set_delete_counts_and_audits_distinct_members_and_keeps_the_set(self):
+        first, second, outside = self.collectionobjects[:3]
+        record_set = self.make_record_set(first, second, first)
+        other = self.make_record_set(first, outside, name="Overlapping set")
+        preview = self.check_blockers(record_set_id=record_set.pk).json()
+        self.assertEqual(preview["count"], 2)
+        self.assert_deleted()
+
+        _, args = self.queue_delete(
+            record_set_id=record_set.pk, target_digest=preview["target_digest"]
+        )
+        bulk_delete_task(*args)
+
+        self.assert_deleted(first, second)
+        record_set.refresh_from_db()
+        self.assertFalse(record_set.recordsetitems.exists())
+        self.assertEqual(other.recordsetitems.get().recordid, outside.pk)
+        audits = Spauditlog.objects.filter(
+            action=auditcodes.REMOVE,
+            createdbyagent=self.agent,
+            tablenum=Collectionobject.specify_model.tableId,
+        )
+        self.assertCountEqual(audits.values_list("recordid", flat=True), [first.pk, second.pk])
+        message = Message.objects.filter(user=self.specifyuser).latest("id")
+        self.assertEqual(json.loads(message.content)["count"], 2)
+
+    def test_record_set_worker_rejects_replaced_members_with_the_same_count(self):
+        first, replacement = self.collectionobjects[:2]
+        record_set = self.make_record_set(first)
+        _, args = self.queue_record_set(record_set)
+        record_set.recordsetitems.update(recordid=replacement.pk)
+
+        with self.assertRaisesRegex(ValueError, "changed"):
+            bulk_delete_task(*args)
+        self.assert_deleted()
+        self.assertEqual(record_set.recordsetitems.get().recordid, replacement.pk)
+
+    def test_new_record_set_blocker_rolls_back_records_and_memberships(self):
+        first, protected = self.collectionobjects[:2]
+        record_set = self.make_record_set(first, protected)
+        _, args = self.queue_record_set(record_set)
+        self.protect_with_project(protected)
+        preview = self.check_blockers(record_set_id=record_set.pk).json()
+        self.assertTrue(preview["blocked"])
+        self.assertIn("Project", preview["tables"])
+
+        with self.assertRaises(ProtectedError):
+            bulk_delete_task(*args)
+        self.assert_deleted()
+        self.assertCountEqual(
+            record_set.recordsetitems.values_list("recordid", flat=True), [first.pk, protected.pk]
+        )
+
+    @patch("specifyweb.backend.attachment_gw.views.delete_attachment_file")
+    def test_record_set_rollback_preserves_attachment_files(self, delete_file):
+        first, protected = self.collectionobjects[:2]
+        attachment = Attachment.objects.create(origfilename="keep.jpg", attachmentlocation="keep.jpg")
+        link = Collectionobjectattachment.objects.create(
+            collectionmemberid=self.collection.id, ordinal=0, attachment=attachment, collectionobject=first
+        )
+        _, args = self.queue_record_set(self.make_record_set(first, protected))
+        self.protect_with_project(protected)
+
+        with self.captureOnCommitCallbacks(execute=True):
+            with self.assertRaises(ProtectedError):
+                bulk_delete_task(*args)
+
+        self.assert_deleted()
+        link.refresh_from_db()
+        self.assertEqual(link.attachment, attachment)
+        delete_file.assert_not_called()
+
+    def test_empty_or_changed_record_set_is_not_queued(self):
+        first, second = self.collectionobjects[:2]
+        with patch.object(bulk_delete_task, "apply_async") as enqueue:
+            for members in ((), (first,)):
+                with self.subTest(count=len(members)):
+                    record_set = self.make_record_set(*members)
+                    preview = self.check_blockers(record_set_id=record_set.pk).json()
+                    self.assertEqual(preview["count"], len(members))
+                    if members:
+                        record_set.recordsetitems.update(recordid=second.pk)
+                    response = self.client.post(
+                        "/bulk_copy/bulk_delete/CollectionObject/",
+                        {"record_set_id": record_set.pk, "target_digest": preview["target_digest"]},
+                        content_type="application/json",
+                    )
+                    self.assertEqual(response.status_code, 409)
+        enqueue.assert_not_called()
+        self.assert_deleted()
+
+    def test_record_set_preview_checks_owner_collection_table_and_set_type(self):
+        other = Specifyuser.objects.create(
+            name="other-owner", isloggedin=False, isloggedinreport=False
+        )
+        for fields in (
+            {"specifyuser": other},
+            {"collectionmemberid": self.collection.pk + 1},
+            {"dbtableid": Agent.specify_model.tableId},
+            {"type": 1},
+        ):
+            with self.subTest(fields=fields):
+                record_set = self.make_record_set(self.collectionobjects[0], **fields)
+                self.assertEqual(self.check_blockers(record_set_id=record_set.pk).status_code, 404)
+
+    def test_record_set_cannot_delete_itself(self):
+        record_set = self.make_record_set(dbtableid=Recordset.specify_model.tableId)
+        record_set.recordsetitems.create(recordid=record_set.pk)
+        response = self.check_blockers("RecordSet", record_set_id=record_set.pk)
+        self.assertEqual(response.status_code, 404)
+
+    def test_record_set_worker_rechecks_scope_after_queueing(self):
+        record_set = self.make_record_set(self.collectionobjects[0])
+        _, args = self.queue_record_set(record_set)
+        Recordset.objects.filter(pk=record_set.pk).update(collectionmemberid=self.collection.pk + 1)
+        with self.assertRaises(Http404):
+            bulk_delete_task(*args)
+        self.assert_deleted()
+
+    def test_record_set_requests_reject_invalid_ids_mixed_targets_and_unconfirmed_jobs(self):
+        record_set = self.make_record_set(self.collectionobjects[0])
+        url = "/bulk_copy/bulk_delete/CollectionObject/"
+        with patch.object(bulk_delete_task, "apply_async") as enqueue:
+            for body in (
+                {"record_set_id": True},
+                {"record_set_id": 0},
+                {"record_set_id": record_set.pk, "ids": [self.collectionobjects[1].pk]},
+                {"record_set_id": record_set.pk, "query": get_simple_query(self.specifyuser)},
+            ):
+                with self.subTest(body=body):
+                    self.assertEqual(self.check_blockers(**body).status_code, 400)
+                    response = self.client.post(url, body, content_type="application/json")
+                    self.assertEqual(response.status_code, 400)
+            response = self.client.post(
+                url, {"record_set_id": record_set.pk}, content_type="application/json"
+            )
+            self.assertEqual(response.status_code, 400)
+        enqueue.assert_not_called()
+
+    def test_record_set_delete_requires_set_access_without_query_execution(self):
+        first, second = self.collectionobjects[:2]
+        self.grant_all_except(("/querybuilder/query", "execute"))
+        for table in ("recordset", "recordsetitem"):
+            for action in ("read", "update"):
+                UserPolicy.objects.create(
+                    specifyuser=self.specifyuser,
+                    collection=self.collection,
+                    resource=f"/table/{table}",
+                    action=action,
+                )
+        _, allowed = self.queue_record_set(self.make_record_set(first))
+        bulk_delete_task(*allowed)
+        self.assert_deleted(first)
+
+        record_set = self.make_record_set(second)
+        task_id, args = self.queue_record_set(record_set)
+        UserPolicy.objects.filter(
+            specifyuser=self.specifyuser, resource="/table/recordsetitem", action="read"
+        ).delete()
+        self.assertEqual(self.check_blockers(record_set_id=record_set.pk).status_code, 403)
+        self.assert_status_denied(task_id, 403)
+        with self.assertRaises(NoMatchingRuleException):
+            bulk_delete_task(*args)
+        self.assert_deleted(first)
+
     def test_limits_query_to_record_set_and_selection(self):
         target, excluded = self.collectionobjects[:2]
         record_set = Recordset.objects.create(
@@ -565,7 +752,9 @@ class TestBulkDeleteTask(SQLAlchemySetup):
         dataset_preview = self.check_blockers("SpDataSet", ids=[dataset.pk]).json()
         self.assertNotIn("Attachment", dataset_preview["related"])
 
-        self.run_delete(ids=[obj.pk])
+        with self.captureOnCommitCallbacks(execute=True):
+            self.run_delete(ids=[obj.pk])
+            delete_file.assert_not_called()
         delete_file.assert_called_once_with(local.attachmentlocation)
         self.assertFalse(Attachment.objects.filter(pk=local.pk).exists())
         self.assertTrue(Attachment.objects.filter(pk=shared.pk).exists())

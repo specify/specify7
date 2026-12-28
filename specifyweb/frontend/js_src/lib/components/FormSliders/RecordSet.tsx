@@ -564,6 +564,7 @@ function EditRecordSetButton({
           recordSet={recordSet}
           onClose={handleClose}
           onDeleted={(): void => navigate('/specify/')}
+          onLeaveRecord={(): void => navigate('/specify/', { replace: true })}
         />
       )}
     </>

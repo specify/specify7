@@ -1,5 +1,7 @@
 
 import re
+from contextlib import contextmanager
+from contextvars import ContextVar
 
 from specifyweb.backend.businessrules.orm_signal_handler import orm_signal_handler
 from specifyweb.specify.utils.scoping import Scoping
@@ -12,6 +14,19 @@ from django.apps import apps
 from specifyweb.backend.businessrules.exceptions import AbortSave
 
 JOINTABLE_NAME_RE = re.compile('(.*)attachment')
+
+_defer_file_deletion = ContextVar('defer_file_deletion', default=False)
+
+
+@contextmanager
+def defer_attachment_file_deletion():
+    """Keep external file deletes out of a transaction that can still roll back."""
+    token = _defer_file_deletion.set(True)
+    try:
+        yield
+    finally:
+        _defer_file_deletion.reset(token)
+
 
 attachment_tables = {model for model in models_iterator()
                      if model.__name__.endswith('attachment')}
@@ -66,8 +81,17 @@ def attachment_save(attachment):
 @orm_signal_handler('post_delete', 'Attachment')
 def attachment_deletion(attachment):
     from specifyweb.backend.attachment_gw.views import delete_attachment_file
-    if attachment.attachmentlocation is not None:
-        delete_attachment_file(attachment.attachmentlocation)
+    location = attachment.attachmentlocation
+    if location is None:
+        return
+    if _defer_file_deletion.get():
+        # A cleanup failure after commit should not report a rolled-back batch
+        # or prevent the remaining files from being cleaned up.
+        transaction.on_commit(
+            lambda: delete_attachment_file(location), using=attachment._state.db, robust=True
+        )
+    else:
+        delete_attachment_file(location)
 
 
 def get_attachee(jointable_inst):

@@ -1,0 +1,292 @@
+import { act, screen, within } from '@testing-library/react';
+import React from 'react';
+import { MemoryRouter } from 'react-router-dom';
+
+import { commonText } from '../../../localization/common';
+import { formsText } from '../../../localization/forms';
+import { queryText } from '../../../localization/query';
+import { overrideAjax } from '../../../tests/ajax';
+import { requireContext } from '../../../tests/helpers';
+import { mount } from '../../../tests/reactUtils';
+import * as ajaxModule from '../../../utils/ajax';
+import { Http } from '../../../utils/ajax/definitions';
+import { LoadingContext, ReadOnlyContext } from '../../Core/Contexts';
+import { schema } from '../../DataModel/schema';
+import { tables } from '../../DataModel/tables';
+import * as resourceViews from '../../Forms/ResourceView';
+import { userInformation } from '../../InitialContext/userInformation';
+import * as permissions from '../../Permissions/helpers';
+import { UnloadProtectsContext } from '../../Router/UnloadProtect';
+import { EditRecordSet } from '../RecordSetEdit';
+
+requireContext();
+
+const check = jest.fn();
+const enqueue = jest.fn();
+const status = jest.fn();
+const checked = {
+  count: 2,
+  blocked: false,
+  tables: [],
+  target_digest: 'checked',
+};
+overrideAjax('/bulk_copy/bulk_delete/blockers/CollectionObject/', check, {
+  method: 'POST',
+  body: { record_set_id: 17 },
+});
+overrideAjax('/bulk_copy/bulk_delete/CollectionObject/', enqueue, {
+  method: 'POST',
+  body: { record_set_id: 17, target_digest: 'checked' },
+});
+overrideAjax('/bulk_copy/bulk_delete/status/job/', status);
+
+beforeEach(() => {
+  check.mockReturnValue(checked);
+  enqueue.mockReturnValue({ task_id: 'job' });
+  jest
+    .spyOn(resourceViews, 'ResourceView')
+    .mockImplementation(({ extraButtons, onClose }) => (
+      <>
+        {extraButtons}
+        <button type="button" onClick={(): void => onClose?.()}>
+          {commonText.close()}
+        </button>
+      </>
+    ));
+});
+
+afterEach(() => {
+  jest.restoreAllMocks();
+  jest.clearAllMocks();
+});
+
+function renderEditor(condition = '') {
+  jest
+    .spyOn(permissions, 'hasPermission')
+    .mockImplementation(
+      (resource, action) =>
+        resource === '/record/bulk_delete' &&
+        action === 'delete' &&
+        condition !== 'missing bulk delete'
+    );
+  jest
+    .spyOn(permissions, 'hasToolPermission')
+    .mockImplementation(
+      (tool, action) =>
+        tool === 'recordSets' && condition !== `missing set ${action}`
+    );
+  jest
+    .spyOn(permissions, 'hasTablePermission')
+    .mockImplementation(
+      (name, action) =>
+        name !== 'CollectionObject' || condition !== `missing record ${action}`
+    );
+  const owner =
+    condition === 'another owner' ? userInformation.id + 1 : userInformation.id;
+  const recordSet = new tables.RecordSet.Resource(
+    condition === 'new'
+      ? {}
+      : {
+          id: 17,
+          type: 0,
+          name: 'Specimens',
+          collectionMemberId: schema.domainLevelIds.collection,
+          dbTableId: tables.CollectionObject.tableId,
+          specifyUser: `/api/specify/specifyuser/${owner}/`,
+        }
+  );
+  const onClose = jest.fn();
+  const onDeleted = jest.fn();
+  const onLeaveRecord = jest.fn();
+  const { user } = mount(
+    <MemoryRouter>
+      <UnloadProtectsContext.Provider
+        value={
+          condition === 'unsaved record'
+            ? [formsText.unsavedFormUnloadProtect()]
+            : []
+        }
+      >
+        <LoadingContext.Provider value={jest.fn()}>
+          <ReadOnlyContext.Provider value={condition === 'read-only'}>
+            <EditRecordSet
+              recordSet={recordSet}
+              onClose={onClose}
+              onDeleted={onDeleted}
+              onLeaveRecord={onLeaveRecord}
+            />
+          </ReadOnlyContext.Provider>
+        </LoadingContext.Provider>
+      </UnloadProtectsContext.Provider>
+    </MemoryRouter>
+  );
+  return { user, recordSet, onClose, onDeleted, onLeaveRecord };
+}
+
+// [Toolbar] Allow bulk deletion only on editable saved sets and permitted records
+test.each([
+  'new',
+  'read-only',
+  'another owner',
+  'missing bulk delete',
+  'missing set read',
+  'missing set update',
+  'missing record read',
+  'missing record delete',
+])('hides Record Set bulk deletion (%s)', (condition) => {
+  renderEditor(condition);
+  expect(
+    screen.queryByRole('button', { name: queryText.bulkDelete() })
+  ).not.toBeInTheDocument();
+  expect(check).not.toHaveBeenCalled();
+});
+
+// [Toolbar] Protect unsaved edits when a successful deletion would close the editor
+test('disables Bulk Delete after an unsaved rename', () => {
+  const { recordSet } = renderEditor();
+  const button = screen.getByRole('button', { name: queryText.bulkDelete() });
+  expect(button).toBeEnabled();
+  act(() => {
+    recordSet.set('name', 'Renamed');
+  });
+  expect(button).toBeDisabled();
+});
+
+// [Toolbar] A member may have unsaved edits beneath the Record Set dialog
+test('protects unsaved edits to an open member', () => {
+  renderEditor('unsaved record');
+  expect(
+    screen.getByRole('button', { name: queryText.bulkDelete() })
+  ).toBeDisabled();
+  expect(check).not.toHaveBeenCalled();
+});
+
+async function openWarning() {
+  const editor = renderEditor();
+  expect(
+    screen.queryByRole('button', { name: queryText.query() })
+  ).not.toBeInTheDocument();
+  await editor.user.click(
+    screen.getByRole('button', { name: queryText.bulkDelete() })
+  );
+  expect(check).toHaveBeenCalledTimes(1);
+  return editor;
+}
+
+// [Toolbar] An empty or protected set cannot start a job
+test.each([
+  { count: 0, blocked: false, tables: [] },
+  { count: 2, blocked: true, tables: ['Project'] },
+])(
+  'prevents deletion with $count records and blocked=$blocked',
+  async (result) => {
+    check.mockReturnValue({ ...checked, ...result });
+    await openWarning();
+    expect(
+      screen.getByRole('button', { name: commonText.delete() })
+    ).toBeDisabled();
+    expect(enqueue).not.toHaveBeenCalled();
+  }
+);
+
+// [Toolbar] Identify the only member of a saved set
+test('uses singular wording for one Record Set member', async () => {
+  check.mockReturnValue({ ...checked, count: 1 });
+  await openWarning();
+  expect(screen.getByRole('dialog')).toHaveAccessibleName(
+    'Permanently delete the only Collection Object record in the Record Set “Specimens”?'
+  );
+});
+
+// [Toolbar] Warn about the member records while preserving the named set
+test('shows related records and leaves the editor open after Cancel', async () => {
+  check.mockReturnValue({ ...checked, related: { Preparation: 1 } });
+  const { user, onClose } = await openWarning();
+  const warning = screen.getByRole('dialog');
+  expect(warning).toHaveAccessibleName(/all 2 Collection Object records/iu);
+  expect(warning).toHaveTextContent('Specimens');
+  expect(warning).toHaveTextContent(formsText.bulkDeleteKeepSet());
+  expect(within(warning).getByRole('listitem')).toHaveTextContent(
+    '1 Preparation record'
+  );
+  await user.click(screen.getByRole('button', { name: commonText.cancel() }));
+  expect(enqueue).not.toHaveBeenCalled();
+  expect(onClose).not.toHaveBeenCalled();
+});
+
+async function enterCount() {
+  const editor = await openWarning();
+  await editor.user.click(
+    screen.getByRole('button', { name: commonText.delete() })
+  );
+  const final = within(
+    screen.getByRole('dialog', {
+      name: formsText.bulkDeleteFinalConfirmation(),
+    })
+  );
+  expect(final.getByText(/Specimens/u)).toBeVisible();
+  const confirm = final.getByRole('button', {
+    name: formsText.bulkDeleteFinalConfirmationOption({ count: 2 }),
+  });
+  expect(confirm).toBeDisabled();
+  await editor.user.type(final.getByRole('textbox'), '2');
+  return { ...editor, confirm };
+}
+
+// [Toolbar] A membership change invalidates both confirmations
+test('requires a fresh check if the set changed before submission', async () => {
+  const { user, confirm, onClose } = await enterCount();
+  jest.spyOn(ajaxModule, 'ajax').mockResolvedValueOnce({
+    data: {},
+    response: new Response('', { status: Http.CONFLICT }),
+    status: Http.CONFLICT,
+  });
+  await user.click(confirm);
+  expect(screen.getByRole('status')).toHaveTextContent(
+    formsText.bulkDeleteRecordSetChanged()
+  );
+  expect(
+    screen.getByRole('button', { name: commonText.delete() })
+  ).toBeDisabled();
+  expect(status).not.toHaveBeenCalled();
+  expect(onClose).not.toHaveBeenCalled();
+});
+
+// [Toolbar] Wait for the worker before leaving the active Record Set
+test('shows progress and prevents another bulk delete during a job', async () => {
+  status.mockReturnValue({
+    taskstatus: 'PROGRESS',
+    taskprogress: { current: 1, total: 2 },
+  });
+  const { user, confirm, onClose, onLeaveRecord } = await enterCount();
+  await user.click(confirm);
+  const progress = screen.getByRole('progressbar');
+  expect(progress).toHaveAttribute('value', '1');
+  expect(progress).toHaveAttribute('max', '2');
+  expect(
+    screen.getByRole('button', { name: queryText.bulkDelete() })
+  ).toBeDisabled();
+  expect(onClose).not.toHaveBeenCalled();
+  expect(onLeaveRecord).not.toHaveBeenCalled();
+  await user.click(screen.getByRole('button', { name: commonText.close() }));
+  expect(onClose).toHaveBeenCalledTimes(1);
+  expect(onLeaveRecord).toHaveBeenCalledTimes(1);
+});
+
+// [Toolbar] Submit the checked set without Query Builder access or a partial list of IDs
+test.each(['SUCCESS', 'FAILURE'])(
+  'keeps the Record Set itself after job %s',
+  async (taskstatus) => {
+    status.mockReturnValue({ taskstatus });
+    const { user, confirm, onClose, onDeleted, onLeaveRecord } =
+      await enterCount();
+    await user.click(confirm);
+    expect(enqueue).toHaveBeenCalledTimes(1);
+    expect(status).toHaveBeenCalledTimes(1);
+    expect(onClose).toHaveBeenCalledTimes(taskstatus === 'SUCCESS' ? 1 : 0);
+    expect(onLeaveRecord).toHaveBeenCalledTimes(
+      taskstatus === 'SUCCESS' ? 1 : 0
+    );
+    expect(onDeleted).not.toHaveBeenCalled();
+  }
+);

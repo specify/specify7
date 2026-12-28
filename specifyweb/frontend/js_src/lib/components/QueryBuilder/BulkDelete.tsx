@@ -28,9 +28,12 @@ type DeleteTarget = {
   readonly executedQuery: ExecutedQuery;
 };
 
-type DeleteJob = DeleteTarget & {
+type DeleteJob<T> = {
   readonly taskId: string;
+  readonly target: T;
 };
+
+type Progress = { readonly current: number; readonly total: number };
 
 export type BlockerCheck = {
   readonly count: number;
@@ -42,11 +45,19 @@ export type BlockerCheck = {
   readonly has_hidden_related?: boolean;
 };
 
-type BulkDeleteProps = DeleteTarget & {
-  readonly table: SpecifyTable;
+type QueryTarget = DeleteTarget & {
   readonly totalCount: number;
   readonly allMatches?: boolean;
-  readonly onQueued: (job: DeleteJob) => void;
+};
+
+export type RecordSetTarget = {
+  readonly recordSetId: number;
+  readonly recordSetName: string;
+};
+
+type BulkDeleteProps = QueryTarget & {
+  readonly table: SpecifyTable;
+  readonly onQueued: (job: DeleteJob<DeleteTarget>) => void;
 };
 
 const statusUnavailable: RA<number> = [Http.FORBIDDEN, Http.NOT_FOUND];
@@ -83,11 +94,17 @@ function RelatedDeletions({
 }
 
 // Keep watching even when a rerun temporarily hides the Bulk Delete button.
-export function useBulkDeleteJob(
-  onSuccess: (target: DeleteTarget) => void
-): readonly [boolean, (job: DeleteJob) => void, ExecutedQuery | undefined] {
-  const [job, setJob] = React.useState<DeleteJob>();
-  const [unverifiedQuery, setUnverifiedQuery] = React.useState<ExecutedQuery>();
+export function useBulkDeleteJob<T extends object = DeleteTarget>(
+  onSuccess: (target: T) => void
+): readonly [
+  boolean,
+  (job: DeleteJob<T>) => void,
+  T | undefined,
+  Progress | undefined,
+] {
+  const [job, setJob] = React.useState<DeleteJob<T>>();
+  const [unverified, setUnverified] = React.useState<T>();
+  const [progress, setProgress] = React.useState<Progress>();
   const onSuccessRef = React.useRef(onSuccess);
   onSuccessRef.current = onSuccess;
 
@@ -97,14 +114,14 @@ export function useBulkDeleteJob(
     let cancelled = false;
     let timer: NodeJS.Timeout | undefined;
     const checkStatus = (): void => {
-      void ajax<{ readonly taskstatus: string }>(
-        `/bulk_copy/bulk_delete/status/${job.taskId}/`,
-        {
-          headers: { Accept: 'application/json' },
-          expectedErrors: statusUnavailable,
-          errorMode: 'silent',
-        }
-      ).then(
+      void ajax<{
+        readonly taskstatus: string;
+        readonly taskprogress?: Progress | null;
+      }>(`/bulk_copy/bulk_delete/status/${job.taskId}/`, {
+        headers: { Accept: 'application/json' },
+        expectedErrors: statusUnavailable,
+        errorMode: 'silent',
+      }).then(
         ({ data, status }): void => {
           if (cancelled) return;
           // Lost access or expired status leaves the outcome unknown.
@@ -115,12 +132,15 @@ export function useBulkDeleteJob(
               data.taskstatus
             )
           ) {
+            setProgress(data.taskprogress ?? undefined);
             timer = globalThis.setTimeout(checkStatus, SECOND);
             return;
           }
           setJob(undefined);
-          if (unavailable) setUnverifiedQuery(job.executedQuery);
-          else if (data.taskstatus === 'SUCCESS') onSuccessRef.current(job);
+          setProgress(undefined);
+          if (unavailable) setUnverified(job.target);
+          else if (data.taskstatus === 'SUCCESS')
+            onSuccessRef.current(job.target);
         },
         () => {
           // Losing a status response does not mean the worker stopped.
@@ -135,7 +155,7 @@ export function useBulkDeleteJob(
       globalThis.clearTimeout(timer);
     };
   }, [job]);
-  return [job !== undefined, setJob, unverifiedQuery] as const;
+  return [job !== undefined, setJob, unverified, progress] as const;
 }
 
 export function QueryBulkDelete({
@@ -170,8 +190,10 @@ export function QueryBulkDelete({
         !isQueryStale &&
         target.executedQuery === props.executedQuery && (
           <BulkDeletionDialog
-            {...target}
+            table={target.table}
+            target={target}
             onClose={(): void => setTarget(undefined)}
+            onQueued={(taskId): void => target.onQueued({ taskId, target })}
           />
         )}
     </>
@@ -180,25 +202,30 @@ export function QueryBulkDelete({
 
 export function BulkDeletionDialog({
   table,
+  target,
   onQueued,
-  recordIds: ids,
   onClose,
-  executedQuery,
-  totalCount,
-  allMatches,
-}: BulkDeleteProps & { readonly onClose: () => void }): JSX.Element {
+}: {
+  readonly table: SpecifyTable;
+  readonly target: QueryTarget | RecordSetTarget;
+  readonly onQueued: (taskId: string) => void;
+  readonly onClose: () => void;
+}): JSX.Element {
   const loading = React.useContext(LoadingContext);
-  const wholeQuery = ids.length === 0;
+  const fromSet = 'recordSetId' in target;
+  const ids = fromSet ? [] : target.recordIds;
+  const wholeQuery = !fromSet && ids.length === 0;
   // Record Set queries send explicit IDs even when no rows were selected.
-  const warnAll = wholeQuery || allMatches === true;
-  // Check exactly the same selection or executed query that will be submitted.
-  const body = React.useMemo(
-    () =>
-      ids.length === 0
-        ? { ids, query: keysToLowerCase(executedQuery) }
-        : { ids },
-    [ids, executedQuery]
-  );
+  const warnAll = wholeQuery || (!fromSet && target.allMatches === true);
+  const [changed, setChanged] = React.useState(false);
+  // Check exactly the same target that will be submitted.
+  const body = React.useMemo(() => {
+    if ('recordSetId' in target) return { record_set_id: target.recordSetId };
+    const { recordIds: ids, executedQuery } = target;
+    return ids.length === 0
+      ? { ids, query: keysToLowerCase(executedQuery) }
+      : { ids };
+  }, [target]);
   const [check] = useAsyncState(
     React.useCallback(
       async () =>
@@ -215,10 +242,12 @@ export function BulkDeletionDialog({
     false
   );
   // Joined rows may refer to the same record. Confirm only distinct targets.
-  const deleteCount = wholeQuery ? (check?.count ?? 0) : ids.length;
-  const matchesResults = wholeQuery
-    ? check?.row_count === totalCount && Boolean(check.target_digest)
-    : check?.count === ids.length;
+  const deleteCount = check?.count ?? 0;
+  const matchesResults = fromSet
+    ? !changed && Boolean(check?.target_digest)
+    : wholeQuery
+      ? check?.row_count === target.totalCount && Boolean(check.target_digest)
+      : check?.count === ids.length;
   const canDelete =
     deleteCount > 0 && check?.blocked === false && matchesResults;
   const hasRelated =
@@ -229,6 +258,17 @@ export function BulkDeletionDialog({
   function confirmationHeader(): LocalizedString {
     if (check?.blocked === true) return formsText.deleteBlocked();
     if (!canDelete) return queryText.bulkDelete();
+    if (fromSet && deleteCount === 1)
+      return formsText.bulkDeleteRecordSetOnlyMember({
+        tableName: table.label,
+        recordSetName: target.recordSetName,
+      });
+    if (fromSet)
+      return formsText.bulkDeleteRecordSet({
+        count: deleteCount,
+        tableName: table.label,
+        recordSetName: target.recordSetName,
+      });
     if (!warnAll)
       return formsText.bulkDeleteConfirmation({
         count: deleteCount,
@@ -248,22 +288,30 @@ export function BulkDeletionDialog({
 
   const handleConfirm = (): void => {
     if (!canDelete) return;
+    setConfirmationText('');
     closeWarning();
-    onClose();
+    if (!fromSet) onClose();
     loading(
       ajax<{ readonly task_id: string }>(
         `/bulk_copy/bulk_delete/${table.name}/`,
         {
           method: 'POST',
           headers: { Accept: 'application/json' },
-          body: wholeQuery
-            ? { ...body, target_digest: check.target_digest }
-            : body,
+          expectedErrors: fromSet ? [Http.CONFLICT] : [],
+          body:
+            wholeQuery || fromSet
+              ? { ...body, target_digest: check.target_digest }
+              : body,
         }
       )
-        .then(({ data }) =>
-          onQueued({ taskId: data.task_id, recordIds: ids, executedQuery })
-        )
+        .then(({ data, status }) => {
+          if (status === Http.CONFLICT) {
+            setChanged(true);
+            return;
+          }
+          if (fromSet) onClose();
+          onQueued(data.task_id);
+        })
         .catch(console.error)
     );
   };
@@ -305,11 +353,16 @@ export function BulkDeletionDialog({
                 </Ul>
               )}
             </>
+          ) : fromSet && deleteCount === 0 ? (
+            formsText.bulkDeleteEmptyRecordSet()
+          ) : fromSet && !matchesResults ? (
+            formsText.bulkDeleteRecordSetChanged()
           ) : !matchesResults ? (
             queryText.rerunBeforeBulkDelete()
           ) : (
             formsText.deleteConfirmationDescription()
           )}
+          {fromSet && canDelete && <p>{formsText.bulkDeleteKeepSet()}</p>}
           {hasRelated && <RelatedDeletions check={check} />}
         </div>
       </Dialog>
@@ -363,13 +416,18 @@ export function BulkDeletionDialog({
         >
           <div className="flex flex-col gap-4">
             {hasRelated && <RelatedDeletions check={check} />}
-            {warnAll
-              ? formsText.bulkDeleteQueryConfirmationDescription({
+            {fromSet
+              ? formsText.bulkDeleteRecordSetConfirm({
                   count: deleteCount,
+                  recordSetName: target.recordSetName,
                 })
-              : formsText.bulkDeleteFinalConfirmationDescription({
-                  count: deleteCount,
-                })}
+              : warnAll
+                ? formsText.bulkDeleteQueryConfirmationDescription({
+                    count: deleteCount,
+                  })
+                : formsText.bulkDeleteFinalConfirmationDescription({
+                    count: deleteCount,
+                  })}
             <Input.Text
               value={confirmationText}
               onValueChange={setConfirmationText}

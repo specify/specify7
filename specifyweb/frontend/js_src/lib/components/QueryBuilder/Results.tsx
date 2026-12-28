@@ -826,7 +826,7 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
                 executedQuery={selectedQuery.query}
                 isQueryStale={
                   props.isQueryStale === true ||
-                  unverifiedQuery === selectedQuery.query
+                  unverifiedQuery?.executedQuery === selectedQuery.query
                 }
                 isPending={deletePending}
                 onQueued={queueDelete}
