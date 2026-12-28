@@ -18,10 +18,13 @@ from specifyweb.specify.models import (
     Collectionobject,
     Collectionobjecttype,
     Determination,
+    Otheridentifier,
     Project,
     Recordset,
     Spauditlog,
     Specifyuser,
+    Spquery,
+    Spqueryfield,
     Taxon,
     Taxontreedefitem,
 )
@@ -130,19 +133,27 @@ class TestBulkDeleteTask(SQLAlchemySetup):
                 self.assertEqual((denial.resource, denial.action), missing)
                 self.assert_deleted()
 
-    def test_rejects_unauthorized_bulk_delete_before_queueing(self):
-        self.client.force_login(self.specifyuser)
-        self.grant_all_except(("/record/bulk_delete", "delete"))
-        with patch.object(bulk_delete_task, "apply_async") as enqueue:
-            enqueue.return_value.id = "task"
-            response = self.client.post(
-                "/bulk_copy/bulk_delete/CollectionObject/",
+    def test_missing_delete_grant_blocks_preview_and_submission(self):
+        for missing in (
+            ("/record/bulk_delete", "delete"),
+            ("/table/collectionobject", "delete"),
+        ):
+            self.grant_all_except(missing)
+            for body in (
                 {"ids": [self.collectionobjects[0].id]},
-                content_type="application/json",
-            )
-
-        self.assertEqual(response.status_code, 403)
-        enqueue.assert_not_called()
+                {"ids": [], "query": get_simple_query(self.specifyuser)},
+            ):
+                with self.subTest(missing=missing, selection=bool(body["ids"])):
+                    self.assertEqual(self.check_blockers(**body).status_code, 403)
+                    with patch.object(bulk_delete_task, "apply_async") as enqueue:
+                        response = self.client.post(
+                            "/bulk_copy/bulk_delete/CollectionObject/",
+                            body,
+                            content_type="application/json",
+                        )
+                    self.assertEqual(response.status_code, 403)
+                    enqueue.assert_not_called()
+        self.assert_deleted()
 
     def test_queues_the_query_with_the_authenticated_user_and_agent(self):
         self.client.force_login(self.specifyuser)
@@ -165,6 +176,7 @@ class TestBulkDeleteTask(SQLAlchemySetup):
                 "CollectionObject",
                 [],
                 query,
+                None,
             ]
         )
 
@@ -217,10 +229,7 @@ class TestBulkDeleteTask(SQLAlchemySetup):
 
     def test_project_blocker_rolls_back_prior_deletes_and_audit_entries(self):
         first, protected = self.collectionobjects[:2]
-        project = Project.objects.create(
-            projectname="Protected specimen", collectionmemberid=self.collection.id
-        )
-        project.collectionobjects.add(protected)
+        project = self.protect_with_project(protected)
         progress = Mock()
         audits = Spauditlog.objects.filter(
             tablenum=Collectionobject.specify_model.tableId,
@@ -241,6 +250,163 @@ class TestBulkDeleteTask(SQLAlchemySetup):
         self.assert_deleted()
         self.assertEqual(project.collectionobjects.get(), protected)
         self.assertEqual(audits.count(), before)
+
+    def check_blockers(self, table="CollectionObject", **data):
+        self.client.force_login(self.specifyuser)
+        return self.client.post(
+            f"/bulk_copy/bulk_delete/blockers/{table}/",
+            data,
+            content_type="application/json",
+        )
+
+    def protect_with_project(self, obj):
+        project = Project.objects.create(
+            projectname="Protected specimen", collectionmemberid=self.collection.id
+        )
+        project.collectionobjects.add(obj)
+        return project
+
+    def test_blocker_check_respects_the_selection_without_queueing(self):
+        first, protected = self.collectionobjects[:2]
+        project = self.protect_with_project(protected)
+        with patch.object(bulk_delete_task, "apply_async") as enqueue:
+            clear = self.check_blockers(ids=[first.id])
+            blocked = self.check_blockers(ids=[first.id, protected.id])
+
+        enqueue.assert_not_called()
+        self.assertEqual(clear.status_code, 200)
+        self.assertEqual(clear.json(), {"count": 1, "blocked": False, "tables": []})
+        self.assertEqual(blocked.status_code, 200)
+        self.assertEqual(
+            blocked.json(), {"count": 2, "blocked": True, "tables": ["Project"]}
+        )
+        self.assert_deleted()
+        self.assertEqual(project.collectionobjects.get(), protected)
+
+    def test_blocker_check_uses_the_query_filter(self):
+        first, protected = self.collectionobjects[:2]
+        self.protect_with_project(protected)
+        query = get_simple_query(self.specifyuser)
+        for obj, blocked in [(first, False), (protected, True)]:
+            with self.subTest(record=obj.id):
+                query["fields"][0].update(operstart=1, startvalue=obj.catalognumber)
+                response = self.check_blockers(ids=[], query=query)
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(response.json()["count"], 1)
+                self.assertEqual(response.json()["blocked"], blocked)
+        self.assert_deleted()
+
+    def test_blocker_check_rejects_an_out_of_collection_id(self):
+        first, outside = self.collectionobjects[:2]
+        self.move_to_other_collection(outside)
+        response = self.check_blockers(ids=[first.id, outside.id])
+        self.assertEqual(response.status_code, 404)
+        self.assert_deleted()
+
+    def test_blocker_check_requires_bulk_delete_permission(self):
+        self.grant_all_except(("/record/bulk_delete", "delete"))
+        response = self.check_blockers(ids=[self.collectionobjects[0].id])
+        self.assertEqual(response.status_code, 403)
+
+    def test_blocker_check_hides_unreadable_project_details(self):
+        obj = self.collectionobjects[0]
+        self.protect_with_project(obj)
+        self.grant_all_except(("/table/project", "read"))
+        response = self.check_blockers(ids=[obj.id])
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), {"count": 1, "blocked": True, "tables": []})
+
+    def test_blocker_check_rejects_an_invalid_target(self):
+        first = self.collectionobjects[0].id
+        for ids in ([], [True], [0], [first, first], "invalid"):
+            with self.subTest(ids=ids):
+                self.assertEqual(self.check_blockers(ids=ids).status_code, 400)
+        for body in ("[1]", "{"):
+            with self.subTest(body=body):
+                response = self.client.post(
+                    "/bulk_copy/bulk_delete/blockers/CollectionObject/",
+                    body,
+                    content_type="application/json",
+                )
+                self.assertEqual(response.status_code, 400)
+        query = get_simple_query(self.specifyuser)
+        query["recordsetid"] = -1
+        self.assertEqual(self.check_blockers(ids=[], query=query).status_code, 400)
+
+    def test_blocker_check_respects_query_ownership(self):
+        other = Specifyuser.objects.create(
+            name="query-owner", isloggedin=False, isloggedinreport=False
+        )
+        query = Spquery.objects.create(
+            name="Other query", specifyuser=other, contextname="Agent", contexttableid=5
+        )
+        field = Spqueryfield.objects.create(
+            query=query, fieldname="lastName", stringid="5.agent.lastName",
+            tablelist="5", operstart=8, position=0, sorttype=0, startvalue="",
+        )
+        for obj in [query, field]:
+            with self.subTest(table=obj.specify_model.name):
+                response = self.check_blockers(obj.specify_model.name, ids=[obj.id])
+                self.assertEqual(response.status_code, 403)
+
+    def test_blocker_check_guards_a_discipline_with_collections(self):
+        response = self.check_blockers("Discipline", ids=[self.discipline.id])
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.json()["blocked"])
+        self.assertIn("Collection", response.json()["tables"])
+
+    def test_blocker_check_counts_one_object_with_two_result_rows(self):
+        obj = self.collectionobjects[0]
+        for value in ("A", "B"):
+            Otheridentifier.objects.create(
+                collectionobject=obj,
+                collectionmemberid=self.collection.id,
+                identifier=value,
+            )
+        query = get_simple_query(self.specifyuser)
+        field = QueryFieldSpec.from_path(
+            ["CollectionObject", "otherIdentifiers", "identifier"]
+        )
+        query["fields"][0].update(field.to_spquery_attrs(), operstart=10, startvalue="A,B")
+        response = self.check_blockers(ids=[], query=query)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["row_count"], 2)
+        self.assertEqual(response.json()["count"], 1)
+        self.assertFalse(response.json()["blocked"])
+
+        bulk_delete_task(
+            self.collection.id,
+            self.specifyuser.id,
+            self.agent.id,
+            "CollectionObject",
+            [],
+            query,
+            response.json()["target_digest"],
+        )
+        self.assert_deleted(obj)
+
+    def test_worker_rejects_different_matches_with_the_same_count(self):
+        first, replacement = self.collectionobjects[:2]
+        query = get_simple_query(self.specifyuser)
+        query["fields"][0].update(operstart=1, startvalue=first.catalognumber)
+        preview = self.check_blockers(ids=[], query=query).json()
+        with patch.object(bulk_delete_task, "apply_async") as enqueue:
+            enqueue.return_value.id = "task"
+            response = self.client.post(
+                "/bulk_copy/bulk_delete/CollectionObject/",
+                {"ids": [], "query": query, "target_digest": preview["target_digest"]},
+                content_type="application/json",
+            )
+        self.assertEqual(response.status_code, 200)
+        Collectionobject.objects.filter(pk=first.id).update(catalognumber="changed")
+        Collectionobject.objects.filter(pk=replacement.id).update(
+            catalognumber=first.catalognumber
+        )
+
+        with self.assertRaisesRegex(ValueError, "changed"):
+            bulk_delete_task(*enqueue.call_args.args[0])
+
+        self.assert_deleted()
 
     def test_taxon_in_a_collection_object_type_tree_is_in_scope(self):
         rank = Taxontreedefitem.objects.create(

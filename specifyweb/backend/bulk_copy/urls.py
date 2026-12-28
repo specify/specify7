@@ -3,6 +3,9 @@ from django.urls import re_path
 from specifyweb.backend.bulk_copy import views
 
 urlpatterns = [
+    re_path(r'^bulk_delete/blockers/(?P<model>\w+)/$',
+            views.bulk_delete_blockers,
+            name='bulk_delete_blockers'),
     re_path(r'^bulk_delete/(?P<model>\w+)/$',
             views.bulk_delete_background,
             name='bulk_delete'),

@@ -1,5 +1,6 @@
 import React from 'react';
 
+import { useAsyncState } from '../../hooks/useAsyncState';
 import { useBooleanState } from '../../hooks/useBooleanState';
 import { commonText } from '../../localization/common';
 import { formsText } from '../../localization/forms';
@@ -9,11 +10,13 @@ import { resourcesText } from '../../localization/resources';
 import { ajax } from '../../utils/ajax';
 import type { RA } from '../../utils/types';
 import { keysToLowerCase } from '../../utils/utils';
+import { Ul } from '../Atoms';
 import { Button } from '../Atoms/Button';
 import { Input } from '../Atoms/Form';
 import { SECOND } from '../Atoms/timeUnits';
 import { LoadingContext, ReadOnlyContext } from '../Core/Contexts';
 import type { SpecifyTable } from '../DataModel/specifyTable';
+import { getTable } from '../DataModel/tables';
 import { RecordSelectorFromIds } from '../FormSliders/RecordSelectorFromIds';
 import { Dialog } from '../Molecules/Dialog';
 import type { ExecutedQuery } from './selection';
@@ -25,6 +28,14 @@ type DeleteTarget = {
 
 type DeleteJob = DeleteTarget & {
   readonly taskId: string;
+};
+
+type BlockerCheck = {
+  readonly count: number;
+  readonly row_count?: number;
+  readonly target_digest?: string;
+  readonly blocked: boolean;
+  readonly tables: RA<string>;
 };
 
 type BulkDeleteProps = DeleteTarget & {
@@ -86,7 +97,7 @@ export function QueryBulkDelete({
   readonly isQueryStale?: boolean;
   readonly isPending?: boolean;
 }): JSX.Element {
-  const [isOpen, handleOpen, handleClose] = useBooleanState();
+  const [target, setTarget] = React.useState<BulkDeleteProps>();
 
   return (
     <>
@@ -101,14 +112,19 @@ export function QueryBulkDelete({
         }
         onClick={({ currentTarget }): void => {
           // Invalid filter edits stay in the input until they pass validation.
-          if (currentTarget.form?.reportValidity() !== false) handleOpen();
+          if (currentTarget.form?.reportValidity() !== false) setTarget(props);
         }}
       >
         {queryText.bulkDelete()}
       </Button.Small>
-      {isOpen && !isQueryStale && (
-        <BulkDeletionDialog {...props} onClose={handleClose} />
-      )}
+      {target !== undefined &&
+        !isQueryStale &&
+        target.executedQuery === props.executedQuery && (
+          <BulkDeletionDialog
+            {...target}
+            onClose={(): void => setTarget(undefined)}
+          />
+        )}
     </>
   );
 }
@@ -122,13 +138,44 @@ export function BulkDeletionDialog({
   totalCount,
 }: BulkDeleteProps & { readonly onClose: () => void }): JSX.Element {
   const loading = React.useContext(LoadingContext);
-  const deleteCount = ids.length === 0 ? totalCount : ids.length;
+  const wholeQuery = ids.length === 0;
+  // Check exactly the same selection or executed query that will be submitted.
+  const body = React.useMemo(
+    () =>
+      ids.length === 0
+        ? { ids, query: keysToLowerCase(executedQuery) }
+        : { ids },
+    [ids, executedQuery]
+  );
+  const [check] = useAsyncState(
+    React.useCallback(
+      async () =>
+        ajax<BlockerCheck>(`/bulk_copy/bulk_delete/blockers/${table.name}/`, {
+          method: 'POST',
+          headers: { Accept: 'application/json' },
+          body,
+          errorMode: 'silent',
+        })
+          .then(({ data }) => data)
+          .catch(() => null),
+      [table.name, body]
+    ),
+    false
+  );
+  // Joined rows may refer to the same record. Confirm only distinct targets.
+  const deleteCount = wholeQuery ? (check?.count ?? totalCount) : ids.length;
+  const matchesResults = wholeQuery
+    ? check?.row_count === totalCount && Boolean(check.target_digest)
+    : check?.count === ids.length;
+  const canDelete =
+    deleteCount > 0 && check?.blocked === false && matchesResults;
 
   const [isWarningOpen, openWarning, closeWarning] = useBooleanState();
   const [isPreviewOpen, openPreview, closePreview] = useBooleanState();
   const [confirmationText, setConfirmationText] = React.useState('');
 
   const handleConfirm = (): void => {
+    if (!canDelete) return;
     closeWarning();
     onClose();
     loading(
@@ -137,11 +184,9 @@ export function BulkDeletionDialog({
         {
           method: 'POST',
           headers: { Accept: 'application/json' },
-          // Empty IDs tell the worker to resolve the entire executed query.
-          body:
-            ids.length === 0
-              ? { ids, query: keysToLowerCase(executedQuery) }
-              : { ids },
+          body: wholeQuery
+            ? { ...body, target_digest: check.target_digest }
+            : body,
         }
       )
         .then(({ data }) =>
@@ -156,7 +201,7 @@ export function BulkDeletionDialog({
       <Dialog
         buttons={
           <>
-            <Button.Danger disabled={deleteCount === 0} onClick={openWarning}>
+            <Button.Danger disabled={!canDelete} onClick={openWarning}>
               {commonText.delete()}
             </Button.Danger>
             <span className="-ml-2 flex-1" />
@@ -169,13 +214,38 @@ export function BulkDeletionDialog({
           </>
         }
         className={{ container: ids.length > 0 ? '!max-h-[85vh]' : undefined }}
-        header={formsText.bulkDeleteConfirmation({
-          count: deleteCount,
-          tableName: table.label,
-        })}
+        header={
+          check?.blocked === true
+            ? formsText.deleteBlocked()
+            : formsText.bulkDeleteConfirmation({
+                count: deleteCount,
+                tableName: table.label,
+              })
+        }
         onClose={onClose}
       >
-        {formsText.deleteConfirmationDescription()}
+        <div role="status">
+          {check === undefined ? (
+            commonText.loading()
+          ) : check === null ? (
+            formsText.bulkDeleteCheckFailed()
+          ) : check.blocked ? (
+            <>
+              {formsText.bulkDeleteBlocked()}
+              {check.tables.length > 0 && (
+                <Ul className="mt-2 list-disc pl-5">
+                  {check.tables.map((name) => (
+                    <li key={name}>{getTable(name)?.label ?? name}</li>
+                  ))}
+                </Ul>
+              )}
+            </>
+          ) : !matchesResults ? (
+            queryText.rerunBeforeBulkDelete()
+          ) : (
+            formsText.deleteConfirmationDescription()
+          )}
+        </div>
       </Dialog>
       {isPreviewOpen && (
         <ReadOnlyContext.Provider value>
@@ -198,7 +268,7 @@ export function BulkDeletionDialog({
           />
         </ReadOnlyContext.Provider>
       )}
-      {isWarningOpen && (
+      {isWarningOpen && canDelete && (
         <Dialog
           buttons={
             <>

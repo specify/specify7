@@ -10,6 +10,7 @@ import { resourcesText } from '../../../localization/resources';
 import { overrideAjax } from '../../../tests/ajax';
 import { requireContext } from '../../../tests/helpers';
 import { mount } from '../../../tests/reactUtils';
+import * as ajaxModule from '../../../utils/ajax';
 import { serializeResource } from '../../DataModel/serializers';
 import { tables } from '../../DataModel/tables';
 import { makeDataViewQuery } from '../../DataViews/queries';
@@ -38,6 +39,14 @@ overrideAjax('/delete_blockers/count/collectionobject/1/', {
   results: [],
   total_count: 0,
 });
+const checkBlockers = jest.fn();
+overrideAjax(
+  '/bulk_copy/bulk_delete/blockers/CollectionObject/',
+  checkBlockers,
+  {
+    method: 'POST',
+  }
+);
 overrideAjax('/context/view.json?name=CollectionObject', {
   name: 'CollectionObject',
   class: 'edu.ku.brc.specify.datamodel.CollectionObject',
@@ -58,8 +67,19 @@ overrideAjax('/context/view.json?name=CollectionObject', {
 });
 
 async function openBulkDelete(
-  selectedIds: readonly number[] = [1]
+  selectedIds: readonly number[] = [1],
+  check = {
+    count: selectedIds.length || 3,
+    blocked: false,
+    tables: [] as readonly string[],
+  },
+  rowCount = check.count
 ): Promise<UserEvent> {
+  checkBlockers.mockReturnValue({
+    ...check,
+    row_count: rowCount,
+    target_digest: 'checked',
+  });
   const { user } = mount(
     <MemoryRouter>
       <UnloadProtectsContext.Provider value={[]}>
@@ -83,6 +103,108 @@ async function openBulkDelete(
   );
   return user;
 }
+
+// [QueryBuilder] A single protected record blocks the whole batch
+test.each([
+  { ids: [1, 2], count: 2 },
+  { ids: [], count: 3 },
+])(
+  'shows the blocking table before deleting $count records',
+  async ({ ids, count }) => {
+    const user = await openBulkDelete(ids, {
+      count,
+      blocked: true,
+      tables: ['Project'],
+    });
+    const dialog = within(
+      screen.getByRole('dialog', { name: formsText.deleteBlocked() })
+    );
+    expect(dialog.getByRole('listitem')).toHaveTextContent(
+      tables.Project.label
+    );
+    const button = dialog.getByRole('button', { name: commonText.delete() });
+    expect(button).toBeDisabled();
+    await user.click(button);
+    expect(
+      screen.queryByRole('dialog', {
+        name: formsText.bulkDeleteFinalConfirmation(),
+      })
+    ).not.toBeInTheDocument();
+  }
+);
+
+// [QueryBuilder] A restricted blocker is still a blocker
+test('prevents deletion when the blocking table cannot be shown', async () => {
+  await openBulkDelete([1], { count: 1, blocked: true, tables: [] });
+  expect(
+    screen.getByRole('dialog', { name: formsText.deleteBlocked() })
+  ).toBeInTheDocument();
+  expect(
+    screen.getByRole('button', { name: commonText.delete() })
+  ).toBeDisabled();
+});
+
+// [QueryBuilder] Check the warning against the current number of targets
+test('requires a rerun when the blocker check finds a different count', async () => {
+  await openBulkDelete([], { count: 4, blocked: false, tables: [] });
+  expect(screen.getByRole('status')).toHaveTextContent(
+    queryText.rerunBeforeBulkDelete()
+  );
+  expect(
+    screen.getByRole('button', { name: commonText.delete() })
+  ).toBeDisabled();
+});
+
+// [QueryBuilder] Joined rows can refer to the same record
+test('confirms two distinct records in three matching rows', async () => {
+  const user = await openBulkDelete(
+    [],
+    { count: 2, blocked: false, tables: [] },
+    3
+  );
+  expect(screen.getByRole('dialog')).toHaveAccessibleName(
+    formsText.bulkDeleteConfirmation({
+      count: 2,
+      tableName: tables.CollectionObject.label,
+    })
+  );
+  await user.click(screen.getByRole('button', { name: commonText.delete() }));
+  const dialog = within(
+    screen.getByRole('dialog', {
+      name: formsText.bulkDeleteFinalConfirmation(),
+    })
+  );
+  await user.type(dialog.getByRole('textbox'), '2');
+  expect(
+    dialog.getByRole('button', {
+      name: formsText.bulkDeleteFinalConfirmationOption({ count: 2 }),
+    })
+  ).toBeEnabled();
+});
+
+// [QueryBuilder] Only a completed blocker check can enable Delete
+test.each(['pending', 'failed'])(
+  'keeps Delete disabled when the blocker check is %s',
+  async (state) => {
+    const ajax = jest.spyOn(ajaxModule, 'ajax');
+    if (state === 'pending')
+      ajax.mockReturnValueOnce(new Promise<never>(() => undefined));
+    else ajax.mockRejectedValueOnce(new Error('Blocker check unavailable'));
+    try {
+      await openBulkDelete();
+      expect(screen.getByRole('status')).toHaveTextContent(
+        state === 'pending'
+          ? commonText.loading()
+          : formsText.bulkDeleteCheckFailed()
+      );
+      expect(
+        screen.getByRole('button', { name: commonText.delete() })
+      ).toBeDisabled();
+    } finally {
+      ajax.mockRestore();
+    }
+  }
+);
 
 // [QueryBuilder] Match both bulk delete confirmations to the selected count
 test.each([

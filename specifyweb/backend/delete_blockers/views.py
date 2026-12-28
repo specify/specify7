@@ -83,14 +83,18 @@ def count_blockers(request: http.HttpRequest, model: str, id: int):
     return http.JsonResponse(result)
 
 def _collect_delete_blockers(obj, using) -> list[dict]:
+    return collect_delete_blockers([obj], using)
+
+
+def collect_delete_blockers(objects, using) -> list[dict]:
+    """Collect protected references for a batch, including cascaded children."""
     collector = Collector(using=using)
     collector.delete_blockers = []
-    collector.collect([obj])
-    return flatten([
-        [
-            _serialize_delete_blocker(field, sub_objs)
-        ] for field, sub_objs in collector.delete_blockers
-    ])
+    collector.collect(objects)
+    return [
+        _serialize_delete_blocker(field, sub_objs)
+        for field, sub_objs in collector.delete_blockers
+    ]
 
 
 def _serialize_delete_blocker(field, sub_objs) -> dict:
@@ -150,7 +154,3 @@ def _normalize_many_to_many_blocker(field, sub_objs) -> dict | None:
         'field': relationship.name,
         'ids': [getattr(sub_obj, other_field.attname) for sub_obj in sub_objs],
     }
-
-
-def flatten(l):
-    return [item for sublist in l for item in sublist]

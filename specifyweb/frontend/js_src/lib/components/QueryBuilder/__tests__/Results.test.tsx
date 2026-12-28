@@ -17,13 +17,15 @@ import { requireContext } from '../../../tests/helpers';
 import { mount } from '../../../tests/reactUtils';
 import * as ajaxModule from '../../../utils/ajax';
 import { Http } from '../../../utils/ajax/definitions';
-import { LoadingContext } from '../../Core/Contexts';
+import { LoadingContext, ReadOnlyContext } from '../../Core/Contexts';
 import { serializeResource } from '../../DataModel/serializers';
 import { tables } from '../../DataModel/tables';
 import {
   defaultDataViewQuery,
   makeDataViewQuery,
 } from '../../DataViews/queries';
+import { userInformation } from '../../InitialContext/userInformation';
+import * as permissions from '../../Permissions/helpers';
 import { UnloadProtectsContext } from '../../Router/UnloadProtect';
 import { QueryInputField } from '../FieldFilterSpec';
 import type { QueryField } from '../helpers';
@@ -37,6 +39,7 @@ import { QueryToMap } from '../ToMap';
 requireContext();
 
 jest.mock('../../Permissions/helpers', () => ({
+  __esModule: true,
   ...jest.requireActual('../../Permissions/helpers'),
   hasPermission: () => true,
   hasTablePermission: () => true,
@@ -71,9 +74,11 @@ function lastNameFields(startValue: string): readonly QueryField[] {
 
 async function renderBulkDeleteResults(
   getStatus: () => Promise<string> = async () => 'SUCCESS',
-  extraRows: readonly (readonly [number, string])[] = []
+  extraRows: readonly (readonly [number, string])[] = [],
+  readOnly = false
 ) {
   const deleteUrl = '/bulk_copy/bulk_delete/Agent/';
+  const checkUrl = '/bulk_copy/bulk_delete/blockers/Agent/';
   const statusUrl = '/bulk_copy/bulk_delete/status/delete/';
   const ajax = jest
     .spyOn(ajaxModule, 'ajax')
@@ -82,17 +87,25 @@ async function renderBulkDeleteResults(
         ?.fields?.[0]?.startvalue;
       return {
         data:
-          url === deleteUrl
-            ? { task_id: 'delete' }
-            : url === statusUrl
-              ? { taskstatus: await getStatus() }
-              : {
-                  count: 1 + extraRows.length,
-                  results: [
-                    [filter === 'Smith' ? 11 : 12, filter],
-                    ...extraRows,
-                  ],
-                },
+          url === checkUrl
+            ? {
+                blocked: false,
+                tables: [],
+                count: 1,
+                row_count: 1,
+                target_digest: 'checked',
+              }
+            : url === deleteUrl
+              ? { task_id: 'delete' }
+              : url === statusUrl
+                ? { taskstatus: await getStatus() }
+                : {
+                    count: 1 + extraRows.length,
+                    results: [
+                      [filter === 'Smith' ? 11 : 12, filter],
+                      ...extraRows,
+                    ],
+                  },
         status: Http.OK,
         response: new Response('', { status: Http.OK }),
       };
@@ -133,12 +146,19 @@ async function renderBulkDeleteResults(
       </UnloadProtectsContext.Provider>
     );
   }
-  const { user, rerender } = mount(<ResultsForm run={1} />);
+  const { user, rerender } = mount(<ResultsForm run={1} />, {
+    wrapper: ({ children }) => (
+      <ReadOnlyContext.Provider value={readOnly}>
+        {children}
+      </ReadOnlyContext.Provider>
+    ),
+  });
   await screen.findByText('Smith');
   return {
     user,
     filter: screen.getByRole('textbox', { name: commonText.searchQuery() }),
     deleteRequests: () => ajax.mock.calls.filter(([url]) => url === deleteUrl),
+    blockerChecks: () => ajax.mock.calls.filter(([url]) => url === checkUrl),
     rerun: () => rerender(<ResultsForm run={2} />),
   };
 }
@@ -160,6 +180,46 @@ async function confirmBulkDelete(user: UserEvent): Promise<void> {
     })
   );
 }
+
+// [QueryBuilder] Apply the same permissions to the whole query and selected rows
+test.each([
+  { bulk: false, table: true, readOnly: false, visible: false },
+  { bulk: true, table: false, readOnly: false, visible: false },
+  { bulk: true, table: true, readOnly: true, visible: false },
+  { bulk: true, table: true, readOnly: false, visible: true },
+])(
+  'checks bulk delete for a non-admin (bulk: $bulk, table: $table, read-only: $readOnly)',
+  async ({ bulk, table, readOnly, visible }) => {
+    jest.replaceProperty(userInformation, 'isadmin', false);
+    jest
+      .spyOn(permissions, 'hasPermission')
+      .mockImplementation(
+        (resource, action) =>
+          resource === '/record/bulk_delete' && action === 'delete' && bulk
+      );
+    jest
+      .spyOn(permissions, 'hasTablePermission')
+      .mockImplementation(
+        (name, action) =>
+          action === 'read' ||
+          (name === 'Agent' && action === 'delete' && table)
+      );
+    const { user } = await renderBulkDeleteResults(undefined, [], readOnly);
+    const checkButton = (): void => {
+      const button = screen.queryByRole('button', {
+        name: queryText.bulkDelete(),
+      });
+      if (visible) expect(button).toBeEnabled();
+      else expect(button).not.toBeInTheDocument();
+    };
+    checkButton();
+    await user.click(screen.getByText('Smith'));
+    expect(
+      screen.getByRole('heading', { name: 'Results: (1/1)' })
+    ).toBeVisible();
+    checkButton();
+  }
+);
 
 // [QueryBuilder] A filter edit takes effect when the input loses focus
 test.each([false, true])(
@@ -196,7 +256,7 @@ test('blocks bulk delete when the filter is invalid', async () => {
 
 // [QueryBuilder] Rerun a filter that matches a different record with the same count
 test('deletes using the rerun filter even when the saved query differs', async () => {
-  const { user, filter, deleteRequests, rerun } =
+  const { user, filter, deleteRequests, blockerChecks, rerun } =
     await renderBulkDeleteResults();
   await user.clear(filter);
   await user.type(filter, 'Brown');
@@ -208,6 +268,11 @@ test('deletes using the rerun filter even when the saved query differs', async (
   await screen.findByText('Brown');
   await confirmBulkDelete(user);
   expect(deleteRequests()).toHaveLength(1);
+  expect(blockerChecks()).toHaveLength(1);
+  expect(deleteRequests()[0]?.[1].body).toEqual({
+    ...(blockerChecks()[0]?.[1].body as object),
+    target_digest: 'checked',
+  });
   expect(deleteRequests()[0]?.[1]).toMatchObject({
     method: 'POST',
     body: {
@@ -222,10 +287,13 @@ test('deletes using the rerun filter even when the saved query differs', async (
 
 // [QueryBuilder] Keep an explicit selection separate from a whole-query delete
 test('submits only selected IDs when rows are selected', async () => {
-  const { user, deleteRequests } = await renderBulkDeleteResults();
+  const { user, deleteRequests, blockerChecks } =
+    await renderBulkDeleteResults();
   await user.click(screen.getByText('Smith'));
   await confirmBulkDelete(user);
   expect(deleteRequests()).toHaveLength(1);
+  expect(blockerChecks()).toHaveLength(1);
+  expect(blockerChecks()[0]?.[1].body).toEqual({ ids: [11] });
   expect(deleteRequests()[0]?.[1].body).toEqual({ ids: [11] });
 });
 

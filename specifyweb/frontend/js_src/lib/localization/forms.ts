@@ -275,6 +275,14 @@ export const formsText = createDictionary({
     'en-us':
       'Are you sure you want to permanently delete {count:number} {tableName:string} {{count:record|records}} from the database?',
   },
+  bulkDeleteBlocked: {
+    'en-us':
+      'Other records refer to one or more records in this batch. No records will be deleted.',
+  },
+  bulkDeleteCheckFailed: {
+    'en-us':
+      'Could not check for related records. Close this window and try again.',
+  },
   bulkDeleteFinalConfirmation: {
     'en-us': 'Are you sure you want to proceed?',
   },

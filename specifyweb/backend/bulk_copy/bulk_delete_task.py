@@ -1,7 +1,9 @@
+import hashlib
 import json
 import logging
 
 from django.db import transaction
+from sqlalchemy import func
 
 from specifyweb.celery_tasks import LogErrorsTask, app
 from specifyweb.backend.bulk_copy.permissions import check_bulk_delete_permissions
@@ -27,6 +29,7 @@ def bulk_delete_task(
     table_name: str,
     ids: list[int],
     spquery: dict | None = None,
+    target_digest: str | None = None,
 ) -> None:
     """Run bulk deletion as a background Celery task within a single transaction.
 
@@ -61,7 +64,9 @@ def bulk_delete_task(
             .select_related('specifyuser')
             .get(id=agent_id, specifyuser_id=user_id)
         )
-        total = do_bulk_delete(collection, agent, table_name, ids, spquery, progress)
+        total = do_bulk_delete(
+            collection, agent, table_name, ids, spquery, progress, target_digest
+        )
 
     except Exception:
         # 2a) Task failed – notify the user and re-raise
@@ -93,8 +98,14 @@ def bulk_delete_task(
     )
 
 
-def _query_record_ids(collection, user, model, spquery: dict) -> list[int]:
-    """Resolve the same ungrouped records as the Query Builder, without pagination."""
+def query_target_digest(collection, model, ids: list[int]) -> str:
+    """Compare the checked records with the worker's matches regardless of order."""
+    target = (collection.id, model.specify_model.tableId, sorted(ids))
+    return hashlib.sha256(json.dumps(target).encode()).hexdigest()
+
+
+def _query_record_ids(collection, user, model, spquery: dict) -> tuple[list[int], int]:
+    """Return distinct deletion targets and the number of matching query rows."""
     table_id = spquery['contexttableid']
     if model.specify_model.tableId != table_id:
         raise ValueError('Query table does not match bulk delete table.')
@@ -130,7 +141,14 @@ def _query_record_ids(collection, user, model, spquery: dict) -> list[int]:
                 BuildQueryProps(recordsetid=props.recordsetid),
             )
             query = query.filter(id_field.in_(scope))
-        return [record_id for (record_id,) in query.with_entities(id_field).distinct()]
+        # One-to-many joins may display several rows for the same record.
+        ids = []
+        row_count = 0
+        matches = query.with_entities(id_field, func.count()).group_by(id_field)
+        for record_id, count in matches:
+            ids.append(record_id)
+            row_count += count
+        return ids, row_count
 
 
 def _deletion_targets(collection, model):
@@ -151,6 +169,7 @@ def do_bulk_delete(
     ids: list[int],
     spquery: dict | None = None,
     progress=None,
+    target_digest: str | None = None,
 ) -> int:
     """Delete the batch atomically and return the number of records deleted."""
 
@@ -160,7 +179,12 @@ def do_bulk_delete(
     )
 
     if ids == [] and spquery is not None:
-        ids = _query_record_ids(collection, agent.specifyuser, model, spquery)
+        ids, _ = _query_record_ids(collection, agent.specifyuser, model, spquery)
+        if (
+            target_digest is not None
+            and query_target_digest(collection, model, ids) != target_digest
+        ):
+            raise ValueError('Query matches changed after the deletion check.')
 
     if not ids:
         raise ValueError('No record IDs to delete.')
