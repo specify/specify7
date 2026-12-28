@@ -127,7 +127,7 @@ export const wbPlanText = createDictionary({
   },
   matchBehavior: {
     'en-us': 'Match Behavior:',
-    'ru-ru': 'Соответствие поведения:',
+    'ru-ru': 'Поведение при сопоставлении:',
     'es-es': 'Comportamiento de coincidencia:',
     'fr-fr': 'Comportement quand correspondance :',
     'uk-ua': 'Поведінка на матчі:',
@@ -381,11 +381,11 @@ export const wbPlanText = createDictionary({
     'uk-ua':
       'У цьому зіставленні даних відсутнє одне або кілька полів даних, необхідних для завантаження згідно з вашою конфігурацією Specify. Додайте відсутні зіставлення або збережіть це зіставлення як незавершене.',
     'de-ch':
-      'Diese Datenzuordnung weist ein oder mehrere fehlende Datenfelder auf, die gemäß Ihrer Specify-Konfiguration für den Upload erforderlich sind. Fügen Sie die fehlenden Zuordnungen hinzu oder speichern Sie diese Zuordnung als unvollständig.',
+      'Diese Datenzuordnung weist ein oder mehrere fehlende Datenfelder auf, die für den Upload gemäß Ihrer Specify-Konfiguration erforderlich sind. Fügen Sie die fehlenden Zuordnungen hinzu oder speichern Sie diese Zuordnung als unvollständig.',
     'pt-br':
       'Este mapeamento de dados está incompleto, faltando um ou mais campos de dados necessários para o carregamento de acordo com a sua configuração. Adicione os mapeamentos ausentes mostrados ou salve este mapeamento como incompleto.',
     'hr-hr':
-      'U ovom mapiranju podataka nedostaje jedno ili više podatkovnih polja potrebnih za učitavanje prema vašoj konfiguraciji Navedite. Dodajte prikazana mapiranja koja nedostaju ili spremite ovo mapiranje kao nedovršeno.',
+      'Ovom mapiranju podataka nedostaje jedno ili više podatkovnih polja potrebnih za učitavanje prema vašoj konfiguraciji Navedi. Dodajte prikazana mapiranja koja nedostaju ili spremite ovo mapiranje kao nedovršeno.',
     nb: 'Denne datamappingen mangler ett eller flere datafelt som kreves for opplasting i henhold til Specify-konfigurasjonen din. Legg til de manglende mappingene som vises, eller lagre denne mappingen som ufullstendig.',
   },
   mappingIsRequired: {
@@ -505,7 +505,7 @@ export const wbPlanText = createDictionary({
     'de-ch':
       'Eine „Basistabelle“ dient als Ausgangspunkt für die Zuordnung von Spalten zu Datenfeldern. Nach dem Hochladen wird jede Zeile Ihres Datensatzes in der von Ihnen ausgewählten Basistabelle als neuer Datensatz angelegt. Klicken Sie in der Liste auf eine Basistabelle, um zu beginnen.',
     'es-es':
-      'Una «tabla base» es la tabla que sirve como punto de partida para la asignación de columnas a campos de datos. Una vez cargada, cada fila de su conjunto de datos generará un nuevo registro en la tabla base que seleccione. Haga clic en una tabla base de la lista para comenzar.',
+      'Una tabla base sirve como punto de partida para la asignación de columnas a campos de datos. Una vez cargada, cada fila de su conjunto de datos generará un nuevo registro en la tabla base que seleccione. Haga clic en una tabla base de la lista para comenzar.',
     'fr-fr':
       'Une « table de base » sert de point de départ pour la correspondance entre les colonnes et les champs de données. Une fois importée, chaque ligne de votre jeu de données créera un nouvel enregistrement dans la table de base sélectionnée. Cliquez sur une table de base dans la liste pour commencer.',
     'hr-hr':
@@ -619,7 +619,7 @@ export const wbPlanText = createDictionary({
     'uk-ua':
       'Вибір іншої базової таблиці для набору даних зробить цю таблицю новою відправною точкою для зіставлення стовпців з полями даних та видалить існуючі зіставлення. AutoMapper спробує зіставити стовпці з новими полями базової таблиці.',
     'de-ch':
-      'Wenn Sie eine andere Basistabelle für einen Datensatz auswählen, wird diese Tabelle zum neuen Ausgangspunkt für die Zuordnung von Spalten zu Datenfeldern und die bestehenden Zuordnungen werden gelöscht. Der AutoMapper versucht dann, die Spalten den Feldern der neuen Basistabelle zuzuordnen.',
+      'Wenn Sie eine andere Basistabelle für einen Datensatz auswählen, wird diese Tabelle zum neuen Ausgangspunkt für die Zuordnung von Spalten zu Datenfeldern und bestehende Zuordnungen werden gelöscht. Der AutoMapper versucht dann, die Spalten den Feldern der neuen Basistabelle zuzuordnen.',
     'pt-br':
       'Escolher uma tabela base diferente para um conjunto de dados fará com que essa tabela se torne o novo ponto de partida para o mapeamento de colunas para campos de dados e apagará os mapeamentos existentes. O AutoMapper tentará mapear as colunas para os campos da nova tabela base.',
     'hr-hr':
@@ -939,7 +939,7 @@ export const wbPlanText = createDictionary({
   invalidJsonFileDescription: {
     'en-us': 'Please select a valid JSON data set mapping file.',
     'ru-ru':
-      'Пожалуйста, выберите допустимый файл сопоставления набора данных в формате JSON.',
+      'Пожалуйста, выберите действительный файл сопоставления набора данных в формате JSON.',
     'es-es': 'Seleccione un archivo de mapeo de conjunto de datos JSON válido.',
     'fr-fr':
       'Veuillez sélectionner un fichier de mappage de données JSON valide.',

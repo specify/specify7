@@ -182,7 +182,7 @@ export const interactionsText = createDictionary({
     'fr-fr': 'Ajouter un objet non associé',
     'uk-ua': "Додати непов'язаний елемент",
     'de-ch': 'Nicht assoziierter Gegenstand hinzufügen',
-    'pt-br': 'Adicionar item não relacionado',
+    'pt-br': 'Adicionar item não associado',
     'hr-hr': 'Dodaj nepovezanu stavku',
     nb: 'Legg til et ikke-tilknyttet objekt',
   },
@@ -359,7 +359,7 @@ export const interactionsText = createDictionary({
   returnedPreparations: {
     comment: 'Example: Preparation records',
     'en-us': 'Returned {tablePreparation:string} records',
-    'es-es': 'Registros {tablePreparation:string} devueltos',
+    'es-es': 'Registros devueltos {tablePreparation:string}',
     'fr-fr': 'Enregistrements {tablePreparation:string} retournés',
     'ru-ru': 'Возвращены записи {tablePreparation:string}',
     'uk-ua': 'Повернуто записів {tablePreparation:string}',
