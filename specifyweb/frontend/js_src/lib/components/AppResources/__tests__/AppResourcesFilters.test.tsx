@@ -1,9 +1,11 @@
 import React from 'react';
 
+import { clearIdStore } from '../../../hooks/useId';
 import { resourcesText } from '../../../localization/resources';
 import { mount } from '../../../tests/reactUtils';
 import { getCache, setCache } from '../../../utils/cache';
 import { hasPermission } from '../../Permissions/helpers';
+import { userInformation } from '../../InitialContext/userInformation';
 import { UnloadProtectsContext } from '../../Router/UnloadProtect';
 import { AppResourcesFilters } from '../Filters';
 import { allAppResources, defaultAppResourceFilters } from '../filtersHelpers';
@@ -13,10 +15,16 @@ jest.mock('../../Permissions/helpers', () => ({
   hasPermission: jest.fn(() => true),
 }));
 
+const originalIsAdmin = userInformation.isadmin;
+
 beforeEach(() => {
+  clearIdStore();
+  Object.assign(userInformation, { isadmin: true });
   (hasPermission as jest.Mock).mockReturnValue(true);
   setCache('appResources', 'filters', defaultAppResourceFilters, false);
 });
+
+afterEach(() => Object.assign(userInformation, { isadmin: originalIsAdmin }));
 
 function Filters(): JSX.Element {
   return (
@@ -27,6 +35,14 @@ function Filters(): JSX.Element {
 }
 
 describe('AppResourcesFilters', () => {
+  test('hides publishing resource types for non-admins', async () => {
+    Object.assign(userInformation, { isadmin: false });
+    const { getByRole, queryByText, user } = mount(<Filters />);
+    await user.click(getByRole('button', { name: 'Filter by type…' }));
+    expect(queryByText(/RSS Export Feed/)).not.toBeInTheDocument();
+    expect(queryByText(/Darwin Core definition/)).not.toBeInTheDocument();
+  });
+
   test('simple render', () => {
     const { asFragment, getByRole, queryByRole } = mount(<Filters />);
     expect(

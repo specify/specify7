@@ -50,6 +50,7 @@ export function Wrapper({
   const {
     getSet: [resources, setResources],
   } = useOutletContext<AppResourcesOutlet>();
+  const { id } = useParams();
 
   const { name, mimeType, rawDirectoryKey, clone, templateFile } = useProps();
 
@@ -88,7 +89,10 @@ export function Wrapper({
   const baseHref = `/specify/resources/${
     mode === 'appResources' ? 'app-resource' : 'view-set'
   }`;
-  return initialData === undefined ? (
+  return id !== 'new' &&
+    !resources[mode].some((resource) => resource.id.toString() === id) ? (
+    <NotFoundView container={false} />
+  ) : initialData === undefined ? (
     <AppResourceSkeleton />
   ) : resource === undefined || directory === undefined ? (
     <NotFoundView container={false} />

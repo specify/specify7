@@ -3,10 +3,11 @@ from specifyweb.specify.api.crud import apply_filters
 from specifyweb.specify.api.exceptions import OrderByError
 from specifyweb.specify.api.filter_by_col import filter_by_collection
 from specifyweb.specify.api.serializers import toJson
-from specifyweb.specify.api.validators import RowsForm, has_unfiltered_query_path
+from specifyweb.specify.api.validators import RowsForm, has_unfiltered_query_path, has_unfiltered_publishing_path
 from specifyweb.specify.views import login_maybe_required
 from django.http import (HttpResponse, HttpResponseBadRequest)
 from specifyweb.backend.permissions.permissions import enforce
+from specifyweb.backend.context.publishing_permissions import filter_publishing_resources
 from django.core.exceptions import FieldError
 
 
@@ -24,6 +25,7 @@ def rows(request, model: str) -> HttpResponse:
         return HttpResponseBadRequest(toJson(form.errors), content_type='application/json')
 
     query = apply_filters(request.specify_collection, request.GET, model, form.cleaned_data)
+    query = filter_publishing_resources(query, request.specify_user)
     if model.lower() == 'spquery':
         from specifyweb.backend.stored_queries.access import filter_queries_for_user
 
@@ -44,6 +46,10 @@ def rows(request, model: str) -> HttpResponse:
     order_by = form.cleaned_data['orderby']
     if order_by:
         filter_paths.append(order_by.removeprefix('-'))
+    if any(
+        has_unfiltered_publishing_path(query.model, path) for path in [*fields, *filter_paths]
+    ) and not request.specify_user.is_admin():
+        return HttpResponseBadRequest("Publishing resource paths require a filtered resource root.")
     if any(
         _has_unfiltered_query_projection(query.model, field) for field in fields
     ) or any(

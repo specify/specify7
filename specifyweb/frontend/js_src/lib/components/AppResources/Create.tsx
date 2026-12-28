@@ -33,6 +33,7 @@ import { useResourcesTree } from './hooks';
 import type { AppResourcesOutlet } from './index';
 import type { AppResourceType, ScopedAppResourceDir } from './types';
 import { appResourceSubTypes, appResourceTypes } from './types';
+import { canAccessAppResourceType } from './filtersHelpers';
 
 /**
  * Check if app resource is a sub type of XML
@@ -103,8 +104,9 @@ export function CreateAppResource(): JSX.Element {
               key,
               { icon, mimeType, name = '', documentationUrl, label, ...rest },
             ]) =>
-              'scope' in rest &&
-              !f.includes(rest.scope, directory.scope) ? undefined : (
+              !canAccessAppResourceType(key) ||
+              ('scope' in rest &&
+                !f.includes(rest.scope, directory.scope)) ? undefined : (
                 <tr key={key}>
                   <td>
                     {name === '' ? (

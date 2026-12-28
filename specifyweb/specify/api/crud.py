@@ -3,19 +3,25 @@ from typing import Any, Dict
 from collections.abc import Callable
 import json
 from django.db import transaction
-from django.core.exceptions import FieldError, FieldDoesNotExist
+from django.core.exceptions import FieldError, FieldDoesNotExist, ValidationError
 from django.db.models import Model, F, Q, Subquery
 from django.db.models.deletion import Collector
 from django.http import (HttpResponseServerError, Http404)
 from django.apps import apps
 
 from specifyweb.backend.permissions.permissions import check_field_permissions, check_table_permissions
+from specifyweb.backend.context.publishing_permissions import (
+    ensure_no_publishing_cascade,
+    ensure_publishing_access,
+    filter_publishing_resources,
+    validate_export_feed_data,
+)
 from specifyweb.backend.businessrules.exceptions import BusinessRuleException
 from specifyweb.backend.workbench.upload.auditlog import auditlog
 from specifyweb.specify import models
 from specifyweb.specify.api.api_utils import objs_to_data_, CollectionPayload
 from specifyweb.specify.utils.autonumbering import autonumber_and_save
-from specifyweb.specify.api.exceptions import FilterError, MissingVersionException, OrderByError, RecordSetException, StaleObjectException
+from specifyweb.specify.api.exceptions import FilterError, InvalidResourceIdException, MissingVersionException, OrderByError, RecordSetException, StaleObjectException
 from specifyweb.specify.utils.field_change_info import FieldChangeInfo
 from specifyweb.specify.api.filter_by_col import filter_by_collection
 from specifyweb.specify.models_utils.models_by_table_id import get_model_by_table_id
@@ -26,6 +32,36 @@ from specifyweb.specify.api.validators import GetCollectionForm, cleanData, fld_
 logger = logging.getLogger(__name__)
 
 ReadPermChecker = Callable[[Any], None]
+
+
+def validate_app_resource_id(model, data, expected_id=None):
+    if model not in (models.Spappresource, models.Spappresourcedata, models.Spappresourcedir):
+        return
+    for name, value in data.items():
+        if name.lower() != model._meta.pk.name:
+            continue
+        if expected_id is None:
+            if value is not None:
+                raise InvalidResourceIdException("New application resources cannot specify an ID.")
+            continue
+        if type(value) not in (int, str):
+            raise InvalidResourceIdException("Application resource IDs cannot be changed.")
+        try:
+            supplied_id = model._meta.pk.to_python(value)
+        except ValidationError as exc:
+            raise InvalidResourceIdException("Application resource IDs cannot be changed.") from exc
+        if supplied_id != expected_id:
+            raise InvalidResourceIdException("Application resource IDs cannot be changed.")
+
+
+def validate_export_feed_object(obj, *, validate_existing_data=True):
+    if isinstance(obj, models.Spappresource) and validate_existing_data:
+        data_rows = obj.spappresourcedatas.all() if obj.pk else ()
+        for data_row in data_rows:
+            validate_export_feed_data(obj.name, data_row.data)
+    elif isinstance(obj, models.Spappresourcedata) and validate_existing_data and obj.spappresource_id:
+        validate_export_feed_data(obj.spappresource.name, obj.data)
+
 
 def get_resource(name, id, checker: ReadPermChecker, recordsetid=None) -> dict:
     from specifyweb.specify.api.serializers import _obj_to_data
@@ -62,6 +98,8 @@ def create_obj(collection, agent, model, data: dict[str, Any], parent_obj=None, 
     if isinstance(model, str):
         model = get_model_or_404(model)
 
+    validate_app_resource_id(model, data)
+
     # Redirect to a dedicated object creation function for the model
     model_name = model.__name__.lower()
     if model_name in CREATE_MODEL_REDIRECTS:
@@ -80,6 +118,8 @@ def create_obj(collection, agent, model, data: dict[str, Any], parent_obj=None, 
     obj = model()
     _, _, handle_remote_to_ones = handle_fk_fields(collection, agent, obj, data)
     set_fields_from_data(obj, data)
+    ensure_publishing_access(agent.specifyuser, obj, include_directories=True, for_write=True)
+    validate_export_feed_object(obj)
     if isinstance(obj, (models.Spquery, models.Spqueryfield)) and obj.pk is not None:
         raise QueryWriteDenied("New query definitions cannot specify an existing ID.")
     ensure_query_write_access(obj, agent.specifyuser_id)
@@ -96,6 +136,7 @@ def create_obj(collection, agent, model, data: dict[str, Any], parent_obj=None, 
 
     handle_remote_to_ones(obj)
     handle_to_many(collection, agent, obj, data)
+    validate_export_feed_object(obj)
     _handle_special_update_posts(obj)
     return obj
 
@@ -140,13 +181,33 @@ def update_obj(collection, agent, name: str, id, version, data: dict[str, Any], 
 
     obj = get_object_or_404(name, id=int(id))
     check_table_permissions(collection, agent, obj, "update")
+    validate_app_resource_id(obj.__class__, data, obj.pk)
+    ensure_publishing_access(agent.specifyuser, obj, include_directories=True, for_write=True)
     ensure_query_write_access(obj, agent.specifyuser_id)
     if isinstance(obj, models.Spqueryfield) and obj.query_id is None:
         raise QueryWriteDenied("Orphaned query fields cannot be updated.")
 
+    original_name = getattr(obj, 'name', None)
+    original_mimetype = getattr(obj, 'mimetype', None)
+    original_data = getattr(obj, 'data', None)
+    original_resource_id = getattr(obj, 'spappresource_id', None)
     data = cleanData(obj.__class__, data, parent_relationship)
     dependents_to_delete, fk_dirty, handle_remote_to_ones = handle_fk_fields(collection, agent, obj, data)
     dirty = fk_dirty + set_fields_from_data(obj, data)
+    ensure_publishing_access(agent.specifyuser, obj, include_directories=True, for_write=True)
+    validate_export_feed_object(
+        obj,
+        validate_existing_data=(
+            (isinstance(obj, models.Spappresource) and (
+                obj.name != original_name or obj.mimetype != original_mimetype
+            ))
+            or (isinstance(obj, models.Spappresourcedata) and (
+                'data' in data or 'spappresource' in data or 'spappresource_id' in data
+                or obj.data != original_data
+                or obj.spappresource_id != original_resource_id
+            ))
+        ),
+    )
     if isinstance(obj, (models.Spquery, models.Spqueryfield)) and obj.pk != int(id):
         raise QueryWriteDenied("Query definition IDs cannot be changed.")
     ensure_query_write_access(obj, agent.specifyuser_id)
@@ -162,14 +223,14 @@ def update_obj(collection, agent, name: str, id, version, data: dict[str, Any], 
     auditlog.update(obj, agent, parent_obj, dirty)
     deleter = make_default_deleter(collection=collection, agent=agent)
     for dep in dependents_to_delete:
-        delete_obj(dep, deleter, parent_obj=obj)
+        delete_obj(dep, deleter, parent_obj=obj, publishing_user=agent.specifyuser)
     handle_remote_to_ones(obj)
     handle_to_many(collection, agent, obj, data)
     _handle_special_update_posts(obj)
     return obj
 
 
-def delete_obj(obj, deleter: Callable[[Any, Any], None] | None=None, version=None, parent_obj=None, clean_predelete=None) -> None:
+def delete_obj(obj, deleter: Callable[[Any, Any], None] | None=None, version=None, parent_obj=None, clean_predelete=None, publishing_user=None) -> None:
     # need to delete dependent -to-one records
     # e.g. delete CollectionObjectAttribute when CollectionObject is deleted
     # but have to delete the referring record first
@@ -192,6 +253,7 @@ def delete_obj(obj, deleter: Callable[[Any, Any], None] | None=None, version=Non
     # does not invoke the API deleter for cascaded objects.
     model_fields = {field.name for field in obj._meta.get_fields()}
     is_tree_model = 'parent' in model_fields and 'rankid' in model_fields
+    collector = None
     if (
         deleter
         and is_tree_model
@@ -213,13 +275,19 @@ def delete_obj(obj, deleter: Callable[[Any, Any], None] | None=None, version=Non
     if deleter:
         deleter(obj, parent_obj)
 
+    if publishing_user is not None and not publishing_user.is_admin():
+        if collector is None:
+            collector = Collector(using=obj._state.db)
+            collector.collect([obj])
+        ensure_no_publishing_cascade(collector)
+
     obj.delete()
 
     # before delete obj, store dep id to avoid accessing deleted obj in recursive delete calls
     for dep in dependents_to_delete:
         dep_id = dep.id
         if dep_id is not None:
-            delete_obj(dep, deleter, version, parent_obj=obj, clean_predelete=clean_predelete)
+            delete_obj(dep, deleter, version, parent_obj=obj, clean_predelete=clean_predelete, publishing_user=publishing_user)
 
 def update_or_create_resource(collection, agent, model, data, parent_obj, parent_relationship=None): 
     if 'id' in data: 
@@ -236,6 +304,7 @@ def make_default_deleter(collection=None, agent=None):
             from specifyweb.backend.stored_queries.access import ensure_query_write_access
 
             check_table_permissions(collection, agent, obj, "delete")
+            ensure_publishing_access(agent.specifyuser, obj, include_directories=True, for_write=True)
             ensure_query_write_access(obj, agent.specifyuser_id)
             auditlog.remove(obj, agent, parent_obj)
     return _deleter
@@ -525,6 +594,7 @@ def delete_resource(collection, agent, name, id, version) -> None:
         make_default_deleter(collection, agent),
         version,
         clean_predelete=clean_predelete,
+        publishing_user=agent.specifyuser,
     )
 
 def get_collection(
@@ -535,6 +605,8 @@ def get_collection(
     params={},
     query_user_id: int | None = None,
     query_collection_id: int | None = None,
+    resource_user=None,
+    resource_is_admin=None,
 ) -> CollectionPayload:
     """Return filtered, paginated resources.
 
@@ -624,6 +696,8 @@ def get_collection(
         }
 
     objs = apply_filters(logged_in_collection, params, model, control_params)
+    if resource_user is not None:
+        objs = filter_publishing_resources(objs, resource_user, is_admin=resource_is_admin)
     if query_user_id is not None and model._meta.model_name == 'spqueryfield':
         from specifyweb.backend.stored_queries.access import filter_queries_for_user
 

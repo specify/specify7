@@ -1,5 +1,5 @@
 import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, useLocation, useNavigate } from 'react-router-dom';
 
 import { resourcesText } from '../../../localization/resources';
 import { backEndText } from '../../../localization/backEnd';
@@ -15,6 +15,7 @@ import { LoadingContext } from '../../Core/Contexts';
 import { act } from '@testing-library/react';
 import { commonText } from '../../../localization/common';
 import { headerText } from '../../../localization/header';
+import { userText } from '../../../localization/user';
 import { testAppResources } from '../../AppResources/__tests__/testAppResources';
 import {
   formatJsonBackendResponse,
@@ -24,8 +25,64 @@ import {
   notificationRenderers,
   type GenericNotification,
 } from '../../Notifications/NotificationRenderers';
+import { userInformation } from '../../InitialContext/userInformation';
+import { OverlayContext } from '../../Router/Router';
 
 requireContext();
+
+test('dismissing a denied DwCA overlay returns to its background location', async () => {
+  const isAdmin = userInformation.isadmin;
+  Object.assign(userInformation, { isadmin: false });
+  try {
+    function OverlayHarness(): JSX.Element {
+      const location = useLocation();
+      const navigate = useNavigate();
+      return (
+        <>
+          <span>{`${location.pathname}${location.search}`}</span>
+          <span>{location.state?.type}</span>
+          {location.pathname === '/specify/overlay/make-dwca/' && (
+            <OverlayContext.Provider
+              value={(): void =>
+                navigate('/specify/background/?filter=kept', {
+                  state: { type: 'NotFoundPage' },
+                })
+              }
+            >
+              <MakeDwcaOverlay />
+            </OverlayContext.Provider>
+          )}
+        </>
+      );
+    }
+
+    const { user, getByRole, getByText } = mount(
+      <MemoryRouter
+        initialEntries={[
+          {
+            pathname: '/specify/background/',
+            search: '?filter=kept',
+            state: { type: 'NotFoundPage' },
+          },
+          '/specify/overlay/make-dwca/',
+        ]}
+        initialIndex={1}
+      >
+        <UnloadProtectsContext.Provider value={[]}>
+          <OverlayHarness />
+        </UnloadProtectsContext.Provider>
+      </MemoryRouter>
+    );
+    expect(
+      getByRole('heading', { name: userText.permissionDeniedError() })
+    ).toBeInTheDocument();
+    await user.click(getByRole('button', { name: commonText.dismiss() }));
+    expect(getByText('/specify/background/?filter=kept')).toBeInTheDocument();
+    expect(getByText('NotFoundPage')).toBeInTheDocument();
+  } finally {
+    Object.assign(userInformation, { isadmin: isAdmin });
+  }
+});
 
 test('resolves DwCA validation keys and preserves unknown error messages', () => {
   const keys = [

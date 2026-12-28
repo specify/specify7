@@ -835,9 +835,12 @@ def run_statistic_query(collection, user, spquery) -> HttpResponse:
     query_fields = fields_from_json(spquery["fields"])
     tables = get_query_tables(query_fields)
     tables.add(datamodel.get_table_by_id_strict(spquery["contexttableid"]))
-    # Cached results cannot recheck query grants; formatters may follow extra paths.
+    # Cached results cannot recheck query grants or publishing visibility;
+    # formatters may follow extra paths.
     needs_live_visibility = any(
-        table.name.lower() in {"spquery", "spqueryfield"} for table in tables
+        table.name.lower() in {
+            "spquery", "spqueryfield", "spappresource", "spappresourcedata",
+        } for table in tables
     ) or any(
         field.fieldspec.needs_formatted() for field in query_fields
     )
@@ -855,10 +858,11 @@ def run_statistic_query(collection, user, spquery) -> HttpResponse:
                 pass
         else:
             # Keep metadata-bearing entries separate from older body-only cache entries.
+            query_key = ephemeral_statistics_to_str(spquery)
             content = statistics_result(
                 collection,
                 user,
-                ephemeral_statistics_to_str(spquery),
+                query_key,
                 calculate_statistics,
             )
     except StatisticsBusy:

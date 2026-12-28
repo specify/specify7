@@ -6,6 +6,7 @@ import { requireContext } from '../../../tests/helpers';
 import { mount } from '../../../tests/reactUtils';
 import { TestComponentWrapperRouter } from '../../../tests/utils';
 import { LoadingContext } from '../../Core/Contexts';
+import { userInformation } from '../../InitialContext/userInformation';
 import { UnloadProtectsContext } from '../../Router/UnloadProtect';
 import { CreateAppResource } from '../Create';
 import { testAppResources } from './testAppResources';
@@ -18,6 +19,29 @@ beforeEach(() => {
 });
 
 describe('CreateAppResource', () => {
+  test('hides publishing resource types for non-admins', async () => {
+    const originalIsAdmin = userInformation.isadmin;
+    Object.assign(userInformation, { isadmin: false });
+    try {
+      const { getAllByRole, queryByText, user } = mount(
+        <TestComponentWrapperRouter
+          context={{ getSet: [testAppResources, jest.fn()] }}
+          initialEntries={['/resources/create/discipline_3']}
+          path="resources/create/:directoryKey"
+        >
+          <UnloadProtectsContext.Provider value={[]}>
+            <CreateAppResource />
+          </UnloadProtectsContext.Provider>
+        </TestComponentWrapperRouter>
+      );
+      await user.click(getAllByRole('button')[0]);
+      expect(queryByText('RSS Export Feed')).not.toBeInTheDocument();
+      expect(queryByText('Darwin Core definition')).not.toBeInTheDocument();
+    } finally {
+      Object.assign(userInformation, { isadmin: originalIsAdmin });
+    }
+  });
+
   test('simple no type test', () => {
     const setter = jest.fn();
 

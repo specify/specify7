@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING
 from collections import namedtuple, deque
 
 from django.db.models import QuerySet, Count, Q
-from sqlalchemy import orm, sql, or_
+from sqlalchemy import bindparam, orm, sql, or_
 
 from specifyweb.specify.datamodel import datamodel, is_tree_table
 from specifyweb.specify.models_utils.load_datamodel import Table
@@ -92,6 +92,34 @@ class QueryConstruct(
 
     def query_visibility_filter(self, model, table):
         table_name = table.name.lower()
+        if table_name in {"spappresource", "spappresourcedata"}:
+            cache_key = ("publishing_resource_is_admin", self.query_user_id)
+            if cache_key not in self.join_cache:
+                from specifyweb.specify.models import Specifyuser
+
+                user = Specifyuser.objects.filter(pk=self.query_user_id).first()
+                self.join_cache[cache_key] = user is not None and user.is_admin()
+            if self.join_cache[cache_key]:
+                return None
+
+            from specifyweb.backend.context.publishing_permissions import publishing_resource_ids
+
+            protected_resource_ids = bindparam(
+                'publishing_resource_ids',
+                unique=True,
+                callable_=publishing_resource_ids,
+                expanding=True,
+            )
+            if table_name == "spappresourcedata":
+                # Keep the subquery independent of any resource alias in an outer join.
+                resource = models.tables["spappresource"].alias()
+                publishing = resource.c.SpAppResourceID.in_(protected_resource_ids)
+                return ~sql.exists().where(
+                    resource.c.SpAppResourceID
+                    == models.tables[table.table].c.SpAppResourceID
+                ).where(publishing)
+
+            return ~model._id.in_(protected_resource_ids)
         if table_name not in {"spquery", "spqueryfield"}:
             return None
 

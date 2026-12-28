@@ -17,6 +17,7 @@ import { Dialog } from '../Molecules/Dialog';
 import { hasPermission } from '../Permissions/helpers';
 import {
   allAppResources,
+  canAccessAppResourceType,
   countAppResources,
   defaultAppResourceFilters,
 } from './filtersHelpers';
@@ -43,9 +44,11 @@ export function AppResourcesFilters({
 
   const filteredAppResources = React.useMemo(
     () =>
-      hasCollectionPrefEditPermission
-        ? allAppResources
-        : allAppResources.filter((type) => type !== 'collectionPreferences'),
+      allAppResources.filter(
+        (type) =>
+          canAccessAppResourceType(type) &&
+          (hasCollectionPrefEditPermission || type !== 'collectionPreferences')
+      ),
     [hasCollectionPrefEditPermission]
   );
   const id = useId('resource-filters');
@@ -183,8 +186,9 @@ export function AppResourcesFilters({
                 {Object.entries(appResourceSubTypes)
                   .filter(
                     ([key]) =>
-                      hasCollectionPrefEditPermission ||
-                      key !== 'collectionPreferences'
+                      canAccessAppResourceType(key) &&
+                      (hasCollectionPrefEditPermission ||
+                        key !== 'collectionPreferences')
                   )
                   .map(
                     ([key, { label, icon, documentationUrl }]): JSX.Element => (

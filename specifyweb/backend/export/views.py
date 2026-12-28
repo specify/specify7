@@ -10,7 +10,7 @@ from xml.etree import ElementTree as ET
 from zipfile import ZipFile
 
 from django.conf import settings
-from django.http import HttpResponse, HttpResponseBadRequest, Http404, JsonResponse
+from django.http import HttpResponse, HttpResponseBadRequest, HttpResponseForbidden, Http404, JsonResponse
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
@@ -107,6 +107,8 @@ def export(request):
     will be generated for the requesting user when the export
     completes.
     """
+    if not request.specify_user.is_admin():
+        return HttpResponseForbidden('Specifyuser must be an institution admin')
     check_permission_targets(request.specify_collection.id, request.specify_user.id, [DwCAPT.execute])
 
     user = request.specify_user
@@ -174,6 +176,8 @@ def force_update(request):
     server.  Requesting user must be an admin and will receive
     notification as the process complete.
     """
+    if not request.specify_user.is_admin():
+        return HttpResponseForbidden('Specifyuser must be an institution admin')
     check_permission_targets(None, request.specify_user.id, [ExportFeedPT.force_update])
 
     user = request.specify_user # I don't want to close over the entire request.
