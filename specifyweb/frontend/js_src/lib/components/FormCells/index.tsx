@@ -5,6 +5,7 @@ import { useAsyncState } from '../../hooks/useAsyncState';
 import { commonText } from '../../localization/common';
 import { formsText } from '../../localization/forms';
 import { f } from '../../utils/functools';
+import { parseBooleanString } from '../../utils/parser/boolean';
 import type { ValueOf } from '../../utils/types';
 import { filterArray } from '../../utils/types';
 import { DataEntry } from '../Atoms/DataEntry';
@@ -30,7 +31,7 @@ import { SpecifyForm } from '../Forms/SpecifyForm';
 import { SubView } from '../Forms/SubView';
 import { propsToFormMode } from '../Forms/useViewDefinition';
 import { TableIcon } from '../Molecules/TableIcon';
-import { PickListTypes } from '../PickLists/definitions';
+import { PickListTypes, resolvePickListValue } from '../PickLists/definitions';
 import { PickListEditor } from './PickListEditor';
 
 const cellRenderers: {
@@ -235,16 +236,32 @@ const cellRenderers: {
             foundIndex = Number.parseInt(index);
             break;
           }
-          const value = await fetchPathAsString(resource, condition.field);
+          const value = await fetchPathAsString(
+            resource,
+            condition.field,
+            false
+          );
+          const field = condition.field[condition.field.length - 1];
+          const expected =
+            condition.value === EMPTY_VALUE_CONDITION ? '' : condition.value;
+          const storedValue =
+            field.type === 'java.lang.Boolean'
+              ? parseBooleanString(expected)?.toString() ?? expected
+              : field.isRelationship
+                ? expected
+                : resolvePickListValue(field.getPickList(), expected);
           if (
-            (!destructorCalled && value === condition.value) ||
-            (condition.value === EMPTY_VALUE_CONDITION && value === '')
+            value === storedValue ||
+            // Legacy forms may reference a formatted label.
+            (!field.isRelationship &&
+              field.type !== 'java.lang.Boolean' &&
+              (await fetchPathAsString(resource, condition.field)) === expected)
           ) {
             foundIndex = Number.parseInt(index);
             break;
           }
         }
-        setDefinitionIndex(foundIndex);
+        if (!destructorCalled) setDefinitionIndex(foundIndex);
       }
 
       handleChange().catch(softFail);

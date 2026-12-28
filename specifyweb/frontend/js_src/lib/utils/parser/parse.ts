@@ -4,6 +4,7 @@ import { hasNativeErrors } from '../../components/Forms/validationHelpers';
 import { formsText } from '../../localization/forms';
 import { f } from '../functools';
 import { mappedFind } from '../utils';
+import { parseBooleanString } from './boolean';
 import type { Parser } from './definitions';
 import { resolveParser } from './definitions';
 
@@ -78,8 +79,7 @@ const boolParser = f.store(() =>
 );
 
 export function parseBoolean(value: string): boolean {
-  const parsed = parseValue(boolParser(), undefined, value);
-  return parsed.isValid && parsed.parsed === true;
+  return parseBooleanString(value) ?? false;
 }
 
 export const booleanFormatter = (value: boolean): string =>
