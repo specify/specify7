@@ -179,8 +179,8 @@ const mergeDictionaries = (
         {
           dictionaryName,
           strings: mergeStrings(
-            trimStrings(strings, true),
-            trimStrings(remoteDictionaries[component], false)
+            trimStrings(strings, 'dictionary'),
+            trimStrings(remoteDictionaries[component], 'po')
           ),
         },
       ]
@@ -188,7 +188,7 @@ const mergeDictionaries = (
   );
 const trimStrings = (
   strings: IR<LocalizationEntry>,
-  trimNewLine: boolean
+  source: 'dictionary' | 'po'
 ): IR<LocalizationEntry> =>
   Object.fromEntries(
     Object.entries(strings).map(([key, values]) => [
@@ -196,9 +196,15 @@ const trimStrings = (
       Object.fromEntries(
         Object.entries(values).map(([language, value]) => [
           language,
-          whitespaceSensitive(
-            localized(trimNewLine ? value! : value!.replaceAll('\n', '\n\n'))
-          ).replaceAll('\n', '\n\n'),
+          // Fold dictionary soft wraps before encoding explicit paragraph breaks.
+          (source === 'dictionary'
+            ? whitespaceSensitive(localized(value!))
+            : value!
+          )
+            .split('\n')
+            .map((line) => line.trim())
+            .filter(Boolean)
+            .join('\n\n'),
         ])
       ),
     ])
