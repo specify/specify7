@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: support@specifysoftware.org\n"
-"PO-Revision-Date: 2026-12-28 01:53+0000\n"
+"PO-Revision-Date: 2026-12-28 17:52+0000\n"
 "Last-Translator: Google Translate <noreply-mt-google-translate@weblate.org>\n"
 "Language-Team: Portuguese (Brazil) <https://hosted.weblate.org/projects/"
 "specify-7/preferences/pt_BR/>\n"
@@ -327,7 +327,7 @@ msgstr "Se os diálogos têm fundo translúcido."
 #: components/Preferences/UserDefinitions.tsx:1487
 #, fuzzy
 msgid "alwaysPrompt"
-msgstr "Sempre solicitando a escolha da coleção"
+msgstr "Sempre solicitando a seleção da coleção"
 
 #. Used in: Components > Preferences > User Definitions ⬤ Components > Preferences > Index
 #: components/Preferences/UserDefinitions.tsx:1558
@@ -356,7 +356,7 @@ msgstr "cor de destaque da árvore"
 #: components/Preferences/UserDefinitions.tsx:1865
 #, fuzzy
 msgid "synonymColor"
-msgstr "Cor (Sinônimo)"
+msgstr "Cor (sinônimo)"
 
 #. Used in: Components > Preferences > User Definitions
 #: components/Preferences/UserDefinitions.tsx:2301
@@ -866,7 +866,7 @@ msgstr "Exibir tabelas sem permissão de \"Criar\""
 #: components/Preferences/UserDefinitions.tsx:880
 #, fuzzy
 msgid "textAreaAutoGrow"
-msgstr "As caixas de texto aumentam de tamanho automaticamente."
+msgstr "As caixas de texto crescem automaticamente."
 
 #. Used in: Components > Preferences > User Definitions
 #: components/Preferences/UserDefinitions.tsx:2142
