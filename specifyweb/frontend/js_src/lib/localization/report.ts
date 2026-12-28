@@ -27,7 +27,7 @@ export const reportsText = createDictionary({
     'fr-fr': 'Étiquettes',
     'uk-ua': 'Етикетки',
     'de-ch': 'Etiketten',
-    'pt-br': 'Etiquetas',
+    'pt-br': 'Rótulos',
     'hr-hr': 'Oznake',
     nb: 'Etiketter',
   },
