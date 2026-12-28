@@ -32,6 +32,7 @@ import {
   useCollectionUserRoles,
   useCollectionUsersWithPolicies,
 } from './CollectionHooks';
+import { useAdmins } from './Institution';
 import type { Role } from './Role';
 import { fetchRoles } from './utils';
 
@@ -41,6 +42,12 @@ export type RoleBase = {
 };
 
 export type PresenceStatus = 'active' | 'inactive' | 'offline';
+
+const presenceColors = {
+  active: 'bg-green-500',
+  inactive: 'bg-yellow-500',
+  offline: 'bg-red-500',
+} as const;
 
 export type UserRoles = RA<{
   readonly userId: number;
@@ -102,7 +109,12 @@ export function CollectionView({
   const [userRoles] = getSetUserRoles;
   useErrorContext('userRoles', userRoles);
 
-  const mergedUsers = mergeCollectionUsers(userRoles, usersWithPolicies);
+  const admins = useAdmins()?.admins;
+  const mergedUsers = mergeCollectionUsers(
+    userRoles,
+    usersWithPolicies,
+    admins
+  );
 
   const navigate = useNavigate();
   const location = useLocation();
@@ -167,6 +179,12 @@ export function CollectionView({
                             userId === userInformation.id ||
                             hasTablePermission('SpecifyUser', 'read');
                           const currentPresence = presence ?? 'offline';
+                          const labels = [
+                            ...(admins?.has(userId) === true
+                              ? [userText.institutionAdmin()]
+                              : []),
+                            ...roles.map(({ roleName }) => roleName),
+                          ];
                           const presenceLabel = {
                             active: userText.presenceActive(),
                             inactive: userText.presenceInactive(),
@@ -175,24 +193,16 @@ export function CollectionView({
                           const children = (
                             <>
                               {userName}
-                              {roles.length > 0 && (
+                              {labels.length > 0 && (
                                 <span className="text-gray-500">
-                                  {`(${formatConjunction(
-                                    roles.map(({ roleName }) => roleName)
-                                  )})`}
+                                  {` (${formatConjunction(labels)})`}
                                 </span>
                               )}
                               <span
-                                role="img"
                                 aria-label={presenceLabel}
+                                className={`ml-2 inline-block w-2.5 h-2.5 rounded-full ${presenceColors[currentPresence]}`}
+                                role="img"
                                 title={presenceLabel}
-                                className={`ml-2 inline-block w-2.5 h-2.5 rounded-full ${
-                                  currentPresence === 'active'
-                                    ? 'bg-green-500'
-                                    : currentPresence === 'inactive'
-                                      ? 'bg-yellow-500'
-                                      : 'bg-red-500'
-                                }`}
                               />
                             </>
                           );

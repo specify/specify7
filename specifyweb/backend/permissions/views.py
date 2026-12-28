@@ -12,17 +12,25 @@ from specifyweb.specify.models import Specifyuser
 from specifyweb.specify.views import openapi
 from . import models
 from .permissions import PermissionTarget, PermissionTargetAction, \
-    NoAdminUsersException, check_permission_targets, registry, query
+    NoAdminUsersException, check_permission_targets, registry, query, query_pt
 
 class ListAdminsPT(PermissionTarget):
     resource = "/permissions/list_admins"
     read = PermissionTargetAction()
 
+
+def _institution_admin_policies():
+    return models.UserPolicy.objects.filter(
+        collection=None, specifyuser__isnull=False, resource='%', action='%'
+    )
+
+
 class ListAdmins(LoginRequiredMixin, View):
     def get(self, request) -> http.HttpResponse:
         check_permission_targets(None, request.specify_user.id, [ListAdminsPT.read])
-        sp7_admins = models.UserPolicy.objects.filter(collection=None, resource='%', action='%')\
-            .values_list("specifyuser_id", "specifyuser__name").distinct()
+        sp7_admins = _institution_admin_policies().values_list(
+            "specifyuser_id", "specifyuser__name"
+        ).distinct()
 
         cursor = connection.cursor()
         cursor.execute("""
@@ -405,6 +413,11 @@ class AllUserRoles(LoginRequiredMixin, View):
                 specifyuser__isnull=False,
             ).values_list('specifyuser_id', flat=True)
         )
+        # Presence must not reveal institution admins to viewers who cannot list them.
+        if query_pt(None, request.specify_user.id, ListAdminsPT.read).allowed:
+            presence_user_ids.update(
+                _institution_admin_policies().values_list('specifyuser_id', flat=True)
+            )
         presence_user_ids.add(request.specify_user.id)
         presence_statuses = get_user_presence_statuses(
             list(presence_user_ids))
