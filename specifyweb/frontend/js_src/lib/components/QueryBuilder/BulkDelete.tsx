@@ -8,6 +8,7 @@ import { notificationsText } from '../../localization/notifications';
 import { queryText } from '../../localization/query';
 import { resourcesText } from '../../localization/resources';
 import { ajax } from '../../utils/ajax';
+import { Http } from '../../utils/ajax/definitions';
 import type { RA } from '../../utils/types';
 import { keysToLowerCase } from '../../utils/utils';
 import { Ul } from '../Atoms';
@@ -44,25 +45,38 @@ type BulkDeleteProps = DeleteTarget & {
   readonly onQueued: (job: DeleteJob) => void;
 };
 
+const statusUnavailable: RA<number> = [Http.FORBIDDEN, Http.NOT_FOUND];
+const retryDelay = 5 * SECOND;
+
 // Keep watching even when a rerun temporarily hides the Bulk Delete button.
-export function useBulkDeleteJob(onSuccess: (target: DeleteTarget) => void) {
+export function useBulkDeleteJob(
+  onSuccess: (target: DeleteTarget) => void
+): readonly [boolean, (job: DeleteJob) => void, ExecutedQuery | undefined] {
   const [job, setJob] = React.useState<DeleteJob>();
+  const [unverifiedQuery, setUnverifiedQuery] = React.useState<ExecutedQuery>();
   const onSuccessRef = React.useRef(onSuccess);
   onSuccessRef.current = onSuccess;
 
   // The POST only queues the task. Even the last record can block the batch.
   React.useEffect(() => {
-    if (job === undefined) return;
+    if (job === undefined) return undefined;
     let cancelled = false;
     let timer: NodeJS.Timeout | undefined;
     const checkStatus = (): void => {
       void ajax<{ readonly taskstatus: string }>(
         `/bulk_copy/bulk_delete/status/${job.taskId}/`,
-        { headers: { Accept: 'application/json' }, errorMode: 'silent' }
+        {
+          headers: { Accept: 'application/json' },
+          expectedErrors: statusUnavailable,
+          errorMode: 'silent',
+        }
       ).then(
-        ({ data }) => {
+        ({ data, status }): void => {
           if (cancelled) return;
+          // Lost access or expired status leaves the outcome unknown.
+          const unavailable = statusUnavailable.includes(status);
           if (
+            !unavailable &&
             !['SUCCESS', 'FAILURE', 'REVOKED', 'ABORTED'].includes(
               data.taskstatus
             )
@@ -71,12 +85,13 @@ export function useBulkDeleteJob(onSuccess: (target: DeleteTarget) => void) {
             return;
           }
           setJob(undefined);
-          if (data.taskstatus === 'SUCCESS') onSuccessRef.current(job);
+          if (unavailable) setUnverifiedQuery(job.executedQuery);
+          else if (data.taskstatus === 'SUCCESS') onSuccessRef.current(job);
         },
         () => {
           // Losing a status response does not mean the worker stopped.
           if (!cancelled)
-            timer = globalThis.setTimeout(checkStatus, 5 * SECOND);
+            timer = globalThis.setTimeout(checkStatus, retryDelay);
         }
       );
     };
@@ -86,7 +101,7 @@ export function useBulkDeleteJob(onSuccess: (target: DeleteTarget) => void) {
       globalThis.clearTimeout(timer);
     };
   }, [job]);
-  return [job !== undefined, setJob] as const;
+  return [job !== undefined, setJob, unverifiedQuery] as const;
 }
 
 export function QueryBulkDelete({

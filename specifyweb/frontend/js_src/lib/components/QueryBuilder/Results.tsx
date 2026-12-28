@@ -550,7 +550,7 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
     ]
   );
 
-  const [bulkDeletePending, handleBulkDeleteQueued] = useBulkDeleteJob(
+  const [deletePending, queueDelete, unverifiedQuery] = useBulkDeleteJob(
     ({ recordIds: ids, executedQuery }) => {
       if (executedQuery !== props.executedQuery) return;
       deleteCountGenerationRef.current++;
@@ -823,9 +823,12 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
                 totalCount={totalCount ?? 0}
                 recordIds={bulkDeleteIds}
                 executedQuery={selectedQuery.query}
-                isQueryStale={props.isQueryStale}
-                isPending={bulkDeletePending}
-                onQueued={handleBulkDeleteQueued}
+                isQueryStale={
+                  props.isQueryStale === true ||
+                  unverifiedQuery === selectedQuery.query
+                }
+                isPending={deletePending}
+                onQueued={queueDelete}
               />
             ) : undefined}
             {hasToolPermission('recordSets', 'create') &&

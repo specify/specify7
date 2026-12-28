@@ -1,8 +1,15 @@
 import json
+import logging
+from contextlib import suppress
+from datetime import timedelta
 from itertools import batched
+from uuid import uuid4
 
 from django import http
+from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
+from kombu.exceptions import OperationalError  # type: ignore[import-untyped]
+from redis.exceptions import RedisError
 
 from specifyweb.backend.bulk_copy import bulk_copy
 from specifyweb.backend.bulk_copy.bulk_delete_task import (
@@ -12,6 +19,7 @@ from specifyweb.backend.bulk_copy.bulk_delete_task import (
     query_target_digest,
 )
 from specifyweb.backend.bulk_copy.permissions import check_bulk_delete_permissions
+from specifyweb.backend.cache.redis.connect import RedisConnection, RedisString
 from specifyweb.backend.delete_blockers.views import collect_delete_blockers
 from specifyweb.backend.permissions.permissions import (
     check_table_permissions,
@@ -27,13 +35,24 @@ from specifyweb.specify.api.crud import (
 from specifyweb.specify.models import Spquery, Spqueryfield
 from specifyweb.specify.views import api_view, login_maybe_required
 
+logger = logging.getLogger(__name__)
+
 collection_bulk_copy = api_view(bulk_copy.collection_dispatch_bulk_copy)
 collection_bulk = api_view(bulk_copy.collection_dispatch_bulk)
 
 
+def _bulk_delete_status_key(collection_id: int, user_id: int, task_id: str) -> str:
+    return f'bulk_delete:{collection_id}:{user_id}:{task_id}'
+
+
+def _job_service_unavailable() -> http.JsonResponse:
+    logger.exception('Bulk delete job service unavailable')
+    return http.JsonResponse({'error': 'Bulk delete service unavailable.'}, status=503)
+
+
 @login_maybe_required
 @require_POST
-def bulk_delete_blockers(request, model: str) -> http.JsonResponse:
+def bulk_delete_blockers(request, model: str) -> http.HttpResponse:
     """Check the worker's targets without scheduling or deleting anything."""
     try:
         data = json.loads(request.body)
@@ -46,6 +65,8 @@ def bulk_delete_blockers(request, model: str) -> http.JsonResponse:
     user = request.specify_user
     target = get_model_or_404(model)
     check_bulk_delete_permissions(collection, user, target, from_query=not ids)
+    if not request.specify_user_agent:
+        return http.HttpResponseForbidden()
     if not isinstance(ids, list) or any(type(pk) is not int or pk <= 0 for pk in ids):
         return http.JsonResponse({'error': 'Invalid record IDs.'}, status=400)
     query_details = {}
@@ -104,7 +125,7 @@ def bulk_delete_blockers(request, model: str) -> http.JsonResponse:
 
 @login_maybe_required
 @require_POST
-def bulk_delete_background(request, model: str) -> http.JsonResponse:
+def bulk_delete_background(request, model: str) -> http.HttpResponse:
     """Dispatch a Celery task to bulk-delete records in the background.
 
     Accepts selected ``ids`` or a ``query`` with the ``target_digest``
@@ -113,36 +134,82 @@ def bulk_delete_background(request, model: str) -> http.JsonResponse:
     data = json.loads(request.body)
     ids = data.get('ids', [])
     spquery = data.get('query')
-
+    collection = request.specify_collection
+    user = request.specify_user
     check_bulk_delete_permissions(
-        request.specify_collection,
-        request.specify_user,
-        get_model_or_404(model),
-        from_query=not ids,
+        collection, user, get_model_or_404(model), from_query=not ids
     )
-    async_result = bulk_delete_task.apply_async([
-        request.specify_collection.id,
-        request.specify_user.id,
-        request.specify_user_agent.id,
-        model,
-        ids,
-        spquery,
-        data.get('target_digest'),
-    ])
+    if not request.specify_user_agent:
+        return http.HttpResponseForbidden()
 
-    return http.JsonResponse({'task_id': async_result.id})
+    # Celery has no result metadata while a task is waiting for a worker.
+    # Register its owner before dispatch so even pending jobs are private.
+    task_id = str(uuid4())
+    key = _bulk_delete_status_key(collection.id, user.id, task_id)
+    try:
+        jobs = RedisString(RedisConnection())
+        jobs.set(
+            key,
+            json.dumps({'model': model, 'from_query': not ids}),
+            time_to_live=bulk_delete_task.app.conf.result_expires or timedelta(days=1),
+        )
+    except (ValueError, RedisError):
+        return _job_service_unavailable()
+    try:
+        bulk_delete_task.apply_async(
+            [
+                collection.id,
+                user.id,
+                request.specify_user_agent.id,
+                model,
+                ids,
+                spquery,
+                data.get('target_digest'),
+            ],
+            task_id=task_id,
+        )
+    except (OperationalError, RedisError):
+        # If Redis is also down the registration will expire on its own.
+        with suppress(RedisError):
+            jobs.delete(key)
+        return _job_service_unavailable()
+    return http.JsonResponse({'task_id': task_id})
 
 
 @login_maybe_required
 @require_GET
-def bulk_delete_status(request, task_id: str) -> http.JsonResponse:
-    """Return the Celery task state for a background bulk-delete."""
-    result = bulk_delete_task.AsyncResult(task_id)
-    status = {
-        'taskstatus': result.state,
-        'taskprogress': (
-            result.info if isinstance(result.info, dict) else repr(result.info)
-        ),
+@never_cache
+def bulk_delete_status(request, task_id: str) -> http.HttpResponse:
+    """Only the requester in the original collection can check this job."""
+    collection = request.specify_collection
+    user = request.specify_user
+    key = _bulk_delete_status_key(collection.id, user.id, task_id)
+    try:
+        job = RedisString(RedisConnection()).get(key)
+    except (ValueError, RedisError):
+        return _job_service_unavailable()
+    if job is None:
+        return http.HttpResponseNotFound()
+    scope = json.loads(job)
+    check_bulk_delete_permissions(
+        collection, user, get_model_or_404(scope['model']), from_query=scope['from_query']
+    )
+    if not request.specify_user_agent:
+        return http.HttpResponseForbidden()
+    try:
+        result = bulk_delete_task.AsyncResult(task_id)
+        state = result.state
+        info = result.info if state in ('PROGRESS', 'SUCCESS') else None
+    except (OperationalError, RedisError):
+        return _job_service_unavailable()
+    # Keep worker exceptions and arbitrary result metadata out of the response.
+    progress = None
+    if isinstance(info, dict):
+        current, total = info.get('current'), info.get('total')
+        if type(current) is int and type(total) is int and 0 <= current <= total:
+            progress = {'current': current, 'total': total}
+    return http.JsonResponse({
+        'taskstatus': state,
+        'taskprogress': progress,
         'taskid': task_id,
-    }
-    return http.JsonResponse(status)
+    })

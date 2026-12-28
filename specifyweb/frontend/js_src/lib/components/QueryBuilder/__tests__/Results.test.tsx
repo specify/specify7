@@ -48,7 +48,10 @@ jest.mock('../../Permissions/helpers', () => ({
 jest.mock('../../Merging', () => ({ RecordMergingLink: () => null }));
 jest.mock('../ToMap', () => ({ QueryToMap: jest.fn(() => null) }));
 
-afterEach(() => jest.restoreAllMocks());
+afterEach(() => {
+  jest.useRealTimers();
+  jest.restoreAllMocks();
+});
 
 function makeFields(names: readonly string[]): readonly QueryField[] {
   return names.map((name, id) => ({
@@ -73,7 +76,7 @@ function lastNameFields(startValue: string): readonly QueryField[] {
 }
 
 async function renderBulkDeleteResults(
-  getStatus: () => Promise<string> = async () => 'SUCCESS',
+  getStatus: () => Promise<number | string> = async () => 'SUCCESS',
   extraRows: readonly (readonly [number, string])[] = [],
   readOnly = false
 ) {
@@ -83,6 +86,8 @@ async function renderBulkDeleteResults(
   const ajax = jest
     .spyOn(ajaxModule, 'ajax')
     .mockImplementation(async (url, { body }) => {
+      const state = url === statusUrl ? await getStatus() : undefined;
+      const status = typeof state === 'number' ? state : Http.OK;
       const filter = (body as { fields?: readonly { startvalue: string }[] })
         ?.fields?.[0]?.startvalue;
       return {
@@ -98,7 +103,7 @@ async function renderBulkDeleteResults(
             : url === deleteUrl
               ? { task_id: 'delete' }
               : url === statusUrl
-                ? { taskstatus: await getStatus() }
+                ? { taskstatus: state }
                 : {
                     count: 1 + extraRows.length,
                     results: [
@@ -106,19 +111,20 @@ async function renderBulkDeleteResults(
                       ...extraRows,
                     ],
                   },
-        status: Http.OK,
-        response: new Response('', { status: Http.OK }),
+        status,
+        response: new Response('', { status }),
       };
     });
   // The saved filter can differ from both the last run and the current edit.
   const queryResource = makeDataViewQuery('Agent', {
     fields: unParseQueryFields('Agent', lastNameFields('Jones')),
   });
+  const unloadProtects = [] as const;
   function ResultsForm({ run }: { readonly run: number }): JSX.Element {
     const [filter, setFilter] = React.useState('Smith');
     const selection = React.useState<QuerySelection>(emptySelection);
     return (
-      <UnloadProtectsContext.Provider value={[]}>
+      <UnloadProtectsContext.Provider value={unloadProtects}>
         <LoadingContext.Provider value={jest.fn()}>
           <form>
             <QueryInputField
@@ -158,6 +164,8 @@ async function renderBulkDeleteResults(
     user,
     filter: screen.getByRole('textbox', { name: commonText.searchQuery() }),
     deleteRequests: () => ajax.mock.calls.filter(([url]) => url === deleteUrl),
+    statusRequests: (): typeof ajax.mock.calls =>
+      ajax.mock.calls.filter(([url]) => url === statusUrl),
     blockerChecks: () => ajax.mock.calls.filter(([url]) => url === checkUrl),
     rerun: () => rerender(<ResultsForm run={2} />),
   };
@@ -209,8 +217,7 @@ test.each([
       const button = screen.queryByRole('button', {
         name: queryText.bulkDelete(),
       });
-      if (visible) expect(button).toBeEnabled();
-      else expect(button).not.toBeInTheDocument();
+      expect(button !== null).toBe(visible);
     };
     checkButton();
     await user.click(screen.getByText('Smith'));
@@ -320,9 +327,9 @@ test.each([false, true])(
 );
 
 function pendingDelete() {
-  let finish!: (status: string) => void;
+  let finish!: (status: number | string) => void;
   let fail!: (error: Error) => void;
-  const pending = new Promise<string>((resolve, reject) => {
+  const pending = new Promise<number | string>((resolve, reject) => {
     finish = resolve;
     fail = reject;
   });
@@ -359,6 +366,40 @@ test.each(['PROGRESS', 'network error'])(
     expect(
       screen.getByRole('heading', { name: 'Results: (0/0)' })
     ).toBeInTheDocument();
+  }
+);
+
+// [QueryBuilder] A denied or expired status cannot confirm deletion
+test.each([Http.FORBIDDEN, Http.NOT_FOUND])(
+  'stops polling and requires a rerun when job status returns %s',
+  async (code) => {
+    const { status, finish } = pendingDelete();
+    const { user, rerun, statusRequests } =
+      await renderBulkDeleteResults(status);
+    await user.click(screen.getByText('Smith'));
+    await confirmBulkDelete(user);
+    jest.useFakeTimers();
+    await act(async () => {
+      finish(code);
+      await jest.runOnlyPendingTimersAsync();
+    });
+    const requests = statusRequests();
+    expect(requests).toHaveLength(1);
+    expect(requests[0]?.[1].expectedErrors).toContain(code);
+    const button = screen.getByRole('button', { name: queryText.bulkDelete() });
+    expect(button).toBeDisabled();
+    expect(button).toHaveAttribute('title', queryText.rerunBeforeBulkDelete());
+    expect(screen.getByText('Smith')).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Results: (1/1)' })
+    ).toBeVisible();
+    await act(async () => {
+      rerun();
+      await jest.runOnlyPendingTimersAsync();
+    });
+    expect(
+      screen.getByRole('button', { name: queryText.bulkDelete() })
+    ).toBeEnabled();
   }
 );
 

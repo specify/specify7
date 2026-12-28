@@ -3,8 +3,12 @@ from unittest.mock import Mock, patch
 
 from django.db.models.deletion import ProtectedError
 from django.http import Http404
+from kombu.exceptions import OperationalError
+from redis.exceptions import RedisError
 
 from specifyweb.backend.bulk_copy.bulk_delete_task import bulk_delete_task, do_bulk_delete
+from specifyweb.backend.bulk_copy.views import _bulk_delete_status_key
+from specifyweb.backend.cache.redis.connect import RedisConnection, RedisString
 from specifyweb.backend.notifications.models import Message
 from specifyweb.backend.permissions.models import UserPolicy
 from specifyweb.backend.permissions.permissions import NoMatchingRuleException
@@ -155,20 +159,29 @@ class TestBulkDeleteTask(SQLAlchemySetup):
                     enqueue.assert_not_called()
         self.assert_deleted()
 
-    def test_queues_the_query_with_the_authenticated_user_and_agent(self):
+    def queue_delete(self, **body):
         self.client.force_login(self.specifyuser)
-        query = get_simple_query(self.specifyuser)
-        query["specifyuser"] = None
         with patch.object(bulk_delete_task, "apply_async") as enqueue:
-            enqueue.return_value.id = "task"
             response = self.client.post(
                 "/bulk_copy/bulk_delete/CollectionObject/",
-                {"ids": [], "query": query},
+                body or {"ids": [self.collectionobjects[0].id]},
                 content_type="application/json",
             )
 
         self.assertEqual(response.status_code, 200)
-        enqueue.assert_called_once_with(
+        task_id = response.json()["task_id"]
+        key = _bulk_delete_status_key(self.collection.id, self.specifyuser.id, task_id)
+        self.addCleanup(RedisString(RedisConnection()).delete, key)
+        enqueue.assert_called_once()
+        self.assertEqual(enqueue.call_args.kwargs["task_id"], task_id)
+        return task_id, enqueue.call_args.args[0]
+
+    def test_queues_the_query_with_the_authenticated_user_and_agent(self):
+        query = get_simple_query(self.specifyuser)
+        query["specifyuser"] = None
+        _, args = self.queue_delete(ids=[], query=query)
+        self.assertEqual(
+            args,
             [
                 self.collection.id,
                 self.specifyuser.id,
@@ -177,8 +190,161 @@ class TestBulkDeleteTask(SQLAlchemySetup):
                 [],
                 query,
                 None,
-            ]
+            ],
         )
+
+    def test_missing_agent_cannot_preview_or_submit_a_delete(self):
+        self.client.force_login(self.specifyuser)
+        Agent.objects.filter(pk=self.agent.pk).update(specifyuser=None)
+        preview = self.check_blockers(ids=[self.collectionobjects[0].id])
+        with patch.object(bulk_delete_task, "apply_async") as enqueue:
+            response = self.client.post(
+                "/bulk_copy/bulk_delete/CollectionObject/",
+                {"ids": [self.collectionobjects[0].id]},
+                content_type="application/json",
+            )
+        self.assertEqual(preview.status_code, 403)
+        self.assertEqual(response.status_code, 403)
+        enqueue.assert_not_called()
+
+    def assert_status_denied(self, task_id, expected_status=404):
+        with patch.object(bulk_delete_task, "AsyncResult") as result:
+            result.return_value.state = "PENDING"
+            response = self.client.get(f"/bulk_copy/bulk_delete/status/{task_id}/")
+        self.assertEqual(response.status_code, expected_status)
+        result.assert_not_called()
+
+    def test_status_is_private_to_the_user_who_queued_the_delete(self):
+        task_id, _ = self.queue_delete()
+        other = Specifyuser.objects.create(
+            name="other-user", isloggedin=False, isloggedinreport=False
+        )
+        self._add_user_policy(other)
+        Agent.objects.create(
+            agenttype=0, division=self.division, specifyuser=other, lastname="Other"
+        )
+        self.client.force_login(other)
+        self.assert_status_denied(task_id)
+
+    def test_status_is_private_to_the_original_collection(self):
+        task_id, _ = self.queue_delete()
+        other = Collection.objects.create(
+            collectionname="Other",
+            catalognumformatname="test",
+            discipline=self.discipline,
+            isembeddedcollectingevent=False,
+        )
+        self.client.cookies["collection"] = str(other.pk)
+        self.assert_status_denied(task_id)
+
+    def test_status_rejects_unknown_jobs(self):
+        self.client.force_login(self.specifyuser)
+        self.assert_status_denied("unknown-task")
+
+    def test_status_rechecks_permissions_after_submission(self):
+        task_id, _ = self.queue_delete(ids=[], query=get_simple_query(self.specifyuser))
+        for missing in self.query_permissions:
+            with self.subTest(missing=missing):
+                self.grant_all_except(missing)
+                self.assert_status_denied(task_id, 403)
+
+    def test_unlinked_agent_loses_access_to_job_status(self):
+        task_id, _ = self.queue_delete()
+        Agent.objects.filter(pk=self.agent.pk).update(specifyuser=None)
+        self.assert_status_denied(task_id, 403)
+
+    def test_non_admin_can_preview_queue_check_and_run_a_permitted_delete(self):
+        self.grant_all_except(None)
+        first, second = self.collectionobjects[:2]
+        query = get_simple_query(self.specifyuser)
+        query["fields"][0].update(operstart=1, startvalue=second.catalognumber)
+        for body in ({"ids": [first.id]}, {"ids": [], "query": query}):
+            with self.subTest(selection=bool(body["ids"])):
+                check = self.check_blockers(**body)
+                self.assertEqual(check.status_code, 200)
+                self.assertEqual(check.json()["count"], 1)
+                if not body["ids"]:
+                    body["target_digest"] = check.json()["target_digest"]
+                task_id, args = self.queue_delete(**body)
+                with patch.object(bulk_delete_task, "AsyncResult") as result:
+                    result.return_value.state = "PENDING"
+                    result.return_value.info = None
+                    status = self.client.get(f"/bulk_copy/bulk_delete/status/{task_id}/")
+                    self.assertEqual(status.status_code, 200)
+                    self.assertEqual(status.json()["taskstatus"], "PENDING")
+                    result.assert_called_once_with(task_id)
+                bulk_delete_task(*args)
+        self.assert_deleted(first, second)
+
+    def test_owner_sees_progress_without_worker_details(self):
+        task_id, _ = self.queue_delete()
+        with patch.object(bulk_delete_task, "AsyncResult") as result:
+            for state, info, progress in (
+                ("PENDING", None, None),
+                ("PROGRESS", {"current": "private", "total": 2}, None),
+                (
+                    "PROGRESS",
+                    {"current": 1, "total": 2, "other": "private"},
+                    {"current": 1, "total": 2},
+                ),
+                ("SUCCESS", {"current": 2, "total": 2}, {"current": 2, "total": 2}),
+                ("FAILURE", ValueError("private"), None),
+            ):
+                with self.subTest(state=state):
+                    result.return_value.state = state
+                    result.return_value.info = info
+                    response = self.client.get(f"/bulk_copy/bulk_delete/status/{task_id}/")
+                    self.assertEqual(response.status_code, 200)
+                    self.assertIn("no-store", response["Cache-Control"])
+                    self.assertEqual(
+                        response.json(),
+                        {"taskstatus": state, "taskid": task_id, "taskprogress": progress},
+                    )
+                    result.assert_called_with(task_id)
+
+    def test_does_not_queue_a_delete_if_ownership_cannot_be_registered(self):
+        self.client.force_login(self.specifyuser)
+        with (
+            patch.object(RedisString, "set", side_effect=RedisError("private")),
+            patch.object(bulk_delete_task, "apply_async") as enqueue,
+        ):
+            response = self.client.post(
+                "/bulk_copy/bulk_delete/CollectionObject/",
+                {"ids": [self.collectionobjects[0].id]},
+                content_type="application/json",
+            )
+        enqueue.assert_not_called()
+        self.assertEqual(response.status_code, 503)
+        self.assertNotIn(b"private", response.content)
+
+    def test_failed_dispatch_removes_the_status_entry(self):
+        self.client.force_login(self.specifyuser)
+        with patch.object(
+            bulk_delete_task, "apply_async", side_effect=OperationalError("private")
+        ) as enqueue:
+            response = self.client.post(
+                "/bulk_copy/bulk_delete/CollectionObject/",
+                {"ids": [self.collectionobjects[0].id]},
+                content_type="application/json",
+            )
+        self.assert_status_denied(enqueue.call_args.kwargs["task_id"])
+        self.assertEqual(response.status_code, 503)
+        self.assertNotIn(b"private", response.content)
+
+    def test_temporary_ownership_lookup_error_does_not_expose_status(self):
+        task_id, _ = self.queue_delete()
+        with patch.object(RedisString, "get", side_effect=RedisError("private")):
+            self.assert_status_denied(task_id, 503)
+
+    def test_owner_can_retry_after_a_temporary_celery_error(self):
+        task_id, _ = self.queue_delete()
+        url = f"/bulk_copy/bulk_delete/status/{task_id}/"
+        with patch.object(bulk_delete_task, "AsyncResult") as result:
+            result.side_effect = [RedisError("private"), Mock(state="SUCCESS", info=None)]
+            response = self.client.get(url)
+            self.assertEqual(response.status_code, 503)
+            self.assertNotIn(b"private", response.content)
+            self.assertEqual(self.client.get(url).json()["taskstatus"], "SUCCESS")
 
     def test_limits_query_to_record_set_and_selection(self):
         target, excluded = self.collectionobjects[:2]
