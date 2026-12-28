@@ -170,6 +170,8 @@ def _archive_candidates(path: Path, task: dict | None) -> list[Path]:
         try:
             stat = candidate.lstat()
         except FileNotFoundError:
+            if task is not None:
+                raise
             continue
         except OSError:
             # An unknown generation could make an exact match ambiguous.

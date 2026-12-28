@@ -132,26 +132,36 @@ class BackupTests(SimpleTestCase):
         os.utime(path, (100, 100))
         legacy = self.public / path.name
         legacy.write_bytes(ARCHIVE)
-        migrate_legacy_backups()
-        imported, = path.parent.rglob('*.legacy/*.sql.gz')
-        mtime_ns = imported.stat().st_mtime_ns
-        original_stat = Path.stat
-
-        def fail_stat(candidate, *args, **kwargs):
-            if candidate == imported:
-                raise PermissionError('stat denied')
-            return original_stat(candidate, *args, **kwargs)
-
-        # Keep a second generation with the same metadata for the exact task.
+        # Create both files before import so their inodes are distinct.
         second = self.public / 'second.gz'
         second.write_bytes(ARCHIVE)
+        mtime_ns = legacy.stat().st_mtime_ns
         os.utime(second, ns=(mtime_ns, mtime_ns))
-        with patch.object(Path, 'stat', fail_stat), self.assertLogs(storage.logger):
+        migrate_legacy_backups()
+        imported, = path.parent.rglob('*.legacy/*.sql.gz')
+        original_stat = Path.stat
+
+        def failed_stat(error):
+            def stat(candidate, *args, **kwargs):
+                if candidate == imported:
+                    raise error
+                return original_stat(candidate, *args, **kwargs)
+
+            return patch.object(Path, 'stat', stat)
+
+        with failed_stat(PermissionError), self.assertLogs(storage.logger):
             with open_backup() as archive:
                 self.assertEqual(archive.read(), OLDER)
-            second.rename(legacy)
-            migrate_legacy_backups()
-            task = {'path': str(legacy), 'size': len(ARCHIVE), 'mtime_ns': mtime_ns}
+
+        second.rename(legacy)
+        migrate_legacy_backups()
+        task = {'path': str(legacy), 'size': len(ARCHIVE), 'mtime_ns': mtime_ns}
+        # Neither a permission error nor a stale listing proves a unique match.
+        with failed_stat(PermissionError), self.assertLogs(storage.logger):
+            self.assertIsNone(open_backup(task))
+            with open_backup() as archive:
+                self.assertEqual(archive.read(), ARCHIVE)
+        with failed_stat(FileNotFoundError):
             self.assertIsNone(open_backup(task))
             with open_backup() as archive:
                 self.assertEqual(archive.read(), ARCHIVE)
