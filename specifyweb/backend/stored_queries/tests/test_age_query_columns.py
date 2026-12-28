@@ -141,7 +141,7 @@ class TestAgeQueryColumns(TestCase):
                     self.subTest(op_num=op_num, display=display),
                     patch(
                         "specifyweb.backend.stored_queries.geology_time.query_co_in_time_range_with_joins",
-                        side_effect=lambda query, *_: query.filter(
+                        side_effect=lambda query, *_: query.where(
                             models.CollectionObject._id.in_([1, 2])
                         ),
                     ),

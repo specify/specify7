@@ -373,7 +373,7 @@ def query_co_in_time_range_with_joins(
     absolute_query = query.join(
         Absoluteage,
         CollectionObject.collectionObjectId == Absoluteage.collectionObjectId,
-    ).filter(absolute_overlap_filter)
+    ).where(absolute_overlap_filter)
 
     # RelativeAge query
     chrono_query = query.join(
@@ -382,7 +382,7 @@ def query_co_in_time_range_with_joins(
     ).join(
         GeologicTimePeriod,
         RelativeAge.ageNameId == GeologicTimePeriod.geologicTimePeriodId,
-    ).filter(chrono_overlap_filter)
+    ).where(chrono_overlap_filter)
 
     # PaleoContext via CollectionObject
     paleocontext_query1 = query.join(
@@ -393,7 +393,7 @@ def query_co_in_time_range_with_joins(
         GeologicTimePeriod,
         PaleoContext.chronosStratId == GeologicTimePeriod.geologicTimePeriodId,
         isouter=True,
-    ).filter(chrono_overlap_filter)
+    ).where(chrono_overlap_filter)
 
     # PaleoContext via CollectingEvent
     paleocontext_query2 = query.join(
@@ -408,7 +408,7 @@ def query_co_in_time_range_with_joins(
         GeologicTimePeriod,
         PaleoContext.chronosStratId == GeologicTimePeriod.geologicTimePeriodId,
         isouter=True,
-    ).filter(chrono_overlap_filter)
+    ).where(chrono_overlap_filter)
 
     # PaleoContext via CollectingEvent's Locality
     paleocontext_query3 = query.join(
@@ -427,7 +427,7 @@ def query_co_in_time_range_with_joins(
         GeologicTimePeriod,
         PaleoContext.chronosStratId == GeologicTimePeriod.geologicTimePeriodId,
         isouter=True,
-    ).filter(chrono_overlap_filter)
+    ).where(chrono_overlap_filter)
 
     # Combine the queries using UNION to avoid duplicates
     combined_query = absolute_query.union(chrono_query, paleocontext_query1, paleocontext_query2, paleocontext_query3)
@@ -465,7 +465,7 @@ def query_co_in_time_period(query, time_period_name: str, require_full_overlap: 
         GeologicTimePeriod.query.filter_by(name=time_period_name).first()
     )
     if not time_period:
-        return query.filter(False)  # Returns an empty query
+        return query.where(False)  # Returns an empty query
 
     start_time = time_period.startPeriod
     end_time = time_period.endPeriod

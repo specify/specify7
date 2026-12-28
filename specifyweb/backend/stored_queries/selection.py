@@ -3,6 +3,8 @@ from typing import Literal, TypedDict
 from django.core.exceptions import BadRequest
 from sqlalchemy import false
 
+from specifyweb.backend.stored_queries.query_construct_model import QueryConstruct
+
 
 MAX_SELECTION_IDS = 10000
 
@@ -29,11 +31,21 @@ def parse_selection(value: object) -> QuerySelection | None:
     return {"mode": value["mode"], "ids": list(dict.fromkeys(ids))}
 
 
-def apply_selection(query, id_field, selection: QuerySelection | None):
+def _resolve_inclusive_selection(query_construct: QueryConstruct, id_field, selection: QuerySelection) -> QueryConstruct:
+    requested_ids = selection["ids"]
+    if requested_ids:
+        return query_construct.where(id_field.in_(requested_ids))
+    return query_construct.where(false())
+
+def _resolve_exclusive_selection(query_construct: QueryConstruct, id_field, selection: QuerySelection) -> QueryConstruct:
+    excluded_ids = selection["ids"]
+    if excluded_ids:
+        return query_construct.where(~id_field.in_(excluded_ids))
+    return query_construct
+
+def apply_selection(query: QueryConstruct, id_field, selection: QuerySelection | None) -> QueryConstruct:
     if selection is None:
         return query
     if selection["mode"] == "include":
-        if not selection["ids"]:
-            return query.filter(false())
-        return query.filter(id_field.in_(selection["ids"]))
-    return query.filter(~id_field.in_(selection["ids"])) if selection["ids"] else query
+        return _resolve_inclusive_selection(query, id_field, selection)
+    return _resolve_exclusive_selection(query, id_field, selection)
