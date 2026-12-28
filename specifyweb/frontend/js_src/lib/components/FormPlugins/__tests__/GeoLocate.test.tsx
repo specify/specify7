@@ -35,7 +35,8 @@ afterAll(() => portalRoot.remove());
 function makeGeography(
   name: string,
   rank: string,
-  parent: SpecifyResource<Geography> | null
+  parent: SpecifyResource<Geography> | null,
+  rankId: number = { Country: 200, State: 300, County: 400 }[rank] ?? 0
 ): SpecifyResource<Geography> {
   const geography = new tables.Geography.Resource(
     { name },
@@ -44,13 +45,126 @@ function makeGeography(
   geography.set(
     'definitionItem',
     new tables.GeographyTreeDefItem.Resource(
-      { name: rank },
+      { name: rank, rankId },
       { noBusinessRules: true }
     )
   );
   if (parent !== null) geography.set('parent', parent);
   return geography;
 }
+
+test.each([
+  ['Pays', 'Région', 'Département'],
+  ['País', 'Estado', 'Condado'],
+])(
+  'uses localized geography ranks %s, %s, %s',
+  async (countryRank, stateRank, countyRank) => {
+    const country = makeGeography('France', countryRank, null, 200);
+    const state = makeGeography('Île-de-France', stateRank, country, 300);
+    const county = makeGeography('Paris', countyRank, state, 400);
+    const locality = new tables.Locality.Resource(
+      { localityName: 'Paris' },
+      { noBusinessRules: true }
+    );
+    locality.set('geography', county);
+    const user = userEvent.setup();
+    render(
+      <UnloadProtectsContext.Provider value={[]}>
+        <LoadingContext.Provider value={(promise) => void promise}>
+          <GeoLocatePlugin resource={locality} />
+        </LoadingContext.Provider>
+      </UnloadProtectsContext.Provider>
+    );
+    await act(async () => {
+      await user.click(screen.getByRole('button', { name: 'GEOLocate' }));
+    });
+    const iframe = await screen.findByTitle('GEOLocate');
+    expect(
+      Object.fromEntries(new URL(iframe.getAttribute('src')!).searchParams)
+    ).toEqual(
+      expect.objectContaining({
+        country: 'France',
+        state: 'Île-de-France',
+        county: 'Paris',
+      })
+    );
+  }
+);
+
+test.each([
+  { countryId: 300, stateId: 200, customRank: false },
+  { countryId: 250, stateId: 300, customRank: true },
+])(
+  'keeps Country at ID $countryId when another rank occupies ID 200',
+  async ({ countryId, stateId, customRank }) => {
+    const region = customRank
+      ? makeGeography('North America', 'Region', null, 200)
+      : null;
+    const country = makeGeography('USA', 'Country', region, countryId);
+    const state = makeGeography('Kansas', 'State', country, stateId);
+    const locality = new tables.Locality.Resource(
+      { localityName: 'Lawrence' },
+      { noBusinessRules: true }
+    );
+    locality.set('geography', state);
+    const user = userEvent.setup();
+
+    render(
+      <UnloadProtectsContext.Provider value={[]}>
+        <LoadingContext.Provider value={(promise) => void promise}>
+          <GeoLocatePlugin resource={locality} />
+        </LoadingContext.Provider>
+      </UnloadProtectsContext.Provider>
+    );
+    await act(async () => {
+      await user.click(screen.getByRole('button', { name: 'GEOLocate' }));
+    });
+    const iframe = await screen.findByTitle('GEOLocate');
+    expect(
+      Object.fromEntries(new URL(iframe.getAttribute('src')!).searchParams)
+    ).toEqual(
+      expect.objectContaining({
+        country: 'USA',
+        state: 'Kansas',
+      })
+    );
+  }
+);
+
+test('omits ancestry levels with conflicting values and reports them', async () => {
+  const country = makeGeography('USA', 'Country', null);
+  const ancestorState = makeGeography('Kansas', 'State', country);
+  const duplicateState = makeGeography('Nebraska', 'State', ancestorState);
+  const county = makeGeography('Douglas', 'County', duplicateState);
+  const locality = new tables.Locality.Resource(
+    { localityName: 'Lawrence' },
+    { noBusinessRules: true }
+  );
+  locality.set('geography', county);
+  const warning = jest.spyOn(console, 'warn').mockImplementation(() => {});
+
+  render(
+    <UnloadProtectsContext.Provider value={[]}>
+      <LoadingContext.Provider value={(promise) => void promise}>
+        <GeoLocatePlugin resource={locality} />
+      </LoadingContext.Provider>
+    </UnloadProtectsContext.Provider>
+  );
+  const user = userEvent.setup();
+  await act(async () => {
+    await user.click(screen.getByRole('button', { name: 'GEOLocate' }));
+  });
+  const iframe = await screen.findByTitle('GEOLocate');
+  const params = new URL(iframe.getAttribute('src')!).searchParams;
+
+  expect(params.get('country')).toBe('USA');
+  expect(params.get('county')).toBe('Douglas');
+  expect(params.has('state')).toBe(false);
+  expect(warning).toHaveBeenCalledWith(
+    'Ambiguous GEOLocate level in ancestry: state (Nebraska, Kansas)'
+  );
+  warning.mockRestore();
+});
 
 test.each([
   { latitude: 38.98, longitude: -95.14 },
