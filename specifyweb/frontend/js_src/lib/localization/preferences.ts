@@ -121,7 +121,7 @@ export const preferencesText = createDictionary({
     'ru-ru': 'Копирует значение из настроек вашей операционной системы.',
     'es-es': 'Copia el valor de la configuración de su sistema operativo.',
     'fr-fr': "Copie la valeur des paramètres de votre système d'exploitation",
-    'uk-ua': 'Копіює значення з налаштувань вашої операційної системи',
+    'uk-ua': 'Копіює значення з налаштувань операційної системи',
     'de-ch': 'Übernimmt den Wert aus Ihren Betriebssystemeinstellungen',
     'pt-br': 'Copia o valor das configurações do seu sistema operacional.',
     'hr-hr': 'Kopira vrijednost iz postavki vašeg operativnog sustava',
@@ -309,7 +309,7 @@ export const preferencesText = createDictionary({
     'fr-fr':
       "Vous pouvez spécifier n'importe quelle police installée sur votre ordinateur, même si elle ne figure pas dans la liste. Les listes de polices séparées par des virgules sont également prises en charge ; si la police précédente est indisponible, la suivante sera utilisée.",
     'uk-ua':
-      'Ви можете вказати будь-який шрифт, який є на вашому комп’ютері, навіть якщо його немає у списку. Також підтримується список шрифтів, розділених комами, де кожен наступний шрифт буде використано, якщо попередній недоступний.',
+      'Ви можете вказати будь-який шрифт, який є на вашому комп’ютері, навіть якщо його немає у списку. Також підтримується список шрифтів, розділений комами, де кожен наступний шрифт буде використано, якщо попередній недоступний.',
     'de-ch':
       'Sie können jede Schriftart angeben, die sich auf Ihrem Computer befindet, auch wenn diese nicht in der Liste enthalten ist. Eine durch Kommas getrennte Liste von Schriftarten wird ebenfalls unterstützt, wobei die zweite Schriftart verwendet wird, wenn die erste nicht verfügbar ist usw.',
     'pt-br':
@@ -512,7 +512,7 @@ export const preferencesText = createDictionary({
     'fr-fr': 'Toujours invité à choisir la collection',
     'uk-ua': 'Завжди пропонувати вибрати колекцію',
     'de-ch': 'Immer zur Auswahl der Sammlung auffordern',
-    'pt-br': 'Sempre solicitando a escolha da coleção',
+    'pt-br': 'Sempre solicitando a seleção da coleção',
     'hr-hr': 'Uvijek se traži odabir kolekcije',
     nb: 'Alltid oppfordre til å velge samling',
   },
@@ -540,12 +540,12 @@ export const preferencesText = createDictionary({
   },
   synonymColor: {
     'en-us': 'Synonym color',
-    'ru-ru': 'Синоним цвета',
+    'ru-ru': 'цвет синонима',
     'es-es': 'Sinónimo color',
     'fr-fr': 'Couleur des synonymes',
     'uk-ua': 'Синонім кольору',
     'de-ch': 'Synonymfarbe',
-    'pt-br': 'Cor (Sinônimo)',
+    'pt-br': 'Cor (sinônimo)',
     'hr-hr': 'Sinonimna boja',
     nb: 'Synonymfarge',
   },
@@ -648,8 +648,7 @@ export const preferencesText = createDictionary({
       'Si se debe actualizar el título de la página para que coincida con el registro actual.',
     'fr-fr':
       "Mettre à jour le titre de la page pour qu'il corresponde à l'enregistrement actuel.",
-    'uk-ua':
-      'Чи слід оновлювати заголовок сторінки відповідно до поточного запису.',
+    'uk-ua': 'Чи оновлювати заголовок сторінки відповідно до поточного запису.',
     'de-ch':
       'Titel der Seite aktualisieren, damit er mit dem aktuellen Datensatz übereinstimmt.',
     'pt-br':
@@ -696,7 +695,7 @@ export const preferencesText = createDictionary({
   startsWithInsensitive: {
     'en-us': 'Starts With (case-insensitive)',
     'ru-ru': 'Начинается с (регистр не учитывается)',
-    'es-es': 'Comienza con (sin distinción de mayúsculas y minúsculas)',
+    'es-es': 'Comienza con (sin distinción entre mayúsculas y minúsculas)',
     'fr-fr': 'Commence par (insensible à la casse)',
     'uk-ua': 'Починається з (без урахування регістру)',
     'de-ch': 'Beginnt mit (Groß-/Kleinschreibung wird nicht beachtet)',
@@ -832,7 +831,7 @@ export const preferencesText = createDictionary({
     'uk-ua': 'Виділіть збіг підрядка',
     'de-ch': 'Übereinstimmende Teilzeichenkette hervorheben',
     'pt-br': 'Destacar a substring correspondente',
-    'hr-hr': 'Označi podudarni podniz',
+    'hr-hr': 'Označi odgovarajući podniz',
     nb: 'Marker matchede delstreng',
   },
   languageDescription: {
@@ -925,7 +924,7 @@ export const preferencesText = createDictionary({
     'de-ch':
       'Wählen Sie aus, ob die Schaltfläche „Taxonbaum-Abfrage“ nach Taxon oder bevorzugtem Taxon filtert. Das bevorzugte Taxon entspricht den Baumzählungen; das Standard-Taxon folgt dem ursprünglich ermittelten Taxon.',
     'es-es':
-      'Seleccione si el botón de consulta del árbol de taxones filtra por taxón o por taxón preferido. El taxón preferido coincide con el recuento del árbol; el taxón sigue el taxón de determinación original.',
+      'Elija si el botón de consulta del árbol de taxones filtra por taxón o por taxón preferido. El taxón preferido coincide con el recuento del árbol; el taxón sigue el taxón de determinación original.',
     'fr-fr':
       "Choisissez si le bouton « Requête sur l'arbre taxonomique » doit filtrer par « Taxon » ou par « Taxon préféré ». L'option « Taxon préféré » correspondra au compteur de l'arbre ; l'option « Taxon » suit le taxon de la détermination d'origine.",
     'hr-hr':
@@ -1114,7 +1113,7 @@ export const preferencesText = createDictionary({
     'ru-ru':
       'ВНИМАНИЕ: включение этой функции может привести к потере данных или повреждению базы данных. Пожалуйста, убедитесь, что вы понимаете, что делаете.',
     'es-es':
-      'ADVERTENCIA: habilitar esta opción puede provocar la pérdida de datos o la corrupción de la base de datos. Asegúrese de saber lo que está haciendo.',
+      'ADVERTENCIA: habilitar esta función puede provocar la pérdida de datos o la corrupción de la base de datos. Asegúrese de saber lo que está haciendo.',
     'uk-ua':
       'ПОПЕРЕДЖЕННЯ: увімкнення цієї функції може призвести до втрати даних або пошкодження бази даних. Будь ласка, переконайтеся, що ви знаєте, що робите.',
     'de-ch':
@@ -1276,7 +1275,7 @@ export const preferencesText = createDictionary({
     'es-es': 'Navegue hacia el otro lado al llegar a la columna del borde.',
     'fr-fr':
       'Naviguez de l’autre côté lorsque vous atteignez la colonne de bord',
-    'uk-ua': 'Перейти на інший бік, коли дістатися до крайньої колони',
+    'uk-ua': 'Перейти на інший бік, досягнувши крайньої колони',
     'de-ch':
       'Wechseln Sie zur anderen Seite, sobald Sie die Randspalte erreicht haben.',
     'pt-br': 'Navegue até o outro lado ao chegar à coluna da borda.',
@@ -1314,7 +1313,7 @@ export const preferencesText = createDictionary({
     'fr-fr':
       'Sens de déplacement lorsque la touche <key>Tabulation</key> est enfoncée',
     'uk-ua': 'Напрямок руху при натисканні клавіші <key>Tab</key>',
-    'de-ch': 'Bewegungsrichtung bei Drücken der Tabulatortaste <key></key>.',
+    'de-ch': 'Bewegungsrichtung bei gedrückter Tabulatortaste <key></key>.',
     'pt-br': 'Direção do movimento quando a tecla <key>Tab</key> é pressionada',
     'hr-hr': 'Smjer kretanja kada je pritisnuta tipka <key>Tab</key>',
     nb: 'Bevegelsesretning når <key>Tab</key>-tasten trykkes',
@@ -1495,7 +1494,7 @@ export const preferencesText = createDictionary({
     'fr-fr': "Les zones de texte s'agrandissent automatiquement",
     'uk-ua': 'Текстові поля збільшуються автоматично',
     'de-ch': 'Textfelder vergrößern sich automatisch',
-    'pt-br': 'As caixas de texto aumentam de tamanho automaticamente.',
+    'pt-br': 'As caixas de texto crescem automaticamente.',
     'hr-hr': 'Tekstualni okviri se automatski povećavaju',
     nb: 'Tekstbokser vokser automatisk',
   },
@@ -1695,7 +1694,7 @@ export const preferencesText = createDictionary({
     'ru-ru': 'Используйте удобный полнофункциональный инструмент выбора даты.',
     'es-es': 'Utilice el selector de fecha completo accesible',
     'fr-fr': 'Utiliser un sélecteur de date complet accessible',
-    'uk-ua': 'Використовуйте доступний повний вибір дати',
+    'uk-ua': 'Використовуйте доступний засіб вибору повної дати',
     'de-ch': 'Verwenden Sie die barrierefreie Datumsauswahl.',
     'pt-br': 'Use o seletor de datas completo e acessível.',
     'hr-hr': 'Koristite pristupačan alat za odabir cijelog datuma',
@@ -1747,7 +1746,7 @@ export const preferencesText = createDictionary({
   },
   limitMaxFieldWidth: {
     'en-us': 'Limit max field width',
-    'ru-ru': 'Ограничить максимальную ширину поля',
+    'ru-ru': 'Ограничение максимальной ширины поля',
     'es-es': 'Limitar el ancho máximo del campo',
     'fr-fr': 'Limiter la largeur maximale du champ',
     'uk-ua': 'Обмеження максимальної ширини поля',
@@ -1764,7 +1763,7 @@ export const preferencesText = createDictionary({
     'uk-ua': 'Стиснути результати запиту',
     'de-ch': 'Suchergebnisse zusammenfassen',
     'pt-br': 'Condensar resultados da consulta',
-    'hr-hr': 'Sažeti rezultati upita',
+    'hr-hr': 'Sažeti rezultate upita',
     nb: 'Kondenser søkeresultatene',
   },
   blurContentBehindDialog: {
@@ -2204,7 +2203,7 @@ export const preferencesText = createDictionary({
     'en-us':
       'Auto populate the merged record with values from duplicates when opening the merging dialog.',
     'ru-ru':
-      'При открытии диалогового окна слияния объединенная запись автоматически заполняется значениями из дубликатов.',
+      'При открытии диалога слияния объединенная запись автоматически заполняется значениями из дубликатов.',
     'de-ch':
       'Beim Öffnen des Zusammenführungsdialogs werden die Werte aus den Duplikaten automatisch in den zusammengeführten Datensatz übernommen.',
     'es-es':
@@ -2442,7 +2441,7 @@ export const preferencesText = createDictionary({
   },
   useCustomTooltips: {
     'en-us': 'Use modern tooltips',
-    'ru-ru': 'Используйте современные всплывающие подсказки.',
+    'ru-ru': 'Используйте современные всплывающие подсказки',
     'es-es': 'Utilice información sobre herramientas moderna.',
     'fr-fr': 'Utiliser des info-bulles modernes',
     'uk-ua': 'Використовуйте сучасні підказки',
@@ -2507,7 +2506,7 @@ export const preferencesText = createDictionary({
     'es-es': 'Seleccione un archivo adjunto',
     'fr-fr': 'Choisissez une pièce jointe',
     'ru-ru': 'Выберите вложение',
-    'uk-ua': 'Виберіть вкладення',
+    'uk-ua': 'Виберіть вкладений файл',
     'de-ch': 'Wählen Sie einen Anhang aus',
     'pt-br': 'Selecione um anexo',
     'hr-hr': 'Odaberite prilog',
@@ -2551,7 +2550,7 @@ export const preferencesText = createDictionary({
     'de-ch': 'URL des zusammengefassten Bildes',
     'es-es': 'URL de la imagen colapsada',
     'fr-fr': "URL de l'image réduite",
-    'ru-ru': 'Свернутая ссылка на изображение',
+    'ru-ru': 'URL свернутого изображения',
     'uk-ua': 'URL-адреса згорнутого зображення',
     'pt-br': 'URL da imagem recolhida',
     'hr-hr': 'URL sažete slike',
@@ -2805,7 +2804,7 @@ export const preferencesText = createDictionary({
     'en-us':
       'Enable {catalogNumberFieldName: string} inheritance for {collectionObjectGroupTableName: string} siblings',
     'de-ch':
-      'Aktivieren Sie die Vererbung von {catalogNumberFieldName: string} für die Geschwistertabellen {collectionObjectGroupTableName: string}.',
+      'Aktivieren Sie die Vererbung von {catalogNumberFieldName: string} für {collectionObjectGroupTableName: string}-Geschwister.',
     'es-es':
       'Habilitar la herencia de {catalogNumberFieldName: string} para los elementos hermanos de {collectionObjectGroupTableName: string}',
     'fr-fr':
@@ -2813,7 +2812,7 @@ export const preferencesText = createDictionary({
     'pt-br':
       'Habilitar herança de {catalogNumberFieldName: string} para itens irmãos de {collectionObjectGroupTableName: string}',
     'ru-ru':
-      'Включить наследование {catalogNumberFieldName: string} для соседних элементов {collectionObjectGroupTableName: string}',
+      'Включить наследование {catalogNumberFieldName: string} для соседних таблиц {collectionObjectGroupTableName: string}',
     'uk-ua':
       'Увімкнути успадкування {catalogNumberFieldName: string} для братів і сестер {collectionObjectGroupTableName: string}',
     'hr-hr':
@@ -2864,7 +2863,7 @@ export const preferencesText = createDictionary({
     'es-es': 'Listas desplegables de alcance "Tabla completa"',
     'fr-fr': 'Perimètre des picklists de type "table entière"',
     'pt-br': 'Escopo "Tabela Inteira" Listas de seleção',
-    'ru-ru': 'Область действия: Списки выбора "Вся таблица"',
+    'ru-ru': 'Область действия: Выпадающие списки "Вся таблица"',
     'uk-ua': 'Списки вибору «Уся таблиця»',
     'hr-hr': 'Popisi za odabir "Cijela tablica"',
     nb: 'Område «Hele tabellen»-plukklister',
