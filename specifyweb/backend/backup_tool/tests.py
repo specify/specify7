@@ -13,7 +13,7 @@ from django.test import RequestFactory, SimpleTestCase
 from django.urls import resolve
 
 from specifyweb.backend.permissions.permissions import NoMatchingRuleException
-from . import views
+from . import storage, views
 from .backup_task import backup_database_task
 from .storage import backup_path, migrate_legacy_backups, open_backup
 
@@ -91,6 +91,70 @@ class BackupTests(SimpleTestCase):
         }))
         self.request.GET = {'notification': '7'}
         self.assertEqual(views.backup_download(self.request).status_code, 404)
+
+    @patch.object(views, 'check_permission_targets')
+    def test_latest_download_skips_unreadable_candidates(self, check):
+        path = backup_path()
+        legacy = self.public / path.name
+        legacy.write_bytes(OLDER)
+        os.utime(legacy, (100, 100))
+        migrate_legacy_backups()
+        path.write_bytes(ARCHIVE)
+        metadata = {'size': len(ARCHIVE), 'mtime_ns': path.stat().st_mtime_ns}
+        original_open = Path.open
+        validate = storage._complete_archive
+
+        def fail_open(candidate, *args, **kwargs):
+            if candidate == path:
+                raise PermissionError('open denied')
+            return original_open(candidate, *args, **kwargs)
+
+        def fail_validation(archive):
+            if Path(archive.name) == path:
+                raise OSError(errno.EIO, 'read failed')
+            return validate(archive)
+
+        for operation, failure in (
+            ('open', patch.object(Path, 'open', fail_open)),
+            ('read', patch.object(storage, '_complete_archive', fail_validation)),
+        ):
+            with self.subTest(operation=operation), failure, self.assertLogs(storage.logger):
+                previous = json.loads(views.backup_previous(self.request).content)
+                self.assertEqual(previous['size'], len(OLDER))
+                with closing(views.backup_download(self.request)) as response:
+                    self.assertEqual(b''.join(response.streaming_content), OLDER)
+                self.assertIsNone(open_backup({'path': str(path), **metadata}))
+                self.assertIsNone(open_backup(notification=metadata))
+
+    def test_unreadable_import_stat_only_allows_latest_fallback(self):
+        path = backup_path()
+        path.write_bytes(OLDER)
+        os.utime(path, (100, 100))
+        legacy = self.public / path.name
+        legacy.write_bytes(ARCHIVE)
+        migrate_legacy_backups()
+        imported, = path.parent.rglob('*.legacy/*.sql.gz')
+        mtime_ns = imported.stat().st_mtime_ns
+        original_stat = Path.stat
+
+        def fail_stat(candidate, *args, **kwargs):
+            if candidate == imported:
+                raise PermissionError('stat denied')
+            return original_stat(candidate, *args, **kwargs)
+
+        # Keep a second generation with the same metadata for the exact task.
+        second = self.public / 'second.gz'
+        second.write_bytes(ARCHIVE)
+        os.utime(second, ns=(mtime_ns, mtime_ns))
+        with patch.object(Path, 'stat', fail_stat), self.assertLogs(storage.logger):
+            with open_backup() as archive:
+                self.assertEqual(archive.read(), OLDER)
+            second.rename(legacy)
+            migrate_legacy_backups()
+            task = {'path': str(legacy), 'size': len(ARCHIVE), 'mtime_ns': mtime_ns}
+            self.assertIsNone(open_backup(task))
+            with open_backup() as archive:
+                self.assertEqual(archive.read(), ARCHIVE)
 
     def test_import_keeps_source_until_file_and_directories_are_durable(self):
         source = self.public / 'museum.sql.gz'

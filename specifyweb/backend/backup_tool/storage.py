@@ -7,6 +7,7 @@ import zlib
 from collections import deque
 from contextlib import ExitStack, contextmanager
 from pathlib import Path
+from stat import S_ISREG
 from tempfile import TemporaryDirectory
 from typing import BinaryIO
 from uuid import uuid4
@@ -147,31 +148,47 @@ def migrate_legacy_backups() -> None:
             _move_legacy_backup(source, target)
 
 
-def _imported_archives(path: Path) -> list[Path]:
-    versions = _versions(path)
-    if not versions.is_dir() or versions.is_symlink():
-        return []
-    return [p for p in versions.glob('*.sql.gz') if not p.is_symlink() and p.is_file()]
-
-
 def _archive_candidates(path: Path, task: dict | None) -> list[Path]:
     """Only the latest-backup request may fall back to an older archive."""
     if task is not None and task.get('path') == str(path):
         return [path]
 
-    imported = _imported_archives(path)
+    candidates = []
+    versions = _versions(path)
+    try:
+        if versions.is_dir() and not versions.is_symlink():
+            candidates.extend(versions.glob('*.sql.gz'))
+    except OSError:
+        if task is not None:
+            raise
+        logger.exception('Could not list imported backups in %s', versions)
     if task is None:
-        if path.is_file():
-            imported.append(path)
-        return sorted(imported, key=lambda p: p.stat().st_mtime_ns, reverse=True)
+        candidates.append(path)
+
+    available = {}
+    for candidate in candidates:
+        try:
+            stat = candidate.lstat()
+        except FileNotFoundError:
+            continue
+        except OSError:
+            # An unknown generation could make an exact match ambiguous.
+            if task is not None:
+                raise
+            logger.exception('Could not inspect backup %s', candidate)
+            continue
+        if S_ISREG(stat.st_mode):
+            available[candidate] = stat
+
+    if task is None:
+        return sorted(available, key=lambda p: available[p].st_mtime_ns, reverse=True)
 
     # A completion timestamp only bounds the write time. A missing generation
     # must never resolve to an earlier archive of the same size.
-    matches = []
-    for candidate in imported:
-        stat = candidate.stat()
-        if stat.st_mtime_ns == task.get('mtime_ns') and stat.st_size == task.get('size'):
-            matches.append(candidate)
+    matches = [
+        candidate for candidate, stat in available.items()
+        if stat.st_mtime_ns == task.get('mtime_ns') and stat.st_size == task.get('size')
+    ]
     return matches if len(matches) == 1 else []
 
 
@@ -193,17 +210,22 @@ def open_backup(
         if task is not None and task.get('path') == str(legacy) and legacy.exists():
             return None
         for selected in _archive_candidates(path, task):
-            with ExitStack() as files:
-                archive = files.enter_context(selected.open('rb'))
-                stat = os.fstat(archive.fileno())
-                if task is not None and (
-                    task.get('size') != stat.st_size
-                    or task.get('mtime_ns') != stat.st_mtime_ns
-                ):
-                    return None
-                if _complete_archive(archive):
-                    files.pop_all()
-                    return archive
+            try:
+                with ExitStack() as files:
+                    archive = files.enter_context(selected.open('rb'))
+                    stat = os.fstat(archive.fileno())
+                    if task is not None and (
+                        task.get('size') != stat.st_size
+                        or task.get('mtime_ns') != stat.st_mtime_ns
+                    ):
+                        return None
+                    if _complete_archive(archive):
+                        files.pop_all()
+                        return archive
+            except OSError:
+                if task is not None:
+                    raise
+                logger.exception('Could not read backup %s', selected)
     except FileNotFoundError:
         return None
     except OSError:
