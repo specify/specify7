@@ -18,6 +18,7 @@ import {
   SetUnloadProtectsContext,
   UnloadProtectsContext,
 } from '../../Router/UnloadProtect';
+import type { BlockerCheck } from '../BulkDelete';
 import { QueryBulkDelete } from '../BulkDelete';
 
 requireContext();
@@ -68,10 +69,10 @@ overrideAjax('/context/view.json?name=CollectionObject', {
 
 async function openBulkDelete(
   selectedIds: readonly number[] = [1],
-  check = {
+  check: BlockerCheck = {
     count: selectedIds.length || 3,
     blocked: false,
-    tables: [] as readonly string[],
+    tables: [],
   },
   rowCount = check.count
 ): Promise<UserEvent> {
@@ -115,6 +116,7 @@ test.each([
       count,
       blocked: true,
       tables: ['Project'],
+      related: { OtherIdentifier: 2 },
     });
     const dialog = within(
       screen.getByRole('dialog', { name: formsText.deleteBlocked() })
@@ -133,6 +135,69 @@ test.each([
   }
 );
 
+// [QueryBuilder] The typed count is always the number of primary records
+test.each([
+  { ids: [1], count: 1 },
+  { ids: [], count: 3 },
+])(
+  'shows related records in both warnings for a primary count of $count',
+  async ({ ids, count }) => {
+    const user = await openBulkDelete(ids, {
+      count,
+      blocked: false,
+      tables: [],
+      related: { CollectionObjectAttribute: 1, OtherIdentifier: 2 },
+    });
+    const first = within(screen.getByRole('dialog'));
+    const expected = [
+      `1 ${tables.CollectionObjectAttribute.label} record`,
+      `2 ${tables.OtherIdentifier.label} records`,
+    ];
+    expect(
+      first.getAllByRole('listitem').map((item) => item.textContent)
+    ).toEqual(expected);
+    await user.click(first.getByRole('button', { name: commonText.delete() }));
+    const final = within(
+      screen.getByRole('dialog', {
+        name: formsText.bulkDeleteFinalConfirmation(),
+      })
+    );
+    expect(
+      final.getAllByRole('listitem').map((item) => item.textContent)
+    ).toEqual(expected);
+    const confirm = final.getByRole('button', {
+      name: /and related records/iu,
+    });
+    const input = final.getByRole('textbox');
+    await user.type(input, String(count + 3));
+    expect(confirm).toBeDisabled();
+    await user.clear(input);
+    await user.type(input, String(count));
+    expect(confirm).toBeEnabled();
+  }
+);
+
+// [QueryBuilder] Hidden records should still trigger a warning
+test('warns about restricted related records without listing details', async () => {
+  const user = await openBulkDelete([1], {
+    count: 1,
+    blocked: false,
+    tables: [],
+    has_hidden_related: true,
+  });
+  const first = within(screen.getByRole('dialog'));
+  expect(first.getByText(/cannot view/u)).toBeVisible();
+  expect(first.queryByRole('list')).not.toBeInTheDocument();
+  await user.click(first.getByRole('button', { name: commonText.delete() }));
+  const final = within(
+    screen.getByRole('dialog', {
+      name: formsText.bulkDeleteFinalConfirmation(),
+    })
+  );
+  expect(final.getByText(/cannot view/u)).toBeVisible();
+  expect(final.queryByRole('list')).not.toBeInTheDocument();
+});
+
 // [QueryBuilder] A restricted blocker is still a blocker
 test('prevents deletion when the blocking table cannot be shown', async () => {
   await openBulkDelete([1], { count: 1, blocked: true, tables: [] });
@@ -146,7 +211,16 @@ test('prevents deletion when the blocking table cannot be shown', async () => {
 
 // [QueryBuilder] Check the warning against the current number of targets
 test('requires a rerun when the blocker check finds a different count', async () => {
-  await openBulkDelete([], { count: 4, blocked: false, tables: [] });
+  await openBulkDelete([], {
+    count: 4,
+    blocked: false,
+    tables: [],
+    related: { OtherIdentifier: 2 },
+  });
+  expect(screen.queryByRole('list')).not.toBeInTheDocument();
+  expect(screen.getByRole('dialog')).toHaveAccessibleName(
+    queryText.bulkDelete()
+  );
   expect(screen.getByRole('status')).toHaveTextContent(
     queryText.rerunBeforeBulkDelete()
   );
@@ -155,32 +229,39 @@ test('requires a rerun when the blocker check finds a different count', async ()
   ).toBeDisabled();
 });
 
-// [QueryBuilder] Joined rows can refer to the same record
-test('confirms two distinct records in three matching rows', async () => {
-  const user = await openBulkDelete(
-    [],
-    { count: 2, blocked: false, tables: [] },
-    3
-  );
-  expect(screen.getByRole('dialog')).toHaveAccessibleName(
-    formsText.bulkDeleteConfirmation({
-      count: 2,
-      tableName: tables.CollectionObject.label,
-    })
-  );
-  await user.click(screen.getByRole('button', { name: commonText.delete() }));
-  const dialog = within(
-    screen.getByRole('dialog', {
-      name: formsText.bulkDeleteFinalConfirmation(),
-    })
-  );
-  await user.type(dialog.getByRole('textbox'), '2');
-  expect(
-    dialog.getByRole('button', {
-      name: formsText.bulkDeleteFinalConfirmationOption({ count: 2 }),
-    })
-  ).toBeEnabled();
-});
+// [QueryBuilder] Three matching rows can refer to fewer distinct records
+test.each([
+  { count: 1, target: 'the only Collection Object record' },
+  { count: 2, target: 'all 2 Collection Object records' },
+  { count: 3, target: 'all 3 Collection Object records' },
+])(
+  'warns before deleting $target matching the query',
+  async ({ count, target }) => {
+    const user = await openBulkDelete(
+      [],
+      { count, blocked: false, tables: [] },
+      3
+    );
+    expect(screen.getByRole('dialog')).toHaveAccessibleName(
+      `Permanently delete ${target} matching this query?`
+    );
+    await user.click(screen.getByRole('button', { name: commonText.delete() }));
+    const dialog = within(
+      screen.getByRole('dialog', {
+        name: formsText.bulkDeleteFinalConfirmation(),
+      })
+    );
+    expect(dialog.getByText(/matching this query/u)).toHaveTextContent(
+      `Type ${count} to delete ${count === 1 ? 'the only record' : 'all records'} matching this query.`
+    );
+    await user.type(dialog.getByRole('textbox'), String(count));
+    expect(
+      dialog.getByRole('button', {
+        name: formsText.bulkDeleteFinalConfirmationOption({ count }),
+      })
+    ).toBeEnabled();
+  }
+);
 
 // [QueryBuilder] Only a completed blocker check can enable Delete
 test.each(['pending', 'failed'])(
@@ -191,7 +272,10 @@ test.each(['pending', 'failed'])(
       ajax.mockReturnValueOnce(new Promise<never>(() => undefined));
     else ajax.mockRejectedValueOnce(new Error('Blocker check unavailable'));
     try {
-      await openBulkDelete();
+      await openBulkDelete([]);
+      expect(screen.getByRole('dialog')).toHaveAccessibleName(
+        queryText.bulkDelete()
+      );
       expect(screen.getByRole('status')).toHaveTextContent(
         state === 'pending'
           ? commonText.loading()

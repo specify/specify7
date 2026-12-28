@@ -275,9 +275,26 @@ export const formsText = createDictionary({
     'en-us':
       'Are you sure you want to permanently delete {count:number} {tableName:string} {{count:record|records}} from the database?',
   },
+  bulkDeleteOnlyMatch: {
+    'en-us':
+      'Permanently delete the only {tableName:string} record matching this query?',
+  },
+  bulkDeleteAllMatches: {
+    'en-us':
+      'Permanently delete all {count:number} {tableName:string} records matching this query?',
+  },
   bulkDeleteBlocked: {
     'en-us':
-      'Other records refer to one or more records in this batch. No records will be deleted.',
+      'One or more records in this batch cannot be deleted. No records will be deleted.',
+  },
+  bulkDeleteRelated: {
+    'en-us': 'These related records would also be deleted.',
+  },
+  bulkDeleteRelatedCount: {
+    'en-us': '{count:number} {tableName:string} {{count:record|records}}',
+  },
+  bulkDeleteHiddenRelated: {
+    'en-us': 'This will also delete related records you cannot view.',
   },
   bulkDeleteCheckFailed: {
     'en-us':
@@ -288,10 +305,18 @@ export const formsText = createDictionary({
   },
   bulkDeleteFinalConfirmationDescription: {
     'en-us':
-      'Type the number of records that will be deleted in order to proceed.',
+      'Type {count:number} to delete the selected {{count:record|records}}.',
+  },
+  bulkDeleteQueryConfirmationDescription: {
+    'en-us':
+      'Type {count:number} to delete {{count:the only record|all records}} matching this query.',
   },
   bulkDeleteFinalConfirmationOption: {
     'en-us': 'I want to delete {count:number} {{count:record|records}}',
+  },
+  bulkDeleteWithRelated: {
+    'en-us':
+      'Delete {count:number} {tableName:string} {{count:record|records}} and related records',
   },
   datePrecision: {
     'en-us': 'Date Precision',

@@ -78,7 +78,8 @@ function lastNameFields(startValue: string): readonly QueryField[] {
 async function renderBulkDeleteResults(
   getStatus: () => Promise<number | string> = async () => 'SUCCESS',
   extraRows: readonly (readonly [number, string])[] = [],
-  readOnly = false
+  readOnly = false,
+  recordSetId?: number
 ) {
   const deleteUrl = '/bulk_copy/bulk_delete/Agent/';
   const checkUrl = '/bulk_copy/bulk_delete/blockers/Agent/';
@@ -141,7 +142,7 @@ async function renderBulkDeleteResults(
               forceCollection={undefined}
               queryResource={queryResource}
               queryRunCount={run}
-              recordSetId={undefined}
+              recordSetId={recordSetId}
               selectedRows={[new Set<number>(), jest.fn()]}
               selection={selection}
               table={tables.Agent}
@@ -171,10 +172,15 @@ async function renderBulkDeleteResults(
   };
 }
 
-async function confirmBulkDelete(user: UserEvent): Promise<void> {
+async function confirmBulkDelete(
+  user: UserEvent,
+  expectedHeader?: string
+): Promise<void> {
   await user.click(
     screen.getByRole('button', { name: queryText.bulkDelete() })
   );
+  if (expectedHeader !== undefined)
+    expect(screen.getByRole('dialog')).toHaveAccessibleName(expectedHeader);
   await user.click(screen.getByRole('button', { name: commonText.delete() }));
   const warning = within(
     screen.getByRole('dialog', {
@@ -292,12 +298,34 @@ test('deletes using the rerun filter even when the saved query differs', async (
   });
 });
 
+// [QueryBuilder] Record Set filters require explicit IDs even for all matches
+test('warns about all Record Set matches and submits only their IDs', async () => {
+  const { user, deleteRequests, blockerChecks } = await renderBulkDeleteResults(
+    undefined,
+    [],
+    false,
+    7
+  );
+  await confirmBulkDelete(
+    user,
+    formsText.bulkDeleteOnlyMatch({ tableName: tables.Agent.label })
+  );
+  expect(blockerChecks()[0]?.[1].body).toEqual({ ids: [11] });
+  expect(deleteRequests()[0]?.[1].body).toEqual({ ids: [11] });
+});
+
 // [QueryBuilder] Keep an explicit selection separate from a whole-query delete
 test('submits only selected IDs when rows are selected', async () => {
   const { user, deleteRequests, blockerChecks } =
     await renderBulkDeleteResults();
   await user.click(screen.getByText('Smith'));
-  await confirmBulkDelete(user);
+  await confirmBulkDelete(
+    user,
+    formsText.bulkDeleteConfirmation({
+      count: 1,
+      tableName: tables.Agent.label,
+    })
+  );
   expect(deleteRequests()).toHaveLength(1);
   expect(blockerChecks()).toHaveLength(1);
   expect(blockerChecks()[0]?.[1].body).toEqual({ ids: [11] });

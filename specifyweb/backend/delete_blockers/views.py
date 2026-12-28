@@ -12,10 +12,19 @@ from specifyweb.specify.api.crud import (
     prepare_discipline_for_delete,
 )
 from specifyweb.specify.api.serializers import toJson
+from specifyweb.specify.models_utils.relationships import is_dependent_field_collection
 from specifyweb.specify.views import login_maybe_required
 
+from specifyweb.backend.businessrules.rules.attachment_rules import (
+    attachment_tables,
+    get_jointable_model,
+)
 from specifyweb.backend.delete_blockers.validators import DeleteBlockerRequestForm
 from specifyweb.backend.delete_blockers.filter import DeleteBlockerFilters
+from specifyweb.backend.permissions.permissions import has_table_permission
+from specifyweb.backend.workbench.models import Spdataset, Spdatasetattachment
+from specifyweb.specify.models import Attachment
+from specifyweb.specify.models_utils.models_by_table_id import get_model_by_table_id
 
 
 @login_maybe_required
@@ -83,18 +92,108 @@ def count_blockers(request: http.HttpRequest, model: str, id: int):
     return http.JsonResponse(result)
 
 def _collect_delete_blockers(obj, using) -> list[dict]:
-    return collect_delete_blockers([obj], using)
+    collector = _deletion_collector([obj], using)
+    return [
+        _serialize_delete_blocker(field, refs)
+        for field, refs in collector.delete_blockers
+    ]
 
 
-def collect_delete_blockers(objects, using) -> list[dict]:
-    """Collect protected references for a batch, including cascaded children."""
+def _deletion_collector(objects, using):
     collector = Collector(using=using)
     collector.delete_blockers = []
     collector.collect(objects)
-    return [
-        _serialize_delete_blocker(field, sub_objs)
-        for field, sub_objs in collector.delete_blockers
-    ]
+    return collector
+
+
+def _collect_to_one_dependents(collector, objects, collection):
+    """Mirror delete_obj's explicit deletes, loading each relationship in bulk."""
+    model = type(objects[0])
+    for field in model._meta.fields:
+        if not (field.many_to_one or field.one_to_one):
+            continue
+        if not is_dependent_field_collection(collection, model, field.name):
+            continue
+        ids = {getattr(obj, field.attname) for obj in objects} - {None}
+        if not ids:
+            continue
+        related = field.related_model
+        ids.difference_update(obj.pk for obj in collector.data.get(related, ()))
+        dependents = list(related.objects.using(collector.using).filter(pk__in=ids))
+        if dependents:
+            yield related.specify_model.name
+            collector.collect(dependents)
+            yield from _collect_to_one_dependents(collector, dependents, collection)
+
+
+def _deleted_attachment_ids(collector) -> set[int]:
+    """Preview attachment_jointable_deletion without running file deletion hooks."""
+    ids = {
+        link.attachment_id
+        for model, links in collector.data.items()
+        if model in attachment_tables and model is not Spdatasetattachment
+        for link in links
+    }
+    if ids:
+        retained = Spdatasetattachment.objects.using(collector.using).filter(attachment_id__in=ids)
+        ids.difference_update(retained.values_list('attachment_id', flat=True))
+
+    dataset_links = collector.data.get(Spdatasetattachment, ())
+    if dataset_links:
+        files = Attachment.objects.using(collector.using).filter(
+            pk__in=[link.attachment_id for link in dataset_links]
+        )
+        by_table: dict[int, set[int]] = {}
+        for pk, table_id in files.values_list('pk', 'tableid'):
+            by_table.setdefault(table_id, set()).add(pk)
+        for table_id, file_ids in by_table.items():
+            owner = get_model_by_table_id(table_id)
+            if owner is not Spdataset:
+                links = get_jointable_model(owner)
+                retained = links.objects.using(collector.using).filter(attachment_id__in=file_ids)
+                file_ids.difference_update(retained.values_list('attachment_id', flat=True))
+            ids.update(file_ids)
+    return ids
+
+
+def collect_delete_impact(objects, using, collection, user, related_ids) -> set[str]:
+    """Return blocking tables and accumulate distinct cascade IDs across batches."""
+    collector = _deletion_collector(objects, using)
+    if collector.delete_blockers:
+        return {
+            _serialize_delete_blocker(field, refs)['table']
+            for field, refs in collector.delete_blockers
+        }
+
+    # delete_obj checks permissions on explicit deletes, including to-one
+    # dependents. Django's own cascades do not require a separate grant.
+    explicit_tables = set(_collect_to_one_dependents(collector, objects, collection))
+    blockers = {
+        name for name in explicit_tables
+        if not has_table_permission(collection.id, user.id, name, 'delete')
+    }
+    # Tags and metadata can protect the file even when its link can be removed.
+    if attachment_ids := _deleted_attachment_ids(collector):
+        collector.collect(Attachment.objects.using(using).filter(pk__in=attachment_ids))
+
+    # The worker deletes each parent before its dependent. A second parent
+    # still protects a shared dependent even when both parents were selected.
+    for field, refs in collector.delete_blockers:
+        shared = len({getattr(obj, field.attname) for obj in refs}) < len(refs)
+        if shared or any(obj not in collector.data.get(type(obj), ()) for obj in refs):
+            blockers.add(_serialize_delete_blocker(field, refs)['table'])
+    if blockers:
+        return blockers
+
+    for model, instances in collector.data.items():
+        if hasattr(model, 'specify_model'):
+            related_ids[model.specify_model.name].update(obj.pk for obj in instances)
+    for queryset in collector.fast_deletes:
+        if hasattr(queryset.model, 'specify_model'):
+            related_ids[queryset.model.specify_model.name].update(
+                queryset.values_list('pk', flat=True)
+            )
+    return set()
 
 
 def _serialize_delete_blocker(field, sub_objs) -> dict:

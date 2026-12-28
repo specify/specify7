@@ -1,5 +1,6 @@
 import json
 import logging
+from collections import defaultdict
 from contextlib import suppress
 from datetime import timedelta
 from itertools import batched
@@ -20,7 +21,7 @@ from specifyweb.backend.bulk_copy.bulk_delete_task import (
 )
 from specifyweb.backend.bulk_copy.permissions import check_bulk_delete_permissions
 from specifyweb.backend.cache.redis.connect import RedisConnection, RedisString
-from specifyweb.backend.delete_blockers.views import collect_delete_blockers
+from specifyweb.backend.delete_blockers.views import collect_delete_impact
 from specifyweb.backend.permissions.permissions import (
     check_table_permissions,
     has_table_permission,
@@ -91,6 +92,7 @@ def bulk_delete_blockers(request, model: str) -> http.HttpResponse:
     if target is Spqueryfield:
         targets = targets.select_related('query')
     blocked_by: set[str] = set()
+    related_ids: dict[str, set[int]] = defaultdict(set)
     # Follow protected relationships once per batch instead of once per row.
     for batch in batched(ids, 500):
         objects = list(targets.filter(pk__in=batch))
@@ -107,11 +109,23 @@ def bulk_delete_blockers(request, model: str) -> http.HttpResponse:
             )
             continue
         blocked_by.update(
-            blocker['table']
-            for blocker in collect_delete_blockers(objects, targets.db)
+            collect_delete_impact(objects, targets.db, collection, user, related_ids)
         )
 
     # Never return related record IDs or identify tables the user cannot read.
+    if not blocked_by:
+        # A tree descendant can also be one of the selected records.
+        related_ids[target.specify_model.name].difference_update(ids)
+        counts = {}
+        for name, record_ids in sorted(related_ids.items()):
+            if not record_ids:
+                continue
+            if has_table_permission(collection.id, user.id, name, 'read'):
+                counts[name] = len(record_ids)
+            else:
+                query_details['has_hidden_related'] = True
+        if counts:
+            query_details['related'] = counts
     return http.JsonResponse({
         **query_details,
         'count': len(ids),

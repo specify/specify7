@@ -819,6 +819,7 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
             ) : undefined}
             {bulkDeleteIds !== undefined && selectedQuery !== undefined ? (
               <QueryBulkDelete
+                allMatches={selectedQuery.selection.ids.size === 0}
                 table={table}
                 totalCount={totalCount ?? 0}
                 recordIds={bulkDeleteIds}

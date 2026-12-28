@@ -16,10 +16,15 @@ from specifyweb.backend.stored_queries import models as query_models
 from specifyweb.backend.stored_queries.queryfieldspec import QueryFieldSpec
 from specifyweb.backend.stored_queries.tests.test_views.raw_query import get_simple_query
 from specifyweb.backend.stored_queries.tests.tests import SQLAlchemySetup
+from specifyweb.backend.workbench.models import Spdataset, Spdatasetattachment
 from specifyweb.specify.models import (
     Agent,
+    Attachment,
+    Attachmenttag,
     Collection,
     Collectionobject,
+    Collectionobjectattachment,
+    Collectionobjectattribute,
     Collectionobjecttype,
     Determination,
     Otheridentifier,
@@ -521,6 +526,128 @@ class TestBulkDeleteTask(SQLAlchemySetup):
         self.assertTrue(response.json()["blocked"])
         self.assertIn("Collection", response.json()["tables"])
 
+    def test_preview_counts_only_related_records_of_selected_objects(self):
+        first, second, other = self.collectionobjects[:3]
+        for obj in (first, second, other):
+            Otheridentifier.objects.create(
+                collectionobject=obj, collectionmemberid=self.collection.id, identifier=str(obj.id)
+            )
+        ids = [first.id, second.id]
+        preview = self.check_blockers(ids=ids).json()
+        self.assertEqual(preview["related"], {"OtherIdentifier": 2})
+        self.assertEqual(preview["count"], 2)
+        self.assertEqual(Otheridentifier.objects.count(), 3)
+        self.assert_deleted()
+
+        self.run_delete(ids=ids)
+        self.assert_deleted(first, second)
+        self.assertEqual(Otheridentifier.objects.get().collectionobject_id, other.id)
+
+    @patch("specifyweb.backend.attachment_gw.views.delete_attachment_file")
+    def test_preview_excludes_attachments_retained_by_a_dataset(self, delete_file):
+        obj = self.collectionobjects[0]
+        dataset = Spdataset.objects.create(
+            collection=self.collection, specifyuser=self.specifyuser, name="Shared", columns=[], data=[]
+        )
+        shared = Attachment.objects.create(origfilename="shared.jpg", attachmentlocation="shared.jpg")
+        local = Attachment.objects.create(origfilename="local.jpg", attachmentlocation="local.jpg")
+        Spdatasetattachment.objects.create(
+            collectionmemberid=self.collection.id, ordinal=0, attachment=shared, spdataset=dataset
+        )
+        for ordinal, attachment in enumerate([shared, local]):
+            Collectionobjectattachment.objects.create(
+                collectionmemberid=self.collection.id, ordinal=ordinal,
+                attachment=attachment, collectionobject=obj,
+            )
+        preview = self.check_blockers(ids=[obj.pk]).json()
+        delete_file.assert_not_called()
+        self.assertEqual(preview["related"], {"CollectionObjectAttachment": 2, "Attachment": 1})
+        dataset_preview = self.check_blockers("SpDataSet", ids=[dataset.pk]).json()
+        self.assertNotIn("Attachment", dataset_preview["related"])
+
+        self.run_delete(ids=[obj.pk])
+        delete_file.assert_called_once_with(local.attachmentlocation)
+        self.assertFalse(Attachment.objects.filter(pk=local.pk).exists())
+        self.assertTrue(Attachment.objects.filter(pk=shared.pk).exists())
+        dataset_preview = self.check_blockers("SpDataSet", ids=[dataset.pk]).json()
+        self.assertEqual(dataset_preview["related"]["Attachment"], 1)
+
+    @patch("specifyweb.backend.attachment_gw.views.delete_attachment_file")
+    def test_preview_checks_blockers_on_the_attachment_itself(self, delete_file):
+        obj = self.collectionobjects[0]
+        attachment = Attachment.objects.create(origfilename="tagged.jpg", attachmentlocation="tagged.jpg")
+        Collectionobjectattachment.objects.create(
+            collectionmemberid=self.collection.id, ordinal=0, attachment=attachment, collectionobject=obj
+        )
+        Attachmenttag.objects.create(attachment=attachment, tag="keep")
+        preview = self.check_blockers(ids=[obj.pk]).json()
+        with self.assertRaises(ProtectedError):
+            self.run_delete(ids=[obj.pk])
+        self.assert_deleted()
+        delete_file.assert_not_called()
+        self.assertEqual(preview, {"count": 1, "blocked": True, "tables": ["Attachmenttag"]})
+
+    def test_preview_includes_dependent_to_one_records(self):
+        obj = self.collectionobjects[0]
+        attribute = Collectionobjectattribute.objects.create(collectionmemberid=self.collection.id)
+        Collectionobject.objects.filter(pk=obj.id).update(collectionobjectattribute=attribute)
+        preview = self.check_blockers(ids=[obj.id]).json()
+        self.assertFalse(preview["blocked"])
+        self.assertEqual(preview["related"], {"CollectionObjectAttribute": 1})
+        self.assertTrue(Collectionobjectattribute.objects.filter(pk=attribute.id).exists())
+
+        self.run_delete(ids=[obj.id])
+        self.assertFalse(Collectionobjectattribute.objects.filter(pk=attribute.id).exists())
+
+    def test_preview_hides_unreadable_related_tables_and_counts(self):
+        obj = self.collectionobjects[0]
+        Otheridentifier.objects.create(
+            collectionobject=obj, collectionmemberid=self.collection.id, identifier="private"
+        )
+        self.grant_all_except(None)
+        self.assertEqual(
+            self.check_blockers(ids=[obj.id]).json(),
+            {"count": 1, "blocked": False, "tables": [], "has_hidden_related": True},
+        )
+
+    def test_preview_blocks_a_shared_attribute_even_if_both_parents_are_selected(self):
+        ids = [obj.pk for obj in self.collectionobjects[:2]]
+        attribute = Collectionobjectattribute.objects.create(collectionmemberid=self.collection.id)
+        Collectionobject.objects.filter(pk__in=ids).update(collectionobjectattribute=attribute)
+        for selection in (ids[:1], ids):
+            with self.subTest(ids=selection):
+                self.assertEqual(
+                    self.check_blockers(ids=selection).json(),
+                    {"count": len(selection), "blocked": True, "tables": ["Collectionobject"]},
+                )
+                with self.assertRaises(ProtectedError):
+                    self.run_delete(ids=selection)
+                self.assert_deleted()
+
+    def test_preview_checks_delete_permission_for_explicit_dependents(self):
+        obj = self.collectionobjects[0]
+        attribute = Collectionobjectattribute.objects.create(collectionmemberid=self.collection.id)
+        Collectionobject.objects.filter(pk=obj.id).update(collectionobjectattribute=attribute)
+        self.grant_all_except(None)
+        self.assertEqual(
+            self.check_blockers(ids=[obj.id]).json(),
+            {"count": 1, "blocked": True, "tables": []},
+        )
+        with self.assertRaises(NoMatchingRuleException):
+            self.run_delete(ids=[obj.id])
+        self.assert_deleted()
+
+    def test_blocked_batch_does_not_predict_deletions(self):
+        first, protected = self.collectionobjects[:2]
+        Otheridentifier.objects.create(
+            collectionobject=first, collectionmemberid=self.collection.id, identifier="retained"
+        )
+        self.protect_with_project(protected)
+        self.assertEqual(
+            self.check_blockers(ids=[first.id, protected.id]).json(),
+            {"count": 2, "blocked": True, "tables": ["Project"]},
+        )
+
     def test_blocker_check_counts_one_object_with_two_result_rows(self):
         obj = self.collectionobjects[0]
         for value in ("A", "B"):
@@ -538,6 +665,7 @@ class TestBulkDeleteTask(SQLAlchemySetup):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["row_count"], 2)
         self.assertEqual(response.json()["count"], 1)
+        self.assertEqual(response.json()["related"], {"OtherIdentifier": 2})
         self.assertFalse(response.json()["blocked"])
 
         bulk_delete_task(
@@ -550,6 +678,7 @@ class TestBulkDeleteTask(SQLAlchemySetup):
             response.json()["target_digest"],
         )
         self.assert_deleted(obj)
+        self.assertFalse(Otheridentifier.objects.filter(collectionobject=obj).exists())
 
     def test_worker_rejects_different_matches_with_the_same_count(self):
         first, replacement = self.collectionobjects[:2]
