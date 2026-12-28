@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: support@specifysoftware.org\n"
-"PO-Revision-Date: 2026-12-28 01:53+0000\n"
+"PO-Revision-Date: 2026-12-28 17:52+0000\n"
 "Last-Translator: Google Translate <noreply-mt-google-translate@weblate.org>\n"
 "Language-Team: German (Switzerland) <https://hosted.weblate.org/projects/"
 "specify-7/preferences/de_CH/>\n"
@@ -724,7 +724,7 @@ msgstr "Die Eingabetaste startet die Bearbeitung der Zelle."
 #: components/Preferences/UserDefinitions.tsx:2205
 #, fuzzy
 msgid "tabMoveDirection"
-msgstr "Bewegungsrichtung bei Drücken der Tabulatortaste <key></key>."
+msgstr "Bewegungsrichtung bei gedrückter Tabulatortaste <key></key>."
 
 #. Used in: Components > Preferences > User Definitions
 #: components/Preferences/UserDefinitions.tsx:2206
@@ -1520,8 +1520,8 @@ msgstr ""
 #, fuzzy
 msgid "inheritanceCatNumberPref"
 msgstr ""
-"Aktivieren Sie die Vererbung von {catalogNumberFieldName: string} für die "
-"Geschwistertabellen {collectionObjectGroupTableName: string}."
+"Aktivieren Sie die Vererbung von {catalogNumberFieldName: string} für "
+"{collectionObjectGroupTableName: string}-Geschwister."
 
 #. Used in: Components > Preferences > Collection Definitions
 #: components/Preferences/CollectionDefinitions.tsx:262
