@@ -1,0 +1,25 @@
+# Optional HTTPS for local development. See README.md for certificate setup.
+services:
+  nginx:
+    ports:
+      - "127.0.0.1:${SPECIFY_HTTPS_PORT:-8443}:443"
+    volumes:
+      - "./nginx-https.conf:/etc/nginx/specify.d/https.conf:ro"
+      - "${SPECIFY_TLS_DIR:-./.certs}:/etc/nginx/tls:ro"
+
+  specify7:
+    environment:
+      TRUST_X_FORWARDED_PROTO: "true"
+      ASSET_SERVER_USE_PROXY: "true"
+      ASSET_SERVER_URL: http://asset-server:8080/web_asset_store.xml
+      ASSET_SERVER_PUBLIC_URL: "${ASSET_SERVER_PUBLIC_URL:-https://localhost:${SPECIFY_HTTPS_PORT:-8443}}"
+
+  specify7-worker:
+    environment:
+      ASSET_SERVER_URL: http://asset-server:8080/web_asset_store.xml
+      ASSET_SERVER_PUBLIC_URL: "${ASSET_SERVER_PUBLIC_URL:-https://localhost:${SPECIFY_HTTPS_PORT:-8443}}"
+
+  asset-server:
+    environment:
+      SERVER_NAME: asset-server
+      SERVER_PORT: "8080"

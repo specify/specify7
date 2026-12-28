@@ -182,6 +182,7 @@ REPORT_RUNNER_HOST = os.getenv('REPORT_RUNNER_HOST', '')
 REPORT_RUNNER_PORT = os.getenv('REPORT_RUNNER_PORT', '')
 
 WEB_ATTACHMENT_URL = os.getenv('ASSET_SERVER_URL', None)
+WEB_ATTACHMENT_USE_PROXY = os.getenv('ASSET_SERVER_USE_PROXY', '').lower() == 'true'
 WEB_ATTACHMENT_KEY = os.getenv('ASSET_SERVER_KEY', None)
 WEB_ATTACHMENT_COLLECTION = os.getenv('ASSET_SERVER_COLLECTION', None)
 SEPARATE_WEB_ATTACHMENT_FOLDERS = os.getenv('SEPARATE_WEB_ATTACHMENT_FOLDERS', None)
@@ -198,6 +199,10 @@ SPECIFY_CONFIG_DIR = os.environ.get('SPECIFY_CONFIG_DIR', '/opt/Specify/config')
 TIME_ZONE = os.environ.get('TIME_ZONE', 'America/Chicago')
 ALLOW_SUPPORT_LOGIN = os.environ.get('ALLOW_SUPPORT_LOGIN', False)
 SUPPORT_LOGIN_TTL = int(os.environ.get('SUPPORT_LOGIN_TTL', 180))
+
+# Only enable behind a proxy that overwrites the incoming scheme header.
+if os.getenv('TRUST_X_FORWARDED_PROTO', '').lower() == 'true':
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 
 # Resolve ALLOWED_HOSTS in the following precedence:
 # - Use the ALLOWED_HOSTS environment variable (if present)

@@ -31,3 +31,4 @@ node_modules
 /specifyweb/frontend/js_src/dist
 .env
 docker-compose.yml
+/.certs/

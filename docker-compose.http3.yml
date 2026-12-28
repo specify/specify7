@@ -1,0 +1,10 @@
+# Layer on top of docker-compose.https.yml. QUIC shares the public TLS port.
+services:
+  nginx:
+    ports:
+      - "127.0.0.1:${SPECIFY_HTTPS_PORT:-8443}:443/udp"
+    environment:
+      SPECIFY_HTTPS_PORT: "${SPECIFY_HTTPS_PORT:-8443}"
+      NGINX_ENVSUBST_FILTER: ^SPECIFY_HTTPS_PORT$
+    volumes:
+      - "./nginx-http3.conf.template:/etc/nginx/templates/quic.d/http3.conf.template:ro"
