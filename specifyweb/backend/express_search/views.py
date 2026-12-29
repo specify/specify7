@@ -7,21 +7,27 @@ from functools import reduce
 from xml.etree import ElementTree
 
 from django import forms
-from django.http import HttpResponse, HttpResponseBadRequest
+from django.http import HttpResponse, HttpResponseBadRequest, HttpResponseForbidden, JsonResponse
+from django.shortcuts import get_object_or_404
 from sqlalchemy.sql.expression import or_, and_
 
 from specifyweb.middleware.general import require_GET
 from .search_terms import parse_search_str
 from specifyweb.backend.context.app_resource import get_app_resource
-from specifyweb.backend.permissions.permissions import check_table_permissions
-from specifyweb.specify.api.serializers import toJson
-from specifyweb.specify.models import datamodel, Collection
+from specifyweb.backend.permissions.permissions import (
+    CollectionAccessPT, check_permission_targets, check_table_permissions, table_permissions_checker,
+)
+from specifyweb.specify.api.crud import get_model_or_404
+from specifyweb.specify.api.serializers import _obj_to_data, toJson
+from specifyweb.specify.models import (
+    datamodel, Collection, Collectionreltype, Taxon, Taxontreedef, Taxontreedefitem,
+)
 from specifyweb.specify.views import login_maybe_required
 from specifyweb.backend.stored_queries import models
 from specifyweb.backend.stored_queries.execution import DefaultQueryFormatterProps, filter_by_collection
 from specifyweb.backend.stored_queries.format import ObjectFormatter
 from specifyweb.backend.stored_queries.queryfield import QueryField
-from specifyweb.backend.stored_queries.queryfieldspec import QueryFieldSpec
+from specifyweb.backend.stored_queries.queryfieldspec import QueryFieldSpec, SPECIFY_USER_PASSWORD_FIELD
 
 logger = logging.getLogger(__name__)
 
@@ -198,22 +204,61 @@ def related_search(request):
 @login_maybe_required
 def querycbx_search(request, modelname):
     """Executes a querycbx search for table <modelname>. """
-    table = datamodel.get_table(modelname)
-    model = getattr(models, table.name)
-
-    fields = [table.get_field(fieldname, strict=True)
-              for fieldname in request.GET
-              if fieldname not in ('limit', 'offset', 'forcecollection')]
-
-    if 'forcecollection' in request.GET:
-        collection = Collection.objects.get(pk=request.GET['forcecollection'])
+    specify_model = get_model_or_404(modelname)
+    table = specify_model.specify_model
+    collection = request.specify_collection
+    host_lookup = 'hosttaxonrelationship' in request.GET
+    if host_lookup:
+        # The relationship scopes the taxonomy only. Permissions stay in the
+        # active collection and the lookup returns names, never full records.
+        if specify_model is not Taxon or collection is None:
+            return HttpResponseForbidden()
+        checker = table_permissions_checker(collection, request.specify_user, 'read')
+        for required in (Taxon, Taxontreedef, Taxontreedefitem, Collectionreltype):
+            checker(required)
+        try:
+            relation_id = int(request.GET['hosttaxonrelationship'])
+            target_id = int(request.GET.get('forcecollection', ''))
+            limit = min(100, max(1, int(request.GET.get('limit', 100))))
+            offset = max(0, int(request.GET.get('offset', 0)))
+        except ValueError:
+            return HttpResponseBadRequest('Invalid host taxon lookup.')
+        relation = Collectionreltype.objects.filter(
+            pk=relation_id, leftsidecollection=collection, rightsidecollection_id=target_id,
+        ).select_related('rightsidecollection').first()
+        if relation is None:
+            return HttpResponseForbidden()
+        collection = relation.rightsidecollection
     else:
-        collection = request.specify_collection
+        if 'forcecollection' in request.GET:
+            try:
+                collection_id = int(request.GET['forcecollection'])
+            except ValueError:
+                return HttpResponseBadRequest('Invalid collection.')
+            check_permission_targets(collection_id, request.specify_user.id, [CollectionAccessPT.access])
+            collection = get_object_or_404(Collection, pk=collection_id)
+        checker = table_permissions_checker(collection, request.specify_user, 'read')
+        checker(table)
 
+    model = getattr(models, table.name)
     filters = []
-    for field in fields:
+    for name, value in request.GET.items():
+        if name in ('limit', 'offset', 'forcecollection', 'hosttaxonrelationship'):
+            continue
+        if host_lookup and name == 'id':
+            try:
+                filters.append(model._id == int(value))
+            except ValueError:
+                return HttpResponseBadRequest('Invalid host taxon ID.')
+            continue
+        if host_lookup and name.lower() not in ('name', 'fullname', 'commonname'):
+            return HttpResponseBadRequest('Invalid host taxon field.')
+        field = table.get_field(name)
+        if field is None or field is SPECIFY_USER_PASSWORD_FIELD:
+            return HttpResponseBadRequest('This field is unavailable in searches.')
+
         filters_for_field = []
-        terms = parse_search_str(collection, request.GET[field.name.lower()])
+        terms = parse_search_str(collection, value)
         logger.debug("found terms: %s for %s", terms, field)
         for term in terms:
             filter_for_term = term.create_filter(table, field)
@@ -227,16 +272,19 @@ def querycbx_search(request, modelname):
     if len(filters) > 0:
         with models.session_context() as session:
             combined = reduce(and_, filters)
+            if host_lookup:
+                query = session.query(model._id, model.name, model.fullName, model.commonName).filter(combined)
+                query = filter_by_collection(model, query, collection).order_by(model.fullName, model._id)
+                return JsonResponse([
+                    dict(id=pk, name=name, fullname=full, commonname=common)
+                    for pk, name, full, common in query.offset(offset).limit(limit)
+                ], safe=False)
             query = session.query(getattr(model, table.idFieldName)).filter(combined)
             query = filter_by_collection(model, query, collection).limit(100)
             ids = [id for (id,) in query]
     else:
         ids = []
 
-    from specifyweb.specify.api.crud import get_model_or_404
-    from specifyweb.specify.api.serializers import obj_to_data
-    specify_model = get_model_or_404(modelname)
     qs = specify_model.objects.filter(id__in=ids)
-
-    results = [obj_to_data(obj) for obj in qs]
+    results = [_obj_to_data(obj, checker) for obj in qs]
     return HttpResponse(toJson(results), content_type='application/json')

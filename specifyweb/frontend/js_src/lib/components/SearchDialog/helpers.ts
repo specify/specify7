@@ -1,6 +1,9 @@
+import type { LocalizedString } from 'typesafe-i18n';
+
 import { ajax } from '../../utils/ajax';
 import type { RA } from '../../utils/types';
-import { filterArray } from '../../utils/types';
+import { filterArray, localized } from '../../utils/types';
+import { toTable } from '../DataModel/helpers';
 import type { AnySchema, SerializedRecord } from '../DataModel/helperTypes';
 import type { SpecifyResource } from '../DataModel/legacyTypes';
 import { formatUrl } from '../Router/queryString';
@@ -12,7 +15,12 @@ import { formatUrl } from '../Router/queryString';
  */
 export const queryCbxExtendedSearch = async <SCHEMA extends AnySchema>(
   templateResource: SpecifyResource<SCHEMA>,
-  forceCollection: number | undefined
+  forceCollection: number | undefined,
+  options?: {
+    readonly hostTaxonRelationship: number | undefined;
+    readonly offset?: number;
+    readonly limit?: number;
+  }
 ): Promise<RA<SpecifyResource<SCHEMA>>> =>
   ajax<RA<SerializedRecord<SCHEMA>>>(
     formatUrl(
@@ -29,6 +37,7 @@ export const queryCbxExtendedSearch = async <SCHEMA extends AnySchema>(
           )
         ),
         forceCollection,
+        ...options,
       }
     ),
     {
@@ -37,3 +46,11 @@ export const queryCbxExtendedSearch = async <SCHEMA extends AnySchema>(
   ).then(({ data: results }) =>
     results.map((result) => new templateResource.specifyTable.Resource(result))
   );
+
+/** Use the lookup label without fetching the full Taxon record. */
+export function hostTaxonLabel(
+  resource: SpecifyResource<AnySchema>
+): LocalizedString {
+  const taxon = toTable(resource, 'Taxon')!;
+  return localized(taxon.get('fullName') ?? taxon.get('name'));
+}

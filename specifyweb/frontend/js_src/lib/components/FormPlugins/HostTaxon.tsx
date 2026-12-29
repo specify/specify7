@@ -6,10 +6,13 @@ import { defined, localized } from '../../utils/types';
 import { Input } from '../Atoms/Form';
 import { fetchCollection } from '../DataModel/collection';
 import type { SpecifyResource } from '../DataModel/legacyTypes';
-import { deserializeResource } from '../DataModel/serializers';
+import { idFromUrl } from '../DataModel/resource';
+import { schema } from '../DataModel/schema';
 import { tables } from '../DataModel/tables';
 import type { CollectingEventAttribute } from '../DataModel/types';
 import type { FormType } from '../FormParse';
+import { userInformation } from '../InitialContext/userInformation';
+import { fetchUserPermissions } from '../Permissions';
 import { hasTreeAccess } from '../Permissions/helpers';
 import { QueryComboBox } from '../QueryComboBox';
 import type { TypeSearch } from '../QueryComboBox/spec';
@@ -43,31 +46,38 @@ export function HostTaxon({
   readonly isRequired: boolean;
   readonly formType: FormType;
 }): JSX.Element | null {
-  const [rightSideCollection] = useAsyncState(
-    React.useCallback(
-      async () =>
-        fetchCollection('CollectionRelType', {
-          limit: 1,
-          name: relationship,
-          domainFilter: false,
-        })
-          .then(async ({ records }) =>
-            f
-              .maybe(records[0], deserializeResource)
-              ?.rgetPromise('rightSideCollection')
-          )
-          .then((collection) => collection?.get('id')),
-      [relationship]
-    ),
+  const [relation] = useAsyncState(
+    React.useCallback(async () => {
+      const { records } = await fetchCollection('CollectionRelType', {
+        limit: 1,
+        name: relationship,
+        leftSideCollection: schema.domainLevelIds.collection,
+        domainFilter: false,
+      });
+      const relation = records[0];
+      const target = idFromUrl(relation?.rightSideCollection ?? '');
+      if (target === undefined) return undefined;
+      const available = userInformation.availableCollections.some(
+        ({ id }) => id === target
+      );
+      if (available) await fetchUserPermissions(target);
+      return {
+        target,
+        id: relation.id,
+        canOpen: available && hasTreeAccess('Taxon', 'read', target),
+      };
+    }, [relationship]),
     false
   );
-  return rightSideCollection === undefined ? (
+  return relation === undefined ? (
     <Input.Text isReadOnly />
   ) : hasTreeAccess('Taxon', 'read') ? (
     <QueryComboBox
       field={tables.CollectingEventAttribute.strictGetRelationship('hostTaxon')}
-      forceCollection={rightSideCollection}
+      forceCollection={relation.target}
       formType={formType}
+      hasEditButton={relation.canOpen}
+      hostTaxonRelationship={relation.canOpen ? undefined : relation.id}
       id={id}
       isRequired={isRequired}
       relatedTable={tables.Taxon}
