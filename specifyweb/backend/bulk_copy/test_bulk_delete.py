@@ -8,6 +8,9 @@ from jsonschema import Draft4Validator
 from kombu.exceptions import OperationalError
 from redis.exceptions import RedisError
 
+from specifyweb.backend.attachment_gw.models import PendingAttachmentDeletion
+from specifyweb.backend.attachment_gw.tasks import delete_pending_files
+from specifyweb.backend.attachment_gw.views import AttachmentError
 from specifyweb.backend.bulk_copy.bulk_delete_task import (
     bulk_delete_task,
     do_bulk_delete,
@@ -525,8 +528,9 @@ class TestBulkDeleteTask(SQLAlchemySetup):
             record_set.recordsetitems.values_list("recordid", flat=True), [first.pk, protected.pk]
         )
 
+    @patch.object(delete_pending_files, "apply_async")
     @patch("specifyweb.backend.attachment_gw.views.delete_attachment_file")
-    def test_record_set_rollback_preserves_attachment_files(self, delete_file):
+    def test_record_set_rollback_preserves_attachment_files(self, delete_file, enqueue):
         first, protected = self.collectionobjects[:2]
         attachment = Attachment.objects.create(origfilename="keep.jpg", attachmentlocation="keep.jpg")
         link = Collectionobjectattachment.objects.create(
@@ -543,6 +547,63 @@ class TestBulkDeleteTask(SQLAlchemySetup):
         link.refresh_from_db()
         self.assertEqual(link.attachment, attachment)
         delete_file.assert_not_called()
+        enqueue.assert_not_called()
+        self.assertFalse(PendingAttachmentDeletion.objects.exists())
+
+    @patch.object(delete_pending_files, "apply_async")
+    @patch("specifyweb.backend.attachment_gw.views.delete_attachment_file")
+    def test_failed_file_cleanup_preserves_only_unfinished_work(self, delete_file, enqueue):
+        first, second = self.collectionobjects[:2]
+        for obj, location in ((first, "retry.jpg"), (second, "done.jpg")):
+            attachment = Attachment.objects.create(origfilename=location, attachmentlocation=location)
+            Collectionobjectattachment.objects.create(
+                collectionmemberid=self.collection.pk, ordinal=0, attachment=attachment,
+                collectionobject=obj,
+            )
+
+        def delete(location):
+            if location == "retry.jpg":
+                raise AttachmentError("Asset server unavailable")
+
+        delete_file.side_effect = delete
+        with self.captureOnCommitCallbacks(execute=True):
+            self.run_delete(ids=[first.pk, second.pk])
+            enqueue.assert_not_called()
+            self.assertEqual(PendingAttachmentDeletion.objects.count(), 2)
+
+        self.assert_deleted(first, second)
+        delete_file.assert_not_called()
+        message = Message.objects.filter(user=self.specifyuser).latest("id")
+        self.assertEqual(json.loads(message.content)["type"], "bulk-delete-succeeded")
+        enqueue.assert_called_once()
+        with self.assertLogs("specifyweb.backend.attachment_gw.tasks", level="WARNING"):
+            delete_pending_files.run(*enqueue.call_args.kwargs["args"])
+        self.assertEqual(delete_file.call_count, 2)
+        self.assertEqual(
+            list(PendingAttachmentDeletion.objects.values_list("location", flat=True)),
+            ["retry.jpg"],
+        )
+
+    @patch.object(delete_pending_files, "apply_async", side_effect=OperationalError("Offline"))
+    @patch("specifyweb.backend.attachment_gw.views.delete_attachment_file")
+    def test_worker_recovers_missed_cleanup_after_commit(self, delete_file, enqueue):
+        obj = self.collectionobjects[0]
+        attachment = Attachment.objects.create(origfilename="offline.jpg", attachmentlocation="offline.jpg")
+        Collectionobjectattachment.objects.create(
+            collectionmemberid=self.collection.pk, ordinal=0, attachment=attachment, collectionobject=obj
+        )
+
+        with self.assertLogs("specifyweb.backend.attachment_gw.tasks", level="ERROR"):
+            with self.captureOnCommitCallbacks(execute=True):
+                self.run_delete(ids=[obj.pk])
+        self.assert_deleted(obj)
+        enqueue.assert_called_once()
+        delete_file.assert_not_called()
+        self.assertEqual(PendingAttachmentDeletion.objects.get().location, "offline.jpg")
+
+        delete_pending_files.run()
+        delete_file.assert_called_once_with("offline.jpg")
+        self.assertFalse(PendingAttachmentDeletion.objects.exists())
 
     def test_empty_or_changed_record_set_is_not_queued(self):
         first, second = self.collectionobjects[:2]
@@ -882,8 +943,9 @@ class TestBulkDeleteTask(SQLAlchemySetup):
         self.assert_deleted(first, second)
         self.assertEqual(Otheridentifier.objects.get().collectionobject_id, other.id)
 
+    @patch.object(delete_pending_files, "apply_async")
     @patch("specifyweb.backend.attachment_gw.views.delete_attachment_file")
-    def test_preview_excludes_attachments_retained_by_a_dataset(self, delete_file):
+    def test_preview_excludes_attachments_retained_by_a_dataset(self, delete_file, enqueue):
         obj = self.collectionobjects[0]
         dataset = Spdataset.objects.create(
             collection=self.collection, specifyuser=self.specifyuser, name="Shared", columns=[], data=[]
@@ -906,7 +968,10 @@ class TestBulkDeleteTask(SQLAlchemySetup):
 
         with self.captureOnCommitCallbacks(execute=True):
             self.run_delete(ids=[obj.pk])
-            delete_file.assert_not_called()
+            enqueue.assert_not_called()
+        delete_file.assert_not_called()
+        enqueue.assert_called_once()
+        delete_pending_files.run(*enqueue.call_args.kwargs["args"])
         delete_file.assert_called_once_with(local.attachmentlocation)
         self.assertFalse(Attachment.objects.filter(pk=local.pk).exists())
         self.assertTrue(Attachment.objects.filter(pk=shared.pk).exists())

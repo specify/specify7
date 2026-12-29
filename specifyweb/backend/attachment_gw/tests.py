@@ -1,13 +1,115 @@
 import io
 import json
 import zipfile
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
-from django.test import Client, override_settings
+from django.test import Client, SimpleTestCase, override_settings
+from django.utils import timezone
+from redis.exceptions import RedisError
+from requests import Timeout
 
-from specifyweb.backend.attachment_gw.models import Spattachmentdataset
+from specifyweb.backend.attachment_gw import tasks, views
+from specifyweb.backend.attachment_gw.models import PendingAttachmentDeletion, Spattachmentdataset
 from specifyweb.specify import models
 from specifyweb.specify.tests.test_api import ApiTests
+
+
+@override_settings(WEB_ATTACHMENT_COLLECTION="test", WEB_ATTACHMENT_TIMEOUT=3)
+class TestAttachmentFileDeletion(SimpleTestCase):
+    @patch.object(views, "server_urls", None)
+    @patch.object(views, "retry_initialization", return_value=False)
+    @patch.object(views.requests, "post")
+    def test_delete_retries_initialization_when_the_gateway_is_offline(self, post, initialize):
+        with self.assertRaises(views.AttachmentError):
+            views.delete_attachment_file("retry.jpg")
+        initialize.assert_called_once_with()
+        post.assert_not_called()
+
+    @patch.object(views, "server_urls", {"delete": "https://assets.invalid/delete"})
+    @patch.object(views, "server_time_delta", 0)
+    @patch.object(views, "generate_token", return_value="test")
+    @patch.object(views.requests, "post")
+    def test_delete_has_a_timeout_and_accepts_an_already_missing_file(self, post, _token):
+        post.return_value = Mock(status_code=404, headers={})
+        views.delete_attachment_file("gone.jpg")
+        self.assertEqual(post.call_args.kwargs["timeout"], 3)
+
+    @patch.object(tasks.delete_pending_files, "apply_async")
+    def test_worker_keeps_scheduling_cleanup_after_a_broker_failure(self, enqueue):
+        worker = Mock()
+        tasks.schedule_attachment_cleanup(worker)
+        interval, sweep = worker.timer.call_repeatedly.call_args.args
+        enqueue.side_effect = [RedisError("Offline"), None]
+        with self.assertLogs(tasks.logger, level="ERROR"):
+            sweep()
+        sweep()
+        self.assertEqual(enqueue.call_count, 2)
+        enqueue.assert_called_with(args=("default", None), expires=interval, retry=False)
+
+
+class TestPendingAttachmentDeletion(ApiTests):
+    @override_settings(WEB_ATTACHMENT_COLLECTION="test")
+    @patch.object(views, "server_urls", {"delete": "https://assets.invalid/delete"})
+    @patch.object(views, "server_time_delta", 0)
+    @patch.object(views, "generate_token", return_value="test")
+    @patch.object(views.requests, "post")
+    def test_retries_gateway_errors_until_the_file_is_gone(self, post, _token):
+        entry = PendingAttachmentDeletion.objects.create(location="retry.jpg")
+        post.side_effect = [
+            Timeout("Asset server timed out"),
+            Mock(status_code=500, headers={}, text="Failed"),
+            Mock(status_code=404, headers={}),
+        ]
+        for attempts in (1, 2):
+            with self.assertLogs(tasks.logger, level="WARNING"):
+                tasks.delete_pending_files.run()
+            entry.refresh_from_db()
+            self.assertGreater(entry.next_attempt, timezone.now())
+            tasks.delete_pending_files.run()
+            self.assertEqual(post.call_count, attempts)
+            PendingAttachmentDeletion.objects.filter(pk=entry.pk).update(next_attempt=timezone.now())
+        tasks.delete_pending_files.run()
+        self.assertFalse(PendingAttachmentDeletion.objects.exists())
+        self.assertEqual(post.call_count, 3)
+
+    @patch.object(views, "delete_attachment_file")
+    def test_a_queued_batch_only_processes_its_own_pending_files_once(self, delete_file):
+        other = PendingAttachmentDeletion.objects.create(location="other.jpg")
+        target = PendingAttachmentDeletion.objects.create(location="target.jpg")
+
+        tasks.delete_pending_files.run(ids=[target.pk])
+        tasks.delete_pending_files.run(ids=[target.pk])
+
+        delete_file.assert_called_once_with("target.jpg")
+        self.assertEqual(PendingAttachmentDeletion.objects.get().pk, other.pk)
+
+    @patch.object(views, "delete_attachment_file")
+    def test_recovery_keeps_a_file_used_by_another_attachment(self, delete_file):
+        PendingAttachmentDeletion.objects.create(location="shared.jpg")
+        PendingAttachmentDeletion.objects.create(location="unused.jpg")
+        attachment = models.Attachment.objects.create(
+            origfilename="shared.jpg", attachmentlocation="shared.jpg"
+        )
+        tasks.delete_pending_files.run()
+        delete_file.assert_called_once_with("unused.jpg")
+        self.assertFalse(PendingAttachmentDeletion.objects.exists())
+        self.assertTrue(models.Attachment.objects.filter(pk=attachment.pk).exists())
+
+    @patch.object(views, "delete_attachment_file")
+    def test_rechecks_references_after_an_earlier_request(self, delete_file):
+        PendingAttachmentDeletion.objects.create(location="first.jpg")
+        PendingAttachmentDeletion.objects.create(location="restored.jpg")
+
+        def restore_during_cleanup(location):
+            if location == "first.jpg":
+                models.Attachment.objects.create(
+                    origfilename="restored.jpg", attachmentlocation="restored.jpg"
+                )
+
+        delete_file.side_effect = restore_during_cleanup
+        tasks.delete_pending_files.run()
+        delete_file.assert_called_once_with("first.jpg")
+        self.assertFalse(PendingAttachmentDeletion.objects.exists())
 
 
 class TestAttachmentDataset(ApiTests):

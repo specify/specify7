@@ -2,6 +2,7 @@
 import re
 from contextlib import contextmanager
 from contextvars import ContextVar
+from itertools import batched
 
 from specifyweb.backend.businessrules.orm_signal_handler import orm_signal_handler
 from specifyweb.specify.utils.scoping import Scoping
@@ -15,17 +16,28 @@ from specifyweb.backend.businessrules.exceptions import AbortSave
 
 JOINTABLE_NAME_RE = re.compile('(.*)attachment')
 
-_defer_file_deletion = ContextVar('defer_file_deletion', default=False)
+_pending_files: ContextVar[dict[str, list[int]] | None] = ContextVar("pending_files", default=None)
 
 
 @contextmanager
 def defer_attachment_file_deletion():
     """Keep external file deletes out of a transaction that can still roll back."""
-    token = _defer_file_deletion.set(True)
+    from specifyweb.backend.attachment_gw.tasks import BATCH_SIZE, queue_cleanup
+
+    pending: dict[str, list[int]] = {}
+    token = _pending_files.set(pending)
     try:
         yield
+        # Process only committed rows. A worker sweep picks up missed callbacks.
+        for using, ids in pending.items():
+            for batch in batched(ids, BATCH_SIZE):
+                transaction.on_commit(
+                    lambda db=using, keys=batch: queue_cleanup(db, list(keys)),
+                    using=using,
+                    robust=True,
+                )
     finally:
-        _defer_file_deletion.reset(token)
+        _pending_files.reset(token)
 
 
 attachment_tables = {model for model in models_iterator()
@@ -80,17 +92,19 @@ def attachment_save(attachment):
 
 @orm_signal_handler('post_delete', 'Attachment')
 def attachment_deletion(attachment):
-    from specifyweb.backend.attachment_gw.views import delete_attachment_file
     location = attachment.attachmentlocation
     if location is None:
         return
-    if _defer_file_deletion.get():
-        # A cleanup failure after commit should not report a rolled-back batch
-        # or prevent the remaining files from being cleaned up.
-        transaction.on_commit(
-            lambda: delete_attachment_file(location), using=attachment._state.db, robust=True
-        )
+    pending = _pending_files.get()
+    if pending is not None:
+        from specifyweb.backend.attachment_gw.models import PendingAttachmentDeletion
+
+        using = attachment._state.db
+        entry = PendingAttachmentDeletion.objects.using(using).create(location=location)
+        pending.setdefault(using, []).append(entry.pk)
     else:
+        from specifyweb.backend.attachment_gw.views import delete_attachment_file
+
         delete_attachment_file(location)
 
 
