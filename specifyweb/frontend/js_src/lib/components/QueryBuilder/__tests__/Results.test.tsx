@@ -31,7 +31,7 @@ import { UnloadProtectsContext } from '../../Router/UnloadProtect';
 import { QueryInputField } from '../FieldFilterSpec';
 import type { QueryField } from '../helpers';
 import { queryFieldsToFieldSpecs, unParseQueryFields } from '../helpers';
-import type { QueryResultsProps } from '../Results';
+import type { QueryResultRow, QueryResultsProps } from '../Results';
 import { QueryResults } from '../Results';
 import { QueryResultsWrapper } from '../ResultsWrapper';
 import type { QuerySelection } from '../selection';
@@ -525,22 +525,36 @@ function mountResults(element: JSX.Element) {
   });
 }
 
-function pagedResults() {
+function pendingResponse<T>() {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>((done) => {
+    resolve = done;
+  });
+  return { promise, resolve };
+}
+
+function pagedResults(getStatus?: () => Promise<number | string>) {
   jest.spyOn(infiniteScroll, 'useInfiniteScroll').mockReturnValue({
     isFetching: false,
     handleScroll: jest.fn(),
   });
-  jest.spyOn(ajaxModule, 'ajax').mockResolvedValue({
+  jest.spyOn(ajaxModule, 'ajax').mockImplementation(async (url) => ({
     data: {
       blocked: false,
       tables: [],
       count: 1,
+      row_count: 6,
+      target_digest: 'checked',
       task_id: 'delete',
-      taskstatus: 'SUCCESS',
+      taskstatus:
+        url === '/bulk_copy/bulk_delete/status/delete/' &&
+        getStatus !== undefined
+          ? await getStatus()
+          : 'SUCCESS',
     },
     status: Http.OK,
     response: new Response('', { status: Http.OK }),
-  });
+  }));
   const queryResource = makeDataViewQuery(
     'Agent',
     defaultDataViewQuery('Agent')
@@ -645,6 +659,57 @@ test.each(['single', 'bulk'])(
   }
 );
 
+// [QueryBuilder] A joined record can also appear on a page still loading
+test.each(['single', 'selected', 'whole query'])(
+  'discards a page that arrives after a %s deletion',
+  async (mode) => {
+    const props = pagedResults();
+    const page = pendingResponse<readonly QueryResultRow[]>();
+    const fetchResults = jest.fn().mockReturnValue(page.promise);
+    const onResults = jest.fn();
+    const { user } = mountResults(
+      <QueryResults
+        {...props}
+        fetchCount={async () => 0}
+        fetchResults={fetchResults}
+        initialData={[
+          [1, 'First'],
+          [1, 'Second'],
+        ]}
+        renderSplitPane={({ onDelete, onFetchMore }) => (
+          <>
+            <button onClick={() => void onFetchMore?.()}>Load more</button>
+            <button onClick={() => onDelete(1)}>Delete first</button>
+          </>
+        )}
+        selection={
+          mode === 'whole query'
+            ? [emptySelection(), jest.fn()]
+            : props.selection
+        }
+        onResults={onResults}
+      />
+    );
+    await screen.findByText('First');
+    await user.click(screen.getByRole('button', { name: 'Load more' }));
+    expect(fetchResults).toHaveBeenCalledWith(2);
+    if (mode === 'single')
+      await user.click(screen.getByRole('button', { name: 'Delete first' }));
+    else await confirmBulkDelete(user);
+    expect(onResults).toHaveBeenLastCalledWith([]);
+    await act(async () =>
+      page.resolve([
+        [1, 'Third'],
+        [1, 'Fourth'],
+      ])
+    );
+    expect(onResults).toHaveBeenLastCalledWith([]);
+    expect(
+      screen.getByRole('heading', { name: 'Results: (0/0)' })
+    ).toBeVisible();
+  }
+);
+
 // [QueryBuilder] One record can occupy more rows than fit on the first page
 test('recounts uncached matches after a selected deletion', async () => {
   const props = pagedResults();
@@ -719,6 +784,118 @@ test('ignores a selected delete count that arrives after a rerun', async () => {
   expect(screen.getByRole('heading', { name: 'Results: (0/1)' })).toBeVisible();
   expect(screen.getByText('Fresh')).toBeVisible();
 });
+
+// [QueryBuilder] A split form save refreshes the same executed query
+test.each(['count', 'page'])(
+  'ignores a deletion %s that arrives after a form refresh',
+  async (pending) => {
+    const props = pagedResults();
+    const count = pendingResponse<number>();
+    const page = pendingResponse<readonly QueryResultRow[]>();
+    const fetchCount = jest
+      .fn()
+      .mockReturnValueOnce(
+        pending === 'count' ? count.promise : Promise.resolve(2)
+      )
+      .mockResolvedValue(1);
+    const fetchResults = jest.fn().mockResolvedValue([[2, 'Saved']]);
+    if (pending === 'page') fetchResults.mockReturnValueOnce(page.promise);
+    const results = (refreshToken: number) => (
+      <QueryResults
+        {...props}
+        fetchCount={fetchCount}
+        fetchResults={fetchResults}
+        refreshToken={refreshToken}
+      />
+    );
+    const { user, rerender } = mountResults(results(0));
+    await screen.findByText('First');
+    await confirmBulkDelete(user);
+    expect(fetchCount).toHaveBeenCalledTimes(1);
+    expect(fetchResults).toHaveBeenCalledTimes(pending === 'page' ? 1 : 0);
+
+    rerender(results(1));
+    await screen.findByText('Saved');
+    expect(fetchCount).toHaveBeenCalledTimes(2);
+    await act(async () => {
+      if (pending === 'count') count.resolve(0);
+      else
+        page.resolve([
+          [2, 'Before save'],
+          [3, 'Third'],
+        ]);
+    });
+
+    expect(screen.getByText('Saved')).toBeVisible();
+    expect(
+      screen.getByRole('heading', { name: 'Results: (0/1)' })
+    ).toBeVisible();
+    expect(
+      screen.getByRole('button', { name: queryText.bulkDelete() })
+    ).toHaveAttribute('title', queryText.rerunBeforeBulkDelete());
+  }
+);
+
+// [QueryBuilder] A save can start while a bulk delete is running
+test.each(['selected', 'whole query'])(
+  'ignores a form refresh that returns after a %s deletion',
+  async (mode) => {
+    const { status, finish } = pendingDelete();
+    const props = pagedResults(status);
+    const wholeQuery = mode === 'whole query';
+    const oldPage = pendingResponse<readonly QueryResultRow[]>();
+    const fetchCount = jest
+      .fn()
+      .mockResolvedValueOnce(6)
+      .mockResolvedValue(wholeQuery ? 0 : 5);
+    const fetchResults = jest
+      .fn()
+      .mockReturnValueOnce(oldPage.promise)
+      .mockResolvedValue([
+        [2, 'Saved'],
+        [3, 'Third'],
+      ]);
+    const initialData = [
+      [1, 'First'],
+      [wholeQuery ? 1 : 2, 'Second'],
+    ];
+    function Results({ refreshToken }: { readonly refreshToken: number }) {
+      const selection = React.useState<QuerySelection>(emptySelection);
+      return (
+        <QueryResults
+          {...props}
+          initialData={initialData}
+          fetchCount={fetchCount}
+          fetchResults={fetchResults}
+          refreshToken={refreshToken}
+          selection={selection}
+        />
+      );
+    }
+    const { user, rerender } = mountResults(<Results refreshToken={0} />);
+    const first = await screen.findByText('First');
+    if (!wholeQuery) await user.click(first);
+    await confirmBulkDelete(user);
+    expect(status).toHaveBeenCalledTimes(1);
+    rerender(<Results refreshToken={1} />);
+    await waitFor(() => expect(fetchResults).toHaveBeenCalledWith(0));
+    await act(async () => finish('SUCCESS'));
+    expect(screen.queryByText('First')).not.toBeInTheDocument();
+    await act(async () => oldPage.resolve(initialData));
+    expect(screen.queryByText('First')).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', {
+        name: wholeQuery ? 'Results: (0/0)' : 'Results: (0/5)',
+      })
+    ).toBeVisible();
+    if (!wholeQuery) {
+      expect(screen.getByText('Saved')).toBeVisible();
+      expect(
+        screen.getByRole('button', { name: queryText.bulkDelete() })
+      ).toHaveAttribute('title', queryText.rerunBeforeBulkDelete());
+    }
+  }
+);
 
 // [QueryBuilder] Do not give GeoMap an old exact count after editing a record
 test('invalidates the map count before refreshed rows arrive', async () => {

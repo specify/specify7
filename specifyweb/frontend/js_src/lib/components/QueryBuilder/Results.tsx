@@ -254,6 +254,13 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
     appliedRefresh.executedQuery === props.executedQuery &&
     appliedRefresh.initialData === initialData &&
     appliedRefresh.token !== refreshToken;
+  const markRefreshApplied = React.useCallback(() => {
+    setAppliedRefresh({
+      executedQuery: props.executedQuery,
+      initialData,
+      token: refreshToken,
+    });
+  }, [props.executedQuery, initialData, refreshToken]);
   const { count: selectedCount, exactCount: exactSelectedCount } =
     useSelectedQueryCount(selectedQuery, totalCount, results);
   /*
@@ -277,10 +284,16 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
   const [staleQuery, setStaleQuery] = React.useState<ExecutedQuery>();
   const [recountingQuery, setRecountingQuery] = React.useState<ExecutedQuery>();
   const previousRefreshToken = React.useRef(refreshToken);
+  // Form saves and deletions replace the same rows and count. Only the
+  // most recent refresh may apply either response.
   const refreshGenerationRef = React.useRef(0);
 
   React.useLayoutEffect(() => {
     refreshGenerationRef.current += 1;
+    setRecountingQuery(undefined);
+  }, [props.executedQuery, initialData, refreshToken]);
+
+  React.useLayoutEffect(() => {
     setAppliedRefresh((previous) =>
       previous.executedQuery === props.executedQuery &&
       previous.initialData === initialData &&
@@ -312,7 +325,7 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
     )
       return;
 
-    const generation = ++refreshGenerationRef.current;
+    const generation = refreshGenerationRef.current;
     fetchCount()
       .then(async (refreshedTotalCount) => {
         if (generation !== refreshGenerationRef.current) return;
@@ -354,17 +367,13 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
         );
         setTotalCount(refreshedResultCount);
         setResults(refreshedResults);
-        setAppliedRefresh({
-          executedQuery: props.executedQuery,
-          initialData,
-          token: refreshToken,
-        });
+        markRefreshApplied();
       })
       .catch(() => undefined);
   }, [
     fetchCount,
     fetchResults,
-    initialData,
+    markRefreshApplied,
     props.executedQuery,
     props.fetchSize,
     refreshToken,
@@ -483,7 +492,6 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
 
   /* eslint-disable functional/prefer-readonly-type */
   const deletingRef = React.useRef<Set<number>>(new Set()); // Track recent deleted IDs to prevent duplicate deletion
-  const deleteCountGenerationRef = React.useRef(0);
 
   const removeDeletedRows = React.useCallback(
     (deleted: ReadonlySet<number>): boolean => {
@@ -502,32 +510,39 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
         if (resultsRef !== undefined) resultsRef.current = remaining;
         return remaining;
       });
-      if (removed === 0 && explicitSelection === undefined) return false;
+      if (removed === 0 && explicitSelection === undefined && !isRefreshPending)
+        return false;
       setTotalCount((totalCount) =>
         totalCount === undefined ? undefined : Math.max(0, totalCount - removed)
       );
-      if (explicitSelection !== undefined && fetchCount !== undefined) {
+      if (
+        (explicitSelection !== undefined || isRefreshPending) &&
+        fetchCount !== undefined
+      ) {
         const executedQuery = props.executedQuery;
-        const generation = ++deleteCountGenerationRef.current;
+        const generation = ++refreshGenerationRef.current;
         const isCurrent = (): boolean =>
           executedQueryRef.current === executedQuery &&
-          generation === deleteCountGenerationRef.current;
+          generation === refreshGenerationRef.current;
         setRecountingQuery(executedQuery);
         fetchCount()
           .then(async (count) => {
             if (!isCurrent()) return;
-            // A cascade can remove any row, including one on the first page.
-            // A different count invalidates both cached rows and page offsets.
+            // A cascade can shift page offsets. If we interrupted a form
+            // refresh, surviving rows may also have changed without moving.
             if (count === 0) setResults([]);
             else if (
               fetchResults !== undefined &&
-              (totalCount === undefined || count !== totalCount - removed)
+              (isRefreshPending ||
+                totalCount === undefined ||
+                count !== totalCount - removed)
             ) {
               const page = await fetchResults(0);
               if (!isCurrent()) return;
               setResults(page);
             }
             setTotalCount(count);
+            if (isRefreshPending) markRefreshApplied();
             setRecountingQuery(undefined);
           })
           .catch((error) => {
@@ -544,6 +559,8 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
       setResults,
       setTotalCount,
       totalCount,
+      isRefreshPending,
+      markRefreshApplied,
       explicitSelection,
       fetchCount,
       fetchResults,
@@ -581,9 +598,11 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
       if (executedQuery !== props.executedQuery) return;
       const deleted = new Set(ids);
       if (deleted.size === 0) {
-        deleteCountGenerationRef.current++;
+        refreshGenerationRef.current++;
+        setRecountingQuery(undefined);
         setResults([]);
         setTotalCount(0);
+        if (isRefreshPending) markRefreshApplied();
       } else removeDeletedRows(deleted);
       setSelectedRows(new Set());
       // A user may have changed their selection while the worker was running.

@@ -51,6 +51,16 @@ export function usePaginatedCollection<COLLECTION_TYPE>({
     {}
   );
   const collectionGeneration = React.useRef(0);
+  // Replacing rows can shift every page offset. Discard pending requests
+  // so callers can fetch the same offsets again against the new results.
+  const replaceResults = React.useCallback<typeof handleSetResults>(
+    (rows) => {
+      collectionGeneration.current++;
+      fetchersRef.current = {};
+      handleSetResults(rows);
+    },
+    [handleSetResults]
+  );
 
   const [cachedTotalCount, setTotalCount] = useTriggerState<number | undefined>(
     initialTotalCount
@@ -62,11 +72,9 @@ export function usePaginatedCollection<COLLECTION_TYPE>({
       return;
     }
     previousInitialRecords.current = initialRecords;
-    collectionGeneration.current++;
-    fetchersRef.current = {};
-    handleSetResults(initialRecords);
+    replaceResults(initialRecords);
     setTotalCount(initialTotalCount);
-  }, [initialRecords, initialTotalCount, handleSetResults, setTotalCount]);
+  }, [initialRecords, initialTotalCount, replaceResults, setTotalCount]);
 
   const canFetchMore =
     !Array.isArray(results) ||
@@ -189,7 +197,7 @@ export function usePaginatedCollection<COLLECTION_TYPE>({
   );
 
   return {
-    results: [results, handleSetResults] as const,
+    results: [results, replaceResults] as const,
     onFetchMore: handleFetchMore,
     totalCount: [totalCount, setTotalCount] as const,
     canFetchMore,
