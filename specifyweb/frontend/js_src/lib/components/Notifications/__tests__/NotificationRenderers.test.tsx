@@ -3,25 +3,50 @@ import React from 'react';
 
 import { requireContext } from '../../../tests/helpers';
 import { exportsForTests } from '../hooks';
-import { notificationRenderers } from '../NotificationRenderers';
+import {
+  getNotificationHeading,
+  notificationRenderers,
+} from '../NotificationRenderers';
 
 requireContext();
 
-function renderBulkDeleteSuccess(count: unknown): HTMLElement {
+function expectBulkDeleteMessage(
+  type: 'bulk-delete-started' | 'bulk-delete-succeeded' | 'bulk-delete-failed',
+  expected: string,
+  count?: unknown
+): void {
   const message = {
     message_id: '1',
     timestamp: '2026-12-24T00:00:00Z',
     read: false,
-    type: 'bulk-delete-succeeded',
+    type,
     table: 'CollectionObject',
     count,
   };
   const [notification] = exportsForTests.mergeAndSortNotifications(undefined, [
     message,
   ]);
-  return render(<>{notificationRenderers[notification.type](notification)}</>)
-    .container;
+  const { container } = render(
+    <>{notificationRenderers[notification.type](notification)}</>
+  );
+  expect(container).toHaveTextContent(expected);
+  expect(getNotificationHeading(notification)).toBe(expected);
 }
+
+// [Notifications] Use the table label even when the record count is unknown
+test('names the table when a bulk delete starts', () => {
+  expectBulkDeleteMessage(
+    'bulk-delete-started',
+    'Bulk delete has started in the background for Collection Object.'
+  );
+});
+
+test('reports a failed bulk delete without assuming a record count', () => {
+  expectBulkDeleteMessage(
+    'bulk-delete-failed',
+    'Bulk delete failed for Collection Object.'
+  );
+});
 
 // [Notifications] Display the count from a completed bulk delete
 test.each([
@@ -29,8 +54,10 @@ test.each([
   { count: 1, expected: '1 Collection Object record' },
   { count: '012', expected: '12 Collection Object records' },
 ])('shows the bulk delete count for $count', ({ count, expected }) => {
-  expect(renderBulkDeleteSuccess(count)).toHaveTextContent(
-    `Bulk delete of ${expected} has completed.`
+  expectBulkDeleteMessage(
+    'bulk-delete-succeeded',
+    `Bulk delete of ${expected} has completed.`,
+    count
   );
 });
 
@@ -44,7 +71,9 @@ test.each([
   fractionalCount,
   Number.MAX_SAFE_INTEGER + 1,
 ])('omits an invalid bulk delete count of %p', (count) => {
-  expect(renderBulkDeleteSuccess(count)).toHaveTextContent(
-    'Bulk delete completed for Collection Object.'
+  expectBulkDeleteMessage(
+    'bulk-delete-succeeded',
+    'Bulk delete completed for Collection Object.',
+    count
   );
 });

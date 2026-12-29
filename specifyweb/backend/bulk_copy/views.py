@@ -15,12 +15,17 @@ from redis.exceptions import RedisError
 from specifyweb.backend.bulk_copy import bulk_copy
 from specifyweb.backend.bulk_copy.bulk_delete_task import (
     _deletion_targets,
+    _parse_delete_query,
     _query_record_ids,
     _record_set_ids,
+    _valid_delete_target,
     bulk_delete_task,
     query_target_digest,
 )
-from specifyweb.backend.bulk_copy.permissions import check_bulk_delete_permissions
+from specifyweb.backend.bulk_copy.permissions import (
+    check_bulk_delete_permissions,
+    check_bulk_delete_targets,
+)
 from specifyweb.backend.cache.redis.connect import RedisConnection, RedisString
 from specifyweb.backend.delete_blockers.views import collect_delete_impact
 from specifyweb.backend.permissions.permissions import (
@@ -34,7 +39,7 @@ from specifyweb.specify.api.crud import (
     get_model_or_404,
     is_discipline,
 )
-from specifyweb.specify.models import Spquery, Spqueryfield
+from specifyweb.specify.models import Collection, Spquery, Spqueryfield
 from specifyweb.specify.views import api_view, login_maybe_required
 
 logger = logging.getLogger(__name__)
@@ -61,9 +66,10 @@ def _delete_request(request) -> dict | None:
         return None
     if 'record_set_id' in data:
         # A set is a complete target. Never fall back to a query or client IDs.
-        pk = data['record_set_id']
-        if type(pk) is not int or pk <= 0 or 'ids' in data or 'query' in data:
+        if data['record_set_id'] is None or 'ids' in data or 'query' in data:
             return None
+    if not _valid_delete_target(data.get('ids', []), data.get('query'), data.get('record_set_id')):
+        return None
     return data
 
 
@@ -86,22 +92,15 @@ def bulk_delete_blockers(request, model: str) -> http.HttpResponse:
     )
     if not request.specify_user_agent:
         return http.HttpResponseForbidden()
-    if not isinstance(ids, list) or any(type(pk) is not int or pk <= 0 for pk in ids):
-        return http.JsonResponse({'error': 'Invalid record IDs.'}, status=400)
     query_details: dict = {}
     if record_set_id is not None:
         ids = _record_set_ids(collection, user, target, record_set_id)
         query_details['target_digest'] = query_target_digest(collection, target, ids, record_set_id)
     elif ids:
         check_table_permissions(collection, user, target, 'read')
-        if len(set(ids)) != len(ids):
-            return http.JsonResponse({'error': 'Duplicate record IDs.'}, status=400)
     else:
-        query = data.get('query')
-        if not isinstance(query, dict):
-            return http.JsonResponse({'error': 'Missing query.'}, status=400)
         try:
-            ids, row_count = _query_record_ids(collection, user, target, query)
+            ids, row_count = _query_record_ids(collection, user, target, data['query'])
         except (KeyError, ValueError, TypeError, AssertionError):
             return http.JsonResponse({'error': 'Invalid query.'}, status=400)
         query_details = {
@@ -109,6 +108,7 @@ def bulk_delete_blockers(request, model: str) -> http.HttpResponse:
             'target_digest': query_target_digest(collection, target, ids),
         }
 
+    check_bulk_delete_targets(collection, target, ids)
     targets = _deletion_targets(collection, target)
     if target is Spqueryfield:
         targets = targets.select_related('query')
@@ -180,14 +180,24 @@ def bulk_delete_background(request, model: str) -> http.HttpResponse:
     )
     if not request.specify_user_agent:
         return http.HttpResponseForbidden()
-    if record_set_id is not None:
+    checked_ids = ids
+    if from_query:
+        try:
+            if target is Collection:
+                checked_ids, _ = _query_record_ids(collection, user, target, data['query'])
+            else:
+                _parse_delete_query(collection, target, data['query'])
+        except (KeyError, ValueError, TypeError, AssertionError):
+            return http.JsonResponse({'error': 'Invalid query.'}, status=400)
+    elif record_set_id is not None:
         if not data.get('target_digest'):
             return http.JsonResponse({'error': 'Missing Record Set confirmation.'}, status=400)
-        members = _record_set_ids(collection, user, target, record_set_id)
-        if not members or data['target_digest'] != query_target_digest(
-            collection, target, members, record_set_id
+        checked_ids = _record_set_ids(collection, user, target, record_set_id)
+        if not checked_ids or data['target_digest'] != query_target_digest(
+            collection, target, checked_ids, record_set_id
         ):
             return http.JsonResponse({'error': 'Record Set members changed.'}, status=409)
+    check_bulk_delete_targets(collection, target, checked_ids)
 
     # Celery has no result metadata while a task is waiting for a worker.
     # Register its owner before dispatch so even pending jobs are private.

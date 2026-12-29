@@ -1,12 +1,18 @@
 import json
 from unittest.mock import Mock, patch
 
+from django.core.exceptions import PermissionDenied
 from django.db.models.deletion import ProtectedError
 from django.http import Http404
+from jsonschema import Draft4Validator
 from kombu.exceptions import OperationalError
 from redis.exceptions import RedisError
 
-from specifyweb.backend.bulk_copy.bulk_delete_task import bulk_delete_task, do_bulk_delete
+from specifyweb.backend.bulk_copy.bulk_delete_task import (
+    bulk_delete_task,
+    do_bulk_delete,
+    query_target_digest,
+)
 from specifyweb.backend.bulk_copy.views import _bulk_delete_status_key
 from specifyweb.backend.cache.redis.connect import RedisConnection, RedisString
 from specifyweb.backend.notifications.models import Message
@@ -38,6 +44,7 @@ from specifyweb.specify.models import (
     Taxon,
     Taxontreedefitem,
 )
+from specifyweb.specify.models_utils.schema import generate_openapi_for_tables
 
 
 class TestBulkDeleteTask(SQLAlchemySetup):
@@ -76,9 +83,33 @@ class TestBulkDeleteTask(SQLAlchemySetup):
     def test_rejects_an_agent_unlinked_from_the_requesting_user(self):
         Agent.objects.filter(pk=self.agent.pk).update(specifyuser=None)
 
-        with self.assertRaises(Agent.DoesNotExist):
+        with self.assertRaisesRegex(ValueError, "Agent .* unavailable"):
             self.run_delete(get_simple_query(self.specifyuser))
 
+        self.assert_deleted()
+
+    def test_missing_collection_or_agent_notifies_the_requester(self):
+        for collection_id, agent_id, reason in (
+            (-1, self.agent.id, "Collection -1 not found"),
+            (self.collection.id, -1, "Agent -1 unavailable"),
+        ):
+            with self.subTest(reason=reason):
+                messages = Message.objects.filter(user=self.specifyuser)
+                before = messages.count()
+                with self.assertRaisesRegex(ValueError, reason):
+                    bulk_delete_task(
+                        collection_id, self.specifyuser.id, agent_id,
+                        "CollectionObject", [self.collectionobjects[0].id],
+                    )
+                self.assertEqual(messages.count(), before + 1)
+                content = messages.latest("id").content
+                self.assertEqual(json.loads(content)["type"], "bulk-delete-failed")
+                self.assertNotIn(reason, content)
+                self.assert_deleted()
+
+    def test_unknown_table_fails_the_worker_without_an_http_error(self):
+        with self.assertRaisesRegex(ValueError, "Unknown bulk delete table"):
+            do_bulk_delete(self.collection, self.agent, "UnknownTable", [1])
         self.assert_deleted()
 
     def test_current_user_filter_uses_requester_instead_of_query_owner(self):
@@ -143,6 +174,26 @@ class TestBulkDeleteTask(SQLAlchemySetup):
                 self.assertEqual((denial.resource, denial.action), missing)
                 self.assert_deleted()
 
+    def test_admin_only_tables_require_more_than_table_delete_permission(self):
+        self.grant_all_except(None)
+        self.assertFalse(self.specifyuser.is_admin())
+        for model in ("Discipline", "UniquenessRule", "UniquenessRuleField"):
+            for action in ("read", "delete"):
+                UserPolicy.objects.create(
+                    specifyuser=self.specifyuser, collection=self.collection,
+                    resource=f"/table/{model.lower()}", action=action,
+                )
+            with self.subTest(model=model), patch.object(bulk_delete_task, "apply_async") as enqueue:
+                ids = [self.discipline.pk]
+                self.assertEqual(self.check_blockers(model, ids=ids).status_code, 403)
+                response = self.client.post(
+                    f"/bulk_copy/bulk_delete/{model}/", {"ids": ids}, content_type="application/json"
+                )
+                self.assertEqual(response.status_code, 403)
+                enqueue.assert_not_called()
+                with self.assertRaises(PermissionDenied):
+                    do_bulk_delete(self.collection, self.agent, model, ids)
+
     def test_missing_delete_grant_blocks_preview_and_submission(self):
         for missing in (
             ("/record/bulk_delete", "delete"),
@@ -181,6 +232,39 @@ class TestBulkDeleteTask(SQLAlchemySetup):
         enqueue.assert_called_once()
         self.assertEqual(enqueue.call_args.kwargs["task_id"], task_id)
         return task_id, enqueue.call_args.args[0]
+
+    def test_openapi_describes_the_queued_bulk_delete(self):
+        spec = generate_openapi_for_tables()
+        post = spec["paths"]["/bulk_copy/bulk_delete/collectionobject/"]["post"]
+        request = post["requestBody"]["content"]["application/json"]["schema"]
+        validator = Draft4Validator({**request, "components": spec["components"]})
+        response = post["responses"]["200"]["content"]["application/json"]["schema"]
+        first = self.collectionobjects[0]
+        query = get_simple_query(self.specifyuser)
+        record_set = self.make_record_set(first)
+        for body in (
+            {"ids": [first.pk]},
+            {"ids": [], "query": query},
+            {"record_set_id": record_set.pk},
+        ):
+            with self.subTest(body=body):
+                preview = self.check_blockers(**body).json()
+                if "target_digest" in preview:
+                    body["target_digest"] = preview["target_digest"]
+                validator.validate(body)
+                task_id, _ = self.queue_delete(**body)
+                Draft4Validator(response).validate({"task_id": task_id})
+        for invalid in (
+            {},
+            {"ids": [0]},
+            {"ids": [1.5]},
+            {"ids": [first.pk, first.pk]},
+            {"ids": [first.pk], "query": query},
+            {"query": {}},
+            {"record_set_id": record_set.pk},
+        ):
+            with self.subTest(invalid=invalid):
+                self.assertFalse(validator.is_valid(invalid))
 
     def test_queues_the_query_with_the_authenticated_user_and_agent(self):
         query = get_simple_query(self.specifyuser)
@@ -674,19 +758,36 @@ class TestBulkDeleteTask(SQLAlchemySetup):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json(), {"count": 1, "blocked": True, "tables": []})
 
-    def test_blocker_check_rejects_an_invalid_target(self):
+    def test_invalid_targets_never_reach_the_queue(self):
+        self.client.force_login(self.specifyuser)
         first = self.collectionobjects[0].id
-        for ids in ([], [True], [0], [first, first], "invalid"):
-            with self.subTest(ids=ids):
-                self.assertEqual(self.check_blockers(ids=ids).status_code, 400)
-        for body in ("[1]", "{"):
-            with self.subTest(body=body):
-                response = self.client.post(
-                    "/bulk_copy/bulk_delete/blockers/CollectionObject/",
-                    body,
-                    content_type="application/json",
-                )
-                self.assertEqual(response.status_code, 400)
+        with patch.object(bulk_delete_task, "apply_async") as enqueue:
+            for body in (
+                "{", "[1]", {}, {"ids": []}, {"ids": None}, {"ids": str(first)},
+                {"ids": [True]}, {"ids": [0]}, {"ids": [first + 0.5]},
+                {"ids": [first, first]},
+                {"ids": [first], "query": get_simple_query(self.specifyuser)},
+            ):
+                for path in ("blockers/", ""):
+                    with self.subTest(body=body, path=path):
+                        response = self.client.post(
+                            f"/bulk_copy/bulk_delete/{path}CollectionObject/",
+                            body,
+                            content_type="application/json",
+                        )
+                        self.assertEqual(response.status_code, 400)
+        enqueue.assert_not_called()
+        self.assert_deleted()
+
+    def test_worker_rejects_invalid_selections_before_deleting(self):
+        first = self.collectionobjects[0].id
+        with patch("specifyweb.backend.bulk_copy.bulk_delete_task.delete_resource") as delete:
+            for ids in ([True], [first + 0.5], [first, first], str(first)):
+                with self.subTest(ids=ids), self.assertRaises(ValueError):
+                    self.run_delete(ids=ids)
+        delete.assert_not_called()
+
+    def test_blocker_check_rejects_an_invalid_target(self):
         query = get_simple_query(self.specifyuser)
         query["recordsetid"] = -1
         self.assertEqual(self.check_blockers(ids=[], query=query).status_code, 400)
@@ -706,6 +807,39 @@ class TestBulkDeleteTask(SQLAlchemySetup):
             with self.subTest(table=obj.specify_model.name):
                 response = self.check_blockers(obj.specify_model.name, ids=[obj.id])
                 self.assertEqual(response.status_code, 403)
+
+    def test_current_collection_is_protected_before_any_record_is_deleted(self):
+        table = Collection.specify_model.tableId
+        field = QueryFieldSpec.from_path(["Collection", "collectionName"])
+        query = get_simple_query(self.specifyuser)
+        query.update(contextname="Collection", contexttableid=table)
+        query["fields"][0].update(
+            field.to_spquery_attrs(), operstart=1, startvalue=self.collection.collectionname
+        )
+        current = self.collection.pk
+        record_set = self.make_record_set(self.collection, dbtableid=table)
+        digest = query_target_digest(self.collection, Collection, [current], record_set.pk)
+        for data in (
+            {"ids": [current + 1, current]},
+            {"query": query},
+            {"record_set_id": record_set.pk, "target_digest": digest},
+        ):
+            with self.subTest(data=data), patch.object(bulk_delete_task, "apply_async") as enqueue:
+                self.assertEqual(self.check_blockers("Collection", **data).status_code, 403)
+                response = self.client.post(
+                    "/bulk_copy/bulk_delete/Collection/", data, content_type="application/json"
+                )
+                self.assertEqual(response.status_code, 403)
+                enqueue.assert_not_called()
+                with patch("specifyweb.backend.bulk_copy.bulk_delete_task.delete_resource") as delete:
+                    with self.assertRaises(PermissionDenied):
+                        bulk_delete_task(
+                            current, self.specifyuser.pk, self.agent.pk, "Collection",
+                            data.get("ids", []), data.get("query"),
+                            data.get("target_digest"), data.get("record_set_id"),
+                        )
+                    delete.assert_not_called()
+        self.assertTrue(Collection.objects.filter(pk=current).exists())
 
     def test_blocker_check_guards_a_discipline_with_collections(self):
         response = self.check_blockers("Discipline", ids=[self.discipline.id])
@@ -936,6 +1070,68 @@ class TestBulkDeleteTask(SQLAlchemySetup):
 
         self.assert_deleted(first, second)
 
+    def test_missing_query_keys_and_invalid_fields_stop_before_execution(self):
+        self.client.force_login(self.specifyuser)
+        query = get_simple_query(self.specifyuser)
+        field = query["fields"][0]
+
+        def with_field(**changes):
+            return {**query, "fields": [{**field, **changes}]}
+
+        invalid_queries = [
+            {"fields": [field]},
+            {"contexttableid": query["contexttableid"]},
+            {**query, "contexttableid": True},
+            {**query, "collectionid": True},
+            {**query, "recordsetid": -1},
+            {**query, "searchsynonymy": "false"},
+            {**query, "selection": {"mode": "include", "ids": [False]}},
+            {**query, "fields": None},
+            {**query, "fields": []},
+            {**query, "fields": [{}]},
+            {**query, "fields": [None]},
+            with_field(stringid="invalid"),
+            with_field(operstart=-1),
+            with_field(sorttype=3),
+            with_field(stringid="1,5-noSuchJoin.agent.firstName"),
+            with_field(isnot="false"),
+            with_field(stringid="1.collectionobject.catalogedDate", startvalue=None),
+            {**query, "fields": [{k: v for k, v in field.items() if k != "startvalue"}]},
+            with_field(operstart=1, startvalue=["ABC"]),
+            with_field(isrelfld="false", operstart=1, startvalue="ABC"),
+            with_field(isrelfld=True, operstart=1, startvalue="ABC"),
+            with_field(stringid="1.collectionobject.noSuchField", operstart=1, startvalue="ABC"),
+        ]
+        with (
+            patch.object(bulk_delete_task, "apply_async") as enqueue,
+            patch.object(query_models, "session_context") as session,
+        ):
+            for invalid in invalid_queries:
+                with self.subTest(query=invalid):
+                    self.assertEqual(self.check_blockers(query=invalid).status_code, 400)
+                    response = self.client.post(
+                        "/bulk_copy/bulk_delete/CollectionObject/",
+                        {"query": invalid},
+                        content_type="application/json",
+                    )
+                    self.assertEqual(response.status_code, 400)
+                    with self.assertRaises(ValueError):
+                        self.run_delete(invalid)
+        enqueue.assert_not_called()
+        session.assert_not_called()
+        self.assert_deleted()
+
+    def test_formatted_root_can_display_filtered_query_results(self):
+        query = get_simple_query(self.specifyuser)
+        field = query["fields"][0]
+        query["fields"].append(
+            {**field, "stringid": "1.collectionobject.", "fieldname": "", "position": 1}
+        )
+        target = self.collectionobjects[0]
+        field.update(operstart=1, startvalue=target.catalognumber)
+        self.run_delete(query)
+        self.assert_deleted(target)
+
     def test_rejects_queries_without_a_matching_record_scope(self):
         query = get_simple_query(self.specifyuser)
         agent_field = QueryFieldSpec.from_path(["Agent", "lastName"])
@@ -954,6 +1150,27 @@ class TestBulkDeleteTask(SQLAlchemySetup):
                         self.run_delete({**query, **changes})
                     session.assert_not_called()
                 self.assert_deleted()
+
+    def test_only_completed_deletes_report_a_numeric_count(self):
+        first, second, third = self.collectionobjects[:3]
+        record_set = self.make_record_set(second)
+        query = get_simple_query(self.specifyuser)
+        query["fields"][0].update(operstart=1, startvalue=third.catalognumber)
+        for body in ({"ids": [first.id]}, {"record_set_id": record_set.id}, {"query": query}):
+            with self.subTest(target=body):
+                preview = self.check_blockers(**body).json()
+                _, args = self.queue_delete(**body, target_digest=preview.get("target_digest"))
+                bulk_delete_task(*args)
+                success, started = [
+                    json.loads(message.content)
+                    for message in Message.objects.filter(user=self.specifyuser).order_by("-id")[:2]
+                ]
+                self.assertEqual(started["type"], "bulk-delete-started")
+                self.assertNotIn("count", started)
+                self.assertEqual(success["type"], "bulk-delete-succeeded")
+                self.assertIs(type(success["count"]), int)
+                self.assertEqual(success["count"], 1)
+        self.assert_deleted(first, second, third)
 
     def test_success_message_counts_the_records_resolved_by_the_query(self):
         self.run_delete(get_simple_query(self.specifyuser))

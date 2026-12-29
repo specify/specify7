@@ -83,6 +83,27 @@ const notificationHeadings: IR<
   'create-default-tree-completed': () => treeText.defaultTreeTaskCompleted(),
   'collection-creation-starting': () =>
     setupToolText.collectionCreationStarted(),
+  'bulk-delete-started': ({ payload: { table } }) =>
+    notificationsText.bulkDeleteHasStartedForTable({
+      tableName: getTable(table)?.label ?? table,
+    }),
+  'bulk-delete-succeeded': ({ payload }) => {
+    const tableName = getTable(payload.table)?.label ?? payload.table;
+    const rawCount: unknown = payload.count;
+    const count =
+      typeof rawCount === 'string' && /^\d+$/u.test(rawCount)
+        ? Number(rawCount)
+        : rawCount;
+    return typeof count === 'number' &&
+      Number.isSafeInteger(count) &&
+      count >= 0
+      ? notificationsText.bulkDeleteHasSucceeded({ count, tableName })
+      : notificationsText.bulkDeleteHasSucceededWithoutCount({ tableName });
+  },
+  'bulk-delete-failed': ({ payload: { table } }) =>
+    notificationsText.bulkDeleteHasFailed({
+      tableName: getTable(table)?.label ?? table,
+    }),
 };
 
 export const getNotificationHeading = (
@@ -547,44 +568,13 @@ export const notificationRenderers: IR<
     return <p>{getNotificationHeading(notification)}</p>;
   },
   'bulk-delete-started'(notification) {
-    const tableName = notification.payload.table;
-    const table = getTable(tableName);
-    return (
-      <>
-        <p>
-          {notificationsText.bulkDeleteHasStarted()} —{' '}
-          {table?.label ?? tableName}
-          {'.'}
-        </p>
-      </>
-    );
+    return <p>{getNotificationHeading(notification)}</p>;
   },
   'bulk-delete-succeeded'(notification) {
-    const { table } = notification.payload;
-    const tableName = getTable(table)?.label ?? table;
-    const rawCount: unknown = notification.payload.count;
-    const count =
-      typeof rawCount === 'string' && /^\d+$/u.test(rawCount)
-        ? Number(rawCount)
-        : rawCount;
-    return (
-      <p>
-        {typeof count === 'number' && Number.isSafeInteger(count) && count >= 0
-          ? notificationsText.bulkDeleteHasSucceeded({ count, tableName })
-          : notificationsText.bulkDeleteHasSucceededWithoutCount({ tableName })}
-      </p>
-    );
+    return <p>{getNotificationHeading(notification)}</p>;
   },
   'bulk-delete-failed'(notification) {
-    const tableName = notification.payload.table;
-    const table = getTable(tableName);
-    return (
-      <p>
-        {notificationsText.bulkDeleteHasFailed({
-          tableName: table?.label ?? tableName,
-        })}
-      </p>
-    );
+    return <p>{getNotificationHeading(notification)}</p>;
   },
   default(notification) {
     console.error('Unknown notification type', { notification });

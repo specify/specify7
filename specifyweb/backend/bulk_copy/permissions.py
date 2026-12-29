@@ -1,3 +1,6 @@
+from django.core.exceptions import PermissionDenied
+
+from specifyweb.backend.permissions.exceptions import PermissionsException
 from specifyweb.backend.permissions.permissions import (
     CollectionAccessPT,
     PermissionTarget,
@@ -6,12 +9,21 @@ from specifyweb.backend.permissions.permissions import (
     check_table_permissions,
 )
 from specifyweb.backend.stored_queries.permissions import QueryBuilderPt
-from specifyweb.specify.models import Recordset, Recordsetitem
+from specifyweb.specify.models import Collection, Recordset, Recordsetitem
 
 
 class BulkDeletePT(PermissionTarget):
     resource = "/record/bulk_delete"
     delete = PermissionTargetAction()
+
+
+class BulkDeleteDenied(PermissionDenied, PermissionsException):
+    status_code = 403
+
+
+def check_bulk_delete_targets(collection, model, ids: list[int]) -> None:
+    if model is Collection and collection.pk in ids:
+        raise BulkDeleteDenied("You cannot delete the collection you are currently logged into.")
 
 
 def check_bulk_delete_permissions(
@@ -22,6 +34,10 @@ def check_bulk_delete_permissions(
     if from_query:
         targets.append(QueryBuilderPt.execute)
     check_permission_targets(collection.id, user.id, targets)
+    # Bulk jobs bypass the single-record DELETE dispatcher.
+    if model._meta.model_name in {"discipline", "uniquenessrule", "uniquenessrulefield"}:
+        if not user.is_admin():
+            raise BulkDeleteDenied("Specifyuser must be an institution admin")
     check_table_permissions(collection, user, model, "delete")
     if from_query or from_record_set:
         check_table_permissions(collection, user, model, "read")
