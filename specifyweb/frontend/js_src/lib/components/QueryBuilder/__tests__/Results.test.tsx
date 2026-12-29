@@ -199,13 +199,14 @@ async function confirmBulkDelete(
 
 // [QueryBuilder] Apply the same permissions to the whole query and selected rows
 test.each([
-  { bulk: false, table: true, readOnly: false, visible: false },
-  { bulk: true, table: false, readOnly: false, visible: false },
-  { bulk: true, table: true, readOnly: true, visible: false },
-  { bulk: true, table: true, readOnly: false, visible: true },
+  { bulk: false, table: true, read: true, readOnly: false, visible: false },
+  { bulk: true, table: false, read: true, readOnly: false, visible: false },
+  { bulk: true, table: true, read: false, readOnly: false, visible: false },
+  { bulk: true, table: true, read: true, readOnly: true, visible: false },
+  { bulk: true, table: true, read: true, readOnly: false, visible: true },
 ])(
-  'checks bulk delete for a non-admin (bulk: $bulk, table: $table, read-only: $readOnly)',
-  async ({ bulk, table, readOnly, visible }) => {
+  'checks bulk delete for a non-admin (bulk: $bulk, table: $table, read: $read, read-only: $readOnly)',
+  async ({ bulk, table, read, readOnly, visible }) => {
     jest.replaceProperty(userInformation, 'isadmin', false);
     jest
       .spyOn(permissions, 'hasPermission')
@@ -217,7 +218,7 @@ test.each([
       .spyOn(permissions, 'hasTablePermission')
       .mockImplementation(
         (name, action) =>
-          action === 'read' ||
+          (action === 'read' && (name !== 'Agent' || read)) ||
           (name === 'Agent' && action === 'delete' && table)
       );
     const { user } = await renderBulkDeleteResults(undefined, [], readOnly);

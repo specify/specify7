@@ -9,7 +9,7 @@ from specifyweb.backend.permissions.permissions import (
     check_table_permissions,
 )
 from specifyweb.backend.stored_queries.permissions import QueryBuilderPt
-from specifyweb.specify.models import Collection, Recordset, Recordsetitem
+from specifyweb.specify.models import Recordset, Recordsetitem
 
 
 class BulkDeletePT(PermissionTarget):
@@ -19,11 +19,6 @@ class BulkDeletePT(PermissionTarget):
 
 class BulkDeleteDenied(PermissionDenied, PermissionsException):
     status_code = 403
-
-
-def check_bulk_delete_targets(collection, model, ids: list[int]) -> None:
-    if model is Collection and collection.pk in ids:
-        raise BulkDeleteDenied("You cannot delete the collection you are currently logged into.")
 
 
 def check_bulk_delete_permissions(
@@ -39,8 +34,7 @@ def check_bulk_delete_permissions(
         if not user.is_admin():
             raise BulkDeleteDenied("Specifyuser must be an institution admin")
     check_table_permissions(collection, user, model, "delete")
-    if from_query or from_record_set:
-        check_table_permissions(collection, user, model, "read")
+    check_table_permissions(collection, user, model, "read")
     if from_record_set:
         # Match the editable Record Set form. The set itself is never deleted.
         for table in (Recordset, Recordsetitem):

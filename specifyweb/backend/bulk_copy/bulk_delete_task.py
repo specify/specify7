@@ -1,7 +1,7 @@
 import hashlib
 import json
 import logging
-from graphlib import TopologicalSorter
+from graphlib import CycleError, TopologicalSorter
 
 from django.core.exceptions import BadRequest
 from django.db import transaction
@@ -10,8 +10,8 @@ from sqlalchemy import func
 
 from specifyweb.celery_tasks import LogErrorsTask, app
 from specifyweb.backend.bulk_copy.permissions import (
+    BulkDeleteDenied,
     check_bulk_delete_permissions,
-    check_bulk_delete_targets,
 )
 from specifyweb.backend.businessrules.rules.attachment_rules import defer_attachment_file_deletion
 from specifyweb.backend.notifications.models import Message
@@ -279,27 +279,51 @@ def _deletion_targets(collection, model):
     return filter_by_collection(model.objects.all(), collection, strict=False)
 
 
-def _container_delete_order(targets, ids: list[int]) -> list[int]:
-    """Order selected containers child first, even across unselected parents."""
+def _container_delete_order(collection, ids: list[int], *, lock: bool) -> list[int]:
+    """Check the entire cascade and return only selected containers, child first."""
+    targets = _deletion_targets(collection, spmodels.Container)
+    containers = spmodels.Container.objects.all()
+    if lock:
+        targets = targets.select_for_update()
+        containers = containers.select_for_update()
+
     selected = set(ids)
-    pending = selected
-    seen: set[int] = set()
+    seen = set(targets.filter(pk__in=ids).values_list('pk', flat=True))
+    if seen != selected:
+        raise Http404
+
+    # Only descendants can be deleted. An unselected parent may belong to
+    # another collection, but a child outside this collection must stop the job.
     order = TopologicalSorter[int]()
+    for pk in ids:
+        order.add(pk)
+    pending = selected
     while pending:
-        parents = dict(
-            targets.select_for_update().filter(pk__in=pending).values_list('pk', 'parent_id')
+        children = containers.filter(parent_id__in=pending).values_list(
+            'pk', 'parent_id', 'collectionmemberid'
         )
-        if len(parents) != len(pending):
-            raise Http404
-        seen.update(pending)
         pending = set()
-        for child, parent in parents.items():
-            order.add(child)
-            if parent is not None:
-                order.add(parent, child)
-                if parent not in seen:
-                    pending.add(parent)
-    return [pk for pk in order.static_order() if pk in selected]
+        for child, parent, collection_id in children:
+            if collection_id != collection.pk:
+                raise BulkDeleteDenied("Cannot delete containers across collections.")
+            assert parent is not None  # parent_id__in excludes root containers.
+            order.add(parent, child)
+            if child not in seen:
+                seen.add(child)
+                pending.add(child)
+    try:
+        return [pk for pk in order.static_order() if pk in selected]
+    except CycleError as exc:
+        raise BulkDeleteDenied("Cannot delete containers with circular parent links.") from exc
+
+
+def _checked_delete_ids(collection, model, ids: list[int], *, lock: bool = False) -> list[int]:
+    """Apply the same target checks during preview, submission and execution."""
+    if model is spmodels.Collection and collection.pk in ids:
+        raise BulkDeleteDenied("You cannot delete the collection you are currently logged into.")
+    if model is spmodels.Container:
+        return _container_delete_order(collection, ids, lock=lock)
+    return ids
 
 
 @transaction.atomic
@@ -343,7 +367,7 @@ def do_bulk_delete(
 
     if not ids:
         raise ValueError('No record IDs to delete.')
-    check_bulk_delete_targets(collection, model, ids)
+    ids = _checked_delete_ids(collection, model, ids, lock=True)
 
     # An explicit selection skips query execution. Scope each lookup as well
     # so an ID from another collection aborts the transaction.
@@ -358,8 +382,6 @@ def do_bulk_delete(
         )
         if len(ids) != total:
             raise Http404
-    elif total > 1 and model is spmodels.Container:
-        ids = _container_delete_order(targets, ids)
     for current, record_id in enumerate(ids, start=1):
         # delete_resource raises an exception on failure, causing
         # the entire transaction to roll back.

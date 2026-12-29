@@ -727,6 +727,7 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
     !isLoading &&
     !isRefreshPending &&
     hasPermission('/record/bulk_delete', 'delete') &&
+    hasTablePermission(table.name, 'read') &&
     hasTablePermission(table.name, 'delete');
   const bulkDeleteIds =
     canBulkDelete && loadedResults !== undefined

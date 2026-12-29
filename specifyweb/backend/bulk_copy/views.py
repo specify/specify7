@@ -14,6 +14,7 @@ from redis.exceptions import RedisError
 
 from specifyweb.backend.bulk_copy import bulk_copy
 from specifyweb.backend.bulk_copy.bulk_delete_task import (
+    _checked_delete_ids,
     _deletion_targets,
     _parse_delete_query,
     _query_record_ids,
@@ -22,16 +23,10 @@ from specifyweb.backend.bulk_copy.bulk_delete_task import (
     bulk_delete_task,
     query_target_digest,
 )
-from specifyweb.backend.bulk_copy.permissions import (
-    check_bulk_delete_permissions,
-    check_bulk_delete_targets,
-)
+from specifyweb.backend.bulk_copy.permissions import check_bulk_delete_permissions
 from specifyweb.backend.cache.redis.connect import RedisConnection, RedisString
 from specifyweb.backend.delete_blockers.views import collect_delete_impact
-from specifyweb.backend.permissions.permissions import (
-    check_table_permissions,
-    has_table_permission,
-)
+from specifyweb.backend.permissions.permissions import has_table_permission
 from specifyweb.backend.stored_queries.access import ensure_query_write_access
 from specifyweb.middleware.general import require_GET
 from specifyweb.specify.api.crud import (
@@ -39,7 +34,7 @@ from specifyweb.specify.api.crud import (
     get_model_or_404,
     is_discipline,
 )
-from specifyweb.specify.models import Collection, Spquery, Spqueryfield
+from specifyweb.specify.models import Collection, Container, Spquery, Spqueryfield
 from specifyweb.specify.views import api_view, login_maybe_required
 
 logger = logging.getLogger(__name__)
@@ -96,9 +91,7 @@ def bulk_delete_blockers(request, model: str) -> http.HttpResponse:
     if record_set_id is not None:
         ids = _record_set_ids(collection, user, target, record_set_id)
         query_details['target_digest'] = query_target_digest(collection, target, ids, record_set_id)
-    elif ids:
-        check_table_permissions(collection, user, target, 'read')
-    else:
+    elif not ids:
         try:
             ids, row_count = _query_record_ids(collection, user, target, data['query'])
         except (KeyError, ValueError, TypeError, AssertionError):
@@ -108,7 +101,7 @@ def bulk_delete_blockers(request, model: str) -> http.HttpResponse:
             'target_digest': query_target_digest(collection, target, ids),
         }
 
-    check_bulk_delete_targets(collection, target, ids)
+    _checked_delete_ids(collection, target, ids)
     targets = _deletion_targets(collection, target)
     if target is Spqueryfield:
         targets = targets.select_related('query')
@@ -183,7 +176,7 @@ def bulk_delete_background(request, model: str) -> http.HttpResponse:
     checked_ids = ids
     if from_query:
         try:
-            if target is Collection:
+            if target in (Collection, Container):
                 checked_ids, _ = _query_record_ids(collection, user, target, data['query'])
             else:
                 _parse_delete_query(collection, target, data['query'])
@@ -197,7 +190,7 @@ def bulk_delete_background(request, model: str) -> http.HttpResponse:
             collection, target, checked_ids, record_set_id
         ):
             return http.JsonResponse({'error': 'Record Set members changed.'}, status=409)
-    check_bulk_delete_targets(collection, target, checked_ids)
+    _checked_delete_ids(collection, target, checked_ids)
 
     # Celery has no result metadata while a task is waiting for a worker.
     # Register its owner before dispatch so even pending jobs are private.

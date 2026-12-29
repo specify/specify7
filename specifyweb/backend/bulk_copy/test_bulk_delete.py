@@ -199,6 +199,7 @@ class TestBulkDeleteTask(SQLAlchemySetup):
         for missing in (
             ("/record/bulk_delete", "delete"),
             ("/table/collectionobject", "delete"),
+            ("/table/collectionobject", "read"),
         ):
             self.grant_all_except(missing)
             for body in (
@@ -217,11 +218,11 @@ class TestBulkDeleteTask(SQLAlchemySetup):
                     enqueue.assert_not_called()
         self.assert_deleted()
 
-    def queue_delete(self, **body):
+    def queue_delete(self, table="CollectionObject", **body):
         self.client.force_login(self.specifyuser)
         with patch.object(bulk_delete_task, "apply_async") as enqueue:
             response = self.client.post(
-                "/bulk_copy/bulk_delete/CollectionObject/",
+                f"/bulk_copy/bulk_delete/{table}/",
                 body or {"ids": [self.collectionobjects[0].id]},
                 content_type="application/json",
             )
@@ -338,6 +339,19 @@ class TestBulkDeleteTask(SQLAlchemySetup):
             with self.subTest(missing=missing):
                 self.grant_all_except(missing)
                 self.assert_status_denied(task_id, 403)
+
+    def test_revoking_read_after_queueing_blocks_selected_delete_and_status(self):
+        self.grant_all_except(None)
+        ids = [self.collectionobjects[0].id]
+        self.assertEqual(self.check_blockers(ids=ids).status_code, 200)
+        task_id, args = self.queue_delete(ids=ids)
+        self.grant_all_except(("/table/collectionobject", "read"))
+        with self.subTest(stage="status"):
+            self.assert_status_denied(task_id, 403)
+        with self.subTest(stage="worker"):
+            with self.assertRaises(NoMatchingRuleException):
+                bulk_delete_task(*args)
+        self.assert_deleted()
 
     def test_unlinked_agent_loses_access_to_job_status(self):
         task_id, _ = self.queue_delete()
@@ -642,13 +656,16 @@ class TestBulkDeleteTask(SQLAlchemySetup):
 
         self.assert_deleted(target)
 
-    def move_to_other_collection(self, obj):
-        other_collection = Collection.objects.create(
+    def make_other_collection(self):
+        return Collection.objects.create(
             collectionname="Other",
             catalognumformatname="test",
             discipline=self.discipline,
             isembeddedcollectingevent=False,
         )
+
+    def move_to_other_collection(self, obj):
+        other_collection = self.make_other_collection()
         other_type = Collectionobjecttype.objects.create(
             name="Other", collection=other_collection, taxontreedef=self.taxontreedef
         )
@@ -1093,8 +1110,101 @@ class TestBulkDeleteTask(SQLAlchemySetup):
         progress.assert_not_called()
         self.assertEqual(Taxon.objects.filter(pk__in=branch).count(), 3)
 
-    def make_container(self, parent=None):
-        return Container.objects.create(collectionmemberid=self.collection.pk, parent=parent)
+    def make_container(self, parent=None, *, collection=None, name=None):
+        return Container.objects.create(
+            collectionmemberid=(collection or self.collection).pk, parent=parent, name=name
+        )
+
+    def test_container_delete_ignores_unselected_parent_in_another_collection(self):
+        parent = self.make_container(collection=self.make_other_collection())
+        first = self.make_container(parent)
+        second = self.make_container(parent)
+        ids = [first.pk, second.pk]
+
+        preview = self.check_blockers("Container", ids=ids)
+        self.assertEqual(preview.status_code, 200)
+        self.assertFalse(preview.json()["blocked"])
+        _, args = self.queue_delete("Container", ids=ids)
+        bulk_delete_task(*args)
+        self.assertFalse(Container.objects.filter(pk__in=ids).exists())
+        self.assertTrue(Container.objects.filter(pk=parent.pk).exists())
+
+    def test_container_delete_rejects_an_explicit_out_of_collection_target(self):
+        outside = self.make_container(collection=self.make_other_collection())
+        child = self.make_container(outside)
+        for pk in (outside.pk, child.pk + 1):
+            ids = [child.pk, pk]
+            with self.subTest(pk=pk), patch.object(bulk_delete_task, "apply_async") as enqueue:
+                self.assertEqual(self.check_blockers("Container", ids=ids).status_code, 404)
+                response = self.client.post(
+                    "/bulk_copy/bulk_delete/Container/", {"ids": ids}, content_type="application/json"
+                )
+                self.assertEqual(response.status_code, 404)
+                enqueue.assert_not_called()
+                with self.assertRaises(Http404):
+                    do_bulk_delete(self.collection, self.agent, "Container", ids)
+        self.assertEqual(Container.objects.filter(pk__in=[outside.pk, child.pk]).count(), 2)
+
+    def test_container_delete_rechecks_descendants_after_queueing(self):
+        first = self.make_container()
+        parent = self.make_container()
+        child = self.make_container(parent)
+        ids = [first.pk, parent.pk]
+        preview = self.check_blockers("Container", ids=ids).json()
+        self.assertEqual(preview["related"], {"Container": 1})
+        _, args = self.queue_delete("Container", ids=ids)
+
+        outside = self.make_container(child, collection=self.make_other_collection())
+        with self.assertRaises(PermissionDenied):
+            bulk_delete_task(*args)
+        records = [*ids, child.pk, outside.pk]
+        self.assertEqual(Container.objects.filter(pk__in=records).count(), len(records))
+        self.assertFalse(Spauditlog.objects.filter(
+            action=auditcodes.REMOVE, tablenum=Container.specify_model.tableId,
+            recordid__in=records,
+        ).exists())
+
+    def test_container_delete_denies_cross_collection_cascades_for_all_targets(self):
+        parent = self.make_container(name="Top")
+        outside = self.make_container(parent, collection=self.make_other_collection())
+        table = Container.specify_model.tableId
+        query = get_simple_query(self.specifyuser)
+        query.update(contextname="Container", contexttableid=table)
+        query["fields"][0].update(
+            QueryFieldSpec.from_path(["Container", "name"]).to_spquery_attrs(),
+            operstart=1, startvalue=parent.name,
+        )
+        record_set = self.make_record_set(parent, dbtableid=table)
+        digest = query_target_digest(self.collection, Container, [parent.pk], record_set.pk)
+        for data in (
+            {"ids": [parent.pk]},
+            {"query": query},
+            {"record_set_id": record_set.pk, "target_digest": digest},
+        ):
+            with self.subTest(data=data), patch.object(bulk_delete_task, "apply_async") as enqueue:
+                self.assertEqual(self.check_blockers("Container", **data).status_code, 403)
+                response = self.client.post(
+                    "/bulk_copy/bulk_delete/Container/", data, content_type="application/json"
+                )
+                self.assertEqual(response.status_code, 403)
+                enqueue.assert_not_called()
+                with self.assertRaises(PermissionDenied):
+                    do_bulk_delete(
+                        self.collection, self.agent, "Container", data.get("ids", []),
+                        data.get("query"), target_digest=data.get("target_digest"),
+                        record_set_id=data.get("record_set_id"),
+                    )
+        self.assertEqual(Container.objects.filter(pk__in=[parent.pk, outside.pk]).count(), 2)
+
+    def test_circular_container_links_block_bulk_delete(self):
+        parent = self.make_container()
+        child = self.make_container(parent)
+        Container.objects.filter(pk=parent.pk).update(parent=child)
+        ids = [parent.pk]
+        with self.assertRaises(PermissionDenied):
+            do_bulk_delete(self.collection, self.agent, "Container", ids)
+        self.assertEqual(self.check_blockers("Container", ids=ids).status_code, 403)
+        self.assertEqual(Container.objects.filter(pk__in=[parent.pk, child.pk]).count(), 2)
 
     def test_container_ancestors_cascade_across_unselected_containers(self):
         parent = self.make_container()
@@ -1105,6 +1215,7 @@ class TestBulkDeleteTask(SQLAlchemySetup):
         preview = self.check_blockers("Container", ids=targets)
         self.assertEqual(preview.status_code, 200)
         self.assertFalse(preview.json()["blocked"])
+        self.assertEqual(preview.json()["related"], {"Container": 1})
         self.assertEqual(
             do_bulk_delete(self.collection, self.agent, "Container", targets), 2
         )
