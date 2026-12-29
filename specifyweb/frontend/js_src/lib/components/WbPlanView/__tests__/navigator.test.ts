@@ -7,6 +7,18 @@ import { strictGetTable } from '../../DataModel/tables';
 
 requireContext();
 
+test('Query Builder excludes passwords even when showing hidden fields', () => {
+  const [user] = getMappingLineData({
+    baseTableName: 'SpecifyUser',
+    mappingPath: ['password'],
+    showHiddenFields: true,
+    generateFieldData: 'all',
+    spec: navigatorSpecs.queryBuilder,
+  });
+  expect(user.fieldsData).toHaveProperty('name');
+  expect(user.fieldsData).not.toHaveProperty('password');
+});
+
 test('searchFields returns matching downstream fields in join order', () => {
   const results = searchFields({
     baseTableName: 'CollectionObject',

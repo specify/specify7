@@ -44,7 +44,7 @@ import {
   valueIsTreeMeta,
 } from './mappingHelpers';
 import { getMaxToManyIndex, isCircularRelationship } from './modelHelpers';
-import type { NavigatorSpec } from './navigatorSpecs';
+import { type NavigatorSpec, navigatorSpecs } from './navigatorSpecs';
 export { searchFields } from './fieldSearch';
 export type { FieldSearchResult } from './fieldSearch';
 
@@ -561,6 +561,12 @@ export function getMappingLineData({
         idField,
         ...table.fields
           .filter((field) => {
+            if (
+              spec === navigatorSpecs.queryBuilder &&
+              table.name === 'SpecifyUser' &&
+              field.name === 'password'
+            )
+              return false;
             let isIncluded = true;
 
             const disciplineType =
