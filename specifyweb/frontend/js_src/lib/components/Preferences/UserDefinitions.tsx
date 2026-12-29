@@ -212,7 +212,7 @@ export const userPreferenceDefinitions = {
             ignoreDefaultResource: true,
             visible: ({ allowOrganization, isRedirecting }) =>
               allowOrganization && !isRedirecting,
-            defaultValue: false,
+            defaultValue: true,
             type: 'java.lang.Boolean',
           }),
         },

@@ -24,13 +24,13 @@ function fromCache(cached: Values, active: Values): Values {
     return { ...cached, general: cached.general && { ...cached.general } };
 
   const usageOff = current?.usage === false || incoming?.usage === false;
-  const organization =
-    current?.organization === true && incoming?.organization === true;
+  const organizationOff =
+    current?.organization === false || incoming?.organization === false;
   const telemetry = {
     ...incoming,
     ...current,
     usage: usageOff ? false : undefined,
-    organization: organization ? true : undefined,
+    organization: organizationOff ? false : undefined,
   };
   return { ...cached, general: { ...cached.general, telemetry } };
 }

@@ -52,16 +52,12 @@ class TestUsage(ApiTests):
         }, content_type="application/json")
         self.assertEqual(response.status_code, 201)
 
-    def test_named_usage_requires_both_preferences_and_an_explicit_request(self):
+    def test_organization_details_default_on_with_browser_flag(self):
         def send(**headers):
             self.assertEqual(self.post({"statistics": 1}, **headers).status_code, 202)
             return json.loads(self.connection.request.call_args.kwargs["body"]).get("organization")
 
         flag = {"HTTP_X_SPECIFY_ORGANIZATION": "1"}
-        self.assertIsNone(send(**flag))
-        self.preferences("global", organization=True)
-        self.assertIsNone(send(**flag))
-        self.preferences("user", organization=True)
         self.assertIsNone(send())
         names = {
             "institution": self.institution.name, "division": self.division.name,
@@ -77,6 +73,21 @@ class TestUsage(ApiTests):
         for forged in ({"institution": "fake"}, {"database": "fake"}):
             self.assertEqual(self.post({"organization": forged}, **flag).status_code, 400)
         self.assertEqual(self.post({"statistics": 1, "database": "fake"}, **flag).status_code, 400)
+
+    def check_organization_opt_out(self, scope):
+        self.preferences(scope, organization=False)
+        other = "user" if scope == "global" else "global"
+        self.preferences(other, organization=True)
+        self.assertEqual(self.post({"statistics": 1}, HTTP_X_SPECIFY_ORGANIZATION="1").status_code, 202)
+        payload = json.loads(self.connection.request.call_args.kwargs["body"])
+        self.assertNotIn("organization", payload)
+        self.assertEqual(payload["counters"], [dict(key="statistics", count=1)])
+
+    def test_global_organization_opt_out(self):
+        self.check_organization_opt_out("global")
+
+    def test_user_organization_opt_out(self):
+        self.check_organization_opt_out("user")
 
     def test_retry_drops_only_the_unsupported_field(self):
         self.preferences("global", organization=True)
@@ -94,9 +105,7 @@ class TestUsage(ApiTests):
                 first["release"] = "unknown"
             self.assertEqual(retry, first)
 
-    def test_detail_retry_preserves_totals_and_consent(self):
-        self.preferences("global", organization=True)
-        self.preferences("user", organization=True)
+    def test_detail_retry_preserves_totals_and_sharing_choice(self):
         response = self.connection.getresponse.return_value.__enter__.return_value
         type(response).status = PropertyMock(side_effect=[422, 202, 422])
         response.read.return_value = b'{"reason":"schema"}'

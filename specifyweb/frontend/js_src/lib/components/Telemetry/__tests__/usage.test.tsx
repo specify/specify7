@@ -121,12 +121,14 @@ test('counts approved tables and subpages without repeating the parent or sharin
   ]);
 });
 
-const shareNames = { general: { telemetry: { organization: true } } };
+const hideNames = { general: { telemetry: { organization: false } } };
 const flag = 'X-Specify-Organization';
 
-test('cached preferences cannot opt another user into sharing names', async () => {
-  globalPreferences.setRaw(shareNames);
-  setCache('userPreferences', 'cached', shareNames);
+test('cached preferences cannot override an organization opt-out', async () => {
+  userPreferences.setRaw(hideNames);
+  setCache('userPreferences', 'cached', {
+    general: { telemetry: { organization: true } },
+  });
   expect(userPreferences.get('general', 'telemetry', 'organization')).toBe(
     false
   );
@@ -135,20 +137,30 @@ test('cached preferences cannot opt another user into sharing names', async () =
 });
 
 test.each([globalPreferences, userPreferences])(
-  'withdrawing either permission keeps queued counts anonymous (%#)',
+  'organization details default on until either preference is disabled (%#)',
   async (preferences) => {
-    globalPreferences.setRaw(shareNames);
-    userPreferences.setRaw(shareNames);
     await openSearch();
     expect(post.mock.calls[0][1]?.headers).toHaveProperty(flag, '1');
     routeEvents.trigger('visit', 'statistics');
-    preferences.setRaw({});
+    preferences.setRaw(hideNames);
     globalThis.dispatchEvent(new Event('pagehide'));
     expect(post.mock.calls[0][1]?.signal?.aborted).toBe(true);
     expect(post.mock.calls[1][1]?.headers).not.toHaveProperty(flag);
     expect(JSON.parse(String(post.mock.calls[1][1]?.body))).toEqual({
       statistics: 1,
     });
+  }
+);
+
+test.each(['globalPreferences', 'userPreferences'] as const)(
+  'a cached %s opt-out anonymizes queued visits in other tabs',
+  async (scope) => {
+    await openSearch();
+    routeEvents.trigger('visit', 'statistics');
+    setCache(scope, 'cached', hideNames);
+    globalThis.dispatchEvent(new Event('pagehide'));
+    expect(post.mock.calls[0][1]?.signal?.aborted).toBe(true);
+    expect(post.mock.calls[1][1]?.headers).not.toHaveProperty(flag);
   }
 );
 

@@ -71,7 +71,7 @@ export const globalPreferenceDefinitions = {
             description: preferencesText.organizationDetailsDescription(),
             requiresReload: true,
             visible: ({ allowUsage }) => allowUsage,
-            defaultValue: false,
+            defaultValue: true,
             type: 'java.lang.Boolean',
           }),
         },

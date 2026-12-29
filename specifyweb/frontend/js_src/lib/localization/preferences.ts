@@ -45,18 +45,18 @@ export const preferencesText = createDictionary({
   },
   usageDescription: {
     'en-us':
-      'Shares your Specify version and how often you open each tool, subpage and standard table with the Specify Collections Consortium.',
+      'Sends the Specify Collections Consortium your Specify version and visit counts by tool, subpage and standard table.',
     'de-ch':
-      'Übermittelt die Specify-Version und die Aufrufzahlen der Werkzeuge, Unterseiten und Standardtabellen an das Specify Collections Consortium.',
+      'Übermittelt die Specify-Version und die Aufrufzahlen pro Werkzeug, Unterseite und Standardtabelle an das Specify Collections Consortium.',
     'es-es':
-      'Comparte con el Specify Collections Consortium la versión de Specify y cuántas veces se abre cada herramienta, subpágina y tabla estándar.',
+      'Envía al Specify Collections Consortium la versión de Specify y el número de visitas por herramienta, subpágina y tabla estándar.',
     'fr-fr':
-      'Transmet au Specify Collections Consortium la version de Specify et le nombre d’ouvertures de chaque outil, sous-page et table standard.',
+      'Transmet au Specify Collections Consortium la version de Specify et le nombre de visites par outil, sous-page et table standard.',
     'hr-hr':
-      'Dijeli verziju programa Specify i broj otvaranja svakog alata, svake podstranice i svake standardne tablice s konzorcijem Specify Collections Consortium.',
-    nb: 'Deler Specify-versjonen og hvor ofte hvert verktøy, hver underside og hver standardtabell åpnes med Specify Collections Consortium.',
+      'Šalje konzorciju Specify Collections Consortium verziju programa Specify i broj otvaranja po alatu, podstranici i standardnoj tablici.',
+    nb: 'Sender Specify Collections Consortium din Specify-versjon og antall besøk per verktøy, underside og standardtabell.',
     'pt-br':
-      'Compartilha com o Specify Collections Consortium a versão do Specify e quantas vezes cada ferramenta, subpágina e tabela padrão é aberta.',
+      'Envia ao Specify Collections Consortium a versão do Specify e o número de acessos por ferramenta, subpágina e tabela padrão.',
     'ru-ru':
       'Передаёт консорциуму Specify Collections Consortium версию Specify и число открытий каждого инструмента, каждой подстраницы и каждой стандартной таблицы.',
     'uk-ua':
@@ -87,22 +87,22 @@ export const preferencesText = createDictionary({
   },
   organizationDetailsDescription: {
     'en-us':
-      'Includes database, institution, division, discipline and collection names, plus discipline type. This can identify your organization.',
+      'By default, usage counts include database, institution, division, discipline and collection names, plus discipline type. These details can identify your organization.',
     'de-ch':
-      'Ergänzt die Namen von Datenbank, Institution, Abteilung, Disziplin und Sammlung sowie den Disziplinstyp. Damit kann Ihre Organisation identifiziert werden.',
+      'Standardmässig enthalten die Nutzungsstatistiken die Namen von Datenbank, Institution, Abteilung, Disziplin und Sammlung sowie den Disziplinstyp. Diese Angaben können Ihre Organisation identifizieren.',
     'es-es':
-      'Añade los nombres de la base de datos, institución, división, disciplina y colección, y el tipo de disciplina. Estos datos pueden identificar a su organización.',
+      'Por defecto, las estadísticas de uso incluyen los nombres de la base de datos, la institución, la división, la disciplina y la colección, así como el tipo de disciplina. Estos datos pueden identificar a su organización.',
     'fr-fr':
-      'Ajoute les noms de la base de données, de l’institution, de la division, de la discipline et de la collection, ainsi que le type de discipline. Ces données peuvent identifier votre organisation.',
+      'Par défaut, les statistiques d’utilisation incluent les noms de la base de données, de l’institution, de la division, de la discipline et de la collection, ainsi que le type de discipline. Ces données peuvent identifier votre organisation.',
     'hr-hr':
-      'Dodaje nazive baze podataka, ustanove, odjela, discipline i zbirke te vrstu discipline. Ovi podaci mogu otkriti identitet vaše organizacije.',
-    nb: 'Legger til navn på database, institusjon, avdeling, fagområde og samling samt type fagområde. Opplysningene kan identifisere organisasjonen din.',
+      'Statistika korištenja prema zadanim postavkama uključuje nazive baze podataka, ustanove, odjela, discipline i zbirke te vrstu discipline. Ti podaci mogu otkriti identitet vaše organizacije.',
+    nb: 'Som standard inneholder bruksstatistikken navn på database, institusjon, avdeling, fagområde og samling samt type fagområde. Opplysningene kan identifisere organisasjonen din.',
     'pt-br':
-      'Adiciona os nomes do banco de dados, instituição, divisão, disciplina e coleção, além do tipo de disciplina. Esses dados podem identificar sua organização.',
+      'Por padrão, as estatísticas de uso incluem os nomes do banco de dados, da instituição, da divisão, da disciplina e da coleção, além do tipo de disciplina. Esses dados podem identificar sua organização.',
     'ru-ru':
-      'Добавляет названия базы данных, учреждения, подразделения, дисциплины и коллекции, а также тип дисциплины. По этим данным можно определить вашу организацию.',
+      'По умолчанию статистика использования включает названия базы данных, учреждения, подразделения, дисциплины и коллекции, а также тип дисциплины. По этим данным можно определить вашу организацию.',
     'uk-ua':
-      'Додає назви бази даних, установи, підрозділу, дисципліни й колекції, а також тип дисципліни. Ці відомості можуть ідентифікувати вашу організацію.',
+      'За замовчуванням статистика використання містить назви бази даних, установи, підрозділу, дисципліни й колекції, а також тип дисципліни. За цими даними можна визначити вашу організацію.',
   },
   shortcutConflict: {
     'en-us':

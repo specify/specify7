@@ -47,7 +47,7 @@ def _collector():
 
 
 def _preferences(name, **scope):
-    # Specify omits defaults. Usage defaults to on, organization sharing to off.
+    # Specify omits defaults. Both usage and organization sharing default to on.
     try:
         row = Spappresourcedata.objects.get(
             spappresource__name=name, spappresource__mimetype="application/json", **scope
@@ -130,7 +130,7 @@ def relay_usage(request):
         payload = dict(schema=1, delivery_id=str(uuid4()), release=version[1] if version else "unknown",
                        counters=[dict(_tools()[k], count=n) for k, n in counts.items()])
         if (request.headers.get("X-Specify-Organization") == "1"
-                and admin.get("organization") is True and user.get("organization") is True):
+                and admin.get("organization", True) is True and user.get("organization", True) is True):
             if names := _organization(request.specify_collection):
                 payload["organization"] = names
         status, reason = _send(target, payload)
