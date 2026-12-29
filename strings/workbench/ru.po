@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: support@specifysoftware.org\n"
-"PO-Revision-Date: 2026-12-28 01:54+0000\n"
+"PO-Revision-Date: 2026-12-30 00:24+0000\n"
 "Last-Translator: Google Translate <noreply-mt-google-translate@weblate.org>\n"
 "Language-Team: Russian <https://hosted.weblate.org/projects/specify-7/"
 "workbench/ru/>\n"
@@ -47,7 +47,7 @@ msgstr "Проверить"
 #: components/WorkBench/Status.tsx:78
 #, fuzzy
 msgid "validation"
-msgstr "Валидация"
+msgstr "Проверка"
 
 #. Used in: Components > Attachments Bulk Import > Upload ⬤ Components > Attachments Bulk Import > Utils ⬤ Attachments Bulk Import > __tests__ > Attachment Permissions ⬤ Components > Molecules > Sync Attachment Picker ⬤ Components > Wb Utils > Dataset Variants
 #: components/AttachmentsBulkImport/Upload.tsx:217
@@ -119,7 +119,7 @@ msgstr "Проверка в реальном времени"
 #: components/WbActions/WbValidate.tsx:66
 #, fuzzy
 msgid "dataCheckOn"
-msgstr "Проверка в реальном времени: включена"
+msgstr "Проверка в реальном времени: включена."
 
 #. Used in: Components > Preferences > User Definitions
 #: components/Preferences/UserDefinitions.tsx:2168
@@ -280,7 +280,7 @@ msgstr "Удалить этот набор данных?"
 msgid "deleteDataSetDescription"
 msgstr ""
 "Удаление набора данных приводит к его окончательному удалению, а вместе с "
-"ним и план загрузки. Это сопоставление данных больше не будет доступно для "
+"ним и план загрузки. Это сопоставление больше не будет доступно для "
 "повторного использования с другими наборами данных. После удаления "
 "возможность отката будет недоступна."
 
@@ -327,8 +327,8 @@ msgstr "Изменения в этом наборе данных не были �
 #, fuzzy
 msgid "noMatchErrorMessage"
 msgstr ""
-"Для таблицы, которая должна соответствовать условию, не найдено ни одной "
-"записи."
+"Для таблицы, требующей обязательного соответствия, не найдена "
+"соответствующая запись."
 
 #. Used in: Components > Work Bench > Wb Validation
 #: components/WorkBench/WbValidation.tsx:383
@@ -1029,7 +1029,7 @@ msgstr "Количество новых записей, которые буду�
 #: components/WorkBench/Results.tsx:27
 #, fuzzy
 msgid "recordsCreated"
-msgstr "Новые записи"
+msgstr "Новые рекорды"
 
 #. Used in: Components > Wb Actions > Wb Upload ⬤ Components > Wb Actions > Index ⬤ Components > Work Bench > Results
 #: components/WbActions/WbUpload.tsx:171
