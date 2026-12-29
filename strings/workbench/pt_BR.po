@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: support@specifysoftware.org\n"
-"PO-Revision-Date: 2026-12-28 01:53+0000\n"
+"PO-Revision-Date: 2026-12-30 00:24+0000\n"
 "Last-Translator: Google Translate <noreply-mt-google-translate@weblate.org>\n"
 "Language-Team: Portuguese (Brazil) <https://hosted.weblate.org/projects/"
 "specify-7/workbench/pt_BR/>\n"
@@ -158,7 +158,7 @@ msgstr "Substituir"
 #: components/WbUtils/index.tsx:78
 #, fuzzy
 msgid "replacementValue"
-msgstr "Valor de reposição"
+msgstr "Valor de substituição"
 
 #. Used in: Components > Specify Network Collection > Setup ⬤ Components > Wb Utils > Index
 #: components/SpecifyNetworkCollection/Setup.tsx:69
@@ -282,8 +282,8 @@ msgid "deleteDataSetDescription"
 msgstr ""
 "A exclusão de um conjunto de dados remove permanentemente o conjunto e seu "
 "plano de upload. Esse mapeamento não estará mais disponível para "
-"reutilização com outros conjuntos de dados. Uma vez excluído, o recurso de "
-"reversão não estará mais disponível."
+"reutilização com outros conjuntos de dados. Uma vez excluído, o processo de "
+"reversão não será mais possível."
 
 #. Used in: Components > Work Bench > Data Set Meta
 #: components/WorkBench/DataSetMeta.tsx:131
@@ -616,7 +616,7 @@ msgstr "Encontre apenas células inteiras"
 #: components/WorkBench/AdvancedSearch.tsx:151
 #, fuzzy
 msgid "matchCase"
-msgstr "estojo de fósforo"
+msgstr "Caixa de fósforos"
 
 #. Used in: Components > Work Bench > Advanced Search
 #: components/WorkBench/AdvancedSearch.tsx:158
