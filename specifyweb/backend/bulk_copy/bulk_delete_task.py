@@ -1,6 +1,7 @@
 import hashlib
 import json
 import logging
+from graphlib import TopologicalSorter
 
 from django.core.exceptions import BadRequest
 from django.db import transaction
@@ -23,7 +24,8 @@ from specifyweb.backend.trees.utils import get_treedef_scope_filters
 from specifyweb.specify import models as spmodels
 from specifyweb.specify.api.crud import delete_resource, get_model, get_object_or_404
 from specifyweb.specify.api.filter_by_col import filter_by_collection
-from specifyweb.specify.models_utils.load_datamodel import DoesNotExistError
+from specifyweb.specify.datamodel import is_tree_table
+from specifyweb.specify.models_utils.load_datamodel import DoesNotExistError, Relationship
 
 logger = logging.getLogger(__name__)
 
@@ -192,23 +194,36 @@ def _parse_delete_query(
             raise ValueError('Cannot filter a formatted relationship by value.')
 
     try:
+        # Pair each parsed field with its string ID in fields_from_json order.
+        raw_fields = sorted(raw_fields, key=lambda raw: raw['position'])
         fields = fields_from_json(raw_fields)
         selection = parse_selection(spquery.get('selection'))
     except (KeyError, TypeError, AttributeError, AssertionError, DoesNotExistError, BadRequest) as exc:
         raise ValueError('Invalid bulk delete query.') from exc
 
-    for field in fields:
+    for raw, field in zip(raw_fields, fields):
         if field.fieldspec.root_table.tableId != table_id:
             raise ValueError('Bulk delete requires query fields for the target table.')
         if any(step is None for step in field.fieldspec.join_path):
             raise ValueError('Unknown query relationship.')
+        # The parser can return the previous join for an unknown field.
+        # Formatted relationships can end in the relationship name, the
+        # related table name (legacy queries) or an empty string.
+        terminal = raw['stringid'].split('.', 2)[-1].lower()
+        resolved = field.fieldspec.get_field()
+        if terminal and (
+            resolved is None
+            or isinstance(resolved, Relationship)
+            and terminal not in (resolved.name.lower(), resolved.relatedModelName.lower())
+        ):
+            raise ValueError('Unknown query field.')
         if type(field.op_num) is not int or not 0 <= field.op_num < len(QueryOps.OPERATIONS):
             raise ValueError('Invalid query operation.')
         if type(field.sort_type) is not int or not 0 <= field.sort_type < len(QuerySort.SORT_TYPES):
             raise ValueError('Invalid query sort order.')
         # Formatted rows can have no field, but a filter on a missing field
         # would be silently ignored and could widen the deletion.
-        if field.fieldspec.get_field() is None and (
+        if resolved is None and (
             field.op_num != 8 or field.negate or field.value
         ):
             raise ValueError('Unknown query filter field.')
@@ -264,6 +279,29 @@ def _deletion_targets(collection, model):
     return filter_by_collection(model.objects.all(), collection, strict=False)
 
 
+def _container_delete_order(targets, ids: list[int]) -> list[int]:
+    """Order selected containers child first, even across unselected parents."""
+    selected = set(ids)
+    pending = selected
+    seen: set[int] = set()
+    order = TopologicalSorter[int]()
+    while pending:
+        parents = dict(
+            targets.select_for_update().filter(pk__in=pending).values_list('pk', 'parent_id')
+        )
+        if len(parents) != len(pending):
+            raise Http404
+        seen.update(pending)
+        pending = set()
+        for child, parent in parents.items():
+            order.add(child)
+            if parent is not None:
+                order.add(parent, child)
+                if parent not in seen:
+                    pending.add(parent)
+    return [pk for pk in order.static_order() if pk in selected]
+
+
 @transaction.atomic
 @defer_attachment_file_deletion()
 def do_bulk_delete(
@@ -311,6 +349,17 @@ def do_bulk_delete(
     # so an ID from another collection aborts the transaction.
     targets = _deletion_targets(collection, model)
     total = len(ids)
+    if total > 1 and is_tree_table(model.specify_model):
+        # A parent cascades to its descendants. Delete selected descendants
+        # first so each selected node is checked and audited exactly once.
+        ids = list(
+            targets.select_for_update().filter(pk__in=ids)
+            .order_by('-rankid', 'pk').values_list('pk', flat=True)
+        )
+        if len(ids) != total:
+            raise Http404
+    elif total > 1 and model is spmodels.Container:
+        ids = _container_delete_order(targets, ids)
     for current, record_id in enumerate(ids, start=1):
         # delete_resource raises an exception on failure, causing
         # the entire transaction to roll back.

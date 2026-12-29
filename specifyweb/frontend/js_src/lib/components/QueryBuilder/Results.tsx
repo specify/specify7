@@ -274,6 +274,8 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
   currentResultsRef.current = results;
   const executedQueryRef = React.useRef(props.executedQuery);
   executedQueryRef.current = props.executedQuery;
+  const [staleQuery, setStaleQuery] = React.useState<ExecutedQuery>();
+  const [recountingQuery, setRecountingQuery] = React.useState<ExecutedQuery>();
   const previousRefreshToken = React.useRef(refreshToken);
   const refreshGenerationRef = React.useRef(0);
 
@@ -299,6 +301,9 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
     )
       return;
     previousRefreshToken.current = refreshToken;
+    // A split form save can remove a selected ID from the query even
+    // after the visible pages have refreshed.
+    setStaleQuery(props.executedQuery);
     const currentResults = currentResultsRef.current;
     if (
       !Array.isArray(currentResults) ||
@@ -471,7 +476,7 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
     scrollerRef
   );
 
-  const undefinedResult = results?.indexOf(undefined);
+  const undefinedResult = results?.findIndex((row) => row === undefined);
   const loadedResults = (
     undefinedResult === -1 ? results : results?.slice(0, undefinedResult)
   ) as RA<QueryResultRow> | undefined;
@@ -480,95 +485,106 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
   const deletingRef = React.useRef<Set<number>>(new Set()); // Track recent deleted IDs to prevent duplicate deletion
   const deleteCountGenerationRef = React.useRef(0);
 
-  // TEST: try deleting while records are being fetched
-  /**
-   * Note: this may be called with a recordId that is not part of query results
-   */
+  const removeDeletedRows = React.useCallback(
+    (deleted: ReadonlySet<number>): boolean => {
+      let removed = 0;
+      setResults((rows) => {
+        if (rows === undefined) return undefined;
+        // Cache gaps are unloaded rows. Shift each page by the number of
+        // deleted rows before it, without compacting the gaps with filter().
+        const remaining: Array<QueryResultRow | undefined> = [];
+        rows.forEach((row, index) => {
+          const id = row?.[queryIdField];
+          if (typeof id === 'number' && deleted.has(id)) removed++;
+          else remaining[index - removed] = row;
+        });
+        remaining.length = rows.length - removed;
+        if (resultsRef !== undefined) resultsRef.current = remaining;
+        return remaining;
+      });
+      if (removed === 0 && explicitSelection === undefined) return false;
+      setTotalCount((totalCount) =>
+        totalCount === undefined ? undefined : Math.max(0, totalCount - removed)
+      );
+      if (explicitSelection !== undefined && fetchCount !== undefined) {
+        const executedQuery = props.executedQuery;
+        const generation = ++deleteCountGenerationRef.current;
+        const isCurrent = (): boolean =>
+          executedQueryRef.current === executedQuery &&
+          generation === deleteCountGenerationRef.current;
+        setRecountingQuery(executedQuery);
+        fetchCount()
+          .then(async (count) => {
+            if (!isCurrent()) return;
+            // A cascade can remove any row, including one on the first page.
+            // A different count invalidates both cached rows and page offsets.
+            if (count === 0) setResults([]);
+            else if (
+              fetchResults !== undefined &&
+              (totalCount === undefined || count !== totalCount - removed)
+            ) {
+              const page = await fetchResults(0);
+              if (!isCurrent()) return;
+              setResults(page);
+            }
+            setTotalCount(count);
+            setRecountingQuery(undefined);
+          })
+          .catch((error) => {
+            if (!isCurrent()) return;
+            setStaleQuery(executedQuery);
+            setRecountingQuery(undefined);
+            softFail(error);
+          });
+      }
+      return true;
+    },
+    [
+      resultsRef,
+      setResults,
+      setTotalCount,
+      totalCount,
+      explicitSelection,
+      fetchCount,
+      fetchResults,
+      props.executedQuery,
+    ]
+  );
+
   const handleDelete = React.useCallback(
     (recordId: number): void => {
-      if (deletingRef.current.has(recordId)) return; // Prevents duplicate deletion calls for the same record
+      if (deletingRef.current.has(recordId)) return;
+      if (!removeDeletedRows(new Set([recordId]))) return;
       deletingRef.current.add(recordId);
-
-      let removeCount = 0;
-      function newResults(results: RA<QueryResultRow | undefined> | undefined) {
-        if (!Array.isArray(results) || totalCount === undefined) return;
-        const newResults = results.filter(
-          (result) => result?.[queryIdField] !== recordId
-        );
-        removeCount = results.length - newResults.length;
-        if (resultsRef !== undefined) resultsRef.current = newResults;
-        return newResults;
-      }
-      setResults(newResults);
-      // Delete deletingRef if no records are able to be removed
-      if (removeCount === 0 && explicitSelection === undefined) {
-        deletingRef.current.delete(recordId);
-        return;
-      }
-      setTotalCount((totalCount) =>
-        totalCount === undefined
-          ? undefined
-          : Math.max(0, totalCount - removeCount)
-      );
       const newSelectedRows = (selectedRows: ReadonlySet<number>) =>
         new Set(Array.from(selectedRows).filter((id) => id !== recordId));
       setSelectedRows(newSelectedRows(selectedRows));
       if (explicitSelection !== undefined) {
         setExplicitSelection?.({
           ...explicitSelection,
-          ids: new Set(
-            Array.from(explicitSelection.ids).filter((id) => id !== recordId)
-          ),
+          ids: newSelectedRows(explicitSelection.ids),
         });
-      }
-      if (explicitSelection !== undefined && fetchCount !== undefined) {
-        const executedQuery = props.executedQuery;
-        const generation = ++deleteCountGenerationRef.current;
-        fetchCount()
-          .then((count) => {
-            if (
-              executedQueryRef.current === executedQuery &&
-              generation === deleteCountGenerationRef.current
-            )
-              setTotalCount(count);
-          })
-          .catch(softFail);
       }
       setTimeout(() => deletingRef.current.delete(recordId), 100); // Remove the record from the deletingRef
     },
     [
-      resultsRef,
+      removeDeletedRows,
       selectedRows,
-      setResults,
       setSelectedRows,
-      setTotalCount,
-      totalCount,
       explicitSelection,
       setExplicitSelection,
-      fetchCount,
-      props.executedQuery,
     ]
   );
 
   const [deletePending, queueDelete, unverifiedQuery] = useBulkDeleteJob(
     ({ recordIds: ids, executedQuery }) => {
       if (executedQuery !== props.executedQuery) return;
-      deleteCountGenerationRef.current++;
       const deleted = new Set(ids);
       if (deleted.size === 0) {
+        deleteCountGenerationRef.current++;
         setResults([]);
         setTotalCount(0);
-      } else {
-        const remaining = results?.filter((row) => {
-          const id = row?.[queryIdField];
-          return typeof id !== 'number' || !deleted.has(id);
-        });
-        const removed = (results?.length ?? 0) - (remaining?.length ?? 0);
-        setResults(remaining);
-        setTotalCount((count) =>
-          count === undefined ? undefined : Math.max(0, count - removed)
-        );
-      }
+      } else removeDeletedRows(deleted);
       setSelectedRows(new Set());
       // A user may have changed their selection while the worker was running.
       setExplicitSelection?.(
@@ -826,9 +842,12 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
                 executedQuery={selectedQuery.query}
                 isQueryStale={
                   props.isQueryStale === true ||
+                  staleQuery === selectedQuery.query ||
                   unverifiedQuery?.executedQuery === selectedQuery.query
                 }
-                isPending={deletePending}
+                isPending={
+                  deletePending || recountingQuery === selectedQuery.query
+                }
                 onQueued={queueDelete}
               />
             ) : undefined}
@@ -899,6 +918,7 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
                     })}
                 table={table}
                 onDelete={handleDelete}
+                onSaved={(): void => setStaleQuery(props.executedQuery)}
               />
             )}
           </>

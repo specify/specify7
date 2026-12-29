@@ -187,15 +187,11 @@ def delete_obj(obj, deleter: Callable[[Any, Any], None] | None=None, version=Non
     
     if hasattr(obj, 'pre_constraints_delete'):
         obj.pre_constraints_delete()
-    # Tree nodes are deleted through the database cascade when their parent is
-    # deleted. Audit those descendants explicitly because Django's collector
-    # does not invoke the API deleter for cascaded objects.
+    # Tree nodes and nested containers cascade when their parent is deleted.
+    # Django's collector does not invoke the API deleter for those descendants.
     model_fields = {field.name for field in obj._meta.get_fields()}
     is_tree_model = 'parent' in model_fields and 'rankid' in model_fields
-    if (
-        deleter
-        and is_tree_model
-    ):
+    if deleter and (is_tree_model or isinstance(obj, models.Container)):
         collector = Collector(using=obj._state.db)
         collector.collect([obj])
         descendants = {

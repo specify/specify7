@@ -33,6 +33,7 @@ from specifyweb.specify.models import (
     Collectionobjectattachment,
     Collectionobjectattribute,
     Collectionobjecttype,
+    Container,
     Determination,
     Otheridentifier,
     Project,
@@ -1026,6 +1027,113 @@ class TestBulkDeleteTask(SQLAlchemySetup):
 
         self.assert_deleted()
 
+    def make_taxon_branch(self):
+        branch = []
+        rank = None
+        for index, name in enumerate(("Parent", "Child", "Grandchild"), start=1):
+            rank = Taxontreedefitem.objects.create(
+                treedef=self.taxontreedef, name=name, rankid=index, parent=rank
+            )
+            branch.append(Taxon.objects.create(
+                name=name, definition=self.taxontreedef, definitionitem=rank,
+                rankid=index, parent=branch[-1] if branch else None,
+            ))
+        return [node.pk for node in branch]
+
+    def assert_taxon_batch(self, branch, **body):
+        check = self.check_blockers("Taxon", **body)
+        self.assertEqual(check.status_code, 200)
+        preview = check.json()
+        self.assertFalse(preview["blocked"])
+        self.assertEqual(preview["count"], 2)
+        self.assertEqual(preview["related"], {"Taxon": 1})
+        bulk_delete_task(
+            self.collection.id, self.specifyuser.id, self.agent.id, "Taxon",
+            body.get("ids", []), body.get("query"), preview.get("target_digest"),
+            body.get("record_set_id"),
+        )
+        self.assertFalse(Taxon.objects.filter(pk__in=branch).exists())
+        audits = Spauditlog.objects.filter(
+            action=auditcodes.REMOVE, tablenum=Taxon.specify_model.tableId, recordid__in=branch
+        )
+        self.assertCountEqual(audits.values_list("recordid", flat=True), branch)
+        message = json.loads(Message.objects.filter(user=self.specifyuser).latest("id").content)
+        self.assertEqual(message["count"], 2)
+
+    def test_selected_taxon_parent_and_child_are_deleted_once(self):
+        branch = self.make_taxon_branch()
+        self.assert_taxon_batch(branch, ids=branch[:2])
+
+    def test_whole_query_can_delete_overlapping_taxa(self):
+        branch = self.make_taxon_branch()
+        query = get_simple_query(self.specifyuser)
+        query.update(contextname="Taxon", contexttableid=Taxon.specify_model.tableId)
+        query["fields"][0].update(
+            QueryFieldSpec.from_path(["Taxon", "name"]).to_spquery_attrs(),
+            operstart=10, startvalue="Parent,Child",
+        )
+        self.assert_taxon_batch(branch, query=query)
+
+    def test_record_set_can_delete_overlapping_taxa(self):
+        branch = self.make_taxon_branch()
+        record_set = self.make_record_set(dbtableid=Taxon.specify_model.tableId)
+        for pk in branch[:2]:
+            record_set.recordsetitems.create(recordid=pk)
+        self.assert_taxon_batch(branch, record_set_id=record_set.pk)
+        self.assertFalse(record_set.recordsetitems.exists())
+
+    def test_missing_taxon_aborts_before_deleting_a_parent(self):
+        branch = self.make_taxon_branch()
+        progress = Mock()
+        with self.assertRaises(Http404):
+            do_bulk_delete(
+                self.collection, self.agent, "Taxon", [branch[0], max(branch) + 1],
+                progress=progress,
+            )
+        progress.assert_not_called()
+        self.assertEqual(Taxon.objects.filter(pk__in=branch).count(), 3)
+
+    def make_container(self, parent=None):
+        return Container.objects.create(collectionmemberid=self.collection.pk, parent=parent)
+
+    def test_container_ancestors_cascade_across_unselected_containers(self):
+        parent = self.make_container()
+        child = self.make_container(parent)
+        grandchild = self.make_container(child)
+        other = self.make_container()
+        targets = [parent.pk, grandchild.pk]
+        preview = self.check_blockers("Container", ids=targets)
+        self.assertEqual(preview.status_code, 200)
+        self.assertFalse(preview.json()["blocked"])
+        self.assertEqual(
+            do_bulk_delete(self.collection, self.agent, "Container", targets), 2
+        )
+        self.assertFalse(Container.objects.filter(pk__in=[*targets, child.pk]).exists())
+        self.assertTrue(Container.objects.filter(pk=other.pk).exists())
+        audits = Spauditlog.objects.filter(
+            action=auditcodes.REMOVE, tablenum=Container.specify_model.tableId,
+            recordid__in=[*targets, child.pk, other.pk],
+        )
+        self.assertCountEqual(audits.values_list("recordid", flat=True), [*targets, child.pk])
+        child_audit = audits.get(recordid=child.pk)
+        self.assertEqual(child_audit.parentrecordid, parent.pk)
+        self.assertEqual(child_audit.createdbyagent_id, self.agent.pk)
+
+    def test_blocked_container_rolls_back_descendants_and_audits(self):
+        parent = self.make_container()
+        child = self.make_container(parent)
+        grandchild = self.make_container(child)
+        Collectionobject.objects.filter(pk=self.collectionobjects[0].pk).update(container=parent)
+        ids = [parent.pk, child.pk, grandchild.pk]
+        progress = Mock()
+        with self.assertRaises(ProtectedError):
+            do_bulk_delete(self.collection, self.agent, "Container", ids[:2], progress=progress)
+        progress.assert_called_once_with(1, 2)
+        self.assertEqual(Container.objects.filter(pk__in=ids).count(), 3)
+        self.assertFalse(Spauditlog.objects.filter(
+            action=auditcodes.REMOVE, tablenum=Container.specify_model.tableId, recordid__in=ids
+        ).exists())
+
     def test_taxon_in_a_collection_object_type_tree_is_in_scope(self):
         rank = Taxontreedefitem.objects.create(
             treedef=self.taxontreedef, name="Species", rankid=1
@@ -1101,6 +1209,9 @@ class TestBulkDeleteTask(SQLAlchemySetup):
             with_field(isrelfld="false", operstart=1, startvalue="ABC"),
             with_field(isrelfld=True, operstart=1, startvalue="ABC"),
             with_field(stringid="1.collectionobject.noSuchField", operstart=1, startvalue="ABC"),
+            with_field(stringid="1,5-createdByAgent.agent.noSuchField", operstart=1, startvalue="ABC"),
+            with_field(stringid="1,5-createdByAgent.agent.noSuchField"),
+            with_field(stringid="1,5-createdByAgent.agent.noSuchField", isrelfld=True),
         ]
         with (
             patch.object(bulk_delete_task, "apply_async") as enqueue,
@@ -1127,6 +1238,27 @@ class TestBulkDeleteTask(SQLAlchemySetup):
         query["fields"].append(
             {**field, "stringid": "1.collectionobject.", "fieldname": "", "position": 1}
         )
+        target = self.collectionobjects[0]
+        field.update(operstart=1, startvalue=target.catalognumber)
+        self.run_delete(query)
+        self.assert_deleted(target)
+
+    def test_formatted_relationship_can_display_filtered_query_results(self):
+        query = get_simple_query(self.specifyuser)
+        field = query["fields"][0]
+        for position, stringid in enumerate((
+            "1,5-createdByAgent.agent.createdByAgent",
+            "1,5-createdByAgent.agent.agent",
+            "1,5-createdByAgent.agent.",
+            "1,10,2.locality.locality",
+        ), start=1):
+            query["fields"].append({
+                **field,
+                "stringid": stringid,
+                "fieldname": stringid.split(".")[-1],
+                "isrelfld": True,
+                "position": position,
+            })
         target = self.collectionobjects[0]
         field.update(operstart=1, startvalue=target.catalognumber)
         self.run_delete(query)
