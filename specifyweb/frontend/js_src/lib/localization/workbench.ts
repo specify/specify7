@@ -44,7 +44,7 @@ export const wbText = createDictionary({
   },
   validation: {
     'en-us': 'Validation',
-    'ru-ru': 'Валидация',
+    'ru-ru': 'Проверка',
     'es-es': 'Validación',
     'fr-fr': 'Validation',
     'uk-ua': 'Перевірка',
@@ -154,7 +154,7 @@ export const wbText = createDictionary({
   },
   dataCheckOn: {
     'en-us': 'Live Validation: On',
-    'ru-ru': 'Проверка в реальном времени: включена',
+    'ru-ru': 'Проверка в реальном времени: включена.',
     'es-es': 'Validación en vivo: En',
     'fr-fr': 'Validation en direct : activée',
     'uk-ua': 'Перевірка в реальному часі: увімкнено',
@@ -233,7 +233,7 @@ export const wbText = createDictionary({
     'fr-fr': 'valeur de remplacement',
     'uk-ua': 'Вартість заміщення',
     'de-ch': 'Wiederbeschaffungswert',
-    'pt-br': 'Valor de reposição',
+    'pt-br': 'Valor de substituição',
     'hr-hr': 'Zamjenska vrijednost',
     nb: 'Ny verdi',
   },
@@ -398,7 +398,7 @@ export const wbText = createDictionary({
     'pt-br':
       'A reversão removerá os novos registros de dados que este conjunto de dados adicionou ao banco de dados Specify. A reversão completa será cancelada se algum dos dados carregados tiver sido referenciado (reutilizado) por outros registros de dados desde o seu carregamento.',
     'hr-hr':
-      'Vraćanje će ukloniti nove zapise podataka koje je ovaj skup podataka dodao u bazu podataka Specify. Cijelo vraćanje bit će otkazano ako su bilo koji od prenesenih podataka referencirani (ponovno korišteni) od strane drugih zapisa podataka od njihovog prijenosa.',
+      'Vraćanje unatrag uklonit će nove zapise podataka koje je ovaj skup podataka dodao u bazu podataka Specify. Cijelo vraćanje unatrag bit će otkazano ako su bilo koji od prenesenih podataka referencirani (ponovno korišteni) od strane drugih zapisa podataka od njihovog prijenosa.',
     nb: 'Tilbakerulling vil fjerne de nye datapostene som dette datasettet la til i Specify-databasen. Hele tilbakerullingen vil bli avbrutt hvis noen av de opplastede dataene har blitt referert til (gjenbrukt) av andre dataposter siden de ble lastet opp.',
   },
   startUpload: {
@@ -446,7 +446,7 @@ export const wbText = createDictionary({
     'en-us':
       'Deleting a data set permanently removes it and its upload plan. This mapping will no longer be available for re-use with other data sets. Once deleted, rollback will no longer be an option.',
     'ru-ru':
-      'Удаление набора данных приводит к его окончательному удалению, а вместе с ним и план загрузки. Это сопоставление данных больше не будет доступно для повторного использования с другими наборами данных. После удаления возможность отката будет недоступна.',
+      'Удаление набора данных приводит к его окончательному удалению, а вместе с ним и план загрузки. Это сопоставление больше не будет доступно для повторного использования с другими наборами данных. После удаления возможность отката будет недоступна.',
     'es-es':
       'Al eliminar un conjunto de datos, este se elimina permanentemente, junto con su plan de carga. Esta asignación ya no estará disponible para su reutilización con otros conjuntos de datos. Una vez eliminado, la opción de revertir los cambios ya no estará disponible.',
     'fr-fr':
@@ -456,7 +456,7 @@ export const wbText = createDictionary({
     'de-ch':
       'Durch das Löschen eines Datensatzes werden dieser und sein Upload-Plan endgültig entfernt. Diese Zuordnung kann dann nicht mehr für andere Datensätze wiederverwendet werden. Nach dem Löschen ist ein Zurücksetzen nicht mehr möglich.',
     'pt-br':
-      'A exclusão de um conjunto de dados remove permanentemente o conjunto e seu plano de upload. Esse mapeamento não estará mais disponível para reutilização com outros conjuntos de dados. Uma vez excluído, o recurso de reversão não estará mais disponível.',
+      'A exclusão de um conjunto de dados remove permanentemente o conjunto e seu plano de upload. Esse mapeamento não estará mais disponível para reutilização com outros conjuntos de dados. Uma vez excluído, o processo de reversão não será mais possível.',
     'hr-hr':
       'Trajnim brisanjem skupa podataka uklanja se on i njegov plan prijenosa. Ovo mapiranje više neće biti dostupno za ponovnu upotrebu s drugim skupovima podataka. Nakon brisanja, vraćanje na prethodno stanje više neće biti moguće.',
     nb: 'Hvis du sletter et datasett permanent, fjernes det og opplastingsplanen. Denne tilordningen vil ikke lenger være tilgjengelig for gjenbruk med andre datasett. Når den er slettet, vil det ikke lenger være mulig å rulle tilbake.',
@@ -540,7 +540,7 @@ export const wbText = createDictionary({
   noMatchErrorMessage: {
     'en-us': 'No matching record for must-match table.',
     'ru-ru':
-      'Для таблицы, которая должна соответствовать условию, не найдено ни одной записи.',
+      'Для таблицы, требующей обязательного соответствия, не найдена соответствующая запись.',
     'es-es':
       'No se encontró ningún registro coincidente en la tabla de coincidencia obligatoria.',
     'fr-fr':
@@ -1106,7 +1106,7 @@ export const wbText = createDictionary({
     'fr-fr': 'Étui de correspondance',
     'uk-ua': 'Збіг регістру',
     'de-ch': 'Streichholzgehäuse',
-    'pt-br': 'estojo de fósforo',
+    'pt-br': 'Caixa de fósforos',
     'hr-hr': 'Velika i mala slova',
     nb: 'Match-etuiet',
   },
@@ -1194,7 +1194,7 @@ export const wbText = createDictionary({
     'fr-fr': 'Importer un fichier pour créer un nouvel ensemble de données',
     'uk-ua': 'Імпорт файлу для створення нового набору даних',
     'de-ch':
-      'Importieren Sie eine Datei, um einen neuen Datensatz zu erstellen.',
+      'Importieren Sie eine Datei, um einen neuen Datensatz zu erstellen',
     'pt-br': 'Importe um arquivo para criar um novo conjunto de dados.',
     'hr-hr': 'Uvoz datoteke za stvaranje novog skupa podataka',
     nb: 'Importer en fil for å opprette et nytt datasett',
@@ -1699,7 +1699,7 @@ export const wbText = createDictionary({
     'es-es': 'Se produjo un error durante {operationName:string}',
     'fr-fr': "Une erreur s'est produite pendant {operationName:string}",
     'uk-ua': 'Помилка сталася під час {operationName:string}',
-    'de-ch': 'Fehler während {operationName:string}',
+    'de-ch': 'Während {operationName:string} ist ein Fehler aufgetreten.',
     'pt-br': 'Ocorreu um erro durante {operationName:string}',
     'hr-hr': 'Došlo je do pogreške tijekom {operationName:string}',
     nb: 'Det oppsto en feil under {operationName:string}',
@@ -1849,7 +1849,7 @@ export const wbText = createDictionary({
     'es-es': 'Nuevos récords',
     'fr-fr': 'Nouveaux records',
     'pt-br': 'Novos recordes',
-    'ru-ru': 'Новые записи',
+    'ru-ru': 'Новые рекорды',
     'uk-ua': 'Нові рекорди',
     'hr-hr': 'Novi rekordi',
     nb: 'Nye rekorder',
