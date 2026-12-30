@@ -133,11 +133,11 @@ describe('Without permission to edit shared statistics', () => {
     const sharedPages = within(getSharedSection()).getAllByRole('listitem');
     expect(sharedPages.length).toBeGreaterThan(0);
     sharedPages.forEach((page) => {
-      const pencil = within(page).getByRole('button', {
-        name: commonText.edit(),
-      });
-      expect(pencil).toBeDisabled();
-      expect(pencil).toHaveClass('invisible');
+      expect(
+        within(page).queryByRole('button', {
+          name: commonText.edit(),
+        })
+      ).not.toBeInTheDocument();
     });
   });
 

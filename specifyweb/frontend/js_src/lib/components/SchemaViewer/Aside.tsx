@@ -1,52 +1,67 @@
 import React from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 
-import { Link } from '../Atoms/Link';
-import { useFrozenCategory } from '../Preferences/Aside';
+import { schemaText } from '../../localization/schema';
+import { icons } from '../Atoms/Icons';
+import { genericTables } from '../DataModel/tables';
+import { SectionSidebar } from '../Molecules/SectionSidebar';
+import { TableIcon } from '../Molecules/TableIcon';
 import { locationToState } from '../Router/RouterState';
-import { getSchemaViewerTables } from './Table';
+import { schemaViewerTopId } from './index';
 
 export function SchemaViewerAside({
   activeCategory,
 }: {
   readonly activeCategory: number | undefined;
 }): JSX.Element {
-  const tables = React.useMemo(getSchemaViewerTables, []);
-  const [freezeCategory, setFreezeCategory] = useFrozenCategory();
-  const currentIndex = freezeCategory ?? activeCategory;
+  const tables = React.useMemo(() => Object.values(genericTables), []);
   const navigate = useNavigate();
   const location = useLocation();
-  const state = locationToState(location, 'BackgroundLocation');
-  const isInOverlay = typeof state === 'object';
+  const isInOverlay =
+    typeof locationToState(location, 'BackgroundLocation') === 'object';
+  const active =
+    activeCategory === undefined
+      ? schemaViewerTopId
+      : tables[activeCategory]?.name.toLowerCase();
+  React.useEffect(() => {
+    if (!isInOverlay && activeCategory !== undefined && active !== undefined)
+      navigate(`/specify/data-model/#${active}`, { replace: true });
+  }, [active, activeCategory, isInOverlay, navigate]);
 
-  React.useEffect(
-    () =>
-      isInOverlay || activeCategory === undefined
-        ? undefined
-        : navigate(`/specify/data-model/#${tables[activeCategory].name[0]}`, {
-            replace: true,
-          }),
-    [isInOverlay, tables, activeCategory, navigate]
-  );
-
+  const jump = (id: string): void => {
+    document.getElementById(id)?.scrollIntoView({ block: 'start' });
+    if (!isInOverlay) navigate(`/specify/data-model/#${id}`, { replace: true });
+  };
   return (
-    <aside
-      className={`
-        left-0 hidden min-w-fit flex-1 flex-col divide-y-4
-        divide-[color:var(--form-background)] overflow-y-auto md:flex
-      `}
-    >
-      {tables.map(({ name: [tableName, jsxName] }, index) => (
-        <Link.Secondary
-          aria-current={currentIndex === index ? 'page' : undefined}
-          className="!justify-start"
-          href={`#${tableName}`}
-          key={index}
-          onClick={(): void => setFreezeCategory(index)}
-        >
-          {jsxName}
-        </Link.Secondary>
-      ))}
-    </aside>
+    <SectionSidebar
+      label={schemaText.tables()}
+      current={active}
+      searchable
+      groups={[
+        {
+          title: schemaText.tables(),
+          entries: [
+            {
+              id: schemaViewerTopId,
+              label: schemaText.goToTop(),
+              icon: icons.viewList,
+              href: '#' + schemaViewerTopId,
+              onSelect: (): void => jump(schemaViewerTopId),
+            },
+            ...tables.map((table) => {
+              const id = table.name.toLowerCase();
+              return {
+                id,
+                label: table.name,
+                caption: table.label,
+                icon: <TableIcon label={false} name={table.name} />,
+                href: '#' + id,
+                onSelect: (): void => jump(id),
+              };
+            }),
+          ],
+        },
+      ]}
+    />
   );
 }

@@ -39,8 +39,8 @@ export function SchemaViewer(): JSX.Element {
   }, [tables]);
 
   return (
-    <Container.Full className="pt-0">
-      <div className="flex items-center gap-2 pt-4">
+    <Container.Full className="h-full pt-0">
+      <div className="flex flex-wrap items-center gap-2 pt-4">
         <H2 className="text-2xl">{welcomeText.schemaVersion()}</H2>
         <H2 className="text-xl">{getSystemInfo().version}</H2>
         <span className="-ml-2 flex-1" />
@@ -65,10 +65,10 @@ export function SchemaViewer(): JSX.Element {
           {schemaText.downloadAsTsv()}
         </Button.Info>
       </div>
-      <div className="relative flex flex-1 gap-6 overflow-hidden md:flex-row">
+      <div className="relative flex min-h-0 flex-1 flex-col gap-4 overflow-hidden md:flex-row">
         <SchemaViewerAside activeCategory={visibleChild} />
         <div
-          className="ml-2 flex flex-col gap-2 overflow-y-auto"
+          className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 overflow-auto"
           ref={scrollContainerRef}
         >
           <div id={schemaViewerTopId}>

@@ -9,6 +9,28 @@ import { createDictionary } from './utils';
 // Refer to "Guidelines for Programmers" in ./README.md before editing this file
 
 export const preferencesText = createDictionary({
+  clearSearch: {
+    'en-us': 'Clear search',
+    'de-ch': 'Suche löschen',
+    'es-es': 'Borrar búsqueda',
+    'fr-fr': 'Effacer la recherche',
+    'hr-hr': 'Izbriši pretragu',
+    nb: 'Tøm søk',
+    'pt-br': 'Limpar pesquisa',
+    'ru-ru': 'Очистить поиск',
+    'uk-ua': 'Очистити пошук',
+  },
+  categories: {
+    'en-us': 'Categories',
+    'de-ch': 'Kategorien',
+    'es-es': 'Categorías',
+    'fr-fr': 'Catégories',
+    'hr-hr': 'Kategorije',
+    nb: 'Kategorier',
+    'pt-br': 'Categorias',
+    'ru-ru': 'Категории',
+    'uk-ua': 'Категорії',
+  },
   shortcutConflict: {
     'en-us':
       'Also assigned to the following actions. Only one action may run when they are available together.',
