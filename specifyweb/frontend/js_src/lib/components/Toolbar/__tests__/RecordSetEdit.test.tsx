@@ -10,6 +10,7 @@ import { requireContext } from '../../../tests/helpers';
 import { mount } from '../../../tests/reactUtils';
 import * as ajaxModule from '../../../utils/ajax';
 import { Http } from '../../../utils/ajax/definitions';
+import * as pingModule from '../../../utils/ajax/ping';
 import { LoadingContext, ReadOnlyContext } from '../../Core/Contexts';
 import type { SpecifyResource } from '../../DataModel/legacyTypes';
 import { schema } from '../../DataModel/schema';
@@ -46,6 +47,19 @@ overrideAjax('/api/specify/recordsetitem/?recordset=17&recordid=42&limit=1', {
   objects: [],
 });
 overrideAjax('/api/specify/recordsetitem/?recordset=17&recordid=43&limit=1', {
+  meta: { total_count: 0 },
+  objects: [],
+});
+overrideAjax('/api/specify/collectionobject/43/', { id: 43 });
+overrideAjax('/api/specify/agent/42/', { id: 42 });
+overrideAjax('/api/specify/preparation/51/', '', {
+  responseCode: Http.NOT_FOUND,
+});
+overrideAjax('/api/specify/preparation/52/', { id: 52 });
+overrideAjax('/api/specify/collectionobject/44/', '', {
+  responseCode: Http.NOT_FOUND,
+});
+overrideAjax('/api/specify/recordsetitem/?recordset=17&recordid=44&limit=1', {
   meta: { total_count: 0 },
   objects: [],
 });
@@ -365,16 +379,56 @@ test.each(['SUCCESS', 'PROGRESS'])(
   }
 );
 
+// [Toolbar] A cascade can remove a record outside the set, even on another table.
+test.each([
+  '/specify/view/preparation/51/',
+  '/specify/view/collectionobject/44/',
+])(
+  'leaves a form deleted indirectly by the Record Set job (%s)',
+  async (path) => {
+    status.mockReturnValue({ taskstatus: 'SUCCESS' });
+    const { user, confirm } = await enterCount(path);
+    await user.click(confirm);
+    expect(await screen.findByText('/specify/')).toBeInTheDocument();
+  }
+);
+
+test('waits for the background form check before closing the editor', async () => {
+  status.mockReturnValue({ taskstatus: 'SUCCESS' });
+  const { user, confirm } = await enterCount('/specify/view/preparation/51/');
+  let finish!: (status: number) => void;
+  const result = new Promise<number>((resolve) => {
+    finish = resolve;
+  });
+  const ping = jest.spyOn(pingModule, 'ping').mockReturnValueOnce(result);
+  await user.click(confirm);
+  expect(ping).toHaveBeenCalledWith(
+    '/api/specify/preparation/51/',
+    expect.objectContaining({ waitForPendingGet: true, cache: 'no-store' })
+  );
+  await user.click(screen.getByRole('button', { name: commonText.close() }));
+  expect(
+    screen.queryByText('/specify/view/preparation/51/')
+  ).not.toBeInTheDocument();
+  await act(async () => {
+    finish(Http.NOT_FOUND);
+    await result;
+  });
+  expect(screen.getByText('/specify/')).toBeInTheDocument();
+});
+
 // [Toolbar] The same ID on another table or a nonmember remains safe to view.
 test.each([
   '/specify/view/collectionobject/43/',
   '/specify/view/agent/42/',
+  '/specify/view/preparation/52/',
   '/specify/view/collectionobject/new/',
+  '/specify/view/collectionobject/42baba00-1234-1234-1234-123456789abc/',
 ])('restores the unrelated form %s after toolbar deletion', async (path) => {
   status.mockReturnValue({ taskstatus: 'SUCCESS' });
   const { user, confirm } = await enterCount(path);
   await user.click(confirm);
-  expect(screen.getByText(path)).toBeInTheDocument();
+  expect(await screen.findByText(path)).toBeInTheDocument();
 });
 
 // [Toolbar] A failed deletion leaves the original member intact.

@@ -6,15 +6,17 @@ import { useIsModified } from '../../hooks/useIsModified';
 import { formsText } from '../../localization/forms';
 import { notificationsText } from '../../localization/notifications';
 import { queryText } from '../../localization/query';
-import { f } from '../../utils/functools';
+import { Http } from '../../utils/ajax/definitions';
+import { ping } from '../../utils/ajax/ping';
 import { Progress } from '../Atoms';
 import { Button } from '../Atoms/Button';
 import { LoadingContext, ReadOnlyContext } from '../Core/Contexts';
 import { fetchCollection } from '../DataModel/collection';
 import type { SpecifyResource } from '../DataModel/legacyTypes';
-import { idFromUrl } from '../DataModel/resource';
+import { getResourceApiUrl, idFromUrl } from '../DataModel/resource';
 import { schema } from '../DataModel/schema';
-import { getTableById, tables } from '../DataModel/tables';
+import type { SpecifyTable } from '../DataModel/specifyTable';
+import { getTable, getTableById, tables } from '../DataModel/tables';
 import type { RecordSet } from '../DataModel/types';
 import { recordSetView } from '../FormParse/webOnlyViews';
 import { ResourceView } from '../Forms/ResourceView';
@@ -30,8 +32,29 @@ import {
   useBulkDeleteJob,
 } from '../QueryBuilder/BulkDelete';
 import { formatUrl } from '../Router/queryString';
+import type { SafeLocationState } from '../Router/RouterState';
 import { UnloadProtectsContext } from '../Router/UnloadProtect';
 import { QueryListDialog } from './Query';
+
+function getBackgroundForm(
+  state: SafeLocationState,
+  inRecordSetSlider: boolean
+): { readonly table: SpecifyTable; readonly id: number } | undefined {
+  if (inRecordSetSlider || state?.type !== 'BackgroundLocation')
+    return undefined;
+  const form = matchPath(
+    '/specify/view/:tableName/:id',
+    state.location.pathname
+  )?.params;
+  if (
+    form?.tableName === undefined ||
+    form.id === undefined ||
+    !/^\d+$/u.test(form.id)
+  )
+    return undefined;
+  const table = getTable(form.tableName);
+  return table === undefined ? undefined : { table, id: Number(form.id) };
+}
 
 export function EditRecordSet({
   recordSet,
@@ -59,16 +82,50 @@ export function EditRecordSet({
   const isModified = useIsModified(recordSet) || hasUnsavedForm === true;
   const [target, setTarget] = React.useState<RecordSetTarget>();
   const [isBackgroundMember, setIsBackgroundMember] = React.useState(false);
-  const closeAfterDelete = (): void => {
-    if (isBackgroundMember) navigate('/specify/', { replace: true });
+  const background = getBackgroundForm(state, handleLeaveRecord !== undefined);
+  const backgroundCheck = React.useRef<Promise<number>>();
+  React.useEffect(
+    () => () => {
+      backgroundCheck.current = undefined;
+    },
+    [recordSet, state]
+  );
+  const closeAfterDelete = (formDeleted = isBackgroundMember): void => {
+    if (formDeleted) navigate('/specify/', { replace: true });
     else {
       handleClose();
       handleLeaveRecord?.();
     }
   };
+  // A cascade can delete an open record that was never a member of the set.
+  const checkBackgroundForm = (url: string): void => {
+    const check = ping(url, {
+      expectedErrors: [Http.NOT_FOUND],
+      waitForPendingGet: true,
+      cache: 'no-store',
+    });
+    backgroundCheck.current = check;
+    loading(
+      check
+        .then((status) =>
+          backgroundCheck.current === check
+            ? closeAfterDelete(status === Http.NOT_FOUND)
+            : undefined
+        )
+        .finally(() => {
+          if (backgroundCheck.current === check)
+            backgroundCheck.current = undefined;
+        })
+    );
+  };
   const [pending, queueDelete, unverified, progress] =
     useBulkDeleteJob<RecordSetTarget>(({ recordSetId }) => {
-      if (recordSetId === recordSet.id) closeAfterDelete();
+      if (recordSetId !== recordSet.id) return;
+      if (isBackgroundMember || background === undefined) closeAfterDelete();
+      else
+        checkBackgroundForm(
+          getResourceApiUrl(background.table.name, background.id)
+        );
     });
   const canQuery =
     !recordSet.isNew() && hasToolPermission('queryBuilder', 'read');
@@ -88,6 +145,7 @@ export function EditRecordSet({
     hasTablePermission(table.name, 'delete');
 
   const handleBulkDelete = (): void => {
+    if (backgroundCheck.current !== undefined) return;
     const openWarning = (isMember: boolean): void => {
       setIsBackgroundMember(isMember);
       setTarget({
@@ -96,23 +154,13 @@ export function EditRecordSet({
       });
     };
     // Check the open form before deletion removes its Record Set membership.
-    const recordId =
-      state?.type === 'BackgroundLocation' &&
-      table !== undefined &&
-      handleLeaveRecord === undefined
-        ? f.parseInt(
-            matchPath(
-              `/specify/view/${table.name}/:id`,
-              state.location.pathname
-            )?.params.id
-          )
-        : undefined;
-    if (recordId === undefined) openWarning(false);
+    if (background === undefined || background.table !== table)
+      openWarning(false);
     else
       loading(
         fetchCollection('RecordSetItem', {
           recordSet: recordSet.id,
-          recordId,
+          recordId: background.id,
           limit: 1,
           domainFilter: false,
         }).then(({ totalCount }) => openWarning(totalCount > 0))
@@ -172,6 +220,7 @@ export function EditRecordSet({
           viewName={recordSetView}
           onAdd={undefined}
           onClose={(): void => {
+            if (backgroundCheck.current !== undefined) return;
             // The displayed record may disappear after this dialog stops polling.
             if (pending || unverified !== undefined) closeAfterDelete();
             else handleClose();
