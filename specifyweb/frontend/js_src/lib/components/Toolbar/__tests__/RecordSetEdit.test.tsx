@@ -43,6 +43,12 @@ overrideAjax('/bulk_copy/bulk_delete/CollectionObject/', enqueue, {
   body: { record_set_id: 17, target_digest: 'checked' },
 });
 overrideAjax('/bulk_copy/bulk_delete/status/job/', status);
+overrideAjax('/bulk_copy/bulk_delete/status/denied/', '', {
+  responseCode: Http.FORBIDDEN,
+});
+overrideAjax('/bulk_copy/bulk_delete/status/expired/', '', {
+  responseCode: Http.NOT_FOUND,
+});
 overrideAjax('/api/specify/recordsetitem/?recordset=17&recordid=42&limit=1', {
   meta: { total_count: 1 },
   objects: [],
@@ -394,6 +400,45 @@ test.each(cascadePaths)(
   }
 );
 
+// [Toolbar] Closing stops polling before we know which records survived.
+test.each(cascadePaths)(
+  'leaves a possible cascade target when closing during deletion (%s)',
+  async (path) => {
+    status.mockReturnValue({ taskstatus: 'PROGRESS' });
+    const { user, confirm } = await enterCount(path);
+    await user.click(confirm);
+    expect(screen.getByRole('status')).toBeVisible();
+    await user.click(screen.getByRole('button', { name: commonText.close() }));
+    expect(screen.getByText('/specify/')).toBeInTheDocument();
+  }
+);
+
+// [Toolbar] Losing access to the job does not stop the worker.
+test.each(['denied', 'expired'])(
+  'leaves a possible cascade target when job status is %s',
+  async (taskId) => {
+    enqueue.mockReturnValueOnce({ task_id: taskId });
+    const { user, confirm } = await enterCount(preparationPath);
+    await user.click(confirm);
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      formsText.bulkDeleteStatusUnknown()
+    );
+    await user.click(screen.getByRole('button', { name: commonText.close() }));
+    expect(screen.getByText('/specify/')).toBeInTheDocument();
+  }
+);
+
+// [Toolbar] The running job cannot delete a new record.
+test('returns to a new form when closing during deletion', async () => {
+  const path = '/specify/view/collectionobject/new/';
+  status.mockReturnValue({ taskstatus: 'PROGRESS' });
+  const { user, confirm } = await enterCount(path);
+  await user.click(confirm);
+  expect(screen.getByRole('status')).toBeVisible();
+  await user.click(screen.getByRole('button', { name: commonText.close() }));
+  expect(screen.getByText(path)).toBeInTheDocument();
+});
+
 test('waits for the background form check before closing the editor', async () => {
   status.mockReturnValue({ taskstatus: 'SUCCESS' });
   const { user, confirm } = await enterCount(preparationPath);
@@ -456,12 +501,14 @@ test.each([
   expect(await screen.findByText(path)).toBeInTheDocument();
 });
 
-// [Toolbar] A failed deletion leaves the original member intact.
-test('returns to the member when closing after a failed toolbar deletion', async () => {
-  const path = '/specify/view/collectionobject/42/';
-  status.mockReturnValue({ taskstatus: 'FAILURE' });
-  const { user, confirm } = await enterCount(path);
-  await user.click(confirm);
-  await user.click(screen.getByRole('button', { name: commonText.close() }));
-  expect(screen.getByText(path)).toBeInTheDocument();
-});
+// [Toolbar] A failed deletion leaves the member and its related records intact.
+test.each(['/specify/view/collectionobject/42/', ...cascadePaths])(
+  'returns to the open form after a failed toolbar deletion (%s)',
+  async (path) => {
+    status.mockReturnValue({ taskstatus: 'FAILURE' });
+    const { user, confirm } = await enterCount(path);
+    await user.click(confirm);
+    await user.click(screen.getByRole('button', { name: commonText.close() }));
+    expect(screen.getByText(path)).toBeInTheDocument();
+  }
+);

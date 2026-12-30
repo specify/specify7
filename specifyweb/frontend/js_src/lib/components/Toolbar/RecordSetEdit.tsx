@@ -248,9 +248,9 @@ export function EditRecordSet({
           onAdd={undefined}
           onClose={(): void => {
             if (formCheck.isPending()) return;
-            // The displayed record may disappear after this dialog stops polling.
+            // Closing stops polling before we can rule out a cascading delete.
             if (locked || unverified !== undefined)
-              closeAfterDelete(isBackgroundMember || formCheck.unverified);
+              closeAfterDelete(background !== undefined);
             else handleClose();
           }}
           onDeleted={(): void => {
