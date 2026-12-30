@@ -185,7 +185,7 @@ def make_attachment_filename(filename):
     name, extension = splitext(filename)
     return uuid + extension
 
-def delete_attachment_file(attch_loc):
+def delete_attachment_file(attch_loc, *, timeout=None):
     data = {
         'filename': attch_loc,
         # Here we have no reference to the client's logged collection,
@@ -197,7 +197,7 @@ def delete_attachment_file(attch_loc):
         'coll': get_collection(),
         'token': generate_token(get_timestamp(), attch_loc)
         }
-    r = requests.post(server_urls["delete"], data=data)
+    r = requests.post(server_urls["delete"], data=data, timeout=timeout)
     update_time_delta(r)
     if r.status_code not in (200, 404):
         # TODO: make back-end return localization keys that are resolved on the

@@ -1,18 +1,23 @@
 
+import logging
 import re
 from contextlib import contextmanager
 from contextvars import ContextVar
 
-from specifyweb.backend.businessrules.orm_signal_handler import orm_signal_handler
-from specifyweb.specify.utils.scoping import Scoping
-from specifyweb.specify import models
-from specifyweb.specify.models_utils.models_by_table_id import get_model_by_table_id, models_iterator
-from specifyweb.backend.workbench.models import Spdataset, Spdatasetattachment
-from django.db import transaction
+from celery import shared_task
 from django.apps import apps
+from django.conf import settings
+from django.db import OperationalError, transaction
+from requests import RequestException
 
 from specifyweb.backend.businessrules.exceptions import AbortSave
+from specifyweb.backend.businessrules.orm_signal_handler import orm_signal_handler
+from specifyweb.backend.workbench.models import Spdataset, Spdatasetattachment
+from specifyweb.specify import models
+from specifyweb.specify.models_utils.models_by_table_id import get_model_by_table_id, models_iterator
+from specifyweb.specify.utils.scoping import Scoping
 
+logger = logging.getLogger(__name__)
 JOINTABLE_NAME_RE = re.compile('(.*)attachment')
 
 _defer_file_deletion = ContextVar('defer_file_deletion', default=False)
@@ -78,23 +83,38 @@ def attachment_save(attachment):
         attachment.tableid = models.Attachment.specify_model.tableId
 
 
+@shared_task(bind=True, ignore_result=True, acks_late=True, max_retries=None)
+def delete_unused_attachment_file(self, location, using):
+    """Try once after commit. Only failed files go to the existing Celery queue."""
+    from specifyweb.backend.attachment_gw import views as gateway
+
+    try:
+        if models.Attachment.objects.using(using).filter(attachmentlocation=location).exists():
+            return
+        if gateway.server_urls is None and not gateway.retry_initialization():
+            raise gateway.AttachmentError("Asset server unavailable")
+        gateway.delete_attachment_file(location, timeout=settings.WEB_ATTACHMENT_TIMEOUT)
+    except (gateway.AttachmentError, RequestException, OperationalError) as exc:
+        # Keep the location in the log even if the broker cannot accept the retry.
+        logger.warning("Bulk attachment cleanup failed for %r on %r (%s).", location, using, type(exc).__name__)
+        if not self.request.called_directly:
+            raise self.retry(exc=exc)
+        self.apply_async(args=(location, using), countdown=self.default_retry_delay)
+
+
 @orm_signal_handler('post_delete', 'Attachment')
 def attachment_deletion(attachment):
-    from specifyweb.backend.attachment_gw.views import delete_attachment_file
     location = attachment.attachmentlocation
     if location is None:
         return
-    if not _defer_file_deletion.get():
+    if _defer_file_deletion.get():
+        using = attachment._state.db
+        transaction.on_commit(
+            lambda: delete_unused_attachment_file(location, using), using=using, robust=True
+        )
+    else:
+        from specifyweb.backend.attachment_gw.views import delete_attachment_file
         delete_attachment_file(location)
-        return
-
-    using = attachment._state.db
-
-    def delete_if_unused():
-        if not models.Attachment.objects.using(using).filter(attachmentlocation=location).exists():
-            delete_attachment_file(location)
-
-    transaction.on_commit(delete_if_unused, using=using, robust=True)
 
 
 def get_attachee(jointable_inst):
