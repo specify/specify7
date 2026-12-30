@@ -588,10 +588,7 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
             if (!isCurrent()) return;
             if (page !== undefined) {
               setResults(page);
-              if (
-                deleted === undefined &&
-                !retainVisibleSelection(latestProps.current, page, count)
-              )
+              if (!retainVisibleSelection(latestProps.current, page, count))
                 setStaleQuery(executedQuery);
             }
             setTotalCount(count);

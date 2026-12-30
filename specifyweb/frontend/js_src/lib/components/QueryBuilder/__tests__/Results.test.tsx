@@ -862,16 +862,23 @@ test('ignores a selected delete count that arrives after a rerun', async () => {
   expect(screen.getByText('Fresh')).toBeVisible();
 });
 
-// [QueryBuilder] A whole-query delete can include IDs from unloaded pages.
-async function finishPagedDelete(complete: boolean): Promise<{
+// [QueryBuilder] Select two records while an earlier deletion is pending.
+async function finishPagedDelete(
+  complete: boolean,
+  sameRun = false
+): Promise<{
   readonly select: jest.Mock;
   readonly survivor: number;
+  readonly removed: number;
   readonly button: HTMLElement;
 }> {
   const { status, finish } = pendingDelete();
   const props = pagedResults(status);
   const { user, rerender } = mountResults(
-    <QueryResults {...props} selection={[emptySelection(), jest.fn()]} />
+    <QueryResults
+      {...props}
+      selection={sameRun ? props.selection : [emptySelection(), jest.fn()]}
+    />
   );
   await screen.findByText('First');
   await confirmBulkDelete(user);
@@ -883,7 +890,9 @@ async function finishPagedDelete(complete: boolean): Promise<{
   rerender(
     <QueryResults
       {...props}
-      executedQuery={serializeResource(props.queryResource!)}
+      executedQuery={
+        sameRun ? props.executedQuery : serializeResource(props.queryResource!)
+      }
       fetchCount={jest.fn().mockResolvedValue(totalCount)}
       fetchResults={jest.fn().mockResolvedValue([[survivor, 'Seventh']])}
       initialData={[
@@ -904,9 +913,32 @@ async function finishPagedDelete(complete: boolean): Promise<{
   return {
     select,
     survivor,
+    removed,
     button: screen.getByRole('button', { name: queryText.bulkDelete() }),
   };
 }
+
+test('drops a selected child deleted with its parent in the same query', async () => {
+  const { select, survivor, button } = await finishPagedDelete(true, true);
+  expect(select).toHaveBeenLastCalledWith({
+    mode: 'include',
+    ids: new Set([survivor]),
+  });
+  expect(button).toBeEnabled();
+});
+
+test('requires a rerun for uncertain selections after a same-query cascade', async () => {
+  const { select, removed, survivor, button } = await finishPagedDelete(
+    false,
+    true
+  );
+  expect(select).toHaveBeenLastCalledWith({
+    mode: 'include',
+    ids: new Set([removed, survivor]),
+  });
+  expect(button).toBeDisabled();
+  expect(button).toHaveAttribute('title', queryText.rerunBeforeBulkDelete());
+});
 
 test('keeps only surviving selections when the refreshed results are complete', async () => {
   const { select, survivor, button } = await finishPagedDelete(true);
