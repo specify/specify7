@@ -562,7 +562,7 @@ class Appraisal(models.Model):
     
     save = partialmethod(custom_save)
 
-class Attachment(models.Model):
+class Attachment(model_extras.Attachment):
     specify_model = datamodel.get_table_strict('attachment')
 
     # ID Field

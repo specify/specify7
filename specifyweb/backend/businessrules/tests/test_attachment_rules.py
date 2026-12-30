@@ -1,5 +1,6 @@
 from unittest.mock import patch
 
+from specifyweb.backend.attachment_gw.models import PendingAttachmentDeletion
 from specifyweb.backend.workbench.models import Spdataset, Spdatasetattachment
 from specifyweb.specify import models
 from specifyweb.specify.tests.test_api import ApiTests
@@ -85,8 +86,9 @@ class TestAttachmentRules(ApiTests):
 
         dataset_attachment.delete()
 
-        delete_attachment_file.assert_called_once_with(
-            attachment.attachmentlocation
+        delete_attachment_file.assert_not_called()
+        self.assertEqual(
+            PendingAttachmentDeletion.objects.get().location, attachment.attachmentlocation
         )
         self.assertFalse(
             models.Attachment.objects.filter(id=attachment.id).exists()

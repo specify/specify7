@@ -1,8 +1,12 @@
 import io
 import json
 import zipfile
+from concurrent.futures import ThreadPoolExecutor
+from threading import Event
 from unittest.mock import Mock, patch
 
+from django.db import IntegrityError, connections, transaction
+from django.db.models.signals import pre_save
 from django.test import Client, SimpleTestCase, override_settings
 from django.utils import timezone
 from redis.exceptions import RedisError
@@ -10,8 +14,9 @@ from requests import Timeout
 
 from specifyweb.backend.attachment_gw import tasks, views
 from specifyweb.backend.attachment_gw.models import PendingAttachmentDeletion, Spattachmentdataset
+from specifyweb.backend.businessrules.exceptions import BusinessRuleException
 from specifyweb.specify import models
-from specifyweb.specify.tests.test_api import ApiTests
+from specifyweb.specify.tests.test_api import ApiTests, ApiTransactionTests
 
 
 @override_settings(WEB_ATTACHMENT_COLLECTION="test", WEB_ATTACHMENT_TIMEOUT=3)
@@ -85,11 +90,13 @@ class TestPendingAttachmentDeletion(ApiTests):
 
     @patch.object(views, "delete_attachment_file")
     def test_recovery_keeps_a_file_used_by_another_attachment(self, delete_file):
-        PendingAttachmentDeletion.objects.create(location="shared.jpg")
-        PendingAttachmentDeletion.objects.create(location="unused.jpg")
         attachment = models.Attachment.objects.create(
             origfilename="shared.jpg", attachmentlocation="shared.jpg"
         )
+        PendingAttachmentDeletion.objects.create(location="shared.jpg")
+        PendingAttachmentDeletion.objects.create(location="unused.jpg")
+        attachment.title = "Updated"
+        attachment.save()
         tasks.delete_pending_files.run()
         delete_file.assert_called_once_with("unused.jpg")
         self.assertFalse(PendingAttachmentDeletion.objects.exists())
@@ -97,8 +104,8 @@ class TestPendingAttachmentDeletion(ApiTests):
 
     @patch.object(views, "delete_attachment_file")
     def test_rechecks_references_after_an_earlier_request(self, delete_file):
-        PendingAttachmentDeletion.objects.create(location="first.jpg")
-        PendingAttachmentDeletion.objects.create(location="restored.jpg")
+        for location in ("first.jpg", "restored.jpg"):
+            models.Attachment.objects.create(attachmentlocation=location).delete()
 
         def restore_during_cleanup(location):
             if location == "first.jpg":
@@ -109,6 +116,145 @@ class TestPendingAttachmentDeletion(ApiTests):
         delete_file.side_effect = restore_during_cleanup
         tasks.delete_pending_files.run()
         delete_file.assert_called_once_with("first.jpg")
+        self.assertTrue(models.Attachment.objects.filter(attachmentlocation="restored.jpg").exists())
+        self.assertFalse(PendingAttachmentDeletion.objects.exists())
+
+    @patch.object(views, "delete_attachment_file", side_effect=Timeout())
+    def test_a_due_retry_still_blocks_reusing_the_file(self, delete_file):
+        models.Attachment.objects.create(attachmentlocation="slow.jpg").delete()
+        with self.assertLogs(tasks.logger, level="WARNING"):
+            tasks.delete_pending_files.run()
+        delete_file.assert_called_once_with("slow.jpg")
+        PendingAttachmentDeletion.objects.filter(location="slow.jpg").update(
+            next_attempt=timezone.now()
+        )
+
+        with self.assertRaises(BusinessRuleException):
+            models.Attachment.objects.create(attachmentlocation="slow.jpg")
+        self.assertEqual(PendingAttachmentDeletion.objects.get().location, "slow.jpg")
+
+    @patch.object(views, "delete_attachment_file")
+    def test_rollback_restores_cleanup_cancelled_by_a_save(self, delete_file):
+        models.Attachment.objects.create(attachmentlocation="rollback.jpg").delete()
+        with transaction.atomic():
+            models.Attachment.objects.create(attachmentlocation="rollback.jpg")
+            self.assertFalse(PendingAttachmentDeletion.objects.exists())
+            transaction.set_rollback(True)
+
+        tasks.delete_pending_files.run()
+        delete_file.assert_called_once_with("rollback.jpg")
+
+    def test_a_claimed_request_prevents_partial_cancellation_for_the_same_file(self):
+        models.Attachment.objects.create(attachmentlocation="duplicate.jpg").delete()
+        PendingAttachmentDeletion.objects.create(
+            location="duplicate.jpg", next_attempt=timezone.now() + tasks.RETRY_DELAY
+        )
+        with self.assertRaises(BusinessRuleException):
+            models.Attachment.objects.create(attachmentlocation="duplicate.jpg")
+
+        self.assertEqual(PendingAttachmentDeletion.objects.filter(location="duplicate.jpg").count(), 2)
+
+    @patch.object(views, "delete_attachment_file")
+    def test_cannot_switch_an_attachment_to_a_file_being_deleted(self, delete_file):
+        attachment = models.Attachment.objects.create(attachmentlocation="original.jpg")
+        models.Attachment.objects.create(attachmentlocation="target.jpg").delete()
+
+        def change_location(location):
+            attachment.attachmentlocation = location
+            with self.assertRaises(BusinessRuleException):
+                attachment.save(update_fields=["attachmentlocation"])
+
+        delete_file.side_effect = change_location
+        tasks.delete_pending_files.run()
+        delete_file.assert_called_once_with("target.jpg")
+        attachment.refresh_from_db()
+        self.assertEqual(attachment.attachmentlocation, "original.jpg")
+
+
+class TestConcurrentAttachmentDeletion(ApiTransactionTests):
+    @staticmethod
+    def delete_in_worker(attachment_id):
+        try:
+            with patch.object(tasks.delete_pending_files, "apply_async"):
+                models.Attachment.objects.get(pk=attachment_id).delete()
+            tasks.delete_pending_files.run()
+        finally:
+            connections.close_all()
+
+    @patch.object(views, "delete_attachment_file")
+    def test_cleanup_claimed_between_validation_and_insert_aborts_the_save(self, delete_file):
+        original = models.Attachment.objects.create(attachmentlocation="late.jpg")
+        deleting, finish = Event(), Event()
+
+        def hold_request(location):
+            deleting.set()
+            self.assertTrue(finish.wait(timeout=5))
+
+        delete_file.side_effect = hold_request
+        jobs = []
+
+        def after_validation(**kwargs):
+            jobs.append(executor.submit(self.delete_in_worker, original.pk))
+            self.assertTrue(deleting.wait(timeout=5))
+
+        with ThreadPoolExecutor(max_workers=1) as executor:
+            pre_save.connect(after_validation, sender=models.Attachment)
+            try:
+                with self.assertRaises(BusinessRuleException):
+                    models.Attachment.objects.create(attachmentlocation="late.jpg")
+            finally:
+                pre_save.disconnect(after_validation, sender=models.Attachment)
+                finish.set()
+            jobs[0].result(timeout=5)
+        delete_file.assert_called_once_with("late.jpg")
+        self.assertFalse(models.Attachment.objects.filter(attachmentlocation="late.jpg").exists())
+
+    def test_failed_standalone_insert_restores_pending_cleanup(self):
+        existing = models.Attachment.objects.create(attachmentlocation="existing.jpg")
+        with patch.object(tasks.delete_pending_files, "apply_async"):
+            models.Attachment.objects.create(attachmentlocation="pending.jpg").delete()
+
+        with self.assertRaises(IntegrityError):
+            models.Attachment.objects.create(pk=existing.pk, attachmentlocation="pending.jpg")
+        self.assertEqual(PendingAttachmentDeletion.objects.get().location, "pending.jpg")
+
+    @patch.object(views, "delete_attachment_file")
+    def test_cleanup_retries_when_a_new_reference_is_not_yet_committed(self, delete_file):
+        original = models.Attachment.objects.create(attachmentlocation="shared.jpg")
+
+        with ThreadPoolExecutor(max_workers=1) as executor, transaction.atomic():
+            models.Attachment.objects.create(attachmentlocation="shared.jpg")
+            executor.submit(self.delete_in_worker, original.pk).result(timeout=5)
+
+        delete_file.assert_not_called()
+        pending = PendingAttachmentDeletion.objects.get(location="shared.jpg")
+        self.assertGreater(pending.next_attempt, timezone.now())
+        PendingAttachmentDeletion.objects.filter(pk=pending.pk).update(next_attempt=timezone.now())
+        tasks.delete_pending_files.run()
+        delete_file.assert_not_called()
+        self.assertFalse(PendingAttachmentDeletion.objects.exists())
+
+    @patch.object(views, "delete_attachment_file")
+    def test_another_connection_cannot_reattach_the_file_during_deletion(self, delete_file):
+        with patch.object(tasks.delete_pending_files, "apply_async"):
+            models.Attachment.objects.create(attachmentlocation="in-use.jpg").delete()
+
+        def reattach(location):
+            try:
+                with transaction.atomic():
+                    models.Attachment.objects.create(attachmentlocation=location)
+            finally:
+                connections.close_all()
+
+        def during_delete(location):
+            with ThreadPoolExecutor(max_workers=1) as executor:
+                with self.assertRaises(BusinessRuleException):
+                    executor.submit(reattach, location).result(timeout=5)
+
+        delete_file.side_effect = during_delete
+        tasks.delete_pending_files.run()
+        delete_file.assert_called_once_with("in-use.jpg")
+        self.assertFalse(models.Attachment.objects.filter(attachmentlocation="in-use.jpg").exists())
         self.assertFalse(PendingAttachmentDeletion.objects.exists())
 
 
