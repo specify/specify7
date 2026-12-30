@@ -1,14 +1,16 @@
 import React from 'react';
-import { useNavigate } from 'react-router-dom';
+import { matchPath, useLocation, useNavigate } from 'react-router-dom';
 
 import { useBooleanState } from '../../hooks/useBooleanState';
 import { useIsModified } from '../../hooks/useIsModified';
 import { formsText } from '../../localization/forms';
 import { notificationsText } from '../../localization/notifications';
 import { queryText } from '../../localization/query';
+import { f } from '../../utils/functools';
 import { Progress } from '../Atoms';
 import { Button } from '../Atoms/Button';
-import { ReadOnlyContext } from '../Core/Contexts';
+import { LoadingContext, ReadOnlyContext } from '../Core/Contexts';
+import { fetchCollection } from '../DataModel/collection';
 import type { SpecifyResource } from '../DataModel/legacyTypes';
 import { idFromUrl } from '../DataModel/resource';
 import { schema } from '../DataModel/schema';
@@ -45,6 +47,8 @@ export function EditRecordSet({
   readonly onSaving?: Parameters<typeof ResourceView>[0]['onSaving'];
 }): JSX.Element {
   const navigate = useNavigate();
+  const { state } = useLocation();
+  const loading = React.useContext(LoadingContext);
   const [isQuerying, handleOpenQuery, handleCloseQuery] = useBooleanState();
   const isReadOnly =
     React.useContext(ReadOnlyContext) ||
@@ -54,11 +58,17 @@ export function EditRecordSet({
   );
   const isModified = useIsModified(recordSet) || hasUnsavedForm === true;
   const [target, setTarget] = React.useState<RecordSetTarget>();
-  const [pending, queueDelete, unverified, progress] =
-    useBulkDeleteJob<RecordSetTarget>(({ recordSetId }) => {
-      if (recordSetId !== recordSet.id) return;
+  const [isBackgroundMember, setIsBackgroundMember] = React.useState(false);
+  const closeAfterDelete = (): void => {
+    if (isBackgroundMember) navigate('/specify/', { replace: true });
+    else {
       handleClose();
       handleLeaveRecord?.();
+    }
+  };
+  const [pending, queueDelete, unverified, progress] =
+    useBulkDeleteJob<RecordSetTarget>(({ recordSetId }) => {
+      if (recordSetId === recordSet.id) closeAfterDelete();
     });
   const canQuery =
     !recordSet.isNew() && hasToolPermission('queryBuilder', 'read');
@@ -76,6 +86,38 @@ export function EditRecordSet({
     table !== undefined &&
     hasTablePermission(table.name, 'read') &&
     hasTablePermission(table.name, 'delete');
+
+  const handleBulkDelete = (): void => {
+    const openWarning = (isMember: boolean): void => {
+      setIsBackgroundMember(isMember);
+      setTarget({
+        recordSetId: recordSet.id,
+        recordSetName: recordSet.get('name'),
+      });
+    };
+    // Check the open form before deletion removes its Record Set membership.
+    const recordId =
+      state?.type === 'BackgroundLocation' &&
+      table !== undefined &&
+      handleLeaveRecord === undefined
+        ? f.parseInt(
+            matchPath(
+              `/specify/view/${table.name}/:id`,
+              state.location.pathname
+            )?.params.id
+          )
+        : undefined;
+    if (recordId === undefined) openWarning(false);
+    else
+      loading(
+        fetchCollection('RecordSetItem', {
+          recordSet: recordSet.id,
+          recordId,
+          limit: 1,
+          domainFilter: false,
+        }).then(({ totalCount }) => openWarning(totalCount > 0))
+      );
+  };
   return (
     <ReadOnlyContext.Provider value={isReadOnly || pending}>
       {isQuerying ? (
@@ -111,12 +153,7 @@ export function EditRecordSet({
                         ? formsText.unsavedFormUnloadProtect()
                         : undefined
                     }
-                    onClick={(): void =>
-                      setTarget({
-                        recordSetId: recordSet.id,
-                        recordSetName: recordSet.get('name'),
-                      })
-                    }
+                    onClick={handleBulkDelete}
                   >
                     {queryText.bulkDelete()}
                   </Button.Danger>
@@ -135,9 +172,9 @@ export function EditRecordSet({
           viewName={recordSetView}
           onAdd={undefined}
           onClose={(): void => {
-            handleClose();
             // The displayed record may disappear after this dialog stops polling.
-            if (pending || unverified !== undefined) handleLeaveRecord?.();
+            if (pending || unverified !== undefined) closeAfterDelete();
+            else handleClose();
           }}
           onDeleted={(): void => {
             handleDeleted?.();

@@ -18,7 +18,7 @@ import { schema } from '../DataModel/schema';
 import type { SpecifyTable } from '../DataModel/specifyTable';
 import type { SpQuery, Tables } from '../DataModel/types';
 import { fetchFormatters } from '../Formatters/formatters';
-import { treeRanksPromise } from '../InitialContext/treeRanks';
+import { isTreeTable, treeRanksPromise } from '../InitialContext/treeRanks';
 import { RecordMergingLink } from '../Merging';
 import { loadingGif } from '../Molecules';
 import { SortIndicator } from '../Molecules/Sorting';
@@ -56,6 +56,48 @@ import { useSelectedQueryCount } from './useSelectedQuery';
 import { SelectedQueryForms } from './SelectedQueryForms';
 
 export type QueryResultRow = RA<number | string | null>;
+
+type QueryDelete = {
+  readonly executedQuery: ExecutedQuery;
+  readonly wholeQuery: boolean;
+  readonly ids: ReadonlySet<number>;
+};
+
+function useQueryDeleteJob(
+  waitingForResults: boolean,
+  onSuccess: (target: QueryDelete) => void
+): ReturnType<typeof useBulkDeleteJob<QueryDelete>> {
+  const [completed, setCompleted] = React.useState<QueryDelete>();
+  const [pending, ...job] = useBulkDeleteJob<QueryDelete>(setCompleted);
+  // Wait for both initial responses so neither can overwrite the refresh.
+  React.useLayoutEffect(() => {
+    if (completed === undefined || waitingForResults) return;
+    setCompleted(undefined);
+    onSuccess(completed);
+  }, [completed, waitingForResults, onSuccess]);
+  return [pending || completed !== undefined, ...job];
+}
+
+function retainVisibleSelection(
+  { selectedRows, selection }: QueryResultsProps,
+  page: RA<QueryResultRow>,
+  count: number
+): boolean {
+  if (selection === undefined || selection[0].ids.size === 0) return true;
+  const [selected, setSelection] = selection;
+  const visible = new Set(page.flatMap(getResultRecordIds));
+  const remaining = new Set(
+    Array.from(selected.ids).filter((id) => visible.has(id))
+  );
+  if (remaining.size === selected.ids.size) return true;
+  // An absent ID can still be on another page. Require a rerun before deleting again.
+  if (page.length !== count) return false;
+  setSelection({ ...selected, ids: remaining });
+  selectedRows[1](
+    new Set(Array.from(selectedRows[0]).filter((id) => visible.has(id)))
+  );
+  return true;
+}
 
 type ResultFormatDefinition = {
   readonly table: { readonly name: string } | undefined;
@@ -492,12 +534,16 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
 
   /* eslint-disable functional/prefer-readonly-type */
   const deletingRef = React.useRef<Set<number>>(new Set()); // Track recent deleted IDs to prevent duplicate deletion
+  const latestProps = React.useRef(props);
+  latestProps.current = props;
 
-  const removeDeletedRows = React.useCallback(
-    (deleted: ReadonlySet<number>): boolean => {
+  const reconcileDeletedRows = React.useCallback(
+    (deleted?: ReadonlySet<number>): boolean => {
+      // Refresh reruns using their own saved filters.
+      const reload = deleted === undefined || isRefreshPending;
       let removed = 0;
       setResults((rows) => {
-        if (rows === undefined) return undefined;
+        if (rows === undefined || deleted === undefined) return rows;
         // Cache gaps are unloaded rows. Shift each page by the number of
         // deleted rows before it, without compacting the gaps with filter().
         const remaining: Array<QueryResultRow | undefined> = [];
@@ -510,13 +556,13 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
         if (resultsRef !== undefined) resultsRef.current = remaining;
         return remaining;
       });
-      if (removed === 0 && explicitSelection === undefined && !isRefreshPending)
+      if (removed === 0 && explicitSelection === undefined && !reload)
         return false;
       setTotalCount((totalCount) =>
         totalCount === undefined ? undefined : Math.max(0, totalCount - removed)
       );
       if (
-        (explicitSelection !== undefined || isRefreshPending) &&
+        (explicitSelection !== undefined || reload) &&
         fetchCount !== undefined
       ) {
         const executedQuery = props.executedQuery;
@@ -528,18 +574,25 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
         fetchCount()
           .then(async (count) => {
             if (!isCurrent()) return;
-            // A cascade can shift page offsets. If we interrupted a form
-            // refresh, surviving rows may also have changed without moving.
-            if (count === 0) setResults([]);
-            else if (
-              fetchResults !== undefined &&
-              (isRefreshPending ||
-                totalCount === undefined ||
-                count !== totalCount - removed)
-            ) {
-              const page = await fetchResults(0);
-              if (!isCurrent()) return;
+            // Cascades can shift offsets. Reruns and form saves can change rows at the same offset.
+            const reloadPage =
+              reload ||
+              totalCount === undefined ||
+              count !== totalCount - removed;
+            const page =
+              count === 0
+                ? []
+                : reloadPage
+                  ? await fetchResults?.(0)
+                  : undefined;
+            if (!isCurrent()) return;
+            if (page !== undefined) {
               setResults(page);
+              if (
+                deleted === undefined &&
+                !retainVisibleSelection(latestProps.current, page, count)
+              )
+                setStaleQuery(executedQuery);
             }
             setTotalCount(count);
             if (isRefreshPending) markRefreshApplied();
@@ -571,7 +624,7 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
   const handleDelete = React.useCallback(
     (recordId: number): void => {
       if (deletingRef.current.has(recordId)) return;
-      if (!removeDeletedRows(new Set([recordId]))) return;
+      if (!reconcileDeletedRows(new Set([recordId]))) return;
       deletingRef.current.add(recordId);
       const newSelectedRows = (selectedRows: ReadonlySet<number>) =>
         new Set(Array.from(selectedRows).filter((id) => id !== recordId));
@@ -585,7 +638,7 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
       setTimeout(() => deletingRef.current.delete(recordId), 100); // Remove the record from the deletingRef
     },
     [
-      removeDeletedRows,
+      reconcileDeletedRows,
       selectedRows,
       setSelectedRows,
       explicitSelection,
@@ -593,21 +646,47 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
     ]
   );
 
-  const [deletePending, queueDelete, unverifiedQuery] = useBulkDeleteJob(
-    ({ recordIds: ids, executedQuery }) => {
-      if (executedQuery !== props.executedQuery) return;
-      const deleted = new Set(ids);
-      if (deleted.size === 0) {
+  const [deletePending, queueDelete, unverifiedQuery] = useQueryDeleteJob(
+    isLoading || totalCount === undefined,
+    ({ executedQuery, wholeQuery, ids: deleted }) => {
+      const sameRun = executedQuery === props.executedQuery;
+      if (!sameRun) {
+        const current = props.executedQuery;
+        if (
+          current === undefined ||
+          current.contextTableId !== executedQuery.contextTableId ||
+          current.collectionId !== executedQuery.collectionId
+        )
+          return;
+        // A rerun can show children deleted with a parent outside its results.
+        if (
+          table.name !== 'Container' &&
+          !isTreeTable(table.name) &&
+          deleted.size > 0 &&
+          loadedResults !== undefined &&
+          loadedResults.length === totalCount &&
+          !loadedResults.some((row) =>
+            getResultRecordIds(row).some((id) => deleted.has(id))
+          )
+        )
+          return;
+        reconcileDeletedRows();
+        if (deleted.size === 0) return;
+      } else if (wholeQuery) {
         refreshGenerationRef.current++;
         setRecountingQuery(undefined);
         setResults([]);
         setTotalCount(0);
         if (isRefreshPending) markRefreshApplied();
-      } else removeDeletedRows(deleted);
-      setSelectedRows(new Set());
+      } else reconcileDeletedRows(deleted);
+      setSelectedRows(
+        sameRun
+          ? new Set()
+          : new Set(Array.from(selectedRows).filter((id) => !deleted.has(id)))
+      );
       // A user may have changed their selection while the worker was running.
       setExplicitSelection?.(
-        deleted.size === 0 || explicitSelection === undefined
+        (sameRun && wholeQuery) || explicitSelection === undefined
           ? emptySelection()
           : {
               ...explicitSelection,
@@ -868,7 +947,21 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
                 isPending={
                   deletePending || recountingQuery === selectedQuery.query
                 }
-                onQueued={queueDelete}
+                onQueued={({ taskId, target }): void => {
+                  const wholeQuery = target.recordIds.length === 0;
+                  const ids =
+                    wholeQuery && loadedResults.length === totalCount
+                      ? loadedResults.flatMap(getResultRecordIds)
+                      : target.recordIds;
+                  queueDelete({
+                    taskId,
+                    target: {
+                      executedQuery: target.executedQuery,
+                      wholeQuery,
+                      ids: new Set(ids),
+                    },
+                  });
+                }}
               />
             ) : undefined}
             {hasToolPermission('recordSets', 'create') &&

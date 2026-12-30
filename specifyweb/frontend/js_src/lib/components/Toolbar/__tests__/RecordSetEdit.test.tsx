@@ -1,6 +1,6 @@
 import { act, screen, within } from '@testing-library/react';
 import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, useLocation, useNavigate } from 'react-router-dom';
 
 import { commonText } from '../../../localization/common';
 import { formsText } from '../../../localization/forms';
@@ -11,8 +11,10 @@ import { mount } from '../../../tests/reactUtils';
 import * as ajaxModule from '../../../utils/ajax';
 import { Http } from '../../../utils/ajax/definitions';
 import { LoadingContext, ReadOnlyContext } from '../../Core/Contexts';
+import type { SpecifyResource } from '../../DataModel/legacyTypes';
 import { schema } from '../../DataModel/schema';
 import { tables } from '../../DataModel/tables';
+import type { RecordSet } from '../../DataModel/types';
 import * as resourceViews from '../../Forms/ResourceView';
 import { userInformation } from '../../InitialContext/userInformation';
 import * as permissions from '../../Permissions/helpers';
@@ -39,6 +41,14 @@ overrideAjax('/bulk_copy/bulk_delete/CollectionObject/', enqueue, {
   body: { record_set_id: 17, target_digest: 'checked' },
 });
 overrideAjax('/bulk_copy/bulk_delete/status/job/', status);
+overrideAjax('/api/specify/recordsetitem/?recordset=17&recordid=42&limit=1', {
+  meta: { total_count: 1 },
+  objects: [],
+});
+overrideAjax('/api/specify/recordsetitem/?recordset=17&recordid=43&limit=1', {
+  meta: { total_count: 0 },
+  objects: [],
+});
 
 beforeEach(() => {
   check.mockReturnValue(checked);
@@ -60,7 +70,17 @@ afterEach(() => {
   jest.clearAllMocks();
 });
 
-function renderEditor(condition = '') {
+type EditorFixture = {
+  readonly user: ReturnType<typeof mount>['user'];
+  readonly recordSet: SpecifyResource<RecordSet>;
+  readonly onClose: jest.Mock;
+  readonly onDeleted: jest.Mock;
+  readonly onLeaveRecord: jest.Mock;
+};
+
+const toolbarPath = '/specify/overlay/record-sets/';
+
+function mockEditorPermissions(condition: string): void {
   jest
     .spyOn(permissions, 'hasPermission')
     .mockImplementation(
@@ -81,6 +101,10 @@ function renderEditor(condition = '') {
       (name, action) =>
         name !== 'CollectionObject' || condition !== `missing record ${action}`
     );
+}
+
+function renderEditor(condition = '', background?: string): EditorFixture {
+  mockEditorPermissions(condition);
   const owner =
     condition === 'another owner' ? userInformation.id + 1 : userInformation.id;
   const recordSet = new tables.RecordSet.Resource(
@@ -98,8 +122,36 @@ function renderEditor(condition = '') {
   const onClose = jest.fn();
   const onDeleted = jest.fn();
   const onLeaveRecord = jest.fn();
+  function Editor(): JSX.Element {
+    const navigate = useNavigate();
+    const { pathname } = useLocation();
+    if (pathname !== toolbarPath) return <div>{pathname}</div>;
+    return (
+      <EditRecordSet
+        recordSet={recordSet}
+        onClose={
+          background === undefined ? onClose : (): void => navigate(background)
+        }
+        onDeleted={onDeleted}
+        onLeaveRecord={background === undefined ? onLeaveRecord : undefined}
+      />
+    );
+  }
   const { user } = mount(
-    <MemoryRouter>
+    <MemoryRouter
+      initialEntries={[
+        {
+          pathname: toolbarPath,
+          state:
+            background === undefined
+              ? undefined
+              : {
+                  type: 'BackgroundLocation',
+                  location: { pathname: background },
+                },
+        },
+      ]}
+    >
       <UnloadProtectsContext.Provider
         value={
           condition === 'unsaved record'
@@ -109,12 +161,7 @@ function renderEditor(condition = '') {
       >
         <LoadingContext.Provider value={jest.fn()}>
           <ReadOnlyContext.Provider value={condition === 'read-only'}>
-            <EditRecordSet
-              recordSet={recordSet}
-              onClose={onClose}
-              onDeleted={onDeleted}
-              onLeaveRecord={onLeaveRecord}
-            />
+            <Editor />
           </ReadOnlyContext.Provider>
         </LoadingContext.Provider>
       </UnloadProtectsContext.Provider>
@@ -161,16 +208,16 @@ test('protects unsaved edits to an open member', () => {
   expect(check).not.toHaveBeenCalled();
 });
 
-async function openWarning() {
-  const editor = renderEditor();
+async function openWarning(background?: string): Promise<EditorFixture> {
+  const { user, ...editor } = renderEditor('', background);
   expect(
     screen.queryByRole('button', { name: queryText.query() })
   ).not.toBeInTheDocument();
-  await editor.user.click(
+  await user.click(
     screen.getByRole('button', { name: queryText.bulkDelete() })
   );
   expect(check).toHaveBeenCalledTimes(1);
-  return editor;
+  return { user, ...editor };
 }
 
 // [Toolbar] An empty or protected set cannot start a job
@@ -214,8 +261,10 @@ test('shows related records and leaves the editor open after Cancel', async () =
   expect(onClose).not.toHaveBeenCalled();
 });
 
-async function enterCount() {
-  const editor = await openWarning();
+async function enterCount(
+  background?: string
+): Promise<EditorFixture & { readonly confirm: HTMLElement }> {
+  const editor = await openWarning(background);
   await editor.user.click(
     screen.getByRole('button', { name: commonText.delete() })
   );
@@ -229,7 +278,15 @@ async function enterCount() {
     name: formsText.bulkDeleteFinalConfirmationOption({ count: 2 }),
   });
   expect(confirm).toBeDisabled();
-  await editor.user.type(final.getByRole('textbox'), '2');
+  await editor.user.type(
+    final.getByRole('textbox', {
+      name: formsText.bulkDeleteRecordSetConfirm({
+        count: 2,
+        recordSetName: 'Specimens',
+      }),
+    }),
+    '2'
+  );
   return { ...editor, confirm };
 }
 
@@ -290,3 +347,42 @@ test.each(['SUCCESS', 'FAILURE'])(
     expect(onDeleted).not.toHaveBeenCalled();
   }
 );
+
+// [Toolbar] Closing the overlay must not restore a deleted Record Set member.
+test.each(['SUCCESS', 'PROGRESS'])(
+  'leaves the open member after toolbar deletion with status %s',
+  async (taskstatus) => {
+    status.mockReturnValue({ taskstatus });
+    const { user, confirm } = await enterCount(
+      '/specify/view/collectionobject/42/'
+    );
+    await user.click(confirm);
+    if (taskstatus === 'PROGRESS')
+      await user.click(
+        screen.getByRole('button', { name: commonText.close() })
+      );
+    expect(screen.getByText('/specify/')).toBeInTheDocument();
+  }
+);
+
+// [Toolbar] The same ID on another table or a nonmember remains safe to view.
+test.each([
+  '/specify/view/collectionobject/43/',
+  '/specify/view/agent/42/',
+  '/specify/view/collectionobject/new/',
+])('restores the unrelated form %s after toolbar deletion', async (path) => {
+  status.mockReturnValue({ taskstatus: 'SUCCESS' });
+  const { user, confirm } = await enterCount(path);
+  await user.click(confirm);
+  expect(screen.getByText(path)).toBeInTheDocument();
+});
+
+// [Toolbar] A failed deletion leaves the original member intact.
+test('returns to the member when closing after a failed toolbar deletion', async () => {
+  const path = '/specify/view/collectionobject/42/';
+  status.mockReturnValue({ taskstatus: 'FAILURE' });
+  const { user, confirm } = await enterCount(path);
+  await user.click(confirm);
+  await user.click(screen.getByRole('button', { name: commonText.close() }));
+  expect(screen.getByText(path)).toBeInTheDocument();
+});

@@ -12,6 +12,7 @@ import React from 'react';
 import * as infiniteScroll from '../../../hooks/useInfiniteScroll';
 import { commonText } from '../../../localization/common';
 import { formsText } from '../../../localization/forms';
+import { interactionsText } from '../../../localization/interactions';
 import { queryText } from '../../../localization/query';
 import { requireContext } from '../../../tests/helpers';
 import { mount } from '../../../tests/reactUtils';
@@ -409,7 +410,13 @@ function pendingDelete() {
     .fn()
     .mockReturnValueOnce(pending)
     .mockResolvedValue('SUCCESS');
-  return { status, finish, fail };
+  const succeed = async (): Promise<void> => {
+    await act(async () => {
+      finish('SUCCESS');
+      await pending;
+    });
+  };
+  return { status, finish, fail, succeed };
 }
 
 // [QueryBuilder] A lost status response does not cancel the job
@@ -478,7 +485,8 @@ test.each([Http.FORBIDDEN, Http.NOT_FOUND])(
 // [QueryBuilder] A new run must not be cleared by the old job
 test('keeps the new results when an earlier bulk delete succeeds', async () => {
   const { status, finish } = pendingDelete();
-  const { user, filter, rerun } = await renderBulkDeleteResults(status);
+  const { user, filter, rerun, getRows } =
+    await renderBulkDeleteResults(status);
   await confirmBulkDelete(user);
   await user.clear(filter);
   await user.type(filter, 'Brown');
@@ -488,11 +496,80 @@ test('keeps the new results when an earlier bulk delete succeeds', async () => {
   expect(
     screen.getByRole('button', { name: queryText.bulkDelete() })
   ).toBeDisabled();
+  getRows.mockClear();
   await act(async () => finish('SUCCESS'));
+  expect(getRows).not.toHaveBeenCalledWith('Brown');
   expect(screen.getByText('Brown')).toBeInTheDocument();
   expect(
     screen.getByRole('button', { name: queryText.bulkDelete() })
   ).toBeEnabled();
+});
+
+// [QueryBuilder] The same filter can run again before the worker commits.
+test.each([false, true])(
+  'refreshes an overlapping rerun after a bulk delete (row selected: %s)',
+  async (selectRow) => {
+    const { status, succeed } = pendingDelete();
+    const { user, rerun, getRows } = await renderBulkDeleteResults(status);
+    if (selectRow) await user.click(screen.getByText('Smith'));
+    await confirmBulkDelete(user);
+    rerun();
+    await screen.findByRole('button', { name: queryText.bulkDelete() });
+    expect(await screen.findByText('Smith')).toBeVisible();
+
+    getRows.mockReturnValue([]);
+    await succeed();
+    expect(
+      screen.getByRole('heading', { name: 'Results: (0/0)' })
+    ).toBeVisible();
+    expect(screen.queryByText('Smith')).not.toBeInTheDocument();
+  }
+);
+
+test('refreshes the executed filter and preserves a new selection and draft edit', async () => {
+  const { status, finish } = pendingDelete();
+  const { user, filter, rerun, getRows } =
+    await renderBulkDeleteResults(status);
+  await confirmBulkDelete(user);
+  const ids = { smith: 11, taylor: 13, parker: 14 };
+  getRows.mockReturnValue([
+    [ids.smith, 'Smith'],
+    [ids.taylor, 'Taylor'],
+  ]);
+  rerun();
+  await user.click(await screen.findByText('Taylor'));
+  await user.clear(filter);
+  await user.type(filter, 'Jones');
+  await user.tab();
+  getRows.mockClear();
+  getRows.mockReturnValue([
+    [ids.taylor, 'Taylor'],
+    [ids.parker, 'Parker'],
+  ]);
+  finish('SUCCESS');
+  expect(await screen.findByText('Parker')).toBeVisible();
+  expect(getRows).toHaveBeenCalledWith('Smith');
+  expect(getRows).not.toHaveBeenCalledWith('Jones');
+  expect(filter).toHaveValue('Jones');
+  expect(screen.queryByText('Smith')).not.toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'Results: (1/2)' })).toBeVisible();
+  expect(
+    screen.getByRole('button', { name: queryText.bulkDelete() })
+  ).toBeDisabled();
+});
+
+test('clears a selection made while deleting the whole original query', async () => {
+  const { status, succeed } = pendingDelete();
+  const { user } = await renderBulkDeleteResults(status);
+  await confirmBulkDelete(user);
+  await user.click(screen.getByText('Smith'));
+  const deselect = screen.getByRole('button', {
+    name: interactionsText.deselectAll(),
+  });
+  expect(deselect).toBeEnabled();
+  await succeed();
+  expect(deselect).toBeDisabled();
+  expect(screen.queryByText('Smith')).not.toBeInTheDocument();
 });
 
 // [QueryBuilder] Preserve another row selected while the job runs
@@ -784,6 +861,143 @@ test('ignores a selected delete count that arrives after a rerun', async () => {
   expect(screen.getByRole('heading', { name: 'Results: (0/1)' })).toBeVisible();
   expect(screen.getByText('Fresh')).toBeVisible();
 });
+
+// [QueryBuilder] A whole-query delete can include IDs from unloaded pages.
+async function finishPagedDelete(complete: boolean): Promise<{
+  readonly select: jest.Mock;
+  readonly survivor: number;
+  readonly button: HTMLElement;
+}> {
+  const { status, finish } = pendingDelete();
+  const props = pagedResults(status);
+  const { user, rerender } = mountResults(
+    <QueryResults {...props} selection={[emptySelection(), jest.fn()]} />
+  );
+  await screen.findByText('First');
+  await confirmBulkDelete(user);
+
+  const select = jest.fn();
+  const survivor = 7;
+  const removed = 6;
+  const totalCount = complete ? 1 : props.fetchSize + 1;
+  rerender(
+    <QueryResults
+      {...props}
+      executedQuery={serializeResource(props.queryResource!)}
+      fetchCount={jest.fn().mockResolvedValue(totalCount)}
+      fetchResults={jest.fn().mockResolvedValue([[survivor, 'Seventh']])}
+      initialData={[
+        [removed, 'Sixth'],
+        [survivor, 'Seventh'],
+      ]}
+      selection={[
+        { mode: 'include', ids: new Set([removed, survivor]) },
+        select,
+      ]}
+    />
+  );
+  await screen.findByText('Sixth');
+  finish('SUCCESS');
+  await waitFor(() =>
+    expect(screen.queryByText('Sixth')).not.toBeInTheDocument()
+  );
+  return {
+    select,
+    survivor,
+    button: screen.getByRole('button', { name: queryText.bulkDelete() }),
+  };
+}
+
+test('keeps only surviving selections when the refreshed results are complete', async () => {
+  const { select, survivor, button } = await finishPagedDelete(true);
+  expect(select).toHaveBeenLastCalledWith({
+    mode: 'include',
+    ids: new Set([survivor]),
+  });
+  expect(button).toBeEnabled();
+});
+
+test('requires a rerun if a selected ID could be on an unloaded page', async () => {
+  const { select, button } = await finishPagedDelete(false);
+  expect(select).not.toHaveBeenCalled();
+  expect(button).toBeDisabled();
+  expect(button).toHaveAttribute('title', queryText.rerunBeforeBulkDelete());
+});
+
+// [QueryBuilder] A rerun can show only descendants of a deleted parent.
+test.each(['Container', 'Taxon'] as const)(
+  'refreshes a %s child after a parent is deleted from an earlier run',
+  async (table) => {
+    const { status, finish } = pendingDelete();
+    const fields = makeFields(['name']);
+    const queryResource = makeDataViewQuery(table, defaultDataViewQuery(table));
+    const props: QueryResultsProps = {
+      ...pagedResults(status),
+      table: tables[table],
+      queryResource,
+      executedQuery: serializeResource(queryResource),
+      totalCount: 1,
+      initialData: [[1, 'Parent']],
+      allFields: fields,
+      displayedFields: fields,
+      fieldSpecs: queryFieldsToFieldSpecs(table, fields).map(
+        ([, spec]) => spec
+      ),
+    };
+    const { user, rerender } = mountResults(<QueryResults {...props} />);
+    await screen.findByText('Parent');
+    await confirmBulkDelete(user);
+    rerender(
+      <QueryResults
+        {...props}
+        executedQuery={serializeResource(queryResource)}
+        fetchCount={jest.fn().mockResolvedValue(0)}
+        initialData={[[2, 'Child']]}
+        selection={[emptySelection(), jest.fn()]}
+      />
+    );
+    await screen.findByText('Child');
+    finish('SUCCESS');
+    expect(
+      await screen.findByRole('heading', { name: 'Results: (0/0)' })
+    ).toBeVisible();
+    expect(screen.queryByText('Child')).not.toBeInTheDocument();
+  }
+);
+
+test.each(['page', 'count'])(
+  'waits for the pending rerun %s before refreshing after a bulk delete',
+  async (pending) => {
+    const { status, succeed } = pendingDelete();
+    const props = pagedResults(status);
+    const { user, rerender } = mountResults(<QueryResults {...props} />);
+    await screen.findByText('First');
+    await confirmBulkDelete(user);
+
+    const rerun = {
+      ...props,
+      executedQuery: serializeResource(props.queryResource!),
+      initialData: [[1, 'First']],
+      fetchCount: jest.fn().mockResolvedValue(0),
+    };
+    rerender(
+      pending === 'page' ? (
+        <QueryResults {...props} isLoading totalCount={undefined} />
+      ) : (
+        <QueryResults {...rerun} totalCount={undefined} />
+      )
+    );
+    await succeed();
+    expect(rerun.fetchCount).not.toHaveBeenCalled();
+    rerender(<QueryResults {...rerun} totalCount={1} />);
+
+    expect(
+      await screen.findByRole('heading', { name: 'Results: (0/0)' })
+    ).toBeVisible();
+    expect(rerun.fetchCount).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText('First')).not.toBeInTheDocument();
+  }
+);
 
 // [QueryBuilder] A split form save refreshes the same executed query
 test.each(['count', 'page'])(
