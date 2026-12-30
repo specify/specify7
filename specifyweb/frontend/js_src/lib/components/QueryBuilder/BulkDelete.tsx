@@ -14,7 +14,7 @@ import type { IR, RA } from '../../utils/types';
 import { keysToLowerCase } from '../../utils/utils';
 import { Ul } from '../Atoms';
 import { Button } from '../Atoms/Button';
-import { Input } from '../Atoms/Form';
+import { Input, Label } from '../Atoms/Form';
 import { SECOND } from '../Atoms/timeUnits';
 import { LoadingContext, ReadOnlyContext } from '../Core/Contexts';
 import type { SpecifyTable } from '../DataModel/specifyTable';
@@ -89,6 +89,7 @@ function RelatedDeletions({
       {check.has_hidden_related === true && (
         <p>{formsText.bulkDeleteHiddenRelated()}</p>
       )}
+      <p>{formsText.bulkDeleteRelatedChanges()}</p>
     </div>
   );
 }
@@ -363,7 +364,7 @@ export function BulkDeletionDialog({
             formsText.deleteConfirmationDescription()
           )}
           {fromSet && canDelete && <p>{formsText.bulkDeleteKeepSet()}</p>}
-          {hasRelated && <RelatedDeletions check={check} />}
+          {canDelete && <RelatedDeletions check={check} />}
         </div>
       </Dialog>
       {isPreviewOpen && (
@@ -415,23 +416,25 @@ export function BulkDeletionDialog({
           }}
         >
           <div className="flex flex-col gap-4">
-            {hasRelated && <RelatedDeletions check={check} />}
-            {fromSet
-              ? formsText.bulkDeleteRecordSetConfirm({
-                  count: deleteCount,
-                  recordSetName: target.recordSetName,
-                })
-              : warnAll
-                ? formsText.bulkDeleteQueryConfirmationDescription({
+            <RelatedDeletions check={check} />
+            <Label.Block className="gap-4">
+              {fromSet
+                ? formsText.bulkDeleteRecordSetConfirm({
                     count: deleteCount,
+                    recordSetName: target.recordSetName,
                   })
-                : formsText.bulkDeleteFinalConfirmationDescription({
-                    count: deleteCount,
-                  })}
-            <Input.Text
-              value={confirmationText}
-              onValueChange={setConfirmationText}
-            />
+                : warnAll
+                  ? formsText.bulkDeleteQueryConfirmationDescription({
+                      count: deleteCount,
+                    })
+                  : formsText.bulkDeleteFinalConfirmationDescription({
+                      count: deleteCount,
+                    })}
+              <Input.Text
+                value={confirmationText}
+                onValueChange={setConfirmationText}
+              />
+            </Label.Block>
           </div>
         </Dialog>
       )}

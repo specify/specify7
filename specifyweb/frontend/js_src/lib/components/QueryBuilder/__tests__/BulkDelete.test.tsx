@@ -124,6 +124,9 @@ test.each([
     expect(dialog.getByRole('listitem')).toHaveTextContent(
       tables.Project.label
     );
+    expect(
+      dialog.queryByText(/added after this check/u)
+    ).not.toBeInTheDocument();
     const button = dialog.getByRole('button', { name: commonText.delete() });
     expect(button).toBeDisabled();
     await user.click(button);
@@ -134,6 +137,23 @@ test.each([
     ).not.toBeInTheDocument();
   }
 );
+
+// [QueryBuilder] The preview only knows which related records exist now
+test('warns in both dialogs even before the first related record is added', async () => {
+  const user = await openBulkDelete();
+  const warning = 'Related records added after this check may also be deleted.';
+  const first = within(screen.getByRole('dialog'));
+  expect(first.getByText(warning)).toBeVisible();
+  expect(first.queryByRole('list')).not.toBeInTheDocument();
+  await user.click(first.getByRole('button', { name: commonText.delete() }));
+  const final = within(
+    screen.getByRole('dialog', {
+      name: formsText.bulkDeleteFinalConfirmation(),
+    })
+  );
+  expect(final.getByText(warning)).toBeVisible();
+  expect(final.queryByRole('list')).not.toBeInTheDocument();
+});
 
 // [QueryBuilder] The typed count is always the number of primary records
 test.each([
@@ -153,6 +173,7 @@ test.each([
       `1 ${tables.CollectionObjectAttribute.label} record`,
       `2 ${tables.OtherIdentifier.label} records`,
     ];
+    expect(first.getByText(/added after this check/u)).toBeVisible();
     expect(
       first.getAllByRole('listitem').map((item) => item.textContent)
     ).toEqual(expected);
@@ -168,7 +189,12 @@ test.each([
     const confirm = final.getByRole('button', {
       name: /and related records/iu,
     });
-    const input = final.getByRole('textbox');
+    const input = final.getByRole('textbox', {
+      name:
+        ids.length === 0
+          ? formsText.bulkDeleteQueryConfirmationDescription({ count })
+          : formsText.bulkDeleteFinalConfirmationDescription({ count }),
+    });
     await user.type(input, String(count + 3));
     expect(confirm).toBeDisabled();
     await user.clear(input);
@@ -195,6 +221,7 @@ test('warns about restricted related records without listing details', async () 
     })
   );
   expect(final.getByText(/cannot view/u)).toBeVisible();
+  expect(final.getByText(/added after this check/u)).toBeVisible();
   expect(final.queryByRole('list')).not.toBeInTheDocument();
 });
 

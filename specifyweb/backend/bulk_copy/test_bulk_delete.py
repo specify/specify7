@@ -17,6 +17,7 @@ from specifyweb.backend.bulk_copy.bulk_delete_task import (
     query_target_digest,
 )
 from specifyweb.backend.bulk_copy.views import _bulk_delete_status_key
+from specifyweb.backend.businessrules.rules.cogtype_rules import SYSTEM_COGTYPES_PICKLIST
 from specifyweb.backend.cache.redis.connect import RedisConnection, RedisString
 from specifyweb.backend.notifications.models import Message
 from specifyweb.backend.permissions.models import UserPolicy
@@ -35,10 +36,15 @@ from specifyweb.specify.models import (
     Collectionobject,
     Collectionobjectattachment,
     Collectionobjectattribute,
+    Collectionobjectgroup,
+    Collectionobjectgroupjoin,
+    Collectionobjectgrouptype,
     Collectionobjecttype,
     Container,
     Determination,
     Otheridentifier,
+    Picklist,
+    Picklistitem,
     Project,
     Recordset,
     Spauditlog,
@@ -1043,6 +1049,50 @@ class TestBulkDeleteTask(SQLAlchemySetup):
             self.run_delete(ids=[obj.id])
         self.assert_deleted()
 
+    def test_preview_checks_delete_permission_for_a_reverse_one_to_one_group_join(self):
+        types = Picklist.objects.create(
+            name=SYSTEM_COGTYPES_PICKLIST, issystem=True, type=0, readonly=True, collection=self.collection
+        )
+        Picklistitem.objects.create(picklist=types, title="Discrete", value="Discrete")
+        group_type = Collectionobjectgrouptype.objects.create(
+            name="Slide", type="Discrete", collection=self.collection
+        )
+        parent, child, unlinked = [
+            Collectionobjectgroup.objects.create(collection=self.collection, cogtype=group_type)
+            for _ in range(3)
+        ]
+        link = Collectionobjectgroupjoin.objects.create(parentcog=parent, childcog=child)
+        self.grant_all_except(None)
+        for table, action in (
+            ("collectionobjectgroup", "read"),
+            ("collectionobjectgroup", "delete"),
+            ("collectionobjectgroupjoin", "read"),
+        ):
+            UserPolicy.objects.create(
+                specifyuser=self.specifyuser, collection=self.collection,
+                resource=f"/table/{table}", action=action,
+            )
+        table = "CollectionObjectGroup"
+        self.assertFalse(self.check_blockers(table, ids=[unlinked.pk]).json()["blocked"])
+        self.assertEqual(
+            self.check_blockers(table, ids=[child.pk, unlinked.pk]).json(),
+            {"count": 2, "blocked": True, "tables": ["CollectionObjectGroupJoin"]},
+        )
+        with self.assertRaises(NoMatchingRuleException):
+            do_bulk_delete(self.collection, self.agent, table, [child.pk])
+        link.refresh_from_db()
+
+        UserPolicy.objects.create(
+            specifyuser=self.specifyuser, collection=self.collection,
+            resource="/table/collectionobjectgroupjoin", action="delete",
+        )
+        preview = self.check_blockers(table, ids=[child.pk]).json()
+        self.assertFalse(preview["blocked"])
+        self.assertEqual(preview["related"], {"CollectionObjectGroupJoin": 1})
+        do_bulk_delete(self.collection, self.agent, table, [child.pk])
+        self.assertFalse(Collectionobjectgroupjoin.objects.filter(pk=link.pk).exists())
+        self.assertTrue(Collectionobjectgroup.objects.filter(pk=parent.pk).exists())
+
     def test_blocked_batch_does_not_predict_deletions(self):
         first, protected = self.collectionobjects[:2]
         Otheridentifier.objects.create(
@@ -1479,6 +1529,31 @@ class TestBulkDeleteTask(SQLAlchemySetup):
                 self.assertIs(type(success["count"]), int)
                 self.assertEqual(success["count"], 1)
         self.assert_deleted(first, second, third)
+
+    def test_committed_delete_still_notifies_when_final_status_write_fails(self):
+        target = self.collectionobjects[0]
+        bulk_delete_task.push_request(id="delete-task", called_directly=False)
+        self.addCleanup(bulk_delete_task.pop_request)
+        with patch.object(
+            bulk_delete_task, "update_state", side_effect=[None, RedisError("Offline")]
+        ) as update, self.assertLogs("specifyweb.backend.bulk_copy.bulk_delete_task", level="WARNING"):
+            bulk_delete_task.run(
+                self.collection.id, self.specifyuser.id, self.agent.id, "CollectionObject", [target.id]
+            )
+
+        self.assert_deleted(target)
+        self.assertEqual(
+            [call.kwargs["state"] for call in update.call_args_list], ["PROGRESS", "SUCCESS"]
+        )
+        messages = [
+            json.loads(message.content)
+            for message in Message.objects.filter(user=self.specifyuser).order_by("id")
+        ]
+        self.assertEqual(
+            [m["type"] for m in messages], ["bulk-delete-started", "bulk-delete-succeeded"]
+        )
+        self.assertEqual(messages[-1]["taskid"], "delete-task")
+        self.assertEqual(messages[-1]["count"], 1)
 
     def test_success_message_counts_the_records_resolved_by_the_query(self):
         self.run_delete(get_simple_query(self.specifyuser))

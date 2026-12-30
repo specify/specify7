@@ -109,17 +109,21 @@ def _deletion_collector(objects, using):
 def _collect_to_one_dependents(collector, objects, collection):
     """Mirror delete_obj's explicit deletes, loading each relationship in bulk."""
     model = type(objects[0])
-    for field in model._meta.fields:
+    for field in model._meta.get_fields():
         if not (field.many_to_one or field.one_to_one):
             continue
         if not is_dependent_field_collection(collection, model, field.name):
             continue
-        ids = {getattr(obj, field.attname) for obj in objects} - {None}
-        if not ids:
-            continue
         related = field.related_model
-        ids.difference_update(obj.pk for obj in collector.data.get(related, ()))
-        dependents = list(related.objects.using(collector.using).filter(pk__in=ids))
+        targets = related.objects.using(collector.using)
+        if field.concrete:
+            ids = {getattr(obj, field.attname) for obj in objects} - {None}
+            ids.difference_update(obj.pk for obj in collector.data.get(related, ()))
+            dependents = list(targets.filter(pk__in=ids))
+        else:
+            # A reverse one-to-one stores the key on the dependent. Even a
+            # join already collected by Django needs delete_obj's permission check.
+            dependents = list(targets.filter(**{f"{field.field.name}__in": objects}))
         if dependents:
             yield related.specify_model.name
             collector.collect(dependents)

@@ -317,6 +317,9 @@ export const formsText = createDictionary({
   bulkDeleteRelated: {
     'en-us': 'These related records would also be deleted.',
   },
+  bulkDeleteRelatedChanges: {
+    'en-us': 'Related records added after this check may also be deleted.',
+  },
   bulkDeleteRelatedCount: {
     'en-us': '{count:number} {tableName:string} {{count:record|records}}',
   },

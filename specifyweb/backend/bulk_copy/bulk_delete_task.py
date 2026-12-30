@@ -93,10 +93,14 @@ def bulk_delete_task(
         raise
 
     if not self.request.called_directly:
-        self.update_state(
-            state='SUCCESS',
-            meta={'current': total, 'total': total},
-        )
+        try:
+            self.update_state(
+                state='SUCCESS',
+                meta={'current': total, 'total': total},
+            )
+        except Exception:
+            # Deletion has committed. Keep the notification independent of the status backend.
+            logger.exception("Could not record success for bulk delete task %s", self.request.id)
 
     Message.objects.create(
         user_id=user_id,
