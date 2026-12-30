@@ -39,7 +39,7 @@ export type UniquenessRules = Partial<
 export type UniquenessRuleValidation = {
   readonly totalDuplicates: number;
   readonly fields: RA<{
-    readonly fields: IR<string>;
+    readonly fields: IR<string | number | boolean | null>;
     readonly duplicates: number;
   }>;
 };
@@ -160,6 +160,7 @@ export async function validateUniqueness<
       // eslint-disable-next-line @typescript-eslint/naming-convention
       headers: { Accept: 'application/json' },
       method: 'POST',
+      errorMode: 'dismissible',
       body: {
         table,
         rule: {

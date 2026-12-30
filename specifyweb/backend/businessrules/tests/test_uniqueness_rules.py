@@ -4,6 +4,7 @@ from unittest.mock import patch
 from django.test import Client
 
 from specifyweb.backend.businessrules import uniqueness_rules
+from specifyweb.backend.permissions.models import UserPolicy
 from specifyweb.specify import models
 from specifyweb.specify.tests.test_api import ApiTests
 from specifyweb.backend.businessrules.exceptions import BusinessRuleException
@@ -200,6 +201,94 @@ class UniquenessTests(ApiTests):
         response_content = json.loads(response.content.decode())
 
         self.assertEqual(response_content, expected_response)
+
+    def test_zero_to_one_scopes_produce_duplicate_results(self):
+        self.client.force_login(self.specifyuser)
+        locality = models.Locality.objects.create(
+            discipline=self.discipline,
+            localityname="Test locality",
+            srclatlongunit=0,
+        )
+        locality_detail = models.Localitydetail.objects.create(locality=locality)
+        geo_coord_detail = models.Geocoorddetail.objects.create(locality=locality)
+        for _ in range(2):
+            models.Collectingevent.objects.create(
+                discipline=self.discipline,
+                locality=locality,
+                text1="duplicate",
+            )
+
+        for scope, related_detail in (
+            ("locality__localityDetails", locality_detail),
+            ("locality__geoCoordDetails", geo_coord_detail),
+        ):
+            with self.subTest(scope=scope):
+                response = self.client.post(
+                    '/businessrules/uniqueness_rules/validate/',
+                    data=json.dumps({
+                        "table": "Collectingevent",
+                        "rule": {
+                            "fields": ["text1"],
+                            "scopes": [scope],
+                        },
+                    }),
+                    content_type='application/json',
+                )
+
+                self.assertEqual(response.status_code, 200, response.content)
+                self.assertEqual(response.json(), {
+                    "totalDuplicates": 2,
+                    "fields": [{
+                        "duplicates": 2,
+                        "fields": {
+                            "text1": "duplicate",
+                            scope.lower(): related_detail.id,
+                        },
+                    }],
+                })
+
+    def test_validation_rejects_fields_and_scopes_not_available_in_rule_editor(self):
+        self.client.force_login(self.specifyuser)
+        for rule in (
+            {"fields": ["collection__collectionname"], "scopes": []},
+            {"fields": ["text1"], "scopes": ["collection__collectionname"]},
+            {"fields": ["text1"], "scopes": ["collectionobjectattachments"]},
+            {"fields": ["determinations"], "scopes": []},
+        ):
+            with self.subTest(rule=rule):
+                response = self.client.post(
+                    '/businessrules/uniqueness_rules/validate/',
+                    data=json.dumps({
+                        "table": "Collectionobject",
+                        "rule": rule,
+                    }),
+                    content_type='application/json',
+                )
+                self.assertEqual(response.status_code, 400)
+
+    def test_validate_uniqueness_requires_table_read_permission(self):
+        self.client.force_login(self.specifyuser)
+        UserPolicy.objects.filter(specifyuser=self.specifyuser).delete()
+        UserPolicy.objects.create(
+            specifyuser=self.specifyuser,
+            collection=self.collection,
+            resource='/system/sp7/collection',
+            action='access',
+        )
+
+        response = self.client.post(
+            '/businessrules/uniqueness_rules/validate/',
+            data=json.dumps({
+                "table": "Collectionobject",
+                "rule": {
+                    "fields": ["text1"],
+                    "scopes": [],
+                },
+            }),
+            content_type='application/json',
+        )
+
+        self.assertEqual(response.status_code, 403)
 
     def test_creating_uniqueness_rule(self):
         c = Client()

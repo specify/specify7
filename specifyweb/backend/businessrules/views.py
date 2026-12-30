@@ -9,6 +9,7 @@ from django.views.decorators.http import require_POST
 from specifyweb.middleware.general import require_http_methods
 from specifyweb.backend.businessrules.models import UniquenessRule
 from specifyweb.backend.businessrules.uniqueness_rules import rule_is_global, check_uniqueness
+from specifyweb.backend.permissions.permissions import check_table_permissions
 from specifyweb.specify.views import login_maybe_required, openapi
 from specifyweb.specify import models
 from specifyweb.specify.models import datamodel
@@ -256,6 +257,7 @@ def uniqueness_rule(request, discipline_id):
             }
         }
     }})
+@login_maybe_required
 @require_POST
 def validate_uniqueness(request):
     data = json.loads(request.body)
@@ -263,10 +265,19 @@ def validate_uniqueness(request):
     uniqueness_rule = data['rule']
     fields = [field.lower() for field in uniqueness_rule['fields']]
     scopes = [rule.lower() for rule in uniqueness_rule['scopes']]
-    
-    result = check_uniqueness(table_name, fields, scopes)
+
+    table = datamodel.get_table(table_name)
+    if table is None:
+        return http.HttpResponseBadRequest('Invalid table name in request')
+    check_table_permissions(
+        request.specify_collection, request.specify_user, table, "read"
+    )
+
+    result = check_uniqueness(table.name, fields, scopes)
 
     if result is None:
-        return http.HttpResponseBadRequest('Invalid table name in request')
+        return http.HttpResponseBadRequest(
+            'Invalid table name, field, or scope in request'
+        )
 
     return http.JsonResponse(result, safe=False)

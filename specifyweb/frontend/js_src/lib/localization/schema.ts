@@ -927,6 +927,9 @@ export const schemaText = createDictionary({
     'hr-hr': 'Duplikati pronađeni u bazi podataka',
     nb: 'Duplikater funnet i databasen',
   },
+  uniquenessValidationFailed: {
+    'en-us': 'Uniqueness validation failed. Try validating the rule again.',
+  },
   exportDuplicates: {
     'en-us': 'Export Duplicates',
     'de-ch': 'Duplikate exportieren',

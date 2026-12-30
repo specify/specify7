@@ -53,11 +53,18 @@ export function TableUniquenessRules(): JSX.Element {
   );
 
   const [unloadProtected, setUnloadProtected] = React.useState(false);
+  const [isValidating, setIsValidating] = React.useState(false);
+  const [failedRules, setFailedRules] = React.useState<RA<UniquenessRule>>([]);
+  const [addValidationFailed, setAddValidationFailed] = React.useState(false);
+  const validationPending = React.useRef(false);
   useUnloadProtect(changesMade, mainText.leavePageConfirmationDescription());
 
   const saveBlocked = React.useMemo(
-    () => tableRules.some(({ duplicates }) => duplicates.totalDuplicates !== 0),
-    [tableRules]
+    () =>
+      isValidating ||
+      failedRules.length > 0 ||
+      tableRules.some(({ duplicates }) => duplicates.totalDuplicates !== 0),
+    [isValidating, tableRules, failedRules]
   );
 
   const fields = React.useMemo(
@@ -77,7 +84,10 @@ export function TableUniquenessRules(): JSX.Element {
   );
 
   const handleRuleValidation = React.useCallback(
-    (newRule: UniquenessRule, index: number) => {
+    (newRule: UniquenessRule, index: number, previousRule?: UniquenessRule) => {
+      if (validationPending.current) return;
+      validationPending.current = true;
+      setIsValidating(true);
       const filteredRule: UniquenessRule = {
         ...newRule,
         fields: newRule.fields.filter(
@@ -92,26 +102,40 @@ export function TableUniquenessRules(): JSX.Element {
           table.name,
           filteredRule.fields as unknown as RA<never>,
           filteredRule.scopes as unknown as RA<never>
-        ).then((duplicates) => {
-          const isNewRule = index > tableRules.length;
-          setTableRules((previous) =>
-            isNewRule
-              ? [...previous!, { rule: filteredRule, duplicates }]
-              : replaceItem(tableRules, index, {
+        )
+          .then(
+            (duplicates) => {
+              setTableRules((previous = []) =>
+                replaceItem(previous, index, {
                   rule: filteredRule,
                   duplicates,
                 })
-          );
-
-          return filteredRule;
-        })
+              );
+              if (previousRule === undefined) setAddValidationFailed(false);
+              else
+                setFailedRules((failed) =>
+                  failed.filter((rule) => rule !== previousRule)
+                );
+            },
+            (error: unknown) => {
+              if (previousRule === undefined) setAddValidationFailed(true);
+              else
+                setFailedRules((failed) =>
+                  failed.includes(previousRule)
+                    ? failed
+                    : [...failed, previousRule]
+                );
+              throw error;
+            }
+          )
+          .finally(() => {
+            validationPending.current = false;
+            setIsValidating(false);
+          })
       );
     },
-    [loading, table.name, tableRules, setTableRules]
+    [loading, table.name, setTableRules]
   );
-
-  // eslint-disable-next-line @typescript-eslint/naming-convention
-  const SaveButton = saveBlocked ? Submit.Danger : Submit.Save;
 
   return (
     <Dialog
@@ -119,7 +143,7 @@ export function TableUniquenessRules(): JSX.Element {
         <>
           <Button.Small
             className="w-fit !ring-0"
-            disabled={isReadOnly}
+            disabled={isReadOnly || isValidating}
             onClick={(): void =>
               handleRuleValidation(
                 {
@@ -136,16 +160,19 @@ export function TableUniquenessRules(): JSX.Element {
             {schemaText.addUniquenessRule()}
           </Button.Small>
           <span className="-ml-2 flex-1" />
-          <Button.DialogClose>{commonText.close()}</Button.DialogClose>
-          <SaveButton disabled={!changesMade} form={formId}>
+          <Button.DialogClose disabled={isValidating}>
+            {commonText.close()}
+          </Button.DialogClose>
+          <Submit.Save disabled={!changesMade || saveBlocked} form={formId}>
             {commonText.save()}
-          </SaveButton>
+          </Submit.Save>
         </>
       }
       header={schemaText.tableUniquenessRules({ tableName: table.name })}
       icon={saveBlocked ? 'error' : 'info'}
       modal
       onClose={(): void => {
+        if (validationPending.current) return;
         if (changesMade) setUnloadProtected(true);
         else handleClose();
       }}
@@ -153,6 +180,13 @@ export function TableUniquenessRules(): JSX.Element {
       <Form
         id={formId}
         onSubmit={(): void => {
+          if (
+            isReadOnly ||
+            !changesMade ||
+            saveBlocked ||
+            validationPending.current
+          )
+            return;
           loading(
             ajax(
               `/businessrules/uniqueness_rules/${schema.domainLevelIds.discipline}/`,
@@ -172,6 +206,14 @@ export function TableUniquenessRules(): JSX.Element {
           );
         }}
       >
+        {(addValidationFailed || failedRules.length > 0) && (
+          <p role="alert">{schemaText.uniquenessValidationFailed()}</p>
+        )}
+        {addValidationFailed && (
+          <Button.Small onClick={(): void => setAddValidationFailed(false)}>
+            {commonText.dismiss()}
+          </Button.Small>
+        )}
         <table className="grid-table grid-cols-[2fr_1fr] gap-2 gap-y-4 overflow-auto">
           <thead>
             <tr>
@@ -186,16 +228,25 @@ export function TableUniquenessRules(): JSX.Element {
                 fields={fields}
                 formId={formId}
                 isReadOnly={isReadOnly}
+                isValidating={isValidating}
                 key={index}
                 relationships={relationships}
                 rule={rule}
                 table={table}
                 onChange={(newRule): void =>
-                  handleRuleValidation(newRule, index)
+                  handleRuleValidation(newRule, index, rule)
                 }
-                onRemoved={(): void =>
-                  setTableRules(removeItem(tableRules, index))
+                onEditClosed={(): void =>
+                  setFailedRules((failed) =>
+                    failed.filter((failedRule) => failedRule !== rule)
+                  )
                 }
+                onRemoved={(): void => {
+                  setFailedRules((failed) =>
+                    failed.filter((failedRule) => failedRule !== rule)
+                  );
+                  setTableRules(removeItem(tableRules, index));
+                }}
               />
             ))}
           </tbody>
