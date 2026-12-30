@@ -186,8 +186,6 @@ def make_attachment_filename(filename):
     return uuid + extension
 
 def delete_attachment_file(attch_loc):
-    if server_urls is None and not retry_initialization():
-        raise AttachmentError(_("Asset server is unavailable."))
     data = {
         'filename': attch_loc,
         # Here we have no reference to the client's logged collection,
@@ -199,7 +197,7 @@ def delete_attachment_file(attch_loc):
         'coll': get_collection(),
         'token': generate_token(get_timestamp(), attch_loc)
         }
-    r = requests.post(server_urls["delete"], data=data, timeout=settings.WEB_ATTACHMENT_TIMEOUT)
+    r = requests.post(server_urls["delete"], data=data)
     update_time_delta(r)
     if r.status_code not in (200, 404):
         # TODO: make back-end return localization keys that are resolved on the

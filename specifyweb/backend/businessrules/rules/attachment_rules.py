@@ -2,8 +2,6 @@
 import re
 from contextlib import contextmanager
 from contextvars import ContextVar
-from datetime import datetime
-from itertools import batched
 
 from specifyweb.backend.businessrules.orm_signal_handler import orm_signal_handler
 from specifyweb.specify.utils.scoping import Scoping
@@ -13,40 +11,21 @@ from specifyweb.backend.workbench.models import Spdataset, Spdatasetattachment
 from django.db import transaction
 from django.apps import apps
 
-from specifyweb.backend.businessrules.exceptions import AbortSave, BusinessRuleException
+from specifyweb.backend.businessrules.exceptions import AbortSave
 
 JOINTABLE_NAME_RE = re.compile('(.*)attachment')
 
-_pending_files: ContextVar[dict[str, list[int]] | None] = ContextVar("pending_files", default=None)
-
-# Immediately due, but distinguishable from an expired retry. After the first
-# attempt the asset server may have deleted the file even if the request timed out.
-_NEVER_ATTEMPTED = datetime(1970, 1, 1)
-
-
-def _queue_cleanup_after_commit(using: str, ids: list[int]) -> None:
-    from specifyweb.backend.attachment_gw.tasks import BATCH_SIZE, queue_cleanup
-
-    # A worker sweep picks up missed callbacks.
-    for batch in batched(ids, BATCH_SIZE):
-        transaction.on_commit(
-            lambda keys=batch: queue_cleanup(using, list(keys)),
-            using=using,
-            robust=True,
-        )
+_defer_file_deletion = ContextVar('defer_file_deletion', default=False)
 
 
 @contextmanager
 def defer_attachment_file_deletion():
-    """Batch the cleanup requests for a bulk delete."""
-    pending: dict[str, list[int]] = {}
-    token = _pending_files.set(pending)
+    """Keep external file deletes out of a transaction that can still roll back."""
+    token = _defer_file_deletion.set(True)
     try:
         yield
-        for using, ids in pending.items():
-            _queue_cleanup_after_commit(using, ids)
     finally:
-        _pending_files.reset(token)
+        _defer_file_deletion.reset(token)
 
 
 attachment_tables = {model for model in models_iterator()
@@ -99,64 +78,23 @@ def attachment_save(attachment):
         attachment.tableid = models.Attachment.specify_model.tableId
 
 
-def _file_deletion_conflict():
-    return BusinessRuleException(
-        "This attachment file is being deleted. Upload the file again.",
-        {"table": "Attachment", "fieldName": "attachmentLocation"},
-    )
-
-
-@contextmanager
-def protect_attachment_file(attachment, using):
-    """Keep cleanup cancellation and the attachment write in the same transaction."""
-    from specifyweb.backend.attachment_gw.models import PendingAttachmentDeletion
-
-    location = attachment.attachmentlocation
-    if location is None:
-        yield
-        return
-
-    with transaction.atomic(using=using):
-        if attachment.pk is not None and models.Attachment.objects.using(using).filter(
-            pk=attachment.pk, attachmentlocation=location
-        ).exists():
-            yield
-            return
-
-        # The worker claims each row by advancing next_attempt. Keep this check
-        # in the DELETE itself so a worker cannot claim a row between queries.
-        pending = PendingAttachmentDeletion.objects.using(using).filter(location=location)
-        ids = list(pending.values_list("pk", flat=True))
-        if ids:
-            waiting = pending.filter(pk__in=ids, next_attempt=_NEVER_ATTEMPTED)
-            if waiting._raw_delete(using) != len(ids):
-                raise _file_deletion_conflict()
-
-        yield
-
-        # A worker could claim a new request between the check and the write.
-        # Once written, its locking read will see this reference or retry.
-        if pending.exclude(next_attempt=_NEVER_ATTEMPTED).exists():
-            raise _file_deletion_conflict()
-
-
 @orm_signal_handler('post_delete', 'Attachment')
 def attachment_deletion(attachment):
-    from specifyweb.backend.attachment_gw.models import PendingAttachmentDeletion
-
+    from specifyweb.backend.attachment_gw.views import delete_attachment_file
     location = attachment.attachmentlocation
     if location is None:
         return
-    # Save the cleanup request in the same transaction as the attachment deletion.
+    if not _defer_file_deletion.get():
+        delete_attachment_file(location)
+        return
+
     using = attachment._state.db
-    entry = PendingAttachmentDeletion.objects.using(using).create(
-        location=location, next_attempt=_NEVER_ATTEMPTED
-    )
-    pending = _pending_files.get()
-    if pending is None:
-        _queue_cleanup_after_commit(using, [entry.pk])
-    else:
-        pending.setdefault(using, []).append(entry.pk)
+
+    def delete_if_unused():
+        if not models.Attachment.objects.using(using).filter(attachmentlocation=location).exists():
+            delete_attachment_file(location)
+
+    transaction.on_commit(delete_if_unused, using=using, robust=True)
 
 
 def get_attachee(jointable_inst):

@@ -1,12 +1,7 @@
 from unittest.mock import patch
 
-from django.db import transaction
 from django.db.models.deletion import ProtectedError
-from django.utils import timezone
-from requests import Timeout
 
-from specifyweb.backend.attachment_gw import tasks
-from specifyweb.backend.attachment_gw.models import PendingAttachmentDeletion
 from specifyweb.backend.workbench.models import Spdataset, Spdatasetattachment
 from specifyweb.specify import models
 from specifyweb.specify.api.crud import (
@@ -79,22 +74,18 @@ class CollectionObjectAttachmentTests(ApiTests):
         self.assertEqual(len(other_rows), 1)
         self._assert_attachment(other_rows[0], unrelated, other, 'unrelated.jpg')
 
-    @patch.object(tasks.delete_pending_files, 'apply_async')
     @patch('specifyweb.backend.attachment_gw.views.delete_attachment_file')
-    def test_delete_selected_attachment_preserves_other_attachments(self, delete_file, enqueue):
+    def test_delete_selected_attachment_preserves_other_attachments(self, delete_file):
         co, other = self.collectionobjects[:2]
         selected = self._add_attachment(co, 'selected.jpg')
         retained = self._add_attachment(co, 'retained.jpg', ordinal=1)
         unrelated = self._add_attachment(other, 'unrelated.jpg')
         attachment_id = selected.attachment_id
 
-        with self.captureOnCommitCallbacks(execute=True):
-            delete_resource(
-                self.collection, self.agent, 'collectionobjectattachment',
-                selected.id, selected.version,
-            )
-            delete_file.assert_not_called()
-            enqueue.assert_not_called()
+        delete_resource(
+            self.collection, self.agent, 'collectionobjectattachment',
+            selected.id, selected.version,
+        )
 
         self.assertNotExists(models.Collectionobjectattachment.objects.filter(id=selected.id))
         self.assertNotExists(models.Attachment.objects.filter(id=attachment_id))
@@ -106,54 +97,7 @@ class CollectionObjectAttachmentTests(ApiTests):
             params={'id__in': f'{attachment_id},{retained.attachment_id},{unrelated.attachment_id}'},
         )['objects']
         self.assertEqual({row['id'] for row in remaining}, {retained.attachment_id, unrelated.attachment_id})
-        enqueue.assert_called_once()
-        tasks.delete_pending_files.run(*enqueue.call_args.kwargs['args'])
         delete_file.assert_called_once_with('uploaded-selected.jpg')
-        self.assertFalse(PendingAttachmentDeletion.objects.exists())
-
-    @patch.object(tasks.delete_pending_files, 'apply_async')
-    @patch(
-        'specifyweb.backend.attachment_gw.views.delete_attachment_file',
-        side_effect=Timeout('File removed before the response arrived'),
-    )
-    def test_file_timeout_cannot_restore_a_deleted_attachment(self, delete_file, enqueue):
-        selected = self._add_attachment(self.collectionobjects[0], 'slow.jpg')
-        with self.captureOnCommitCallbacks(execute=True):
-            delete_resource(
-                self.collection, self.agent, 'collectionobjectattachment',
-                selected.id, selected.version,
-            )
-            enqueue.assert_not_called()
-            delete_file.assert_not_called()
-
-        enqueue.assert_called_once()
-        with self.assertLogs(tasks.logger, level='WARNING'):
-            tasks.delete_pending_files.run(*enqueue.call_args.kwargs['args'])
-
-        delete_file.assert_called_once_with('uploaded-slow.jpg')
-        self.assertNotExists(models.Collectionobjectattachment.objects.filter(pk=selected.pk))
-        self.assertNotExists(models.Attachment.objects.filter(pk=selected.attachment_id))
-        retry = PendingAttachmentDeletion.objects.get(location='uploaded-slow.jpg')
-        self.assertGreater(retry.next_attempt, timezone.now())
-
-    @patch.object(tasks.delete_pending_files, 'apply_async')
-    @patch('specifyweb.backend.attachment_gw.views.delete_attachment_file')
-    def test_rolling_back_a_record_delete_keeps_its_file(self, delete_file, enqueue):
-        record = self.collectionobjects[0]
-        link = self._add_attachment(record, 'keep.jpg')
-        with self.captureOnCommitCallbacks(execute=True), transaction.atomic():
-            delete_resource(
-                self.collection, self.agent, 'collectionobject', record.id, record.version,
-            )
-            self.assertNotExists(models.Attachment.objects.filter(pk=link.attachment_id))
-            transaction.set_rollback(True)
-
-        self.assertExists(models.Collectionobject.objects.filter(pk=record.pk))
-        self.assertExists(models.Collectionobjectattachment.objects.filter(pk=link.pk))
-        self.assertExists(models.Attachment.objects.filter(pk=link.attachment_id))
-        self.assertFalse(PendingAttachmentDeletion.objects.exists())
-        enqueue.assert_not_called()
-        delete_file.assert_not_called()
 
     @patch('specifyweb.backend.attachment_gw.views.delete_attachment_file')
     def test_api_rejects_deleting_attachment_referenced_by_dataset(self, delete_file):
@@ -186,4 +130,3 @@ class CollectionObjectAttachmentTests(ApiTests):
         self.assertEqual(attachment['tableid'], models.Collectionobject.specify_model.tableId)
         self.assertEqual(attachment['attachmentlocation'], 'uploaded-shared.jpg')
         delete_file.assert_not_called()
-        self.assertFalse(PendingAttachmentDeletion.objects.exists())

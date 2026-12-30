@@ -1,16 +1,7 @@
 from django.db import models
-from django.utils import timezone
 from functools import partialmethod
 from specifyweb.specify.models import datamodel, custom_save
 from specifyweb.backend.workbench.models import Dataset
-
-
-class PendingAttachmentDeletion(models.Model):
-    """A file still awaiting cleanup after its attachment was deleted."""
-
-    location = models.CharField(max_length=128)
-    next_attempt = models.DateTimeField(default=timezone.now, db_index=True)
-
 
 class Spattachmentdataset(Dataset):
     specify_model = datamodel.get_table('spattachmentdataset')

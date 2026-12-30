@@ -3,7 +3,6 @@ from unittest.mock import patch
 from django.db.models import ProtectedError
 from django.utils import timezone
 
-from specifyweb.backend.attachment_gw.models import PendingAttachmentDeletion
 from specifyweb.specify import models
 from specifyweb.specify.api.crud import delete_resource, post_resource, update_obj
 from specifyweb.specify.api.serializers import uri_for_model
@@ -160,8 +159,7 @@ class CollectingEventTests(ApiTests):
         self.assertExists(
             models.Collectingevent.objects.filter(id=collecting_event.id)
         )
-        delete_file.assert_not_called()
-        self.assertEqual(PendingAttachmentDeletion.objects.get().location, 'uploaded-delete-me.jpg')
+        delete_file.assert_called_once_with('uploaded-delete-me.jpg')
 
     def test_collectionobjects_block_delete(self):
         ce = models.Collectingevent.objects.create(

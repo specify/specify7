@@ -1,7 +1,6 @@
 import unittest
 from unittest.mock import patch
 
-from specifyweb.backend.attachment_gw.models import PendingAttachmentDeletion
 from specifyweb.specify import models
 from specifyweb.specify.api.crud import delete_resource, get_resource, post_resource
 from specifyweb.specify.api.serializers import uri_for_model
@@ -256,8 +255,7 @@ class AgentTests(ApiTests):
         self.assertNotExists(models.Agentattachment.objects.filter(id=join.id))
         self.assertNotExists(models.Attachment.objects.filter(id=attachment_id))
         self.assertExists(models.Agent.objects.filter(id=self.agent.id))
-        delete_file.assert_not_called()
-        self.assertEqual(PendingAttachmentDeletion.objects.get().location, 'uploaded-agent.jpg')
+        delete_file.assert_called_once_with('uploaded-agent.jpg')
 
     def test_add_attachment_to_agent(self):
         join = self._add_attachment()

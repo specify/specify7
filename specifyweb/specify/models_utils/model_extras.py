@@ -1,6 +1,6 @@
 import logging
 
-from django.db import models, router
+from django.db import models
 from django.contrib.auth.base_user import BaseUserManager
 from django.conf import settings
 from specifyweb.specify.datamodel import Table
@@ -133,21 +133,6 @@ class Specifyuser(models.Model):
     class Meta:
         abstract = True
 
-
-
-class Attachment(models.Model):
-    class Meta:
-        abstract = True
-
-    def save(self, *args, **kwargs):
-        from specifyweb.backend.businessrules.rules.attachment_rules import protect_attachment_file
-
-        fields = kwargs.get("update_fields")
-        if fields is not None and "attachmentlocation" not in fields:
-            return super().save(*args, **kwargs)
-        using = kwargs.get("using") or router.db_for_write(type(self), instance=self)
-        with protect_attachment_file(self, using):
-            return super().save(*args, **kwargs)
 
 
 class Preparation(models.Model):

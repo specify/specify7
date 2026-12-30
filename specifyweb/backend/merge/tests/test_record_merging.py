@@ -2,7 +2,6 @@ import json
 from datetime import datetime
 from specifyweb.specify.tests.test_api import ApiTests
 from django.test import Client
-from specifyweb.backend.attachment_gw.models import PendingAttachmentDeletion
 from specifyweb.backend.merge.record_merging import fix_record_data
 from specifyweb.specify import models
 from unittest.mock import patch
@@ -600,11 +599,9 @@ class ReplaceRecordTests(ApiTests):
             }),
             content_type='application/json'
         )
+        # wouldnt' delete the other attachment file for now (an edge case)
         self.assertEqual(response.status_code, 204)
-        delete_attachment_mock.assert_not_called()
-        self.assertEqual(
-            PendingAttachmentDeletion.objects.get().location, attachment_0.attachmentlocation
-        )
+        delete_attachment_mock.assert_called_once_with(attachment_0.attachmentlocation)
     
     def test_fix_record_data(self):
         """
