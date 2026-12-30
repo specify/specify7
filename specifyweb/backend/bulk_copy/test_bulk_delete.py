@@ -5,6 +5,7 @@ from django.conf import settings
 from django.core.exceptions import PermissionDenied
 from django.db.models.deletion import ProtectedError
 from django.http import Http404
+from django.test import override_settings
 from jsonschema import Draft4Validator
 from kombu.exceptions import OperationalError
 from redis.exceptions import RedisError
@@ -574,6 +575,7 @@ class TestBulkDeleteTask(SQLAlchemySetup):
         delete_unused_attachment_file.run(*enqueue.call_args.args)
         delete_file.assert_not_called()
 
+    @override_settings(WEB_ATTACHMENT_URL="https://assets.invalid")
     @patch.object(attachment_gateway, "server_urls", {"delete": "https://assets.invalid/delete"})
     @patch.object(delete_unused_attachment_file, "delay")
     @patch.object(attachment_gateway, "delete_attachment_file")
@@ -603,6 +605,7 @@ class TestBulkDeleteTask(SQLAlchemySetup):
             delete_unused_attachment_file.run(*job.args)
         delete_file.assert_called_once_with("unused.jpg", timeout=settings.WEB_ATTACHMENT_TIMEOUT)
 
+    @override_settings(WEB_ATTACHMENT_URL="https://assets.invalid")
     @patch.object(attachment_gateway, "server_urls", {"delete": "https://assets.invalid/delete"})
     @patch.object(attachment_gateway, "server_time_delta", 0)
     @patch.object(attachment_gateway, "generate_token", return_value="test")
@@ -620,6 +623,22 @@ class TestBulkDeleteTask(SQLAlchemySetup):
         self.assertEqual(post.call_count, 3)
         self.assertEqual(post.call_args.kwargs["timeout"], settings.WEB_ATTACHMENT_TIMEOUT)
 
+    @patch.object(attachment_gateway, "server_urls", None)
+    @patch.object(attachment_gateway, "retry_initialization", return_value=False)
+    @patch.object(attachment_gateway, "delete_attachment_file")
+    def test_bulk_cleanup_skips_disabled_asset_server_without_retrying(self, delete_file, initialize):
+        using = self.collection._state.db
+        for url in (None, ""):
+            with self.subTest(url=url), self.settings(WEB_ATTACHMENT_URL=url):
+                with self.assertLogs(delete_unused_attachment_file.__module__, level="WARNING") as logs:
+                    delete_unused_attachment_file.run("disabled.jpg", using)
+                self.assertEqual(len(logs.output), 1)
+                self.assertIn("disabled.jpg", logs.output[0])
+                self.assertIn(using, logs.output[0])
+                initialize.assert_not_called()
+                delete_file.assert_not_called()
+
+    @override_settings(WEB_ATTACHMENT_URL="https://assets.invalid")
     @patch.object(attachment_gateway, "server_urls", None)
     @patch.object(attachment_gateway, "retry_initialization", side_effect=[False, True])
     @patch.object(attachment_gateway, "delete_attachment_file")

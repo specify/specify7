@@ -91,6 +91,11 @@ def delete_unused_attachment_file(self, location, using):
     try:
         if models.Attachment.objects.using(using).filter(attachmentlocation=location).exists():
             return
+        if settings.WEB_ATTACHMENT_URL in (None, ''):
+            logger.warning(
+                "Skipped cleanup for %r on %r because the asset server is not configured.", location, using
+            )
+            return
         if gateway.server_urls is None and not gateway.retry_initialization():
             raise gateway.AttachmentError("Asset server unavailable")
         gateway.delete_attachment_file(location, timeout=settings.WEB_ATTACHMENT_TIMEOUT)
