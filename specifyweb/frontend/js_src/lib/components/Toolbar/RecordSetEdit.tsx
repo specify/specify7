@@ -56,6 +56,61 @@ function getBackgroundForm(
   return table === undefined ? undefined : { table, id: Number(form.id) };
 }
 
+// A cascade can remove the open form even if it wasn't a Record Set member.
+function useBackgroundFormCheck(
+  recordSet: SpecifyResource<RecordSet>,
+  state: SafeLocationState
+): {
+  readonly unverified: boolean;
+  readonly isPending: () => boolean;
+  readonly verify: (url: string, onResult: (deleted: boolean) => void) => void;
+} {
+  const loading = React.useContext(LoadingContext);
+  const request = React.useRef<Promise<number>>();
+  const [unverified, setUnverified] = React.useState(false);
+  React.useEffect(() => {
+    setUnverified(false);
+    return () => {
+      request.current = undefined;
+    };
+  }, [recordSet, state]);
+
+  return {
+    unverified,
+    isPending: () => request.current !== undefined,
+    verify(url, onResult): void {
+      const check = ping(url, {
+        expectedErrors: [Http.NOT_FOUND],
+        waitForPendingGet: true,
+        cache: 'no-store',
+      });
+      request.current = check;
+      // If the request fails, Close must still avoid the unverified form.
+      setUnverified(true);
+      loading(
+        check
+          .then((status) => {
+            if (request.current === check) {
+              setUnverified(false);
+              onResult(status === Http.NOT_FOUND);
+            }
+            return status;
+          })
+          .finally(() => {
+            if (request.current === check) request.current = undefined;
+          })
+      );
+    },
+  };
+}
+
+function useHasUnsavedChanges(recordSet: SpecifyResource<RecordSet>): boolean {
+  const hasUnsavedForm = React.useContext(UnloadProtectsContext)?.includes(
+    formsText.unsavedFormUnloadProtect()
+  );
+  return useIsModified(recordSet) || hasUnsavedForm === true;
+}
+
 export function EditRecordSet({
   recordSet,
   onClose: handleClose,
@@ -76,57 +131,29 @@ export function EditRecordSet({
   const isReadOnly =
     React.useContext(ReadOnlyContext) ||
     (!recordSet.isNew() && !hasToolPermission('recordSets', 'update'));
-  const hasUnsavedForm = React.useContext(UnloadProtectsContext)?.includes(
-    formsText.unsavedFormUnloadProtect()
-  );
-  const isModified = useIsModified(recordSet) || hasUnsavedForm === true;
+  const isModified = useHasUnsavedChanges(recordSet);
   const [target, setTarget] = React.useState<RecordSetTarget>();
   const [isBackgroundMember, setIsBackgroundMember] = React.useState(false);
   const background = getBackgroundForm(state, handleLeaveRecord !== undefined);
-  const backgroundCheck = React.useRef<Promise<number>>();
-  React.useEffect(
-    () => () => {
-      backgroundCheck.current = undefined;
-    },
-    [recordSet, state]
-  );
-  const closeAfterDelete = (formDeleted = isBackgroundMember): void => {
-    if (formDeleted) navigate('/specify/', { replace: true });
+  const formCheck = useBackgroundFormCheck(recordSet, state);
+  const closeAfterDelete = (leaveForm = isBackgroundMember): void => {
+    if (leaveForm) navigate('/specify/', { replace: true });
     else {
       handleClose();
       handleLeaveRecord?.();
     }
-  };
-  // A cascade can delete an open record that was never a member of the set.
-  const checkBackgroundForm = (url: string): void => {
-    const check = ping(url, {
-      expectedErrors: [Http.NOT_FOUND],
-      waitForPendingGet: true,
-      cache: 'no-store',
-    });
-    backgroundCheck.current = check;
-    loading(
-      check
-        .then((status) =>
-          backgroundCheck.current === check
-            ? closeAfterDelete(status === Http.NOT_FOUND)
-            : undefined
-        )
-        .finally(() => {
-          if (backgroundCheck.current === check)
-            backgroundCheck.current = undefined;
-        })
-    );
   };
   const [pending, queueDelete, unverified, progress] =
     useBulkDeleteJob<RecordSetTarget>(({ recordSetId }) => {
       if (recordSetId !== recordSet.id) return;
       if (isBackgroundMember || background === undefined) closeAfterDelete();
       else
-        checkBackgroundForm(
-          getResourceApiUrl(background.table.name, background.id)
+        formCheck.verify(
+          getResourceApiUrl(background.table.name, background.id),
+          closeAfterDelete
         );
     });
+  const locked = pending || formCheck.unverified;
   const canQuery =
     !recordSet.isNew() && hasToolPermission('queryBuilder', 'read');
   const table =
@@ -145,7 +172,7 @@ export function EditRecordSet({
     hasTablePermission(table.name, 'delete');
 
   const handleBulkDelete = (): void => {
-    if (backgroundCheck.current !== undefined) return;
+    if (formCheck.isPending()) return;
     const openWarning = (isMember: boolean): void => {
       setIsBackgroundMember(isMember);
       setTarget({
@@ -167,7 +194,7 @@ export function EditRecordSet({
       );
   };
   return (
-    <ReadOnlyContext.Provider value={isReadOnly || pending}>
+    <ReadOnlyContext.Provider value={isReadOnly || locked}>
       {isQuerying ? (
         <QueryRecordSet recordSet={recordSet} onClose={handleCloseQuery} />
       ) : (
@@ -195,7 +222,7 @@ export function EditRecordSet({
                 )}
                 {canDelete && (
                   <Button.Danger
-                    disabled={pending || isModified || unverified !== undefined}
+                    disabled={locked || isModified || unverified !== undefined}
                     title={
                       isModified
                         ? formsText.unsavedFormUnloadProtect()
@@ -207,7 +234,7 @@ export function EditRecordSet({
                   </Button.Danger>
                 )}
                 {canQuery && (
-                  <Button.Info disabled={pending} onClick={handleOpenQuery}>
+                  <Button.Info disabled={locked} onClick={handleOpenQuery}>
                     {queryText.query()}
                   </Button.Info>
                 )}
@@ -220,9 +247,10 @@ export function EditRecordSet({
           viewName={recordSetView}
           onAdd={undefined}
           onClose={(): void => {
-            if (backgroundCheck.current !== undefined) return;
+            if (formCheck.isPending()) return;
             // The displayed record may disappear after this dialog stops polling.
-            if (pending || unverified !== undefined) closeAfterDelete();
+            if (locked || unverified !== undefined)
+              closeAfterDelete(isBackgroundMember || formCheck.unverified);
             else handleClose();
           }}
           onDeleted={(): void => {

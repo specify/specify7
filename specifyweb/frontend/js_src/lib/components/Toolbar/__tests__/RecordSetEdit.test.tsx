@@ -27,6 +27,7 @@ requireContext();
 const check = jest.fn();
 const enqueue = jest.fn();
 const status = jest.fn();
+const loading = jest.fn();
 const checked = {
   count: 2,
   blocked: false,
@@ -80,6 +81,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  loading.mockReset();
   jest.restoreAllMocks();
   jest.clearAllMocks();
 });
@@ -93,6 +95,8 @@ type EditorFixture = {
 };
 
 const toolbarPath = '/specify/overlay/record-sets/';
+const preparationPath = '/specify/view/preparation/51/';
+const cascadePaths = [preparationPath, '/specify/view/collectionobject/44/'];
 
 function mockEditorPermissions(condition: string): void {
   jest
@@ -173,7 +177,7 @@ function renderEditor(condition = '', background?: string): EditorFixture {
             : []
         }
       >
-        <LoadingContext.Provider value={jest.fn()}>
+        <LoadingContext.Provider value={loading}>
           <ReadOnlyContext.Provider value={condition === 'read-only'}>
             <Editor />
           </ReadOnlyContext.Provider>
@@ -380,10 +384,7 @@ test.each(['SUCCESS', 'PROGRESS'])(
 );
 
 // [Toolbar] A cascade can remove a record outside the set, even on another table.
-test.each([
-  '/specify/view/preparation/51/',
-  '/specify/view/collectionobject/44/',
-])(
+test.each(cascadePaths)(
   'leaves a form deleted indirectly by the Record Set job (%s)',
   async (path) => {
     status.mockReturnValue({ taskstatus: 'SUCCESS' });
@@ -395,7 +396,7 @@ test.each([
 
 test('waits for the background form check before closing the editor', async () => {
   status.mockReturnValue({ taskstatus: 'SUCCESS' });
-  const { user, confirm } = await enterCount('/specify/view/preparation/51/');
+  const { user, confirm } = await enterCount(preparationPath);
   let finish!: (status: number) => void;
   const result = new Promise<number>((resolve) => {
     finish = resolve;
@@ -406,16 +407,40 @@ test('waits for the background form check before closing the editor', async () =
     '/api/specify/preparation/51/',
     expect.objectContaining({ waitForPendingGet: true, cache: 'no-store' })
   );
-  await user.click(screen.getByRole('button', { name: commonText.close() }));
-  expect(
-    screen.queryByText('/specify/view/preparation/51/')
-  ).not.toBeInTheDocument();
+  const close = screen.getByRole('button', { name: commonText.close() });
+  await user.click(close);
+  expect(close).toBeInTheDocument();
   await act(async () => {
     finish(Http.NOT_FOUND);
     await result;
   });
   expect(screen.getByText('/specify/')).toBeInTheDocument();
 });
+
+// [Toolbar] Close must still work if the record check stays offline.
+test.each(cascadePaths)(
+  'leaves the unverified form on Close when the record check fails (%s)',
+  async (path) => {
+    status.mockReturnValue({ taskstatus: 'SUCCESS' });
+    const { user, confirm } = await enterCount(path);
+    const error = new Error('Record check unavailable');
+    const onError = jest.fn();
+    loading.mockImplementation((promise: Readonly<Promise<unknown>>) => {
+      void promise.catch(onError);
+    });
+    const ping = jest.spyOn(pingModule, 'ping').mockRejectedValue(error);
+
+    await user.click(confirm);
+    expect(onError).toHaveBeenCalledWith(error);
+    expect(
+      screen.getByRole('button', { name: queryText.bulkDelete() })
+    ).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: commonText.close() }));
+    expect(screen.getByText('/specify/')).toBeInTheDocument();
+    expect(ping).toHaveBeenCalledTimes(1);
+    expect(enqueue).toHaveBeenCalledTimes(1);
+  }
+);
 
 // [Toolbar] The same ID on another table or a nonmember remains safe to view.
 test.each([
