@@ -85,7 +85,7 @@ def attachment_save(attachment):
 
 @shared_task(bind=True, ignore_result=True, acks_late=True, max_retries=None)
 def delete_unused_attachment_file(self, location, using):
-    """Try once after commit. Only failed files go to the existing Celery queue."""
+    """Check for new references before each attempt to delete the file."""
     from specifyweb.backend.attachment_gw import views as gateway
 
     try:
@@ -97,9 +97,7 @@ def delete_unused_attachment_file(self, location, using):
     except (gateway.AttachmentError, RequestException, OperationalError) as exc:
         # Keep the location in the log even if the broker cannot accept the retry.
         logger.warning("Bulk attachment cleanup failed for %r on %r (%s).", location, using, type(exc).__name__)
-        if not self.request.called_directly:
-            raise self.retry(exc=exc)
-        self.apply_async(args=(location, using), countdown=self.default_retry_delay)
+        raise self.retry(exc=exc)
 
 
 @orm_signal_handler('post_delete', 'Attachment')
@@ -109,9 +107,14 @@ def attachment_deletion(attachment):
         return
     if _defer_file_deletion.get():
         using = attachment._state.db
-        transaction.on_commit(
-            lambda: delete_unused_attachment_file(location, using), using=using, robust=True
-        )
+
+        def queue_cleanup():
+            try:
+                delete_unused_attachment_file.delay(location, using)
+            except Exception:
+                logger.exception("Could not queue bulk attachment cleanup for %r on %r.", location, using)
+
+        transaction.on_commit(queue_cleanup, using=using, robust=True)
     else:
         from specifyweb.backend.attachment_gw.views import delete_attachment_file
         delete_attachment_file(location)

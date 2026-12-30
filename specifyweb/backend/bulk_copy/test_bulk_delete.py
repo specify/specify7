@@ -1,5 +1,5 @@
 import json
-from unittest.mock import Mock, patch
+from unittest.mock import Mock, call, patch
 
 from django.conf import settings
 from django.core.exceptions import PermissionDenied
@@ -535,8 +535,9 @@ class TestBulkDeleteTask(SQLAlchemySetup):
             record_set.recordsetitems.values_list("recordid", flat=True), [first.pk, protected.pk]
         )
 
+    @patch.object(delete_unused_attachment_file, "delay")
     @patch("specifyweb.backend.attachment_gw.views.delete_attachment_file")
-    def test_record_set_rollback_preserves_attachment_files(self, delete_file):
+    def test_record_set_rollback_preserves_attachment_files(self, delete_file, enqueue):
         first, protected = self.collectionobjects[:2]
         attachment = Attachment.objects.create(origfilename="keep.jpg", attachmentlocation="keep.jpg")
         link = Collectionobjectattachment.objects.create(
@@ -552,10 +553,12 @@ class TestBulkDeleteTask(SQLAlchemySetup):
         self.assert_deleted()
         link.refresh_from_db()
         self.assertEqual(link.attachment, attachment)
+        enqueue.assert_not_called()
         delete_file.assert_not_called()
 
+    @patch.object(delete_unused_attachment_file, "delay")
     @patch("specifyweb.backend.attachment_gw.views.delete_attachment_file")
-    def test_bulk_delete_keeps_a_file_used_by_another_attachment(self, delete_file):
+    def test_bulk_delete_keeps_a_file_used_by_another_attachment(self, delete_file, enqueue):
         obj = self.collectionobjects[0]
         attachment = Attachment.objects.create(attachmentlocation="shared.jpg")
         Collectionobjectattachment.objects.create(
@@ -567,81 +570,79 @@ class TestBulkDeleteTask(SQLAlchemySetup):
             self.run_delete(ids=[obj.pk])
 
         self.assertFalse(Attachment.objects.filter(pk=attachment.pk).exists())
+        enqueue.assert_called_once_with("shared.jpg", self.collection._state.db)
+        delete_unused_attachment_file.run(*enqueue.call_args.args)
         delete_file.assert_not_called()
 
     @patch.object(attachment_gateway, "server_urls", {"delete": "https://assets.invalid/delete"})
-    @patch.object(delete_unused_attachment_file, "apply_async")
+    @patch.object(delete_unused_attachment_file, "delay")
     @patch.object(attachment_gateway, "delete_attachment_file")
-    def test_bulk_delete_retries_only_the_failed_file_after_commit(self, delete_file, enqueue):
+    def test_bulk_delete_queues_each_file_only_after_commit(self, delete_file, enqueue):
         first, second = self.collectionobjects[:2]
-        for obj, location in ((first, "retry.jpg"), (second, "done.jpg")):
+        for obj, location in ((first, "reused.jpg"), (second, "unused.jpg")):
             attachment = Attachment.objects.create(attachmentlocation=location)
             Collectionobjectattachment.objects.create(
                 collectionmemberid=self.collection.pk, ordinal=0, attachment=attachment, collectionobject=obj
             )
 
-        def delete(location, *, timeout):
-            if location == "retry.jpg":
-                raise attachment_gateway.AttachmentError("Gateway unavailable")
-
-        delete_file.side_effect = delete
         with self.captureOnCommitCallbacks(execute=True):
             self.run_delete(ids=[first.pk, second.pk])
             delete_file.assert_not_called()
             enqueue.assert_not_called()
 
         self.assert_deleted(first, second)
-        self.assertEqual(delete_file.call_count, 2)
-        enqueue.assert_called_once()
-        args = enqueue.call_args.kwargs["args"]
-        self.assertEqual(args, ("retry.jpg", self.collection._state.db))
-        self.assertGreater(enqueue.call_args.kwargs["countdown"], 0)
-
-        # Another attachment can claim the file before the retry runs.
-        Attachment.objects.create(attachmentlocation="retry.jpg")
-        delete_file.reset_mock()
-        delete_unused_attachment_file.run(*args)
         delete_file.assert_not_called()
+        using = self.collection._state.db
+        self.assertCountEqual(
+            enqueue.call_args_list, [call("reused.jpg", using), call("unused.jpg", using)]
+        )
+
+        # Another attachment can claim a file before the worker runs.
+        Attachment.objects.create(attachmentlocation="reused.jpg")
+        for job in enqueue.call_args_list:
+            delete_unused_attachment_file.run(*job.args)
+        delete_file.assert_called_once_with("unused.jpg", timeout=settings.WEB_ATTACHMENT_TIMEOUT)
 
     @patch.object(attachment_gateway, "server_urls", {"delete": "https://assets.invalid/delete"})
     @patch.object(attachment_gateway, "server_time_delta", 0)
     @patch.object(attachment_gateway, "generate_token", return_value="test")
     @patch.object(attachment_gateway.requests, "post")
-    @patch.object(delete_unused_attachment_file, "apply_async")
-    def test_bulk_cleanup_retries_gateway_failures_but_accepts_missing_files(self, enqueue, post, _token):
+    def test_bulk_cleanup_retries_gateway_failures_but_accepts_missing_files(self, post, _token):
         post.side_effect = [
             Mock(status_code=500, text="Offline", headers={}),
             AssetConnectionError("Offline"),
             Mock(status_code=404, headers={}),
         ]
         args = ("retry.jpg", self.collection._state.db)
-        delete_unused_attachment_file(*args)
-        enqueue.assert_called_once()
-        self.assertEqual(post.call_args.kwargs["timeout"], settings.WEB_ATTACHMENT_TIMEOUT)
-
-        # Run the queued task and its retry in-process, without a live broker.
+        # Run the queued task and its retries in-process, without a live broker.
         result = delete_unused_attachment_file.apply(args=args, throw=False)
         self.assertTrue(result.successful(), result.result)
         self.assertEqual(post.call_count, 3)
-        enqueue.assert_called_once()
+        self.assertEqual(post.call_args.kwargs["timeout"], settings.WEB_ATTACHMENT_TIMEOUT)
 
     @patch.object(attachment_gateway, "server_urls", None)
-    @patch.object(attachment_gateway, "retry_initialization", return_value=False)
-    @patch.object(delete_unused_attachment_file, "apply_async")
-    def test_bulk_cleanup_retries_when_the_gateway_is_offline(self, enqueue, initialize):
+    @patch.object(attachment_gateway, "retry_initialization", side_effect=[False, True])
+    @patch.object(attachment_gateway, "delete_attachment_file")
+    def test_bulk_cleanup_retries_when_the_gateway_is_offline(self, delete_file, initialize):
         args = ("offline.jpg", self.collection._state.db)
-        delete_unused_attachment_file(*args)
-        initialize.assert_called_once_with()
-        self.assertEqual(enqueue.call_args.kwargs["args"], args)
+        result = delete_unused_attachment_file.apply(args=args, throw=False)
+        self.assertTrue(result.successful(), result.result)
+        self.assertEqual(initialize.call_count, 2)
+        delete_file.assert_called_once_with("offline.jpg", timeout=settings.WEB_ATTACHMENT_TIMEOUT)
 
-    @patch.object(attachment_gateway, "server_urls", None)
-    @patch.object(attachment_gateway, "retry_initialization", return_value=False)
-    @patch.object(delete_unused_attachment_file, "apply_async", side_effect=OperationalError("Offline"))
-    def test_bulk_cleanup_logs_the_file_if_the_queue_is_unavailable(self, _enqueue, _initialize):
+    @patch.object(delete_unused_attachment_file, "delay", side_effect=OperationalError("Offline"))
+    def test_bulk_cleanup_logs_the_file_if_the_queue_is_unavailable(self, enqueue):
+        obj = self.collectionobjects[0]
+        attachment = Attachment.objects.create(attachmentlocation="unpublished.jpg")
+        Collectionobjectattachment.objects.create(
+            collectionmemberid=self.collection.pk, ordinal=0, attachment=attachment, collectionobject=obj
+        )
         using = self.collection._state.db
-        with self.assertLogs(delete_unused_attachment_file.__module__, level="WARNING") as logs:
-            with self.assertRaises(OperationalError):
-                delete_unused_attachment_file("unpublished.jpg", using)
+        with self.assertLogs(delete_unused_attachment_file.__module__, level="ERROR") as logs:
+            with self.captureOnCommitCallbacks(execute=True):
+                self.run_delete(ids=[obj.pk])
+        self.assert_deleted(obj)
+        enqueue.assert_called_once_with("unpublished.jpg", using)
         self.assertIn("unpublished.jpg", logs.output[0])
         self.assertIn(using, logs.output[0])
 
@@ -983,9 +984,9 @@ class TestBulkDeleteTask(SQLAlchemySetup):
         self.assert_deleted(first, second)
         self.assertEqual(Otheridentifier.objects.get().collectionobject_id, other.id)
 
-    @patch.object(attachment_gateway, "server_urls", {"delete": "https://assets.invalid/delete"})
+    @patch.object(delete_unused_attachment_file, "delay")
     @patch("specifyweb.backend.attachment_gw.views.delete_attachment_file")
-    def test_preview_excludes_attachments_retained_by_a_dataset(self, delete_file):
+    def test_preview_excludes_attachments_retained_by_a_dataset(self, delete_file, enqueue):
         obj = self.collectionobjects[0]
         dataset = Spdataset.objects.create(
             collection=self.collection, specifyuser=self.specifyuser, name="Shared", columns=[], data=[]
@@ -1008,8 +1009,9 @@ class TestBulkDeleteTask(SQLAlchemySetup):
 
         with self.captureOnCommitCallbacks(execute=True):
             self.run_delete(ids=[obj.pk])
-            delete_file.assert_not_called()
-        delete_file.assert_called_once_with(local.attachmentlocation, timeout=settings.WEB_ATTACHMENT_TIMEOUT)
+            enqueue.assert_not_called()
+        delete_file.assert_not_called()
+        enqueue.assert_called_once_with(local.attachmentlocation, self.collection._state.db)
         self.assertFalse(Attachment.objects.filter(pk=local.pk).exists())
         self.assertTrue(Attachment.objects.filter(pk=shared.pk).exists())
         dataset_preview = self.check_blockers("SpDataSet", ids=[dataset.pk]).json()
