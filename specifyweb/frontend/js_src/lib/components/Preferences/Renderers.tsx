@@ -259,6 +259,8 @@ export type WelcomePageMode =
   | 'embeddedWebpage'
   | 'taxonTiles';
 
+export type HomePageDestination = 'welcome' | 'statistics';
+
 export function getDefaultWelcomePageImage(isDarkMode: boolean): string {
   return isDarkMode
     ? '/static/img/splash_screen_dark.svg'
