@@ -76,9 +76,12 @@ beforeEach(() => {
   enqueue.mockReturnValue({ task_id: 'job' });
   jest
     .spyOn(resourceViews, 'ResourceView')
-    .mockImplementation(({ extraButtons, onClose }) => (
+    .mockImplementation(({ extraButtons, onClose, onDeleted }) => (
       <>
         {extraButtons}
+        <button type="button" onClick={onDeleted}>
+          Delete Record Set
+        </button>
         <button type="button" onClick={(): void => onClose?.()}>
           {commonText.close()}
         </button>
@@ -427,6 +430,38 @@ test.each(['denied', 'expired'])(
     expect(screen.getByText('/specify/')).toBeInTheDocument();
   }
 );
+
+// [Toolbar] Deleting the set can also close the editor after the job status expires.
+test('avoids the unverified form when deleting the Record Set', async () => {
+  enqueue.mockReturnValueOnce({ task_id: 'expired' });
+  const { user, confirm } = await enterCount(preparationPath);
+  await user.click(confirm);
+  expect(screen.getByRole('alert')).toHaveTextContent(
+    formsText.bulkDeleteStatusUnknown()
+  );
+  await user.click(screen.getByRole('button', { name: 'Delete Record Set' }));
+  expect(screen.getByText('/specify/')).toBeInTheDocument();
+});
+
+// [Toolbar] Deleting just the set leaves the open member intact.
+test('returns to the open member after deleting only the Record Set', async () => {
+  const path = '/specify/view/collectionobject/42/';
+  const { user } = renderEditor('', path);
+  await user.click(screen.getByRole('button', { name: 'Delete Record Set' }));
+  expect(screen.getByText(path)).toBeInTheDocument();
+});
+
+// [Toolbar] The slider already navigates away when the set itself is deleted.
+test('leaves the Record Set slider only once after a lost job status', async () => {
+  enqueue.mockReturnValueOnce({ task_id: 'denied' });
+  const { user, confirm, onClose, onDeleted, onLeaveRecord } =
+    await enterCount();
+  await user.click(confirm);
+  await user.click(screen.getByRole('button', { name: 'Delete Record Set' }));
+  expect(onDeleted).toHaveBeenCalledTimes(1);
+  expect(onClose).toHaveBeenCalledTimes(1);
+  expect(onLeaveRecord).not.toHaveBeenCalled();
+});
 
 // [Toolbar] The running job cannot delete a new record.
 test('returns to a new form when closing during deletion', async () => {

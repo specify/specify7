@@ -255,7 +255,10 @@ export function EditRecordSet({
           }}
           onDeleted={(): void => {
             handleDeleted?.();
-            handleClose();
+            // The bulk job may have deleted the record behind the editor.
+            if (unverified !== undefined && background !== undefined)
+              closeAfterDelete(true);
+            else handleClose();
           }}
           onSaved={(): void => navigate(`/specify/record-set/${recordSet.id}/`)}
           onSaving={handleSaving}
