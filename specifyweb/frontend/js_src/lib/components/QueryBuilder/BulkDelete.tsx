@@ -10,6 +10,7 @@ import { queryText } from '../../localization/query';
 import { resourcesText } from '../../localization/resources';
 import { ajax } from '../../utils/ajax';
 import { Http } from '../../utils/ajax/definitions';
+import { f } from '../../utils/functools';
 import type { IR, RA } from '../../utils/types';
 import { keysToLowerCase } from '../../utils/utils';
 import { Ul } from '../Atoms';
@@ -229,9 +230,10 @@ export function BulkDeletionDialog({
       ? { ids, query: keysToLowerCase(executedQuery) }
       : { ids };
   }, [target]);
-  const [check] = useAsyncState(
-    React.useCallback(
-      async () =>
+  // Share the request across Strict Mode effect replays for this opening only.
+  const checkBlockers = React.useMemo(
+    () =>
+      f.store(() =>
         ajax<BlockerCheck>(`/bulk_copy/bulk_delete/blockers/${table.name}/`, {
           method: 'POST',
           headers: { Accept: 'application/json' },
@@ -239,11 +241,11 @@ export function BulkDeletionDialog({
           errorMode: 'silent',
         })
           .then(({ data }) => data)
-          .catch(() => null),
-      [table.name, body]
-    ),
-    false
+          .catch(() => null)
+      ),
+    [table.name, body]
   );
+  const [check] = useAsyncState(checkBlockers, false);
   // Joined rows may refer to the same record. Confirm only distinct targets.
   const deleteCount = check?.count ?? 0;
   const matchesResults = fromSet

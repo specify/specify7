@@ -74,7 +74,8 @@ async function openBulkDelete(
     blocked: false,
     tables: [],
   },
-  rowCount = check.count
+  rowCount = check.count,
+  strictMode = false
 ): Promise<UserEvent> {
   checkBlockers.mockReturnValue({
     ...check,
@@ -97,7 +98,8 @@ async function openBulkDelete(
           />
         </SetUnloadProtectsContext.Provider>
       </UnloadProtectsContext.Provider>
-    </MemoryRouter>
+    </MemoryRouter>,
+    { wrapper: strictMode ? React.StrictMode : React.Fragment }
   );
 
   await user.click(
@@ -105,6 +107,43 @@ async function openBulkDelete(
   );
   return user;
 }
+
+// [QueryBuilder] Strict Mode repeats effects when the dialog opens
+test('checks blockers once per opening and refreshes them on reopen', async () => {
+  const originalWarn = console.warn.bind(console);
+  const warn = jest
+    .spyOn(console, 'warn')
+    .mockImplementation((message, ...args) => {
+      if (
+        message !==
+        "React-Modal: Cannot register modal instance that's already open"
+      )
+        originalWarn(message, ...args);
+    });
+  try {
+    const user = await openBulkDelete([], undefined, 3, true);
+    expect(checkBlockers).toHaveBeenCalledTimes(1);
+    expect(
+      screen.getByRole('button', { name: commonText.delete() })
+    ).toBeEnabled();
+    await user.click(screen.getByRole('button', { name: commonText.cancel() }));
+
+    checkBlockers.mockReturnValue({
+      count: 3,
+      blocked: true,
+      tables: ['Project'],
+    });
+    await user.click(
+      screen.getByRole('button', { name: queryText.bulkDelete() })
+    );
+    expect(checkBlockers).toHaveBeenCalledTimes(2);
+    expect(screen.getByRole('dialog')).toHaveAccessibleName(
+      formsText.deleteBlocked()
+    );
+  } finally {
+    warn.mockRestore();
+  }
+});
 
 // [QueryBuilder] A single protected record blocks the whole batch
 test.each([
