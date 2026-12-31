@@ -247,21 +247,35 @@ async function openWarning(background?: string): Promise<EditorFixture> {
   return { user, ...editor };
 }
 
-// [Toolbar] An empty or protected set cannot start a job
-test.each([
-  { count: 0, blocked: false, tables: [] },
-  { count: 2, blocked: true, tables: ['Project'] },
-])(
-  'prevents deletion with $count records and blocked=$blocked',
-  async (result) => {
-    check.mockReturnValue({ ...checked, ...result });
-    await openWarning();
-    expect(
-      screen.getByRole('button', { name: commonText.delete() })
-    ).toBeDisabled();
-    expect(enqueue).not.toHaveBeenCalled();
-  }
-);
+// [Toolbar] An empty set cannot start a job
+test('prevents deletion of an empty Record Set', async () => {
+  check.mockReturnValue({ ...checked, count: 0 });
+  await openWarning();
+  expect(
+    screen.getByRole('button', { name: commonText.delete() })
+  ).toBeDisabled();
+  expect(enqueue).not.toHaveBeenCalled();
+});
+
+// [Toolbar] Closing a blocker warning leaves the Record Set editor open.
+test('shows blocking tables on demand for a protected Record Set', async () => {
+  check.mockReturnValue({ ...checked, blocked: true, tables: ['Project'] });
+  const { user, onClose } = await openWarning();
+  const dialog = within(
+    screen.getByRole('dialog', { name: formsText.deleteBlocked() })
+  );
+  await user.click(dialog.getByText('Blocking tables (1)'));
+  expect(dialog.getByRole('listitem')).toHaveTextContent(tables.Project.label);
+  expect(dialog.getByRole('list')).toBeVisible();
+  expect(check).toHaveBeenCalledTimes(1);
+  expect(
+    dialog.queryByRole('button', { name: commonText.delete() })
+  ).not.toBeInTheDocument();
+  await user.click(dialog.getByRole('button', { name: commonText.close() }));
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  expect(onClose).not.toHaveBeenCalled();
+  expect(enqueue).not.toHaveBeenCalled();
+});
 
 // [Toolbar] Identify the only member of a saved set
 test('uses singular wording for one Record Set member', async () => {

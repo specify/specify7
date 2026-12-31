@@ -314,6 +314,9 @@ export const formsText = createDictionary({
     'en-us':
       'One or more records in this batch cannot be deleted. No records will be deleted.',
   },
+  bulkDeleteBlockingTables: {
+    'en-us': 'Blocking tables',
+  },
   bulkDeleteRelated: {
     'en-us': 'These related records would also be deleted.',
   },

@@ -108,34 +108,42 @@ async function openBulkDelete(
 
 // [QueryBuilder] A single protected record blocks the whole batch
 test.each([
+  { ids: [1], count: 1 },
   { ids: [1, 2], count: 2 },
   { ids: [], count: 3 },
 ])(
-  'shows the blocking table before deleting $count records',
+  'keeps blocking tables collapsed for a batch of $count records',
   async ({ ids, count }) => {
     const user = await openBulkDelete(ids, {
       count,
       blocked: true,
-      tables: ['Project'],
+      tables: ['Project', 'CollectionObject'],
       related: { OtherIdentifier: 2 },
     });
     const dialog = within(
       screen.getByRole('dialog', { name: formsText.deleteBlocked() })
     );
-    expect(dialog.getByRole('listitem')).toHaveTextContent(
-      tables.Project.label
+    expect(dialog.getByRole('status')).toHaveTextContent(
+      formsText.bulkDeleteBlocked()
     );
+    const summary = dialog.getByText('Blocking tables (2)');
+    expect(dialog.getByRole('list')).not.toBeVisible();
+    await user.click(summary);
+    const rows = dialog.getAllByRole('listitem');
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toHaveTextContent(tables.CollectionObject.label);
+    expect(rows[1]).toHaveTextContent(tables.Project.label);
+    expect(rows[1]).toBeVisible();
+    await user.click(summary);
+    expect(rows[1]).not.toBeVisible();
     expect(
       dialog.queryByText(/added after this check/u)
     ).not.toBeInTheDocument();
-    const button = dialog.getByRole('button', { name: commonText.delete() });
-    expect(button).toBeDisabled();
-    await user.click(button);
     expect(
-      screen.queryByRole('dialog', {
-        name: formsText.bulkDeleteFinalConfirmation(),
-      })
+      dialog.queryByRole('button', { name: commonText.delete() })
     ).not.toBeInTheDocument();
+    await user.click(dialog.getByRole('button', { name: commonText.close() }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   }
 );
 
@@ -229,12 +237,16 @@ test('warns about restricted related records without listing details', async () 
 // [QueryBuilder] A restricted blocker is still a blocker
 test('prevents deletion when the blocking table cannot be shown', async () => {
   await openBulkDelete([1], { count: 1, blocked: true, tables: [] });
-  expect(
+  const dialog = within(
     screen.getByRole('dialog', { name: formsText.deleteBlocked() })
-  ).toBeInTheDocument();
+  );
+  expect(dialog.getByRole('status')).toHaveTextContent(
+    formsText.bulkDeleteBlocked()
+  );
+  expect(dialog.queryByText(/Blocking tables/u)).not.toBeInTheDocument();
   expect(
-    screen.getByRole('button', { name: commonText.delete() })
-  ).toBeDisabled();
+    dialog.queryByRole('button', { name: commonText.delete() })
+  ).not.toBeInTheDocument();
 });
 
 // [QueryBuilder] Check the warning against the current number of targets

@@ -18,9 +18,10 @@ import { Input, Label } from '../Atoms/Form';
 import { SECOND } from '../Atoms/timeUnits';
 import { LoadingContext, ReadOnlyContext } from '../Core/Contexts';
 import type { SpecifyTable } from '../DataModel/specifyTable';
-import { getTable } from '../DataModel/tables';
+import { getTable, sortTablesByCaption } from '../DataModel/tables';
 import { RecordSelectorFromIds } from '../FormSliders/RecordSelectorFromIds';
 import { Dialog } from '../Molecules/Dialog';
+import { TableIcon } from '../Molecules/TableIcon';
 import type { ExecutedQuery } from './selection';
 
 type DeleteTarget = {
@@ -252,6 +253,7 @@ export function BulkDeletionDialog({
         Boolean(target.targetDigest) &&
         check.target_digest === target.targetDigest
       : check?.count === ids.length;
+  const blocked = check?.blocked === true;
   const canDelete =
     deleteCount > 0 && check?.blocked === false && matchesResults;
   const hasRelated =
@@ -260,7 +262,7 @@ export function BulkDeletionDialog({
       Object.keys(check.related ?? {}).length > 0);
 
   function confirmationHeader(): LocalizedString {
-    if (check?.blocked === true) return formsText.deleteBlocked();
+    if (blocked) return formsText.deleteBlocked();
     if (!canDelete) return queryText.bulkDelete();
     if (fromSet && deleteCount === 1)
       return formsText.bulkDeleteRecordSetOnlyMember({
@@ -325,16 +327,20 @@ export function BulkDeletionDialog({
       <Dialog
         buttons={
           <>
-            <Button.Danger disabled={!canDelete} onClick={openWarning}>
-              {commonText.delete()}
-            </Button.Danger>
+            {!blocked && (
+              <Button.Danger disabled={!canDelete} onClick={openWarning}>
+                {commonText.delete()}
+              </Button.Danger>
+            )}
             <span className="-ml-2 flex-1" />
             {ids.length > 0 && (
               <Button.Info onClick={openPreview}>
                 {resourcesText.preview()}
               </Button.Info>
             )}
-            <Button.DialogClose>{commonText.cancel()}</Button.DialogClose>
+            <Button.DialogClose>
+              {blocked ? commonText.close() : commonText.cancel()}
+            </Button.DialogClose>
           </>
         }
         className={{ container: ids.length > 0 ? '!max-h-[85vh]' : undefined }}
@@ -346,17 +352,8 @@ export function BulkDeletionDialog({
             commonText.loading()
           ) : check === null ? (
             formsText.bulkDeleteCheckFailed()
-          ) : check.blocked ? (
-            <>
-              {formsText.bulkDeleteBlocked()}
-              {check.tables.length > 0 && (
-                <Ul className="mt-2 list-disc pl-5">
-                  {check.tables.map((name) => (
-                    <li key={name}>{getTable(name)?.label ?? name}</li>
-                  ))}
-                </Ul>
-              )}
-            </>
+          ) : blocked ? (
+            <p>{formsText.bulkDeleteBlocked()}</p>
           ) : fromSet && deleteCount === 0 ? (
             formsText.bulkDeleteEmptyRecordSet()
           ) : fromSet && !matchesResults ? (
@@ -369,6 +366,24 @@ export function BulkDeletionDialog({
           {fromSet && canDelete && <p>{formsText.bulkDeleteKeepSet()}</p>}
           {canDelete && <RelatedDeletions check={check} />}
         </div>
+        {blocked && check.tables.length > 0 && (
+          <details>
+            <summary>
+              {commonText.countLine({
+                resource: formsText.bulkDeleteBlockingTables(),
+                count: check.tables.length,
+              })}
+            </summary>
+            <Ul className="mt-2 flex max-h-60 flex-col gap-1 overflow-y-auto pl-4">
+              {sortTablesByCaption(check.tables, (name) => name).map((name) => (
+                <li className="flex items-center gap-2" key={name}>
+                  <TableIcon label={false} name={name} />
+                  {getTable(name)?.label ?? name}
+                </li>
+              ))}
+            </Ul>
+          </details>
+        )}
       </Dialog>
       {isPreviewOpen && (
         <ReadOnlyContext.Provider value>
