@@ -23,7 +23,7 @@ from specifyweb.backend.delete_blockers.validators import DeleteBlockerRequestFo
 from specifyweb.backend.delete_blockers.filter import DeleteBlockerFilters
 from specifyweb.backend.permissions.permissions import has_table_permission
 from specifyweb.backend.workbench.models import Spdataset, Spdatasetattachment
-from specifyweb.specify.models import Attachment
+from specifyweb.specify.models import Attachment, protect_with_blockers
 from specifyweb.specify.models_utils.models_by_table_id import get_model_by_table_id
 
 
@@ -99,8 +99,20 @@ def _collect_delete_blockers(obj, using) -> list[dict]:
     ]
 
 
-def _deletion_collector(objects, using):
-    collector = Collector(using=using)
+class _BulkPreviewCollector(Collector):
+    tables_only = True
+
+    def related_objects(self, related_model, related_fields, objs):
+        refs = super().related_objects(related_model, related_fields, objs)
+        # One match identifies the blocking table. Cascades still need every row.
+        if (self.tables_only and len(related_fields) == 1
+                and related_fields[0].remote_field.on_delete is protect_with_blockers):
+            return refs[:1]
+        return refs
+
+
+def _deletion_collector(objects, using, collector_class=Collector):
+    collector = collector_class(using=using)
     collector.delete_blockers = []
     collector.collect(objects)
     return collector
@@ -162,13 +174,15 @@ def _deleted_attachment_ids(collector) -> set[int]:
 
 def collect_delete_impact(objects, using, collection, user, related_ids) -> set[str]:
     """Return blocking tables and accumulate distinct cascade IDs across batches."""
-    collector = _deletion_collector(objects, using)
+    collector = _deletion_collector(objects, using, _BulkPreviewCollector)
     if collector.delete_blockers:
         return {
             _serialize_delete_blocker(field, refs)['table']
             for field, refs in collector.delete_blockers
         }
 
+    # Shared dependents can only be detected by checking all their references.
+    collector.tables_only = False
     # delete_obj checks permissions on explicit deletes, including to-one
     # dependents. Django's own cascades do not require a separate grant.
     explicit_tables = set(_collect_to_one_dependents(collector, objects, collection))

@@ -864,6 +864,35 @@ class TestBulkDeleteTask(SQLAlchemySetup):
         self.assert_deleted()
         self.assertEqual(project.collectionobjects.get(), protected)
 
+    def test_agent_preview_loads_one_audit_row_per_blocking_field(self):
+        agent = Agent.objects.create(agenttype=0, division=self.division, lastname="Creator")
+        Spauditlog.objects.bulk_create([
+            Spauditlog(
+                action=auditcodes.INSERT, tablenum=Collectionobject.specify_model.tableId,
+                recordid=obj.pk, createdbyagent=agent, modifiedbyagent=agent,
+            )
+            for obj in self.collectionobjects
+        ])
+        with patch.object(Spauditlog, "from_db", wraps=Spauditlog.from_db) as load:
+            response = self.check_blockers("Agent", ids=[agent.pk])
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), {"count": 1, "blocked": True, "tables": ["Spauditlog"]})
+        self.assertEqual(load.call_count, 2)  # CreatedByAgent and ModifiedByAgent
+
+    def test_agent_preview_still_reports_each_blocking_table(self):
+        agent = Agent.objects.create(agenttype=0, division=self.division, lastname="Creator")
+        Collectionobject.objects.filter(pk=self.collectionobjects[0].pk).update(createdbyagent=agent)
+        Otheridentifier.objects.create(
+            collectionobject=self.collectionobjects[1], collectionmemberid=self.collection.id,
+            identifier="other", createdbyagent=agent,
+        )
+
+        response = self.check_blockers("Agent", ids=[agent.pk])
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["tables"], ["Collectionobject", "Otheridentifier"])
+
     def test_blocker_check_uses_the_query_filter(self):
         first, protected = self.collectionobjects[:2]
         self.protect_with_project(protected)
