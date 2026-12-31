@@ -893,6 +893,39 @@ class TestBulkDeleteTask(SQLAlchemySetup):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["tables"], ["Collectionobject", "Otheridentifier"])
 
+    def test_agent_preview_skips_known_tables_but_finds_later_blockers(self):
+        first, last = [
+            Agent.objects.create(agenttype=0, division=self.division, lastname=name)
+            for name in ("First", "Last")
+        ]
+        for obj, agent in zip(self.collectionobjects, (first, last)):
+            Collectionobject.objects.filter(pk=obj.pk).update(createdbyagent=agent)
+        Otheridentifier.objects.create(
+            collectionobject=self.collectionobjects[1], collectionmemberid=self.collection.id,
+            identifier="last", createdbyagent=last,
+        )
+
+        with (
+            patch("specifyweb.backend.bulk_copy.views.batched", return_value=[(first.pk,), (last.pk,)]),
+            patch.object(Collectionobject, "from_db", wraps=Collectionobject.from_db) as load,
+        ):
+            response = self.check_blockers("Agent", ids=[first.pk, last.pk])
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), {
+            "count": 2, "blocked": True, "tables": ["Collectionobject", "Otheridentifier"],
+        })
+        self.assertEqual(load.call_count, 1)
+        self.assertEqual(self.check_blockers("Agent", ids=[first.pk]).json()["tables"], ["Collectionobject"])
+
+    def test_blocked_preview_still_checks_the_scope_of_later_batches(self):
+        first, outside = self.collectionobjects[:2]
+        self.protect_with_project(first)
+        self.move_to_other_collection(outside)
+        with patch("specifyweb.backend.bulk_copy.views.batched", return_value=[(first.pk,), (outside.pk,)]):
+            response = self.check_blockers(ids=[first.pk, outside.pk])
+        self.assertEqual(response.status_code, 404)
+
     def test_blocker_check_uses_the_query_filter(self):
         first, protected = self.collectionobjects[:2]
         self.protect_with_project(protected)

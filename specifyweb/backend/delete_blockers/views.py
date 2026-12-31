@@ -100,19 +100,28 @@ def _collect_delete_blockers(obj, using) -> list[dict]:
 
 
 class _BulkPreviewCollector(Collector):
-    tables_only = True
+    known_blockers: set[str] | None = None
 
     def related_objects(self, related_model, related_fields, objs):
-        refs = super().related_objects(related_model, related_fields, objs)
-        # One match identifies the blocking table. Cascades still need every row.
-        if (self.tables_only and len(related_fields) == 1
-                and related_fields[0].remote_field.on_delete is protect_with_blockers):
-            return refs[:1]
-        return refs
+        if (
+            self.known_blockers is None or len(related_fields) != 1
+            or related_fields[0].remote_field.on_delete is not protect_with_blockers
+        ):
+            return super().related_objects(related_model, related_fields, objs)
+
+        # Skip tables found in earlier batches. Through tables still need a
+        # row to identify the other end of the relationship.
+        if hasattr(related_model, 'specify_model') and related_model.__name__ in self.known_blockers:
+            return related_model._base_manager.none()
+        return super().related_objects(related_model, related_fields, objs)[:1]
 
 
-def _deletion_collector(objects, using, collector_class=Collector):
-    collector = collector_class(using=using)
+def _deletion_collector(objects, using, *, known_blockers=None):
+    if known_blockers is None:
+        collector = Collector(using=using)
+    else:
+        collector = _BulkPreviewCollector(using=using)
+        collector.known_blockers = known_blockers
     collector.delete_blockers = []
     collector.collect(objects)
     return collector
@@ -172,9 +181,9 @@ def _deleted_attachment_ids(collector) -> set[int]:
     return ids
 
 
-def collect_delete_impact(objects, using, collection, user, related_ids) -> set[str]:
+def collect_delete_impact(objects, using, collection, user, related_ids, *, known_blockers: set[str]) -> set[str]:
     """Return blocking tables and accumulate distinct cascade IDs across batches."""
-    collector = _deletion_collector(objects, using, _BulkPreviewCollector)
+    collector = _deletion_collector(objects, using, known_blockers=known_blockers)
     if collector.delete_blockers:
         return {
             _serialize_delete_blocker(field, refs)['table']
@@ -182,7 +191,7 @@ def collect_delete_impact(objects, using, collection, user, related_ids) -> set[
         }
 
     # Shared dependents can only be detected by checking all their references.
-    collector.tables_only = False
+    collector.known_blockers = None
     # delete_obj checks permissions on explicit deletes, including to-one
     # dependents. Django's own cascades do not require a separate grant.
     explicit_tables = set(_collect_to_one_dependents(collector, objects, collection))
@@ -200,7 +209,7 @@ def collect_delete_impact(objects, using, collection, user, related_ids) -> set[
         shared = len({getattr(obj, field.attname) for obj in refs}) < len(refs)
         if shared or any(obj not in collector.data.get(type(obj), ()) for obj in refs):
             blockers.add(_serialize_delete_blocker(field, refs)['table'])
-    if blockers:
+    if blockers or known_blockers:
         return blockers
 
     for model, instances in collector.data.items():

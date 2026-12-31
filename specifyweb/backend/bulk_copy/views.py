@@ -123,7 +123,9 @@ def bulk_delete_blockers(request, model: str) -> http.HttpResponse:
             )
             continue
         blocked_by.update(
-            collect_delete_impact(objects, targets.db, collection, user, related_ids)
+            collect_delete_impact(
+                objects, targets.db, collection, user, related_ids, known_blockers=blocked_by
+            )
         )
 
     # Never return related record IDs or identify tables the user cannot read.
