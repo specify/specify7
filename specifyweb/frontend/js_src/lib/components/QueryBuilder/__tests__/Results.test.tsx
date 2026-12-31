@@ -87,6 +87,7 @@ async function renderBulkDeleteResults(
   const deleteUrl = '/bulk_copy/bulk_delete/Agent/';
   const checkUrl = '/bulk_copy/bulk_delete/blockers/Agent/';
   const statusUrl = '/bulk_copy/bulk_delete/status/delete/';
+  const getTargetDigest = jest.fn(() => 'checked');
   const getRows = jest.fn((filter: string | undefined) => [
     [filter === 'Smith' ? 11 : 12, filter],
     ...extraRows,
@@ -96,8 +97,11 @@ async function renderBulkDeleteResults(
     .mockImplementation(async (url, { body }) => {
       const state = url === statusUrl ? await getStatus() : undefined;
       const status = typeof state === 'number' ? state : Http.OK;
-      const filter = (body as { fields?: readonly { startvalue: string }[] })
-        ?.fields?.[0]?.startvalue;
+      const request = body as {
+        readonly fields?: readonly { readonly startvalue: string }[];
+        readonly includetargetdigest?: boolean;
+      };
+      const filter = request?.fields?.[0]?.startvalue;
       const rows = getRows(filter);
       return {
         data:
@@ -107,13 +111,20 @@ async function renderBulkDeleteResults(
                 tables: [],
                 count: 1,
                 row_count: 1,
-                target_digest: 'checked',
+                target_digest: getTargetDigest(),
               }
             : url === deleteUrl
               ? { task_id: 'delete' }
               : url === statusUrl
                 ? { taskstatus: state }
-                : { count: rows.length, results: rows },
+                : {
+                    count: rows.length,
+                    results: rows,
+                    target_digest:
+                      request?.includetargetdigest === true
+                        ? getTargetDigest()
+                        : undefined,
+                  },
         status,
         response: new Response('', { status }),
       };
@@ -166,6 +177,7 @@ async function renderBulkDeleteResults(
   return {
     user,
     getRows,
+    getTargetDigest,
     filter: screen.getByRole('textbox', { name: commonText.searchQuery() }),
     deleteRequests: () => ajax.mock.calls.filter(([url]) => url === deleteUrl),
     statusRequests: (): typeof ajax.mock.calls =>
@@ -310,6 +322,33 @@ test('blocks bulk delete when the filter is invalid', async () => {
   await user.type(filter, 'Smith');
   await user.click(button);
   expect(screen.getByRole('dialog')).toBeInTheDocument();
+});
+
+// [QueryBuilder] Another user replaces a match without changing the row count
+test('requires a rerun when the same query matches a different record before confirmation', async () => {
+  const { user, getTargetDigest, deleteRequests, rerun, getRows } =
+    await renderBulkDeleteResults();
+  getTargetDigest.mockReturnValue('replacement');
+  const replacementId = 12;
+  getRows.mockReturnValue([[replacementId, 'Smith']]);
+  await user.click(
+    screen.getByRole('button', { name: queryText.bulkDelete() })
+  );
+  expect(screen.getByRole('status')).toHaveTextContent(
+    queryText.rerunBeforeBulkDelete()
+  );
+  expect(
+    screen.getByRole('button', { name: commonText.delete() })
+  ).toBeDisabled();
+  expect(deleteRequests()).toHaveLength(0);
+
+  await user.click(screen.getByRole('button', { name: commonText.cancel() }));
+  rerun();
+  await screen.findByRole('button', { name: queryText.bulkDelete() });
+  await confirmBulkDelete(user);
+  expect(deleteRequests()[0]?.[1].body).toMatchObject({
+    target_digest: 'replacement',
+  });
 });
 
 // [QueryBuilder] Rerun a filter that matches a different record with the same count
@@ -642,6 +681,7 @@ function pagedResults(getStatus?: () => Promise<number | string>) {
     queryResource,
     executedQuery: serializeResource(queryResource),
     fetchSize: 2,
+    targetDigest: 'checked',
     totalCount: 6,
     fetchCount: jest.fn().mockResolvedValue(5),
     fetchResults: jest

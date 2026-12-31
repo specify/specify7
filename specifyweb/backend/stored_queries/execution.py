@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import csv
+import hashlib
 import json
 import logging
 import os
@@ -720,6 +721,16 @@ def check_query_permissions(collection, user, query_fields: Iterable[QueryField]
         check_table_permissions(collection, user, table_to_read, "read")
 
 
+def record_id_digest(
+    collection_id: int, table_id: int, ids: Iterable[int], record_set_id: int | None = None
+) -> str:
+    """Compare the same deletion targets across query runs regardless of sort order."""
+    target = [collection_id, table_id, sorted(ids)]
+    if record_set_id is not None:
+        target.append(record_set_id)
+    return hashlib.sha256(json.dumps(target).encode()).hexdigest()
+
+
 def run_ephemeral_query(collection, user, spquery):
     """Execute a Specify query from deserialized json and return the results
     as an array for json serialization to the web app.
@@ -752,6 +763,7 @@ def run_ephemeral_query(collection, user, spquery):
             recordsetid=recordsetid,
             formatauditobjs=format_audits,
             selection=parse_selection(spquery.get("selection")),
+            include_target_digest=spquery.get("includetargetdigest") is True,
         )
 
 
@@ -921,6 +933,7 @@ def execute(
     formatauditobjs: bool = False,
     formatter_props: ObjectFormatterProps | None = None,
     selection: QuerySelection | None = None,
+    include_target_digest: bool = False,
 ):
     "Build and execute a query, returning the results as a data structure for json serialization"
 
@@ -986,6 +999,7 @@ def execute(
             log_sqlalchemy_query(query, logger=logger)
             return {'results': series_post_query(query, limit=limit, offset=offset, sort_type=cat_num_sort_type)}
         
+        unpaginated = query
         logger.debug("order by: %s", order_by_exprs)
         ranks = query.get_execution_options().get("specify_tree_ranks")
         if ranks is not None:
@@ -1007,6 +1021,15 @@ def execute(
                 )
             )
         )
+        if include_target_digest and not (offset or distinct or series):
+            # A full first page can hide other matches. Read only IDs in that case.
+            ids: Iterable[int]
+            if limit and len(results) == limit:
+                id_field = models.models_by_tableid[tableid]._id
+                ids = (row[0] for row in unpaginated.with_entities(id_field).distinct().yield_per(7000))
+            else:
+                ids = {row[0] for row in results}
+            return {"results": results, "target_digest": record_id_digest(collection.id, tableid, ids)}
         return {"results": results}
 
 

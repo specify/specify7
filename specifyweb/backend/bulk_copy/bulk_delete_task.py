@@ -1,4 +1,3 @@
-import hashlib
 import json
 import logging
 from graphlib import CycleError, TopologicalSorter
@@ -16,7 +15,7 @@ from specifyweb.backend.bulk_copy.permissions import (
 from specifyweb.backend.businessrules.rules.attachment_rules import defer_attachment_file_deletion
 from specifyweb.backend.notifications.models import Message
 from specifyweb.backend.stored_queries import models
-from specifyweb.backend.stored_queries.execution import BuildQueryProps, QuerySort, build_query
+from specifyweb.backend.stored_queries.execution import BuildQueryProps, QuerySort, build_query, record_id_digest
 from specifyweb.backend.stored_queries.query_ops import QueryOps
 from specifyweb.backend.stored_queries.queryfield import QueryField, fields_from_json
 from specifyweb.backend.stored_queries.selection import parse_selection
@@ -131,11 +130,7 @@ def _valid_delete_target(ids, query, record_set_id) -> bool:
 def query_target_digest(
     collection, model, ids: list[int], record_set_id: int | None = None
 ) -> str:
-    """Compare the checked records with the worker's matches regardless of order."""
-    target = [collection.id, model.specify_model.tableId, sorted(ids)]
-    if record_set_id is not None:
-        target.append(record_set_id)
-    return hashlib.sha256(json.dumps(target).encode()).hexdigest()
+    return record_id_digest(collection.id, model.specify_model.tableId, ids, record_set_id)
 
 
 def _record_set_ids(collection, user, model, record_set_id: int, *, lock=False) -> list[int]:

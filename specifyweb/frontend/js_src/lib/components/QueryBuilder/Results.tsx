@@ -160,6 +160,11 @@ const clampAutoSizedColumnWidth = (width: number): number =>
     Math.max(minAutoSizedQueryResultColumnWidth, Math.ceil(width))
   );
 
+export const hasBulkDeletePermission = (table: SpecifyTable): boolean =>
+  hasPermission('/record/bulk_delete', 'delete') &&
+  hasTablePermission(table.name, 'read') &&
+  hasTablePermission(table.name, 'delete');
+
 export type QueryResultsProps = {
   readonly table: SpecifyTable;
   readonly label?: LocalizedString;
@@ -181,6 +186,7 @@ export type QueryResultsProps = {
   readonly allFields: RA<QueryField>;
   // This is undefined when running query in countOnly mode
   readonly initialData: RA<QueryResultRow> | undefined;
+  readonly targetDigest?: string;
   readonly sortConfig?: RA<QueryField['sortType']>;
   readonly onSelected?: (selected: RA<number>) => void;
   readonly onSortChange?: (
@@ -235,6 +241,7 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
     fieldSpecs,
     allFields,
     initialData,
+    targetDigest,
     sortConfig,
     onSelected: handleSelected,
     onSortChange: handleSortChange,
@@ -821,9 +828,7 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
     !isDistinct &&
     !isLoading &&
     !isRefreshPending &&
-    hasPermission('/record/bulk_delete', 'delete') &&
-    hasTablePermission(table.name, 'read') &&
-    hasTablePermission(table.name, 'delete');
+    hasBulkDeletePermission(table);
   const bulkDeleteIds =
     canBulkDelete && loadedResults !== undefined
       ? getBulkDeleteIds(selectedQuery, loadedResults, totalCount)
@@ -932,6 +937,7 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
             {bulkDeleteIds !== undefined && selectedQuery !== undefined ? (
               <QueryBulkDelete
                 allMatches={selectedQuery.selection.ids.size === 0}
+                targetDigest={targetDigest}
                 table={table}
                 totalCount={totalCount ?? 0}
                 recordIds={bulkDeleteIds}

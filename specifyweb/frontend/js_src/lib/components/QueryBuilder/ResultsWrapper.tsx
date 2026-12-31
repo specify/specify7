@@ -4,6 +4,7 @@ import _ from 'underscore';
 import { ajax } from '../../utils/ajax';
 import type { GetSet, RA } from '../../utils/types';
 import { keysToLowerCase, replaceItem } from '../../utils/utils';
+import { ReadOnlyContext } from '../Core/Contexts';
 import type {
   SerializedRecord,
   SerializedResource,
@@ -24,7 +25,7 @@ import {
   unParseQueryFields,
 } from './helpers';
 import type { QueryResultRow, QueryResultsSplitPaneProps } from './Results';
-import { QueryResults } from './Results';
+import { hasBulkDeletePermission, QueryResults } from './Results';
 import { SplitView } from './SplitView';
 import type { ExecutedQuery, QuerySelection } from './selection';
 import { emptySelection } from './selection';
@@ -186,17 +187,19 @@ type PartialProps = Omit<
   | 'onSelected'
 >;
 
-export const runQuery = async <ROW_TYPE extends QueryResultRow>(
+const runQueryPage = async <ROW_TYPE extends QueryResultRow>(
   query: SerializedRecord<SpQuery> | SerializedResource<SpQuery>,
   extras: Partial<{
     readonly collectionId: number;
     readonly limit: number;
     readonly offset: number;
     readonly recordSetId: number;
+    readonly includeTargetDigest: boolean;
   }> = {}
-): Promise<RA<ROW_TYPE>> =>
+) =>
   ajax<{
     readonly results: RA<ROW_TYPE>;
+    readonly target_digest?: string;
   }>('/stored_query/ephemeral/', {
     method: 'POST',
     errorMode: 'dismissible',
@@ -206,7 +209,12 @@ export const runQuery = async <ROW_TYPE extends QueryResultRow>(
       ...query,
       ...extras,
     }),
-  }).then(({ data }) => data.results);
+  }).then(({ data }) => data);
+
+export const runQuery = async <ROW_TYPE extends QueryResultRow>(
+  ...args: Parameters<typeof runQueryPage>
+): Promise<RA<ROW_TYPE>> =>
+  runQueryPage<ROW_TYPE>(...args).then(({ results }) => results);
 
 const runQueryCount = async (
   query: SerializedRecord<SpQuery> | SerializedResource<SpQuery>,
@@ -274,6 +282,7 @@ export function useQueryResultsWrapper({
   );
 
   const previousQueryRunCount = React.useRef(0);
+  const readOnly = React.useContext(ReadOnlyContext);
   const requestGeneration = React.useRef(0);
   const sourceFields = React.useMemo(
     () =>
@@ -327,9 +336,21 @@ export function useQueryResultsWrapper({
       })
       .catch(raise);
 
-    const initialData = isCountOnly
+    const includeTargetDigest =
+      selection !== undefined &&
+      !readOnly &&
+      !isDistinct &&
+      query.smushed !== true &&
+      recordSetId === undefined &&
+      forceCollection === undefined &&
+      hasBulkDeletePermission(table);
+    const initialPage = isCountOnly
       ? Promise.resolve(undefined)
-      : runQuery(query, { offset: 0, ...fetchPayload });
+      : runQueryPage(query, {
+          offset: 0,
+          ...fetchPayload,
+          includeTargetDigest,
+        });
     const fieldSpecsAndFields = queryFieldsToFieldSpecs(
       table.name,
       displayedFields
@@ -339,8 +360,8 @@ export function useQueryResultsWrapper({
     );
     const queryFields = fieldSpecsAndFields.map(([field]) => field);
 
-    initialData
-      .then((initialData) => {
+    initialPage
+      .then((page) => {
         if (generation !== requestGeneration.current) return;
         setProps({
           sourceFields,
@@ -357,12 +378,14 @@ export function useQueryResultsWrapper({
           table,
           fetchResults: isCountOnly
             ? undefined
-            : async (offset) => runQuery(query, { ...fetchPayload, offset }),
+            : async (offset): Promise<RA<QueryResultRow>> =>
+                runQuery(query, { ...fetchPayload, offset }),
           fetchCount,
           allFields,
           displayedFields: queryFields,
           fieldSpecs,
-          initialData,
+          initialData: page?.results,
+          targetDigest: page?.target_digest,
           onResults: handleResults,
           onMerged: handleMerged,
           scrollRef,
@@ -403,6 +426,7 @@ export function useQueryResultsWrapper({
     sourceFields,
     table,
     forceCollection,
+    readOnly,
     queryResource,
     queryRunCount,
     recordSetId,

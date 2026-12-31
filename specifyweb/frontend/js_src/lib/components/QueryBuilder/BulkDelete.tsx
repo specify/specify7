@@ -47,6 +47,7 @@ export type BlockerCheck = {
 
 type QueryTarget = DeleteTarget & {
   readonly totalCount: number;
+  readonly targetDigest?: string;
   readonly allMatches?: boolean;
 };
 
@@ -247,7 +248,9 @@ export function BulkDeletionDialog({
   const matchesResults = fromSet
     ? !changed && Boolean(check?.target_digest)
     : wholeQuery
-      ? check?.row_count === target.totalCount && Boolean(check.target_digest)
+      ? check?.row_count === target.totalCount &&
+        Boolean(target.targetDigest) &&
+        check.target_digest === target.targetDigest
       : check?.count === ids.length;
   const canDelete =
     deleteCount > 0 && check?.blocked === false && matchesResults;

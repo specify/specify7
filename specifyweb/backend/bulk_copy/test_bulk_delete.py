@@ -1156,6 +1156,14 @@ class TestBulkDeleteTask(SQLAlchemySetup):
             {"count": 2, "blocked": True, "tables": ["Project"]},
         )
 
+    def run_query_for_bulk_delete(self, query, limit=40):
+        self.client.force_login(self.specifyuser)
+        return self.client.post(
+            "/stored_query/ephemeral/",
+            {**query, "limit": limit, "includetargetdigest": True},
+            content_type="application/json",
+        ).json()
+
     def test_blocker_check_counts_one_object_with_two_result_rows(self):
         obj = self.collectionobjects[0]
         for value in ("A", "B"):
@@ -1175,6 +1183,9 @@ class TestBulkDeleteTask(SQLAlchemySetup):
         self.assertEqual(response.json()["count"], 1)
         self.assertEqual(response.json()["related"], {"OtherIdentifier": 2})
         self.assertFalse(response.json()["blocked"])
+        for limit in (1, 40):
+            page = self.run_query_for_bulk_delete(query, limit)
+            self.assertEqual(page["target_digest"], response.json()["target_digest"])
 
         bulk_delete_task(
             self.collection.id,
@@ -1187,6 +1198,30 @@ class TestBulkDeleteTask(SQLAlchemySetup):
         )
         self.assert_deleted(obj)
         self.assertFalse(Otheridentifier.objects.filter(collectionobject=obj).exists())
+
+    def test_query_snapshot_detects_a_replaced_match_before_bulk_delete(self):
+        first, second, third, replacement = self.collectionobjects[:4]
+        query = get_simple_query(self.specifyuser)
+        query["fields"][0].update(
+            operstart=10, startvalue=",".join(obj.catalognumber for obj in (first, second, third))
+        )
+
+        original = self.run_query_for_bulk_delete(query)
+        page = self.run_query_for_bulk_delete(query, limit=1)
+        self.assertEqual(len(original["results"]), 3)
+        self.assertEqual(len(page["results"]), 1)
+        self.assertEqual(original["target_digest"], page["target_digest"])
+        check = self.check_blockers(query=query).json()
+        self.assertEqual(original["target_digest"], check["target_digest"])
+
+        Collectionobject.objects.filter(pk=third.pk).update(catalognumber="changed")
+        Collectionobject.objects.filter(pk=replacement.pk).update(catalognumber=third.catalognumber)
+        check = self.check_blockers(query=query).json()
+        self.assertEqual(check["row_count"], 3)
+        self.assertNotEqual(check["target_digest"], original["target_digest"])
+        rerun = self.run_query_for_bulk_delete(query)
+        self.assertEqual(check["target_digest"], rerun["target_digest"])
+        self.assert_deleted()
 
     def test_worker_rejects_different_matches_with_the_same_count(self):
         first, replacement = self.collectionobjects[:2]
