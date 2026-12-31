@@ -1238,12 +1238,15 @@ def search_on_synonyms(
     query: QueryConstruct,
     query_fields: list[QueryField],
     base_table: Table,
+    scope: sql.ColumnElement | None,
 ):
     synonymy_table = _pick_synonymy_table(query_fields, base_table)
     if synonymy_table is None:
         logger.info("search_synonymy requested but no tree table found... skipping")
     else:
         synonymized_query = synonymize_tree_query(query.query, synonymy_table)
+        if scope is not None:
+            synonymized_query = synonymized_query.filter(scope)
         query = query._replace(query=synonymized_query)
     return query
 
@@ -1326,6 +1329,9 @@ def build_query(
             recordsetid=props.recordsetid
         )
 
+    # Synonym expansion replaces the outer WHERE. Keep visibility, collection
+    # and Record Set restrictions separate from the search terms it expands.
+    scope = query.query.whereclause if props.search_synonymy else None
     query, selected_fields, order_by_exprs = add_fields_to_query(
         collection=collection,
         user=user,
@@ -1345,7 +1351,7 @@ def build_query(
         query = group_by_displayed_fields(query, selected_fields)
 
     if props.search_synonymy:
-        query = search_on_synonyms(query, query_fields, base_table)
+        query = search_on_synonyms(query, query_fields, base_table, scope)
 
     internal_predicate = query.get_internal_filters()
     query = query.filter(internal_predicate)

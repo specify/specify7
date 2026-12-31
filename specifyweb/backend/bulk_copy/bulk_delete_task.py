@@ -246,18 +246,6 @@ def _query_record_ids(collection, user, model, spquery: dict) -> tuple[list[int]
         query, _ = build_query(session, collection, user, table_id, fields, props)
         # The query mapper adds this alias when it builds the table class.
         id_field = getattr(models.models_by_tableid[table_id], '_id')
-        if props.search_synonymy:
-            # Synonym expansion rebuilds the outer WHERE clause. A taxon may
-            # also identify objects outside the collection or source Record Set.
-            scope, _ = build_query(
-                session,
-                collection,
-                user,
-                table_id,
-                [],
-                BuildQueryProps(recordsetid=props.recordsetid),
-            )
-            query = query.filter(id_field.in_(scope))
         # One-to-many joins may display several rows for the same record.
         ids = []
         row_count = 0

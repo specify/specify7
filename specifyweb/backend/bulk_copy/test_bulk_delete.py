@@ -1463,7 +1463,7 @@ class TestBulkDeleteTask(SQLAlchemySetup):
 
         self.assertFalse(Taxon.objects.filter(pk=taxon.pk).exists())
 
-    def test_search_synonyms_stays_in_the_requesting_collection(self):
+    def make_synonym_query(self, first, second, outside):
         rank = Taxontreedefitem.objects.create(
             treedef=self.taxontreedef, name="Species", rankid=1
         )
@@ -1472,8 +1472,6 @@ class TestBulkDeleteTask(SQLAlchemySetup):
         synonym = Taxon.objects.create(
             name="Synonym", acceptedtaxon=accepted, **taxon_fields
         )
-        first, second, outside = self.collectionobjects[:3]
-        self.move_to_other_collection(outside)
         for obj, taxon in ((first, accepted), (second, synonym), (outside, synonym)):
             Determination.objects.create(
                 collectionobject=obj, taxon=taxon, preferredtaxon=accepted, iscurrent=True
@@ -1486,7 +1484,39 @@ class TestBulkDeleteTask(SQLAlchemySetup):
         query["fields"][0].update(
             name.to_spquery_attrs(), operstart=1, startvalue=accepted.name
         )
+        return query
 
+    def assert_synonym_matches(self, query, *expected):
+        results = self.run_query_for_bulk_delete(query)
+        page = self.run_query_for_bulk_delete(query, limit=1)
+        count = self.run_query_for_bulk_delete({**query, "countonly": True})
+        preview = self.check_blockers(query=query).json()
+        self.assertCountEqual(
+            [row[0] for row in results["results"]], [obj.pk for obj in expected]
+        )
+        self.assertEqual(count["count"], len(expected))
+        self.assertFalse(preview["blocked"])
+        self.assertEqual(preview["row_count"], count["count"])
+        self.assertEqual(preview["target_digest"], results["target_digest"])
+        self.assertEqual(preview["target_digest"], page["target_digest"])
+
+    def test_search_synonyms_stays_in_the_requesting_collection(self):
+        first, second, outside = self.collectionobjects[:3]
+        self.move_to_other_collection(outside)
+        query = self.make_synonym_query(first, second, outside)
+
+        self.assert_synonym_matches(query, first, second)
+        self.run_delete(query)
+
+        self.assert_deleted(first, second)
+
+    def test_search_synonyms_stays_in_the_requested_record_set(self):
+        first, second, outside = self.collectionobjects[:3]
+        query = self.make_synonym_query(first, second, outside)
+        query["recordsetid"] = self.make_record_set(first, second).pk
+        self.make_record_set(first, outside, name="Overlapping set")
+
+        self.assert_synonym_matches(query, first, second)
         self.run_delete(query)
 
         self.assert_deleted(first, second)
