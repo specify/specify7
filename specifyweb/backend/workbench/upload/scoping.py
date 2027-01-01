@@ -6,7 +6,7 @@ from collections.abc import Callable
 
 from specifyweb.specify.datamodel import datamodel, Table, is_tree_table
 from specifyweb.specify.utils.func import CustomRepr
-from specifyweb.specify.utils.autonumbering import AutonumberingLockDispatcher
+from specifyweb.specify.utils.autonumbering import AutonumberingLockDispatcher, scoped_formatter
 from specifyweb.specify.models_utils.load_datamodel import DoesNotExistError
 from specifyweb.specify import models
 from specifyweb.backend.trees.utils import get_default_treedef
@@ -128,9 +128,12 @@ def extend_columnoptions(
         picklist = picklists[0]
 
     ui_formatter = get_or_defer_formatter(collection, tablename, fieldname, row, toOne, context)
-    scoped_formatter = (
-        None if ui_formatter is None else ui_formatter.apply_scope(collection, lock_dispatcher)
-    )
+    parser = scoped_formatter(ui_formatter, collection, lock_dispatcher, user=context.user)
+    default = colopts.default
+    # Tree ranks don't suppress inferred defaults for blank cells and batch edits.
+    if (default is None and ui_formatter and ui_formatter.alternatives
+            and not is_tree_table(datamodel.get_table_strict(tablename))):
+        default = ui_formatter.autonumber_placeholder()
 
     if tablename.lower() == "collectionobjecttype" and fieldname.lower() == "name":
         context.cache['cotype_column'] = colopts.column
@@ -148,11 +151,12 @@ def extend_columnoptions(
         column=colopts.column,
         matchBehavior=colopts.matchBehavior,
         nullAllowed=colopts.nullAllowed,
-        default=colopts.default,
+        default=default,
         disambiguationBehavior=colopts.disambiguationBehavior,
+        auto_default=default != colopts.default,
         schemaitem=schemaitem,
         # Formatters are "scoped" here, that is, all they need is a value coming directly from the row.
-        uiformatter=(None if scoped_formatter is None else CustomRepr(scoped_formatter, friendly_repr)),
+        uiformatter=(None if parser is None else CustomRepr(parser, friendly_repr)),
         picklist=picklist,
         # caching this, since it literally makes a database hit for every row.
         # TODO: I don't think this should belong here in the first place, should probably be in context or something
@@ -239,9 +243,9 @@ def get_or_defer_formatter(
                 # I guess we could 
                 context.cache["cotypes"][collection] = co_type_cache
 
-            if row:
-                # At this point, we now look at the row.
-                formatter = co_type_cache.get(row[wb_col.column]) if row[wb_col.column] is not None else None
+            if row and row.get(wb_col.column) in co_type_cache:
+                # None is an explicit unrestricted format, not a cache miss.
+                return co_type_cache[row[wb_col.column]]
         
     
     if formatter is None:
@@ -258,6 +262,16 @@ def get_or_defer_formatter(
             context.cache["fields"][key] = formatter
 
     return formatter
+
+
+def _has_configured_default(plan: Uploadable) -> bool:
+    if isinstance(plan, TreeRecord):
+        return any(opt.default for rank in plan.ranks.values() for opt in rank.values())
+    if not isinstance(plan, UploadTable):
+        return False
+    return (any(opt.default for opt in plan.wbcols.values())
+            or any(map(_has_configured_default, plan.toOne.values()))
+            or any(_has_configured_default(child) for group in plan.toMany.values() for child in group))
 
 
 def apply_scoping_to_uploadtable(
@@ -283,9 +297,20 @@ def apply_scoping_to_uploadtable(
         lambda u, f: u,
     )
 
-    apply_scoping = lambda key, value: get_deferred_scoping(
-        key, table.django_name, value, row, ut, context
-    ).apply_scoping(collection, context, row, lock_dispatcher=lock_dispatcher)
+    def apply_scoping(key, value):
+        child = get_deferred_scoping(key, table.django_name, value, row, ut, context)
+        scoped = child.apply_scoping(collection, context, row, lock_dispatcher=lock_dispatcher)
+        if isinstance(scoped, ScopedUploadTable) and any(opt.auto_default for opt in scoped.wbcols.values()):
+            # An implicit number must not create an otherwise blank optional child.
+            if context is not None:
+                context.set_is_variable()
+            if (row is not None and not any((row.get(col) or '').strip() for col in child.get_cols())
+                    and not _has_configured_default(child)):
+                scoped = scoped._replace(wbcols={
+                    name: opt._replace(default=None) if opt.auto_default else opt
+                    for name, opt in scoped.wbcols.items()
+                })
+        return scoped
 
     to_ones = {
         key: adjuster(apply_scoping(key, value), key)

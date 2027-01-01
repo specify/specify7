@@ -26,6 +26,9 @@ class TestDomain(ApiTests):
         'paleoContextChildTable': collection.discipline.paleocontextchildtable,
         'catalogNumFormatName': collection.catalognumformatname,
         'defaultCollectionObjectType': uri_for_model(collection.collectionobjecttype.__class__, collection.collectionobjecttype.id) if collection.collectionobjecttype is not None else None,
+        'collectionObjectTypeNames': {
+            uri_for_model(cot.__class__, cot.id): cot.name for cot in collection.cotypes.all()
+        },
         'collectionObjectTypeCatalogNumberFormats': {
             uri_for_model(cot.__class__, cot.id): cot.catalognumberformatname for cot in collection.cotypes.all()
         }

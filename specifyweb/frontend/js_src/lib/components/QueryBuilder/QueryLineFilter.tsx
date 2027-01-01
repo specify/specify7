@@ -5,18 +5,13 @@ import { commonText } from '../../localization/common';
 import type { Parser } from '../../utils/parser/definitions';
 import { removeKey } from '../../utils/utils';
 import type { LiteralField, Relationship } from '../DataModel/specifyField';
+import { getUiFormatters } from '../FieldFormatters';
 import { fetchPickList, getPickListItems } from '../PickLists/fetch';
 import { mappingElementDivider } from '../WbPlanView/LineComponents';
 import { IsQueryBasicContext } from './Context';
 import { resolvePickListItem } from './FieldFilterSpec';
 import type { QueryField } from './helpers';
 import { useQueryFieldFilterSpecs } from './useQueryFieldFilterSpecs';
-
-const supportedCatalogNumberRangeFormatters = new Set([
-  'CatalogNumber',
-  'CatalogNumberAlphaNumByYear',
-  'CatalogNumberNumeric',
-]);
 
 export function QueryLineFilter({
   filter,
@@ -41,7 +36,7 @@ export function QueryLineFilter({
     terminatingField?.isRelationship === false &&
     terminatingField.table.name === 'CollectionObject' &&
     terminatingField.name === 'catalogNumber' &&
-    supportedCatalogNumberRangeFormatters.has(formatterName ?? '');
+    getUiFormatters()[formatterName ?? '']?.supportsCatalogRanges === true;
 
   const parser =
     queryFieldFilterSpecs[filter.type].hasParser && !isCatalogNumberInFilter
@@ -50,6 +45,9 @@ export function QueryLineFilter({
           ...removeKey(
             originalParser,
             'pattern',
+            'fieldFormats',
+            'minLength',
+            'maxLength',
             'min',
             'step',
             'formatters',

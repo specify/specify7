@@ -185,8 +185,9 @@ def parse_formatted(
     except FormatMismatch as e:
         return ParseFailure('formatMismatch', {'value': e.value, 'formatter': e.formatter})
 
-    if hasattr(field, 'length') and len(canonicalized) > field.length:
-        return ParseFailure('valueTooLong', {'maxLength': field.length})
+    max_length = getattr(field, 'length', None)
+    if max_length is not None and len(canonicalized) > max_length:
+        return ParseFailure('valueTooLong', {'maxLength': max_length})
 
     return ParseSucess({field.name.lower(): canonicalized})
 

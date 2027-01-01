@@ -7,7 +7,6 @@ from typing import Literal
 
 from specifyweb.backend.stored_queries.geology_time import geo_time_query, geo_time_period_query
 from specifyweb.specify.utils.uiformatters import (
-    CNNField,
     FormatMismatch,
     NumericField,
     SeparatorField,
@@ -79,7 +78,8 @@ class QueryOps(namedtuple("QueryOps", "uiformatter")):
     def format(self, value):
         if self.uiformatter is not None:
             try:
-                value = self.uiformatter.canonicalize(self.uiformatter.parse(value))
+                selected, parts = self.uiformatter.parse_input(value)
+                value = selected.canonicalize(parts)
             except FormatMismatch:
                 # If the value doesn't match the formatter
                 # just use it as it literally appears.
@@ -122,14 +122,6 @@ class QueryOps(namedtuple("QueryOps", "uiformatter")):
         values = [self.format(v.strip()) for v in value.split(",")[:2]]
         return field.between(*values)
 
-    def _is_single_cnn_formatter(self):
-        return (
-            self.uiformatter is not None
-            and len(self.uiformatter.fields) == 1
-            # Catalog Number Numeric formatted field.
-            and isinstance(self.uiformatter.fields[0], CNNField)
-        )
-
     def _is_year_numeric_catalog_number_formatter(self):
         return (
             self.uiformatter is not None
@@ -139,11 +131,16 @@ class QueryOps(namedtuple("QueryOps", "uiformatter")):
             and isinstance(self.uiformatter.fields[2], NumericField)
         )
 
-    def _supports_catalog_number_ranges(self):
-        return (
-            self._is_single_cnn_formatter()
-            or self._is_year_numeric_catalog_number_formatter()
-        )
+    def _range_formats(self):
+        formatter = self.uiformatter
+        if formatter is None or (formatter.model_name.lower(), formatter.field_name.lower()) != (
+            'collectionobject', 'catalognumber'
+        ):
+            return
+        for variant in formatter.variants():
+            if (len(variant.fields) == 1 and isinstance(variant.fields[0], NumericField)
+                    or QueryOps(variant)._is_year_numeric_catalog_number_formatter()):
+                yield variant
 
     def _parse_numeric_catalog_number_range(self, value: str):
         """Parse a numeric catalog number range for the IN operator."""
@@ -154,23 +151,11 @@ class QueryOps(namedtuple("QueryOps", "uiformatter")):
             return None
         start_raw, end_raw = match.groups()
 
-        try:
-            start = self.uiformatter.canonicalize(self.uiformatter.parse(start_raw))
-        except FormatMismatch:
+        width = self.uiformatter.fields[0].size
+        if max(len(start_raw), len(end_raw)) > width:
             return None
-
-        if len(end_raw) < len(start_raw):
-            end = self._resolve_shortened_numeric_end(
-                start,
-                end_raw,
-                self.uiformatter.canonicalize(self.uiformatter.parse(end_raw)),
-            )
-        else:
-            try:
-                end = self.uiformatter.canonicalize(self.uiformatter.parse(end_raw))
-            except FormatMismatch:
-                return None
-
+        start = start_raw.zfill(width)
+        end = self._resolve_shortened_numeric_end(start, end_raw, end_raw.zfill(width))
         return tuple(sorted((start, end)))
 
     def _resolve_shortened_numeric_end(
@@ -269,17 +254,24 @@ class QueryOps(namedtuple("QueryOps", "uiformatter")):
         return tuple(sorted((start, end)))
 
     def _parse_catalog_number_range(self, value: str):
-        if self._is_single_cnn_formatter():
-            return self._parse_numeric_catalog_number_range(value)
-        if self._is_year_numeric_catalog_number_formatter():
-            return self._parse_year_numeric_catalog_number_range(value)
+        # A complete identifier such as 10-20 takes precedence over shorthand.
+        if self.uiformatter and any(
+            variant._match(value) is not None for variant in self.uiformatter.variants()
+        ):
+            return None
+        for variant in self._range_formats():
+            ops = QueryOps(variant)
+            parsed = (ops._parse_numeric_catalog_number_range(value)
+                      if len(variant.fields) == 1 else ops._parse_year_numeric_catalog_number_range(value))
+            if parsed is not None:
+                return parsed
         return None
 
     def op_in(self, field, values):
         if hasattr(values, "split"):
             split_values = [v.strip() for v in values.split(",")]
             if (
-                self._supports_catalog_number_ranges()
+                any(self._range_formats())
                 and isinstance(field.type, sqlalchemy.types.String)
             ):
                 exact_values = []
@@ -296,7 +288,13 @@ class QueryOps(namedtuple("QueryOps", "uiformatter")):
                             ranges.append((start, end))
 
                 predicates = [field.in_(exact_values)] if len(exact_values) > 0 else []
-                predicates.extend(field.between(start, end) for (start, end) in ranges)
+                for start, end in ranges:
+                    # Keep the indexed range and exclude other shapes within its lexical bounds.
+                    variant = next(v for v in self._range_formats() if v._match(start) is not None)
+                    pattern = ''.join(part.value_regexp() for part in variant.fields)
+                    predicates.append(sqlalchemy.and_(
+                        field.between(start, end), field.op("REGEXP")(f"^{pattern}$")
+                    ))
                 if len(predicates) == 0:
                     return field.in_([])
                 if len(predicates) == 1:
@@ -322,11 +320,10 @@ class QueryOps(namedtuple("QueryOps", "uiformatter")):
         return (field == False) | (field == None)
 
     def op_startswith(self, field, value):
-        if self._is_single_cnn_formatter():
-            value = value.lstrip("0")
-            return field.op("REGEXP")("^0*" + value)
-        else:
-            return field.like(value + "%")
+        if (self.uiformatter is not None and self.uiformatter.numeric_catalog
+                and value.isascii() and value.isdigit()):
+            return field.op("REGEXP")("^0*" + value.lstrip("0"))
+        return field.like(value + "%")
 
     def op_endswith(self, field, value):
         if isinstance(

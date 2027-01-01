@@ -315,8 +315,10 @@ describe('Collection Object business rules', () => {
   );
 
   test('CollectionObject -> catalogNumber is reset whenever new CollectionObject -> collectionObjectType changes', async () => {
-    const collectionObject = new tables.CollectionObject.Resource();
-    expect(collectionObject.get('catalogNumber')).toBeUndefined();
+    const collectionObject = new tables.CollectionObject.Resource({
+      catalogNumber: 'OLD-123',
+    });
+    expect(collectionObject.get('catalogNumber')).toBe('OLD-123');
     collectionObject.set(
       'collectionObjectType',
       getResourceApiUrl('CollectionObjectType', 2)

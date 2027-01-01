@@ -34,7 +34,7 @@ class TestAutonumberAndSave(TestAutonumberingContext):
         autonumber_and_save(self.collection, self.specifyuser, test_co)
 
         do_autonumbering.assert_called_once_with(
-            self.collection, test_co, [(self.cnn_ui_formatter, ("#########",))]
+            self.collection, test_co, [(self.cnn_ui_formatter, ("#########",))], user=self.specifyuser
         )
 
         # The CO should technically not have been saved.
@@ -68,7 +68,7 @@ class TestAutonumberAndSave(TestAutonumberingContext):
         autonumber_and_save(self.collection, self.specifyuser, test_co)
 
         do_autonumbering.assert_called_once_with(
-            self.collection, test_co, [(self.cnn_ui_formatter, ("#########",))]
+            self.collection, test_co, [(self.cnn_ui_formatter, ("#########",))], user=self.specifyuser
         )
 
         self.assertIsNone(test_co.id)

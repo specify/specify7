@@ -5,6 +5,7 @@ from typing import get_args as get_typing_args, Any, Literal, NamedTuple, TypedD
 from collections.abc import Callable
 from datetime import datetime
 from django.db import transaction
+from django.http import Http404
 from django.core.serializers.json import DjangoJSONEncoder
 from celery.exceptions import Ignore
 
@@ -14,7 +15,10 @@ from specifyweb.celery_tasks import LogErrorsTask, app
 from specifyweb.specify.datamodel import datamodel
 from specifyweb.backend.notifications.models import LocalityUpdate, LocalityUpdateRowResult, Message
 from specifyweb.backend.workbench.upload.parse import ParseFailureKey, parse_field as _parse_field, ParseFailure as BaseParseFailure, ParseSucess as BaseParseSuccess
-from specifyweb.specify.utils.uiformatters import get_uiformatter
+from specifyweb.specify.utils.autonumbering import (
+    assign_autonumbers, lock_numbering_scope, prepare_formatted_fields, scoped_formatter,
+)
+from specifyweb.specify.utils.uiformatters import AutonumberOverflowException, get_uiformatter, get_uiformatters
 
 LocalityParseErrorMessageKey = Literal[
     'guidHeaderNotProvided',
@@ -400,8 +404,7 @@ def parse_locality_set(collection, raw_headers: list[str], data: list[list[str]]
 
 def parse_field(collection, table_name: UpdateModel, field_name: str, field_value: str, locality_id: int | None, row_number: int):
     ui_formatter = get_uiformatter(collection, table_name, field_name)
-    scoped_formatter = None if ui_formatter is None else ui_formatter.apply_scope(collection)
-    parsed = _parse_field(table_name, field_name, field_value, scoped_formatter)
+    parsed = _parse_field(table_name, field_name, field_value, scoped_formatter(ui_formatter, collection, defer_numbering=True))
 
     if isinstance(parsed, BaseParseFailure):
         return ParseError.from_parse_failure(parsed, field_name, row_number)
@@ -443,10 +446,24 @@ def upload_locality_set(
             "errors": errors
         }
 
-    return upload_from_parsed(to_upload, progress)
+    return upload_from_parsed(collection, to_upload, progress)
 
 
-def upload_from_parsed(uploadables: list[ParsedRow], progress: Progress | None = None) -> UploadSuccess:
+def upload_from_parsed(collection, uploadables: list[ParsedRow], progress: Progress | None = None) -> UploadSuccess:
+    def save_row(obj, fields, row_number):
+        # Keep the request mask until earlier rows are visible inside this transaction.
+        pending, _ = prepare_formatted_fields(collection, None, obj, set(fields))
+        if pending and locality.discipline_id != collection.discipline_id:
+            raise Http404("No matching locality in the numbering scope")
+        for formatter, parts in pending:
+            try:
+                assign_autonumbers(collection, obj, [(formatter, parts)])
+            except AutonumberOverflowException as exc:
+                raise AutonumberOverflowException(
+                    f"Row {row_number}, {formatter.field_name}: automatic numbering exhausted"
+                ) from exc
+        obj.save()
+
     processed = 0
     total = len(uploadables)
 
@@ -454,6 +471,16 @@ def upload_from_parsed(uploadables: list[ParsedRow], progress: Progress | None =
         {"locality": None, "geocoorddetail": None} for _ in range(total)]
 
     with transaction.atomic():
+        # Even a manual replacement can lock rows needed by a later allocation.
+        detail_fields = {key for row in uploadables for key in (row['geocoorddetail'] or {})}
+        replacements = {}
+        defer_deletes = False
+        if detail_fields:
+            formats = get_uiformatters(collection, spmodels.Geocoorddetail(), None, detail_fields)
+            if any(variant.is_automatic for fmt in formats for variant in fmt.variants()):
+                lock_numbering_scope(collection, spmodels.Geocoorddetail)
+                defer_deletes = True
+
         for parsed_row in uploadables:
             locality_id = parsed_row["locality_id"]
 
@@ -466,22 +493,27 @@ def upload_from_parsed(uploadables: list[ParsedRow], progress: Progress | None =
             # Queryset.update() is not used here as it does not send pre/post save signals
             for field, value in parsed_row['locality'].items():
                 setattr(locality, field, value)
-            locality.save()
+            save_row(locality, parsed_row['locality'], parsed_row['row_number'])
             uploaded[parsed_row['row_number'] -
                      1]["locality"] = locality_id
 
             if parsed_row['geocoorddetail'] is not None:
-                locality.geocoorddetails.get_queryset().delete()
-                geoCoordDetail = spmodels.Geocoorddetail.objects.create(
-                    **parsed_row['geocoorddetail'])
-                geoCoordDetail.locality = locality
-                geoCoordDetail.save()
+                if not defer_deletes:
+                    locality.geocoorddetails.get_queryset().delete()
+                geoCoordDetail = spmodels.Geocoorddetail(locality=locality, **parsed_row['geocoorddetail'])
+                save_row(geoCoordDetail, parsed_row['geocoorddetail'], parsed_row['row_number'])
+                if defer_deletes:
+                    replacements[locality_id] = geoCoordDetail.pk
                 uploaded[parsed_row["row_number"] -
                          1]["geocoorddetail"] = geoCoordDetail.pk
 
             if progress is not None:
                 processed += 1
                 progress(LocalityUpdateStatus.PROGRESS, processed, total)
+
+        # Keep previous maxima visible until all rows have received their numbers.
+        for locality_id, replacement in replacements.items():
+            spmodels.Geocoorddetail.objects.filter(locality_id=locality_id).exclude(pk=replacement).delete()
 
     return {
         "type": "Uploaded",

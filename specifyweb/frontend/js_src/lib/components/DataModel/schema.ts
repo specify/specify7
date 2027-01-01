@@ -21,6 +21,7 @@ type Schema = {
   readonly embeddedPaleoContext: boolean;
   readonly paleoContextChildTable: string;
   readonly catalogNumFormatName: string;
+  readonly collectionObjectTypeNames: IR<string>;
   readonly collectionObjectTypeCatalogNumberFormats: IR<string | null>;
   readonly defaultCollectionObjectType: string | null;
   readonly orgHierarchy: readonly [
@@ -52,6 +53,7 @@ const schemaBase: Writable<Schema> = {
   paleoContextChildTable: undefined!,
   catalogNumFormatName: undefined!,
 
+  collectionObjectTypeNames: {},
   collectionObjectTypeCatalogNumberFormats: {},
 
   // Default collectionObjectType for the collection
@@ -97,6 +99,7 @@ export const fetchContext = load<
   schemaBase.embeddedPaleoContext = data.embeddedPaleoContext;
   schemaBase.paleoContextChildTable = data.paleoContextChildTable;
   schemaBase.catalogNumFormatName = data.catalogNumFormatName;
+  schemaBase.collectionObjectTypeNames = data.collectionObjectTypeNames ?? {};
   schemaBase.collectionObjectTypeCatalogNumberFormats =
     data.collectionObjectTypeCatalogNumberFormats;
   schemaBase.defaultCollectionObjectType = data.defaultCollectionObjectType;

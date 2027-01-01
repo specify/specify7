@@ -140,3 +140,20 @@ class SimpleSearchResultsTests(SQLAlchemySetup):
         self.assertTrue(models.Agent.objects.filter(id=target.id).exists())
         self.assertTrue(models.Agent.objects.filter(id=self.agent.id).exists())
         self.assertEqual(self.ids('Agent', 'MergeSearch'), [target.id])
+
+    def test_numeric_search_respects_prefixes_and_string_type_overrides(self):
+        from unittest.mock import patch
+        from specifyweb.specify.tests.test_autonumbering.test_alternative_formats import definitions, NUMERIC, PREFIXED
+        self.collection.catalognumformatname = 'test'
+        self._update(self.collectionobjecttype, dict(catalognumberformatname='CatalogNumberString'))
+        prefixed = models.Collectionobject.objects.create(collection=self.collection, catalognumber='HERP-000000010')
+        models.Collectionobject.objects.create(collection=self.collection, catalognumber='000000010',
+                                               collectionobjecttype=self.collectionobjecttype)
+        with patch('specifyweb.specify.utils.uiformatters.get_app_resource',
+                   return_value=definitions(NUMERIC, PREFIXED)):
+            self.assertEqual(self.ids('CollectionObject', '10'), [prefixed.id])
+            self.assertEqual(self.ids('CollectionObject', 'HERP-10'), [prefixed.id])
+            self.assertEqual(self.ids('CollectionObject', 'HERP-*'), [prefixed.id])
+        with patch('specifyweb.specify.utils.uiformatters.get_app_resource',
+                   return_value=('<formats><format name="test" class="CollectionObject"/></formats>', None, None)):
+            self.assertEqual(self.ids('CollectionObject', 'HERP-000000010'), [prefixed.id])

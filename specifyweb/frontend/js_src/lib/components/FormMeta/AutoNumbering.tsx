@@ -74,8 +74,9 @@ function AutoNumberingDialog({
   function handleDisableAutoNumbering(fieldName: string): void {
     const field = resource.specifyTable.strictGetLiteralField(fieldName);
     const formatter = field.getUiFormatter()!;
-    const wildCard = formatter.defaultValue;
-    if (resource.get(fieldName) === wildCard)
+    if (
+      formatter.sequencePlaceholders.includes(String(resource.get(fieldName)))
+    )
       resource.set(fieldName, null as never);
     handleChange(config.filter((name) => name !== fieldName));
   }

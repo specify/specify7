@@ -46,8 +46,7 @@ const fileNameTestSpec: TestDefinition = {
       ['00002.jpg', '000000002'],
       ['00001(1).jpg', undefined],
       ['000000003(2).jpg', '000000003'],
-      // BUG: This could lead to unexpected matches
-      ['0000000000002.jpg', '000000000'],
+      ['0000000000002.jpg', undefined],
       ['someRandomValue.jpg', undefined],
       ['\t\t\t0000 \n\n.jpg', '000000000'],
     ],
@@ -96,6 +95,7 @@ const fileNameTestSpec: TestDefinition = {
     testCases: [
       ['45265.jpg', '45265'],
       ['45622AB.jpg', '45622AB'],
+      ['45622AB (2).jpg', '45622AB'],
       ['45622AB', '45622AB'],
       ['45622787ABCDEF.jpg', undefined],
     ],

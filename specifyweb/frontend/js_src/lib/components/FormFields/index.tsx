@@ -186,6 +186,7 @@ const fieldRenderers: {
       step,
       maxLength,
       minLength,
+      richFieldFormatting,
       whiteSpaceSensitive,
     },
   }) {
@@ -217,6 +218,7 @@ const fieldRenderers: {
         id={id}
         name={name}
         parser={parser}
+        richFieldFormatting={richFieldFormatting}
         resource={resource}
       />
     );

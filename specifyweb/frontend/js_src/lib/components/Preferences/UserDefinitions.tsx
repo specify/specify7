@@ -1057,6 +1057,13 @@ export const userPreferenceDefinitions = {
             defaultValue: true,
             type: 'java.lang.Boolean',
           }),
+          richFieldFormatting: definePref<boolean>({
+            title: preferencesText.richFieldFormatting(),
+            requiresReload: false,
+            visible: true,
+            defaultValue: true,
+            type: 'java.lang.Boolean',
+          }),
           rightAlignNumberFields: definePref<boolean>({
             title: preferencesText.rightAlignNumberFields(),
             requiresReload: false,

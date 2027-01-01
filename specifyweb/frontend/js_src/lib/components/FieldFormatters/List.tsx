@@ -64,6 +64,7 @@ export function FieldFormattersList(): JSX.Element {
           legacyPartialDate: undefined,
           external: undefined,
           parts: [],
+          alternatives: [],
           raw: {
             javaClass: undefined,
             legacyAutoNumber: undefined,

@@ -81,6 +81,7 @@ export type FieldTypes = {
       readonly step: number | 'any' | undefined;
       readonly minLength: number | undefined;
       readonly maxLength: number | undefined;
+      readonly richFieldFormatting?: boolean;
       readonly whiteSpaceSensitive: boolean | undefined;
     }
   >;
@@ -217,6 +218,9 @@ const processFieldType: {
       step: f.parseFloat(getProperty('step')),
       minLength: f.parseInt(getProperty('minLength')),
       maxLength: f.parseInt(getProperty('maxLength')),
+      ...(getBooleanAttribute(cell, 'richFieldFormatting') === false
+        ? { richFieldFormatting: false }
+        : {}),
       whiteSpaceSensitive,
     };
   },

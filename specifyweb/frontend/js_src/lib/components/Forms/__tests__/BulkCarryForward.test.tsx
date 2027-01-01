@@ -6,6 +6,7 @@ import { formsText } from '../../../localization/forms';
 import * as ajaxModule from '../../../utils/ajax';
 import { tables } from '../../DataModel/tables';
 import type { LiteralField } from '../../DataModel/specifyField';
+import { CatalogNumberNumeric } from '../../FieldFormatters';
 import { UnloadProtectsContext } from '../../Router/UnloadProtect';
 import { useBulkCarryForward } from '../BulkCarryForward';
 
@@ -14,31 +15,10 @@ requireContext();
 const getCatalogNumber = (): LiteralField =>
   tables.CollectionObject.strictGetLiteralField('catalogNumber');
 
-const formatter = {
-  canAutoIncrement: (): boolean => true,
-  canAutonumber: (): boolean => true,
-  canonicalize: (values: ReadonlyArray<string>): string => values.join(''),
-  defaultValue: '000000001',
-  format: (value: string): string | undefined =>
-    /^\d{9}$/u.test(value) ? value : undefined,
-  name: 'CatalogNumberNumeric',
-  parse: (value: string): ReadonlyArray<string> | undefined =>
-    /^(\d{9})$/u.exec(value)?.slice(1),
-  parts: [
-    {
-      autoIncrement: true,
-      canAutonumber: (): boolean => true,
-      type: 'numeric',
-    },
-  ],
-  placeholder: '000000001',
-  regex: /^(\d{9})$/u,
-};
-
 beforeEach(() => {
   jest
     .spyOn(getCatalogNumber(), 'getUiFormatter')
-    .mockReturnValue(formatter as never);
+    .mockReturnValue(new CatalogNumberNumeric());
 });
 
 afterEach(() => jest.restoreAllMocks());
@@ -131,7 +111,7 @@ test('clones the catalog number once per bulk count', async () => {
         readonly catalognumber: string;
       }>
     ).map(({ catalognumber: value }) => value)
-  ).toEqual(['000000001', '000000001', '000000001']);
+  ).toEqual(['#########', '#########', '#########']);
   expect(
     ajaxSpy.mock.calls.filter(
       ([url]) => url === '/bulk_copy/bulk/collectionobject/'

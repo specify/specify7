@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from functools import cached_property
 import logging
 import re
 from django.utils.translation import gettext as _text
@@ -21,6 +22,7 @@ from sqlalchemy import types
 
 import specifyweb.backend.context.app_resource as app_resource
 
+from specifyweb.specify.utils.uiformatters import all_numeric_catnum_formats
 from specifyweb.specify.utils.agent_types import agent_types
 from specifyweb.specify.models import datamodel, Splocalecontainer
 
@@ -53,6 +55,10 @@ class ObjectFormatterProps(NamedTuple):
     format_expr: bool = False
 
 class ObjectFormatter:
+    @cached_property
+    def numeric_catalog_formats(self):
+        return all_numeric_catnum_formats(self.collection, self.user)
+
     def __init__(self, collection, user, replace_nulls, props: ObjectFormatterProps = ObjectFormatterProps()):
 
         formattersXML, _, __ = app_resource.get_app_resource(collection, user, 'DataObjFormatters')
@@ -61,6 +67,7 @@ class ObjectFormatter:
         self.date_format_year = MYSQL_TO_YEAR.get(self.date_format)
         self.date_format_month = MYSQL_TO_MONTH.get(self.date_format)
         self.collection = collection
+        self.user = user
         self.replace_nulls = replace_nulls
         self.aggregator_count = 0
         self.format_agent_type = props.format_agent_type
@@ -296,7 +303,7 @@ class ObjectFormatter:
             if (
                 is_catalog_num
                 and self.numeric_catalog_number
-                and all_numeric_catnum_formats(self.collection)
+                and self.numeric_catalog_formats
             ):
                 return new_query, blank_nulls(stringish_expr), formatter_field_spec
 
@@ -591,7 +598,7 @@ class ObjectFormatter:
             return field
         
         if self.numeric_catalog_number and specify_field is CollectionObject_model.get_field('catalogNumber') \
-                and all_numeric_catnum_formats(self.collection):
+                and self.numeric_catalog_formats:
             # Cast to Numeric only if the value is numeric to avoid casting strings like 'F-235694' to 0
             # While the frontend can format the catalogNumber if needed,
             # processes like reports, labels, and query exports generally
@@ -617,11 +624,6 @@ def get_date_format() -> str:
     mysql_date_format = LDLM_TO_MYSQL.get(date_format, "%Y-%m-%d")
     logger.debug("dateformat = %s = %s", date_format, mysql_date_format)
     return mysql_date_format
-
-def all_numeric_catnum_formats(collection) -> bool:
-    return (collection.catalognumformatname == 'CatalogNumberNumeric' and
-            all(cot.catalognumberformatname is None or cot.catalognumberformatname == 'CatalogNumberNumeric'
-                for cot in collection.cotypes.all()))
 
 MYSQL_TO_YEAR = {
     "%m %d %y": "%y",

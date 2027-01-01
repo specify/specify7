@@ -1038,7 +1038,7 @@ def validate_row(request, ds_id: str) -> http.HttpResponse:
         [resolve_permission(ds).validate],
     )
     collection = request.specify_collection
-    bt, upload_plan = uploader.get_ds_upload_plan(collection, ds)
+    bt, upload_plan = uploader.get_ds_upload_plan(collection, ds, request.specify_user)
     row = json.loads(request.body)
     ncols = len(ds.columns)
     rows = regularize_rows(ncols, [row], skip_empty=(ds.isupdate != True))

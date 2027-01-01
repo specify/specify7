@@ -20,6 +20,39 @@ class TestBatchIdentify(ApiTests):
     def _post_json(self, url: str, payload: dict):
         return self.c.post(url, json.dumps(payload), content_type='application/json')
 
+    def test_manual_regex_fallback_does_not_swallow_lists_or_ranges(self):
+        from unittest.mock import patch
+        from xml.etree import ElementTree
+        from specifyweb.specify.utils.uiformatters import read_formatter
+        from .view_helpers import resolve_catalog_entries
+        formatter = read_formatter(ElementTree.fromstring(
+            '<format name="test" class="CollectionObject" fieldName="catalogNumber">'
+            '<field type="regex" value="ABC-[0-9]{3}" inc="true"/></format>'
+        ))
+        with patch('specifyweb.backend.batch_identify.view_helpers.catalog_formats', return_value={None: formatter}):
+            numbers, _, _, missing = resolve_catalog_entries(
+                self.collection, self.specifyuser, ['ABC-001,ABC-002', '1-3']
+            )
+        self.assertEqual(numbers, [(1, 3)])
+        self.assertEqual(missing, ['ABC-001', 'ABC-002'])
+
+    def test_multiple_spaces_around_range_hyphens(self):
+        from .view_helpers import resolve_catalog_entries
+        numbers, _, _, missing = resolve_catalog_entries(
+            self.collection, self.specifyuser, ['1  -  3   5  7']
+        )
+        self.assertEqual(numbers, [(1, 3), (5, 5), (7, 7)])
+        self.assertEqual(missing, [])
+
+    def test_preserve_year_delimiters_in_lists_and_ranges(self):
+        from .view_helpers import resolve_catalog_entries
+        numbers, years, _, missing = resolve_catalog_entries(
+            self.collection, self.specifyuser, ['2025 000001 - 2025 000003, 2024;000004 17']
+        )
+        self.assertEqual(numbers, [(17, 17)])
+        self.assertEqual(years, {2025: [(1, 3, 6)], 2024: [(4, 4, 6)]})
+        self.assertEqual(missing, [])
+
     def test_batch_identify_resolve_parses_numeric_and_year_catalog_numbers(self):
         numeric_one = Collectionobject.objects.create(
             collection=self.collection,
@@ -179,3 +212,42 @@ class TestBatchIdentify(ApiTests):
             ).count(),
             1,
         )
+
+    def test_live_validation_resolves_prefixed_identifier_without_numeric_collision(self):
+        target = Collectionobject.objects.create(collection=self.collection, catalognumber='F-250750',
+                                                 collectionobjecttype=self.collectionobjecttype)
+        Collectionobject.objects.create(collection=self.collection, catalognumber='000250750',
+                                        collectionobjecttype=self.collectionobjecttype)
+        response = self._post_json('/api/specify/batch_identify/resolve/', {
+            'catalogNumbers': ['F-250750'], 'validateOnly': True,
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()['collectionObjectIds'], [target.id])
+        self.assertEqual(response.json()['unmatchedCatalogNumbers'], [])
+
+    def test_unmatched_prefix_does_not_select_numeric_object(self):
+        Collectionobject.objects.create(collection=self.collection, catalognumber='000250750',
+                                        collectionobjecttype=self.collectionobjecttype)
+        response = self._post_json('/api/specify/batch_identify/resolve/', {
+            'catalogNumbers': ['F-250750'], 'validateOnly': True,
+        })
+        self.assertEqual(response.json()['collectionObjectIds'], [])
+        self.assertEqual(response.json()['unmatchedCatalogNumbers'], ['F-250750'])
+
+    def test_batch_preserves_prefixes_and_literal_range_like_numbers(self):
+        from unittest.mock import patch
+        from specifyweb.specify.tests.test_autonumbering.test_alternative_formats import definitions, NUMERIC, PREFIXED
+        def create(number):
+            return Collectionobject.objects.create(collection=self.collection, catalognumber=number,
+                                                   collectionobjecttype=self.collectionobjecttype)
+        targets = [create(number) for number in ('HERP-000000010', '10-20', 'ABC 123')]
+        create('000000010')
+        create('000000011')
+        with patch('specifyweb.specify.utils.uiformatters.get_app_resource',
+                   return_value=definitions(NUMERIC, PREFIXED)):
+            response = self._post_json('/api/specify/batch_identify/resolve/', {
+                'catalogNumbers': ['HERP-10, ABC 123', '10-20', 'HERP-11'], 'validateOnly': True,
+            })
+        self.assertEqual(response.status_code, 200)
+        self.assertCountEqual(response.json()['collectionObjectIds'], [obj.id for obj in targets])
+        self.assertEqual(response.json()['unmatchedCatalogNumbers'], ['HERP-11'])

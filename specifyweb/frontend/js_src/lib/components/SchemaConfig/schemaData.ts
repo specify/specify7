@@ -90,7 +90,7 @@ export const fetchSchemaData = async (): Promise<RawSchemaData> =>
 export const refreshSchemaData = async (): Promise<RawSchemaData> => {
   await Promise.all([
     refreshFormatters(),
-    refreshUiFormatters(),
+    refreshUiFormatters({ reusePending: true }),
     refreshWebLinks(),
   ]);
   return fetchSchemaData();

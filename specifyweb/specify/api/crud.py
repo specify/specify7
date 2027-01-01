@@ -14,13 +14,13 @@ from specifyweb.backend.businessrules.exceptions import BusinessRuleException
 from specifyweb.backend.workbench.upload.auditlog import auditlog
 from specifyweb.specify import models
 from specifyweb.specify.api.api_utils import objs_to_data_, CollectionPayload
-from specifyweb.specify.utils.autonumbering import autonumber_and_save
+from specifyweb.specify.utils.autonumbering import assign_autonumbers, autonumber_and_save, prepare_formatted_fields
 from specifyweb.specify.api.exceptions import FilterError, MissingVersionException, OrderByError, RecordSetException, StaleObjectException
 from specifyweb.specify.utils.field_change_info import FieldChangeInfo
+from specifyweb.specify.utils.uiformatters import local_numbering_scope
 from specifyweb.specify.api.filter_by_col import filter_by_collection
 from specifyweb.specify.models_utils.models_by_table_id import get_model_by_table_id
 from specifyweb.specify.models_utils.relationships import get_recordset_info, get_related_or_none, handle_fk_fields, handle_to_many, is_dependent_field
-from specifyweb.specify.utils.uiformatters import AutonumberOverflowException
 from specifyweb.specify.api.validators import GetCollectionForm, cleanData, fld_change_info
 
 logger = logging.getLogger(__name__)
@@ -85,10 +85,7 @@ def create_obj(collection, agent, model, data: dict[str, Any], parent_obj=None, 
     ensure_query_write_access(obj, agent.specifyuser_id)
     set_field_if_exists(obj, 'createdbyagent', agent)
     set_field_if_exists(obj, 'collectionmemberid', collection.id)
-    try:
-        autonumber_and_save(collection, agent.specifyuser, obj)
-    except AutonumberOverflowException as e:
-        logger.warn("autonumbering overflow: %s", e)
+    autonumber_and_save(collection, agent.specifyuser, obj)
 
     if obj.id is not None: # was the object actually saved?
         check_table_permissions(collection, agent, obj, "create")
@@ -129,6 +126,7 @@ def post_resource(collection, agent, name: str, data, recordsetid: int | None=No
         recordset.recordsetitems.create(recordid=obj.id)
     return obj
 
+@transaction.atomic
 def update_obj(collection, agent, name: str, id, version, data: dict[str, Any], parent_obj=None, parent_relationship=None):
     """Update the resource with 'id' in model named 'name' with given
     'data'.
@@ -144,6 +142,11 @@ def update_obj(collection, agent, name: str, id, version, data: dict[str, Any], 
     if isinstance(obj, models.Spqueryfield) and obj.query_id is None:
         raise QueryWriteDenied("Orphaned query fields cannot be updated.")
 
+    # Check the loaded version before applying client data or allocating a number.
+    version = _parse_version(obj, version)
+    if version is not None and obj.version != version:
+        _raise_stale(obj)
+
     data = cleanData(obj.__class__, data, parent_relationship)
     dependents_to_delete, fk_dirty, handle_remote_to_ones = handle_fk_fields(collection, agent, obj, data)
     dirty = fk_dirty + set_fields_from_data(obj, data)
@@ -151,14 +154,31 @@ def update_obj(collection, agent, name: str, id, version, data: dict[str, Any], 
         raise QueryWriteDenied("Query definition IDs cannot be changed.")
     ensure_query_write_access(obj, agent.specifyuser_id)
 
-    check_field_permissions(collection, agent, obj, [d['field_name'] for d in dirty], "update")
+    changed_fields = [change['field_name'] for change in dirty]
+    check_field_permissions(collection, agent, obj, changed_fields, "update")
+    pending, normalized = prepare_formatted_fields(collection, agent.specifyuser, obj, set(changed_fields))
 
     if hasattr(obj, 'modifiedbyagent'):
         setattr(obj, 'modifiedbyagent', agent)
 
     data = _handle_special_update_priors(obj, data)
-    bump_version(obj, version)
+    if pending:
+        # Shared schemes can contribute numbers without granting access to their records.
+        target = local_numbering_scope(obj.__class__.objects.filter(pk=obj.pk), collection)
+        if not target.exists():
+            raise Http404
+        # Lock the numbering scope before the record. Another allocator may
+        # need to lock this record to verify the current sequence maximum.
+        assign_autonumbers(collection, obj, pending, user=agent.specifyuser)
+    _bump_parsed_version(obj, version)
     obj.save(force_update=True)
+    # A relationship edit in the same PUT can also move the record out of scope.
+    if pending and not target.exists():
+        raise Http404
+    # Record normalized identifiers as well as generated sequence numbers.
+    for change in dirty:
+        if change['field_name'] in normalized:
+            change['new_value'] = getattr(obj, change['field_name'])
     auditlog.update(obj, agent, parent_obj, dirty)
     deleter = make_default_deleter(collection=collection, agent=agent)
     for dep in dependents_to_delete:
@@ -388,40 +408,45 @@ def prepare_discipline_for_delete(obj) -> None:
 
     delete_discipline_owned_setup_data(obj)
 
-@transaction.atomic
 def put_resource(collection, agent, name: str, id, version, data: dict[str, Any]):
     return update_obj(collection, agent, name, id, version, data)
 
 
-def bump_version(obj, version) -> None:
-    """Implements the optimistic locking mechanism.
-
-    If the Django model resource 'obj' has a version field and it
-    does not match 'version' which comes from the client, an
-    OptimisticLockingException is raised. Otherwise the version
-    is incremented.
-    """
+def _parse_version(obj, version) -> int | None:
     # If the object has no version field, there's nothing to do.
     try:
         obj._meta.get_field('version')
     except FieldDoesNotExist:
-        return
+        return None
 
     try:
-        version = int(version)
+        return int(version)
     except (ValueError, TypeError):
         raise MissingVersionException("%s object cannot be updated without version info" % obj.__class__.__name__)
 
-    # Try to update a row with the PK and the version number we have.
-    # If our version is stale, the rows updated will be 0.
+
+def _raise_stale(obj) -> None:
+    # Allow multiple updates to the same collection object group join.
+    if obj._meta.model_name != 'collectionobjectgroupjoin':
+        raise StaleObjectException("%s object %d is out of date" % (obj.__class__.__name__, obj.id))
+
+
+def bump_version(obj, version: int | str | None) -> None:
+    """Require a valid client version for versioned models."""
+    _bump_parsed_version(obj, _parse_version(obj, version))
+
+
+def _bump_parsed_version(obj, version: int | None) -> None:
+    """Check again at write time in case another transaction updated the record."""
+    if version is None:
+        return
     logger.info("Incrementing version of %s object %d from %d.", obj.__class__.__name__, obj.id, version)
     manager = obj.__class__._base_manager
     updated = manager.filter(pk=obj.pk, version=version).update(version=version+1)
-    if not updated:
-        if obj._meta.model_name in {'collectionobjectgroupjoin'}:
-            return # TODO: temporary solution to allow for multiple updates to the same cojo object
-        raise StaleObjectException("%s object %d is out of date" % (obj.__class__.__name__, obj.id))
-    obj.version = version + 1
+    if updated:
+        obj.version = version + 1
+    else:
+        _raise_stale(obj)
 
 def set_fields_from_data(obj: Model, data: dict[str, Any]) -> list[FieldChangeInfo]:
      from specifyweb.specify.api.serializers import prepare_value

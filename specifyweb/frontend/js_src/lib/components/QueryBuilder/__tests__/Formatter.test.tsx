@@ -3,8 +3,16 @@ import React from 'react';
 
 import { requireContext } from '../../../tests/helpers';
 import { queryText } from '../../../localization/query';
-import { QueryFieldRecordFormatter } from '../Formatter';
+import {
+  QueryFieldFormatSelection,
+  QueryFieldRecordFormatter,
+} from '../Formatter';
 import { tables } from '../../DataModel/tables';
+import * as fieldFormatters from '../../FieldFormatters';
+import { fieldFormattersSpec } from '../../FieldFormatters/spec';
+import { xmlToSpec } from '../../Syncer/xmlUtils';
+import { IsQueryBasicContext } from '../Context';
+import { unParseQueryFields } from '../helpers';
 
 jest.mock('../../Formatters/formatters', () => ({
   fetchFormatters: Promise.resolve({
@@ -176,3 +184,132 @@ test.each(['formatter', 'aggregator'] as const)(
     ).not.toBeInTheDocument();
   }
 );
+
+test('query inputs offer only formatters for their field', () => {
+  const onChange = jest.fn();
+  render(
+    <QueryFieldFormatSelection
+      field={tables.Accession.strictGetLiteralField('accessionNumber')}
+      formatter={undefined}
+      variant={0}
+      onChange={onChange}
+    />
+  );
+  fireEvent.click(
+    screen.getByRole('button', { name: queryText.chooseFormatter() })
+  );
+  const option = screen.getByRole<HTMLOptionElement>('option', {
+    name: 'YEAR-AA-AAA',
+  });
+  expect(screen.getByRole('combobox')).not.toHaveTextContent('AccessionNumber');
+  fireEvent.change(screen.getByRole('combobox'), {
+    target: { value: option.value },
+  });
+  expect(onChange).toHaveBeenCalledWith('AccessionNumberByYear', 0);
+});
+
+test('only Basic View constrains the catalogue format picker and keeps the full label accessible', () => {
+  const picker = (
+    <QueryFieldFormatSelection
+      field={tables.CollectionObject.strictGetLiteralField('catalogNumber')}
+      formatter="CatalogNumberNumericRegex"
+      variant={0}
+      onChange={jest.fn()}
+    />
+  );
+  const { rerender } = render(
+    <IsQueryBasicContext.Provider value>{picker}</IsQueryBasicContext.Provider>
+  );
+  fireEvent.click(
+    screen.getByRole('button', { name: queryText.chooseFormatter() })
+  );
+  const select = screen.getByRole('combobox');
+  expect(select.parentElement).toHaveClass('min-w-0', 'max-w-[min(45%,22rem)]');
+  expect(select).toHaveClass('truncate');
+  expect(select).toHaveAttribute('title', '####[-A] (Tissue)');
+  expect(select).toHaveDisplayValue('####[-A] (Tissue)');
+  expect(
+    screen.getByRole('option', { name: '######### (Voucher) (default)' })
+  ).toBeEnabled();
+  expect(screen.getAllByRole('option')).toHaveLength(4);
+  rerender(
+    <IsQueryBasicContext.Provider value={false}>
+      {picker}
+    </IsQueryBasicContext.Provider>
+  );
+  const expanded = screen.getByRole('combobox');
+  expect(expanded.parentElement).not.toHaveClass('max-w-[min(45%,22rem)]');
+  expect(expanded).toHaveDisplayValue('####[-A] (Tissue)');
+});
+
+test('alternative inputs save the shared formatter name', () => {
+  const xml = new DOMParser().parseFromString(
+    `<formats><format name="GiftNumber" system="false" class="Gift" fieldname="giftNumber">
+      <field type="constant" size="2" value="G-"/><field type="numeric" size="3"/>
+      <alternative><field type="regex" value="^MNHN[0-9]{8}$" inc="true"/></alternative>
+    </format></formats>`,
+    'text/xml'
+  );
+  const [definition] = xmlToSpec(
+    xml.documentElement,
+    fieldFormattersSpec()
+  ).fieldFormatters;
+  const mock = jest.spyOn(fieldFormatters, 'getUiFormatters').mockReturnValue({
+    GiftNumber: fieldFormatters.resolveFieldFormatter(definition, 0)!,
+    'GiftNumber:1': fieldFormatters.resolveFieldFormatter(
+      { ...definition, parts: definition.parts.slice(1), alternatives: [] },
+      1
+    )!,
+  });
+  try {
+    const onChange = jest.fn();
+    render(
+      <QueryFieldFormatSelection
+        field={tables.Gift.strictGetLiteralField('giftNumber')}
+        formatter="GiftNumber"
+        variant={0}
+        onChange={onChange}
+      />
+    );
+    fireEvent.click(
+      screen.getByRole('button', { name: queryText.chooseFormatter() })
+    );
+    const option = screen.getByRole<HTMLOptionElement>('option', {
+      name: 'MNHN########',
+    });
+    fireEvent.change(screen.getByRole('combobox'), {
+      target: { value: option.value },
+    });
+    expect(onChange).toHaveBeenCalledWith('GiftNumber', 1);
+    const other = screen.getByRole<HTMLOptionElement>('option', {
+      name: '###',
+    });
+    fireEvent.change(screen.getByRole('combobox'), {
+      target: { value: other.value },
+    });
+    expect(onChange).toHaveBeenLastCalledWith('GiftNumber:1', 0);
+    const [fieldFormat, fieldFormatIndex] = onChange.mock.calls[0];
+    const [saved] = unParseQueryFields('Gift', [
+      {
+        id: 0,
+        mappingPath: ['giftNumber'],
+        sortType: undefined,
+        isDisplay: true,
+        filters: [
+          {
+            type: 'equal',
+            startValue: 'MNHN00000001',
+            isNot: false,
+            isStrict: false,
+            fieldFormat,
+            fieldFormatIndex,
+          },
+        ],
+      },
+    ]);
+    expect(saved.formatName).toBe('GiftNumber');
+    expect(saved.startValue).toBe('MNHN00000001');
+  } finally {
+    mock.mockRestore();
+  }
+});
