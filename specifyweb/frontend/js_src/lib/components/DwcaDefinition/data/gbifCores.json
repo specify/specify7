@@ -695,7 +695,7 @@
         "title": "Verbatim Longitude",
         "required": false,
         "description": "The verbatim original longitude of the dcterms:Location. The coordinate ellipsoid, geodeticDatum, or full Spatial Reference System (SRS) for these coordinates should be stored in dwc:verbatimSRS and the coordinate system should be stored in dwc:verbatimCoordinateSystem.",
-        "examples": "`121d 10' 34\" W`",
+        "examples": "`121d 10&#x27; 34\" W`",
         "vocabulary": "http://rs.tdwg.org/dwc/terms/",
         "iri": "http://rs.tdwg.org/dwc/terms/verbatimLongitude",
         "group": "Location"
@@ -1217,7 +1217,7 @@
         "name": "http://rs.tdwg.org/dwc/terms/recordNumber",
         "title": "Record Number",
         "required": false,
-        "description": "An identifier given to the dwc:Occurrence at the time it was recorded. Often serves as a link between field notes and a dwc:Occurrence record, such as a specimen collector's number.",
+        "description": "An identifier given to the dwc:Occurrence at the time it was recorded. Often serves as a link between field notes and a dwc:Occurrence record, such as a specimen collector&#x27;s number.",
         "examples": "`OPP 7101`",
         "vocabulary": "http://rs.tdwg.org/dwc/terms/",
         "iri": "http://rs.tdwg.org/dwc/terms/recordNumber",
@@ -2177,7 +2177,7 @@
         "title": "Verbatim Longitude",
         "required": false,
         "description": "The verbatim original longitude of the dcterms:Location. The coordinate ellipsoid, geodeticDatum, or full Spatial Reference System (SRS) for these coordinates should be stored in dwc:verbatimSRS and the coordinate system should be stored in dwc:verbatimCoordinateSystem.",
-        "examples": "`121d 10' 34\" W`",
+        "examples": "`121d 10&#x27; 34\" W`",
         "vocabulary": "http://rs.tdwg.org/dwc/terms/",
         "iri": "http://rs.tdwg.org/dwc/terms/verbatimLongitude",
         "group": "Location"
@@ -2486,7 +2486,7 @@
         "name": "http://rs.tdwg.org/dwc/terms/identificationQualifier",
         "title": "Identification Qualifier",
         "required": false,
-        "description": "A brief phrase or a standard term (\"cf.\", \"aff.\") to express the determiner's doubts about the dwc:Identification.",
+        "description": "A brief phrase or a standard term (\"cf.\", \"aff.\") to express the determiner&#x27;s doubts about the dwc:Identification.",
         "examples": "`aff. agrifolia var. oxyadenia` (for `Quercus aff. agrifolia var. oxyadenia` with accompanying values `Quercus` in genus, `agrifolia`  in specificEpithet, `oxyadenia`  in infraspecificEpithet, and `var.` in taxonRank); `cf. var. oxyadenia` (for `Quercus agrifolia cf. var. oxyadenia` with accompanying values `Quercus` in genus, `agrifolia` in specificEpithet, `oxyadenia` in infraspecificEpithet, and `var.` in taxonRank)",
         "vocabulary": "http://rs.tdwg.org/dwc/terms/",
         "iri": "http://rs.tdwg.org/dwc/terms/identificationQualifier",
@@ -2886,7 +2886,7 @@
         "title": "Cultivar Epithet",
         "required": false,
         "description": "Part of the name of a cultivar, cultivar group or grex that follows the dwc:scientificName.",
-        "examples": "`King Edward` (for scientificName `Solanum tuberosum 'King Edward'` and taxonRank `cultivar`); `Mishmiense` (for scientificName `Rhododendron boothii Mishmiense Group` and taxonRank `cultivar group`); `Atlantis` (for scientificName `Paphiopedilum Atlantis grex` and taxonRank `grex`)",
+        "examples": "`King Edward` (for scientificName `Solanum tuberosum &#x27;King Edward&#x27;` and taxonRank `cultivar`); `Mishmiense` (for scientificName `Rhododendron boothii Mishmiense Group` and taxonRank `cultivar group`); `Atlantis` (for scientificName `Paphiopedilum Atlantis grex` and taxonRank `grex`)",
         "vocabulary": "http://rs.tdwg.org/dwc/terms/",
         "iri": "http://rs.tdwg.org/dwc/terms/cultivarEpithet",
         "group": "Taxon"
@@ -3298,7 +3298,7 @@
         "title": "Cultivar Epithet",
         "required": false,
         "description": "Part of the name of a cultivar, cultivar group or grex that follows the dwc:scientificName.",
-        "examples": "`King Edward` (for scientificName `Solanum tuberosum 'King Edward'` and taxonRank `cultivar`); `Mishmiense` (for scientificName `Rhododendron boothii Mishmiense Group` and taxonRank `cultivar group`); `Atlantis` (for scientificName `Paphiopedilum Atlantis grex` and taxonRank `grex`)",
+        "examples": "`King Edward` (for scientificName `Solanum tuberosum &#x27;King Edward&#x27;` and taxonRank `cultivar`); `Mishmiense` (for scientificName `Rhododendron boothii Mishmiense Group` and taxonRank `cultivar group`); `Atlantis` (for scientificName `Paphiopedilum Atlantis grex` and taxonRank `grex`)",
         "vocabulary": "http://rs.tdwg.org/dwc/terms/",
         "iri": "http://rs.tdwg.org/dwc/terms/cultivarEpithet",
         "group": "Taxon"
