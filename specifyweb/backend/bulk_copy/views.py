@@ -7,6 +7,7 @@ from itertools import batched
 from uuid import uuid4
 
 from django import http
+from django.db import transaction
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 from kombu.exceptions import OperationalError  # type: ignore[import-untyped]
@@ -33,6 +34,7 @@ from specifyweb.specify.api.crud import (
     get_discipline_delete_guard_blockers,
     get_model_or_404,
     is_discipline,
+    prepare_discipline_for_delete,
 )
 from specifyweb.specify.models import Collection, Container, Spquery, Spqueryfield
 from specifyweb.specify.views import api_view, login_maybe_required
@@ -116,11 +118,20 @@ def bulk_delete_blockers(request, model: str) -> http.HttpResponse:
             for obj in objects:
                 ensure_query_write_access(obj, user.id)
         if is_discipline(target):
-            # The worker checks these guards before preparing a discipline.
-            blocked_by.update(
-                blocker['table'] for obj in objects
-                for blocker in get_discipline_delete_guard_blockers(obj)
-            )
+            for obj in objects:
+                guards = get_discipline_delete_guard_blockers(obj)
+                if guards:
+                    blocked_by.update(blocker['table'] for blocker in guards)
+                    continue
+                # Match single-record deletion without keeping any setup or tree changes.
+                with transaction.atomic(using=targets.db):
+                    prepare_discipline_for_delete(obj, related_ids=related_ids)
+                    blocked_by.update(
+                        collect_delete_impact(
+                            [obj], targets.db, collection, user, related_ids, known_blockers=blocked_by
+                        )
+                    )
+                    transaction.set_rollback(True, using=targets.db)
             continue
         blocked_by.update(
             collect_delete_impact(

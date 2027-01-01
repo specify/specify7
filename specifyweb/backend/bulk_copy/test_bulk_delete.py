@@ -44,6 +44,8 @@ from specifyweb.specify.models import (
     Collectionobjecttype,
     Container,
     Determination,
+    Discipline,
+    Locality,
     Otheridentifier,
     Picklist,
     Picklistitem,
@@ -51,9 +53,12 @@ from specifyweb.specify.models import (
     Recordset,
     Spauditlog,
     Specifyuser,
+    Spexportschema,
+    Spexportschemaitem,
     Spquery,
     Spqueryfield,
     Taxon,
+    Taxontreedef,
     Taxontreedefitem,
 )
 from specifyweb.specify.models_utils.schema import generate_openapi_for_tables
@@ -1047,6 +1052,61 @@ class TestBulkDeleteTask(SQLAlchemySetup):
         self.assertEqual(response.status_code, 200)
         self.assertTrue(response.json()["blocked"])
         self.assertIn("Collection", response.json()["tables"])
+
+    def make_empty_discipline(self):
+        return Discipline.objects.create(
+            name="Empty discipline", division=self.division, datatype=self.datatype,
+            geographytreedef=self.geographytreedef,
+            geologictimeperiodtreedef=self.geologictimeperiodtreedef,
+        )
+
+    def test_discipline_preview_finds_locality_and_preserves_setup(self):
+        discipline = self.make_empty_discipline()
+        Locality.objects.create(discipline=discipline, localityname="Protected", srclatlongunit=0)
+        schema = Spexportschema.objects.create(discipline=discipline)
+
+        response = self.check_blockers("Discipline", ids=[discipline.pk])
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), {"count": 1, "blocked": True, "tables": ["Locality"]})
+        self.assertTrue(Spexportschema.objects.filter(pk=schema.pk).exists())
+        with self.assertRaises(ProtectedError):
+            do_bulk_delete(self.collection, self.agent, "Discipline", [discipline.pk])
+        self.assertTrue(Discipline.objects.filter(pk=discipline.pk).exists())
+
+    def test_discipline_preview_reports_guards_and_other_blockers_in_one_batch(self):
+        discipline = self.make_empty_discipline()
+        Locality.objects.create(discipline=discipline, localityname="Protected", srclatlongunit=0)
+
+        response = self.check_blockers("Discipline", ids=[self.discipline.pk, discipline.pk])
+
+        self.assertEqual(response.json(), {
+            "count": 2, "blocked": True, "tables": ["Collection", "Locality"],
+        })
+
+    def test_discipline_preview_counts_setup_and_rolls_back_tree_detachment(self):
+        discipline = self.make_empty_discipline()
+        tree = Taxontreedef.objects.create(name="Owned tree", discipline=discipline)
+        schema = Spexportschema.objects.create(discipline=discipline)
+        item = Spexportschemaitem.objects.create(spexportschema=schema)
+
+        response = self.check_blockers("Discipline", ids=[discipline.pk])
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), {
+            "count": 1, "blocked": False, "tables": [],
+            "related": {"SpExportSchema": 1, "SpExportSchemaItem": 1},
+        })
+        tree.refresh_from_db()
+        self.assertEqual(tree.discipline_id, discipline.pk)
+        self.assertTrue(Spexportschema.objects.filter(pk=schema.pk).exists())
+        self.assertTrue(Spexportschemaitem.objects.filter(pk=item.pk, spexportschema=schema).exists())
+
+        do_bulk_delete(self.collection, self.agent, "Discipline", [discipline.pk])
+        tree.refresh_from_db()
+        self.assertIsNone(tree.discipline_id)
+        self.assertFalse(Spexportschema.objects.filter(pk=schema.pk).exists())
+        self.assertFalse(Spexportschemaitem.objects.filter(pk=item.pk).exists())
 
     def test_preview_counts_only_related_records_of_selected_objects(self):
         first, second, other = self.collectionobjects[:3]
