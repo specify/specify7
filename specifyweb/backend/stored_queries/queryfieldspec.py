@@ -8,6 +8,7 @@ from typing import TypedDict, Iterable
 from django.db.models import Q
 
 from specifyweb.backend.inheritance.utils import get_cat_num_inheritance_setting, get_parent_cat_num_inheritance_setting
+from specifyweb.backend.permissions.exceptions import PermissionsException
 from specifyweb.specify.utils.uiformatters import get_uiformatter
 from sqlalchemy import sql, Table as SQLTable
 from sqlalchemy.orm.query import Query
@@ -48,9 +49,16 @@ PRECALCULATED_FIELDS = {
     "CollectionObject": "age",
 }
 
+SPECIFY_USER_PASSWORD_FIELD = datamodel.get_table_strict("SpecifyUser").get_field_strict("password")
+
 TREE_TABLE_NAMES = {
     table.name.lower() for table in datamodel.tables if is_tree_table(table)
 }
+
+
+class UnavailableQueryField(PermissionsException):
+    status_code = 400
+
 
 class SpQueryAttrs(TypedDict):
     tablelist: str
@@ -353,6 +361,10 @@ class QueryFieldSpec(
         return self.get_first_tree_rank() is not None
 
     def validate(self):
+        # Check the resolved path, including hidden filters and formatter fields.
+        if SPECIFY_USER_PASSWORD_FIELD in self.join_path:
+            raise UnavailableQueryField("This field is unavailable in queries.")
+
         valid_date_parts = ("Full Date", "Day", "Month", "Year", None)
         assert self.is_temporal() or self.date_part is None
         if self.date_part not in valid_date_parts:

@@ -12,6 +12,7 @@ import {
   overrideAttachmentServerStatus,
 } from '../../Attachments/attachments';
 import * as attachments from '../../Attachments/attachments';
+import { LoadingContext } from '../../Core/Contexts';
 import type { Collection } from '../../DataModel/specifyTable';
 import { tables } from '../../DataModel/tables';
 import type { CollectionObjectAttachment } from '../../DataModel/types';
@@ -21,7 +22,11 @@ import { AttachmentsCollection } from '../AttachmentsCollection';
 requireContext();
 overrideAjax('/attachment_gw/health/', '', { responseCode: Http.NO_CONTENT });
 
-function recordAttachments(id: number, filenames: readonly string[]) {
+function recordAttachments(
+  id: number,
+  filenames: readonly string[],
+  saved = false
+) {
   const record = new tables.CollectionObject.Resource({ id });
   return new tables.CollectionObjectAttachment.DependentCollection(
     {
@@ -36,6 +41,7 @@ function recordAttachments(id: number, filenames: readonly string[]) {
       join.set(
         'attachment',
         new tables.Attachment.Resource({
+          ...(saved ? { id: ordinal + 1 } : {}),
           attachmentLocation: filename,
           origFilename: filename,
           title: filename,
@@ -103,3 +109,39 @@ test('opens the CO gallery with all its attachments and excludes another CO', as
     otherGallery.queryByRole('img', { name: 'first.jpg' })
   ).not.toBeInTheDocument();
 });
+
+test.each([false, true])(
+  'gallery bulk download with saved=%s',
+  async (saved) => {
+    const selected = recordAttachments(101, ['first.jpg', 'second.jpg'], saved);
+    const download = jest
+      .spyOn(attachments, 'downloadAllAttachments')
+      .mockResolvedValue(undefined);
+    const { getByRole, findByRole, user } = mount(
+      <UnloadProtectsContext.Provider value={[]}>
+        <LoadingContext.Provider value={jest.fn()}>
+          <AttachmentsCollection collection={selected} />
+        </LoadingContext.Provider>
+      </UnloadProtectsContext.Provider>
+    );
+    await user.click(
+      getByRole('button', { name: attachmentsText.attachments() })
+    );
+    const gallery = within(await findByRole('dialog'));
+    const button = gallery.getByRole('button', {
+      name: attachmentsText.downloadAll(),
+    });
+    if (saved) {
+      expect(button).toBeEnabled();
+      await user.click(button);
+      expect(download).toHaveBeenCalledTimes(1);
+    } else {
+      expect(button).toBeDisabled();
+      expect(button).toHaveAttribute(
+        'title',
+        attachmentsText.saveBeforeDownload()
+      );
+      expect(download).not.toHaveBeenCalled();
+    }
+  }
+);

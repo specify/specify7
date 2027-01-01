@@ -36,7 +36,7 @@ import { queryFieldFilterSpecs } from '../QueryBuilder/FieldFilterSpec';
 import { QueryFieldSpec } from '../QueryBuilder/fieldSpec';
 import { QueryBuilder } from '../QueryBuilder/Wrapped';
 import type { MappingPath } from '../WbPlanView/Mapper';
-import { queryCbxExtendedSearch } from './helpers';
+import { hostTaxonLabel, queryCbxExtendedSearch } from './helpers';
 import { SelectRecordSets } from './SelectRecordSet';
 
 const resourceLimit = 100;
@@ -56,6 +56,7 @@ const viewNameExceptions: Partial<RR<keyof Tables, string>> = {
 
 type SearchDialogProps<SCHEMA extends AnySchema> = {
   readonly forceCollection: number | undefined;
+  readonly hostTaxonRelationship?: number | undefined;
   readonly extraFilters: RA<QueryComboBoxFilter<SCHEMA>> | undefined;
   readonly table: SpecifyTable<SCHEMA>;
   readonly multiple: boolean;
@@ -83,7 +84,7 @@ export function SearchDialog<SCHEMA extends AnySchema>(
     props.onlyUseQueryBuilder ? true : alwaysUseQueryBuilder
   );
 
-  return useQueryBuilder ? (
+  return useQueryBuilder && props.hostTaxonRelationship === undefined ? (
     <QueryBuilderSearch
       // BUG: pass on extraFilters
       {...props}
@@ -180,6 +181,7 @@ function testFilter<SCHEMA extends AnySchema>(
 
 function SearchForm<SCHEMA extends AnySchema>({
   forceCollection,
+  hostTaxonRelationship,
   extraFilters = emptyArray,
   table,
   searchView,
@@ -190,6 +192,7 @@ function SearchForm<SCHEMA extends AnySchema>({
   multiple,
 }: {
   readonly forceCollection: number | undefined;
+  readonly hostTaxonRelationship?: number | undefined;
   readonly extraFilters: RA<QueryComboBoxFilter<SCHEMA>> | undefined;
   readonly table: SpecifyTable<SCHEMA>;
   readonly searchView?: string;
@@ -238,11 +241,13 @@ function SearchForm<SCHEMA extends AnySchema>({
       buttons={
         <>
           <Button.DialogClose>{commonText.cancel()}</Button.DialogClose>
-          <ProtectedAction action="execute" resource="/querybuilder/query">
-            <Button.Info onClick={handleUseQueryBuilder}>
-              {queryText.queryBuilder()}
-            </Button.Info>
-          </ProtectedAction>
+          {hostTaxonRelationship === undefined && (
+            <ProtectedAction action="execute" resource="/querybuilder/query">
+              <Button.Info onClick={handleUseQueryBuilder}>
+                {queryText.queryBuilder()}
+              </Button.Info>
+            </ProtectedAction>
+          )}
           {multiple === true && (
             <SelectRecordSets
               handleParentClose={handleClose}
@@ -265,13 +270,18 @@ function SearchForm<SCHEMA extends AnySchema>({
         id={id('form')}
         onSubmit={(): void => {
           handleLoading();
-          queryCbxExtendedSearch(templateResource, forceCollection)
+          queryCbxExtendedSearch(templateResource, forceCollection, {
+            hostTaxonRelationship,
+          })
             .then(async (resources) =>
               Promise.all(
                 filterResults(resources, extraFilters).map(
                   async (resource) => ({
                     id: resource.id,
-                    formatted: await format(resource, undefined, true),
+                    formatted:
+                      hostTaxonRelationship === undefined
+                        ? await format(resource, undefined, true)
+                        : hostTaxonLabel(resource),
                     resource,
                   })
                 )
@@ -306,20 +316,31 @@ function SearchForm<SCHEMA extends AnySchema>({
             <li>{commonText.noResults()}</li>
           ) : (
             <>
-              {results.map(({ id, formatted, resource }) => (
-                <li key={id}>
-                  <Link.Default
-                    href={getResourceViewUrl(table.name, id)}
-                    onClick={(event): void => {
-                      event.preventDefault();
-                      handleSelected([resource]);
-                      handleClose();
-                    }}
-                  >
-                    {formatted}
-                  </Link.Default>
-                </li>
-              ))}
+              {results.map(({ id, formatted, resource }) => {
+                const select = (): void => {
+                  handleSelected([resource]);
+                  handleClose();
+                };
+                return (
+                  <li key={id}>
+                    {hostTaxonRelationship === undefined ? (
+                      <Link.Default
+                        href={getResourceViewUrl(table.name, id)}
+                        onClick={(event): void => {
+                          event.preventDefault();
+                          select();
+                        }}
+                      >
+                        {formatted}
+                      </Link.Default>
+                    ) : (
+                      <Button.LikeLink onClick={select}>
+                        {formatted}
+                      </Button.LikeLink>
+                    )}
+                  </li>
+                );
+              })}
               {results.length === resourceLimit && (
                 <li>
                   <span className="sr-only">

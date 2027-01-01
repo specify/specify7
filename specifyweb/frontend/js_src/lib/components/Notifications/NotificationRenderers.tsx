@@ -488,7 +488,7 @@ export const notificationRenderers: IR<
           <Link.Success
             className="w-fit"
             download
-            href={`/static/depository/${encodeURIComponent(filename)}`}
+            href={`/api/backup/download/?notification=${encodeURIComponent(notification.messageId)}`}
           >
             {notificationsText.download()}
           </Link.Success>

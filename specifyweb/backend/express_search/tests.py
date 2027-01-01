@@ -29,7 +29,12 @@ from django.test import RequestFactory, SimpleTestCase, TestCase
 from specifyweb.backend.express_search.config_views import config_api
 from specifyweb.backend.express_search.related import RelatedSearch
 from specifyweb.backend.express_search.views import get_express_search_config
+from specifyweb.backend.permissions.models import UserPolicy
 from specifyweb.backend.stored_queries.queryfieldspec import QueryFieldSpec
+from specifyweb.backend.stored_queries.tests.tests import SQLAlchemySetup
+from specifyweb.specify.models import (
+    Collection, Collectionobject, Collectionreltype, Discipline, Taxon, Taxontreedef, Taxontreedefitem,
+)
 
 
 class ExpressSearchConfigTests(TestCase):
@@ -219,3 +224,115 @@ class TestSynonymyPredicateGrouping(TestCase):
             "OR-grouping of primary field with exclude filter predicates"
         )
 
+
+
+class QueryCbxTests(SQLAlchemySetup):
+    def setUp(self):
+        super().setUp()
+        self.client.force_login(self.specifyuser)
+        self.client.cookies['collection'] = str(self.collection.pk)
+        UserPolicy.objects.filter(specifyuser=self.specifyuser).delete()
+        self.grant(self.collection, '/system/sp7/collection', 'access')
+        self.enterContext(
+            patch('specifyweb.backend.express_search.views.models.session_context',
+                  side_effect=type(self).test_session_context)
+        )
+
+    def grant(self, collection, resource, action='read'):
+        UserPolicy.objects.create(
+            specifyuser=self.specifyuser, collection=collection, resource=resource, action=action,
+        )
+
+    def test_table_read_required_even_without_matches(self):
+        response = self.client.get('/express_search/querycbx/agent/', {'lastname': 'Absent'})
+        self.assertContains(response, '/table/agent', status_code=403)
+
+    def test_forced_collection_requires_access_and_its_own_table_permission(self):
+        other = Collection.objects.create(
+            collectionname='Other', discipline=self.discipline,
+            catalognumformatname='test', isembeddedcollectingevent=False,
+        )
+        current, target = self.collectionobjects[:2]
+        Collectionobject.objects.filter(pk=current.pk).update(text1='shared')
+        Collectionobject.objects.filter(pk=target.pk).update(
+            text1='shared', collection=other, collectionmemberid=other.pk,
+        )
+        self.grant(self.collection, '/table/collectionobject')
+        url = '/express_search/querycbx/collectionobject/'
+        params = {'text1': 'shared', 'forcecollection': other.pk}
+        self.assertEqual(self.client.get(url, {'forcecollection': 'invalid'}).status_code, 400)
+        self.assertContains(self.client.get(url, params), '/system/sp7/collection', status_code=403)
+        self.grant(other, '/system/sp7/collection', 'access')
+        self.assertContains(self.client.get(url, params), '/table/collectionobject', status_code=403)
+        self.grant(other, '/table/collectionobject')
+        self.assertEqual([row['id'] for row in self.client.get(url, params).json()], [target.pk])
+
+    def test_dependent_records_require_read_permission(self):
+        self.grant(self.collection, '/table/collectionobject')
+        self._create_prep_type()
+        prep = self._create_prep(self.collectionobjects[0], None)
+        Collectionobject.objects.filter(pk=self.collectionobjects[0].pk).update(text1='example')
+        url = '/express_search/querycbx/collectionobject/'
+        params = {'text1': 'example'}
+        self.assertContains(self.client.get(url, params), '/table/preparation', status_code=403)
+        self.grant(self.collection, '/table/preparation')
+        result, = self.client.get(url, params).json()
+        self.assertEqual(result['preparations'][0]['id'], prep.pk)
+
+    def test_user_lookup_allows_name_but_rejects_private_fields(self):
+        self.grant(self.collection, '/table/specifyuser')
+        url = '/express_search/querycbx/specifyuser/'
+        result, = self.client.get(url, {'name': self.specifyuser.name}).json()
+        self.assertEqual(result['name'], self.specifyuser.name)
+        self.assertNotIn('password', result)
+        for key in ('password', 'Password'):
+            self.assertEqual(self.client.get(url, {key: 'unused'}).status_code, 400)
+
+    def test_host_taxon_uses_only_the_configured_discipline(self):
+        discipline = Discipline.objects.create(
+            name='Botany', type='botany', division=self.division, datatype=self.datatype,
+            geographytreedef=self.geographytreedef, geologictimeperiodtreedef=self.geologictimeperiodtreedef,
+        )
+        hosts = Collection.objects.create(
+            collectionname='Hosts', discipline=discipline,
+            catalognumformatname='test', isembeddedcollectingevent=False,
+        )
+        relation = Collectionreltype.objects.create(
+            name='Host', leftsidecollection=self.collection, rightsidecollection=hosts,
+        )
+        other_tree = Taxontreedef.objects.create(name='Plants', discipline=discipline)
+
+        def taxon(tree, name):
+            rank = Taxontreedefitem.objects.create(name='Root', rankid=0, treedef=tree)
+            return Taxon.objects.create(
+                name=name, fullname=name, commonname='Rose', rankid=0,
+                definition=tree, definitionitem=rank, remarks='private',
+            )
+
+        local = taxon(self.taxontreedef, 'Rosa local')
+        host = taxon(other_tree, 'Rosa host')
+        url = '/express_search/querycbx/taxon/'
+        scope = {'forcecollection': hosts.pk, 'hosttaxonrelationship': relation.pk}
+        params = {**scope, 'fullname': '"Rosa h*"'}
+        for table in ('collectionreltype', 'taxontreedef', 'taxontreedefitem'):
+            self.grant(self.collection, f'/table/{table}')
+        linked, = self.client.get('/api/specify/collectionreltype/', {
+            'limit': 1, 'name': 'Host', 'leftsidecollection': self.collection.pk,
+        }).json()['objects']
+        self.assertEqual(linked['id'], relation.pk)
+        self.assertEqual(linked['rightsidecollection'], f'/api/specify/collection/{hosts.pk}/')
+        self.assertContains(self.client.get(url, params), '/table/taxon', status_code=403)
+        self.grant(self.collection, '/table/taxon')
+        result, = self.client.get(url, params).json()
+        self.assertEqual(result, dict(id=host.pk, name='Rosa host', fullname='Rosa host', commonname='Rose'))
+        self.assertEqual(self.client.get(url, {**scope, 'commonname': 'Rose'}).json(), [result])
+        self.assertEqual(self.client.get(url, {**scope, 'id': host.pk}).json(), [result])
+        self.assertEqual(self.client.get(url, {**scope, 'id': local.pk}).json(), [])
+        self.assertEqual(self.client.get(url, {**params, 'offset': 1}).json(), [])
+        self.assertEqual(self.client.get(url, {**params, 'forcecollection': self.collection.pk}).status_code, 403)
+        self.assertEqual(self.client.get(url, {**params, 'remarks': 'private'}).status_code, 400)
+        self.assertEqual(self.client.get(url, {'forcecollection': hosts.pk, 'fullname': 'Rosa*'}).status_code, 403)
+        self.assertEqual(self.client.get('/express_search/querycbx/agent/', params).status_code, 403)
+        relation.leftsidecollection = hosts
+        relation.save()
+        self.assertEqual(self.client.get(url, params).status_code, 403)

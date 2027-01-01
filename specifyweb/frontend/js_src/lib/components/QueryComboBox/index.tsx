@@ -19,15 +19,18 @@ import type { SpecifyResource } from '../DataModel/legacyTypes';
 import {
   fetchResource,
   getResourceApiUrl,
+  idFromUrl,
   resourceOn,
 } from '../DataModel/resource';
 import { serializeResource } from '../DataModel/serializers';
 import type { Relationship } from '../DataModel/specifyField';
 import type { SpecifyTable } from '../DataModel/specifyTable';
 import { tables } from '../DataModel/tables';
-import type { CollectionObject } from '../DataModel/types';
-import type { CollectionObjectType } from '../DataModel/types';
-import type { SpQuery } from '../DataModel/types';
+import type {
+  CollectionObject,
+  CollectionObjectType,
+  SpQuery,
+} from '../DataModel/types';
 import { format, naiveFormatter } from '../Formatters/formatters';
 import type { FormType } from '../FormParse';
 import { ResourceView, RESTRICT_ADDING } from '../Forms/ResourceView';
@@ -39,23 +42,27 @@ import { AutoComplete } from '../Molecules/AutoComplete';
 import { Dialog } from '../Molecules/Dialog';
 import { titlePosition } from '../Molecules/Tooltips';
 import { hasTablePermission } from '../Permissions/helpers';
+import { userPreferences } from '../Preferences/userPreferences';
 import { runQuery } from '../QueryBuilder/ResultsWrapper';
 import type { QueryComboBoxFilter } from '../SearchDialog';
 import { SearchDialog } from '../SearchDialog';
+import {
+  hostTaxonLabel,
+  queryCbxExtendedSearch,
+} from '../SearchDialog/helpers';
 import { QUERY_COMBO_BOX_PAGE_SIZE } from './constants';
 import {
+  deduplicateQueryComboBoxResults,
   getQueryComboBoxConditions,
   getRelatedCollectionId,
   makeComboBoxQuery,
-  deduplicateQueryComboBoxResults,
   pendingValueToResource,
   scopeNewResourceToCollection,
   useQueryComboBoxDefaults,
 } from './helpers';
 import type { TypeSearch } from './spec';
 import { useCollectionRelationships } from './useCollectionRelationships';
-import { useTreeData } from './useTreeData';
-import { TreeDefinitionContext } from './useTreeData';
+import { TreeDefinitionContext, useTreeData } from './useTreeData';
 import { useTypeSearch } from './useTypeSearch';
 
 /*
@@ -75,6 +82,7 @@ export function QueryComboBox({
   hasViewButton = false,
   typeSearch: initialTypeSearch,
   forceCollection,
+  hostTaxonRelationship,
   searchView,
   defaultRecord,
   relatedTable: initialRelatedTable,
@@ -92,6 +100,7 @@ export function QueryComboBox({
   readonly hasViewButton?: boolean;
   readonly typeSearch: TypeSearch | string | undefined;
   readonly forceCollection: number | undefined;
+  readonly hostTaxonRelationship?: number | undefined;
   readonly searchView?: string;
   readonly defaultRecord?: string | undefined;
   readonly relatedTable?: SpecifyTable | undefined;
@@ -156,9 +165,25 @@ export function QueryComboBox({
     readonly label: LocalizedString;
     readonly resource: SpecifyResource<AnySchema> | undefined;
   }>(
-    React.useCallback(
-      async () =>
-        typeof resource === 'object' &&
+    React.useCallback(async () => {
+      if (hostTaxonRelationship !== undefined) {
+        const id = typeof value === 'string' ? idFromUrl(value) : undefined;
+        const cached = formattedRef.current;
+        if (id === undefined)
+          return { label: localized(''), resource: undefined };
+        if (cached !== undefined && cached.value === value)
+          return { label: cached.formatted, resource: undefined };
+        const [taxon] = await queryCbxExtendedSearch(
+          new tables.Taxon.Resource({ id }, { noBusinessRules: true }),
+          forceCollection,
+          { hostTaxonRelationship }
+        );
+        return {
+          label: taxon === undefined ? localized('') : hostTaxonLabel(taxon),
+          resource: undefined,
+        };
+      }
+      return typeof resource === 'object' &&
         (hasTablePermission(field.relatedTable.name, 'read') ||
           /*
            * If related resource is already provided, can display it
@@ -166,46 +191,53 @@ export function QueryComboBox({
            * User)
            */
           field.isDependent())
-          ? resource
-              .rgetPromise<string, AnySchema>(field.name, true, false)
-              .then(async (resource) => {
-                setValidation([]);
-                if (resource === undefined || resource === null) {
-                  return {
-                    label: localized(''),
-                    resource: undefined,
-                  };
-                } else {
-                  const formatted =
-                    value === formattedRef.current?.value &&
-                    typeof formattedRef.current === 'object'
-                      ? await Promise.resolve(formattedRef.current.formatted)
-                      : await format(
-                          resource,
-                          typeof typeSearch === 'object'
-                            ? typeSearch.formatter
-                            : undefined,
-                          true
-                        );
-
-                  return {
-                    label:
-                      formatted ??
-                      naiveFormatter(field.relatedTable.label, resource.id),
-                    resource,
-                  };
-                }
-              })
-              .catch((_) => {
-                setValidation([formsText.invalidValue()]);
+        ? resource
+            .rgetPromise<string, AnySchema>(field.name, true, false)
+            .then(async (resource) => {
+              setValidation([]);
+              if (resource === undefined || resource === null) {
                 return {
                   label: localized(''),
                   resource: undefined,
                 };
-              })
-          : { label: userText.noPermission(), resource: undefined },
-      [version, value, resource, field, typeSearch]
-    ),
+              } else {
+                const formatted =
+                  value === formattedRef.current?.value &&
+                  typeof formattedRef.current === 'object'
+                    ? await Promise.resolve(formattedRef.current.formatted)
+                    : await format(
+                        resource,
+                        typeof typeSearch === 'object'
+                          ? typeSearch.formatter
+                          : undefined,
+                        true
+                      );
+
+                return {
+                  label:
+                    formatted ??
+                    naiveFormatter(field.relatedTable.label, resource.id),
+                  resource,
+                };
+              }
+            })
+            .catch((_) => {
+              setValidation([formsText.invalidValue()]);
+              return {
+                label: localized(''),
+                resource: undefined,
+              };
+            })
+        : { label: userText.noPermission(), resource: undefined };
+    }, [
+      version,
+      value,
+      resource,
+      field,
+      typeSearch,
+      forceCollection,
+      hostTaxonRelationship,
+    ]),
     false
   );
 
@@ -314,7 +346,10 @@ export function QueryComboBox({
 
   // Tree Definition passed by a parent QCBX in the component tree
   const parentTreeDefinition = React.useContext(TreeDefinitionContext);
-  const treeDefinition = fetchedTreeDefinition ?? parentTreeDefinition;
+  const treeDefinition =
+    field.name === 'hostTaxon'
+      ? undefined
+      : (fetchedTreeDefinition ?? parentTreeDefinition);
 
   // Pagination state for batch-on-scroll loading
   const [isLoadingMore, setIsLoadingMore] = React.useState(false);
@@ -323,6 +358,7 @@ export function QueryComboBox({
   >(undefined);
   const paginationRef = React.useRef({
     hasMore: true,
+    value: '',
     offset: 0,
     queries: [] as RA<SerializedResource<SpQuery>>,
   });
@@ -394,8 +430,30 @@ export function QueryComboBox({
   );
 
   const runPage = React.useCallback(
-    async (offset: number) =>
-      Promise.all(
+    async (offset: number) => {
+      if (hostTaxonRelationship !== undefined) {
+        const contains =
+          userPreferences.get(
+            'form',
+            'queryComboBox',
+            'treeSearchAlgorithm'
+          ) === 'contains';
+        const template = new tables.Taxon.Resource(
+          {
+            fullName: `"${contains ? '*' : ''}${paginationRef.current.value}*"`,
+          },
+          { noBusinessRules: true }
+        );
+        const taxa = await queryCbxExtendedSearch(template, forceCollection, {
+          hostTaxonRelationship,
+          offset,
+          limit: QUERY_COMBO_BOX_PAGE_SIZE,
+        });
+        return [
+          taxa.map((taxon) => [taxon.id, hostTaxonLabel(taxon)] as const),
+        ];
+      }
+      return Promise.all(
         paginationRef.current.queries.map(async (query) =>
           runQuery<readonly [id: number, label: LocalizedString]>(query, {
             collectionId: forceCollection ?? relatedCollectionId,
@@ -403,8 +461,9 @@ export function QueryComboBox({
             offset,
           })
         )
-      ),
-    [forceCollection, relatedCollectionId]
+      );
+    },
+    [forceCollection, relatedCollectionId, hostTaxonRelationship]
   );
 
   // FEATURE: use main table field if type search is not defined
@@ -421,8 +480,9 @@ export function QueryComboBox({
       setExtraItems([]);
       loadingMoreRef.current = undefined;
       setIsLoadingMore(false);
-      const queries = makeQueries(value);
-      const state = { hasMore: true, offset: 0, queries };
+      const queries =
+        hostTaxonRelationship === undefined ? makeQueries(value) : [];
+      const state = { hasMore: true, offset: 0, queries, value };
       paginationRef.current = state;
 
       const responses = await runPage(0);
@@ -435,7 +495,15 @@ export function QueryComboBox({
       );
       return items;
     },
-    [isLoaded, typeSearch, resource, makeQueries, rowsToItems, runPage]
+    [
+      isLoaded,
+      typeSearch,
+      resource,
+      makeQueries,
+      rowsToItems,
+      runPage,
+      hostTaxonRelationship,
+    ]
   );
 
   const handleScrollEnd = React.useCallback((): void => {
@@ -482,12 +550,13 @@ export function QueryComboBox({
   >([]);
 
   const canAdd =
+    hostTaxonRelationship === undefined &&
     !RESTRICT_ADDING.has(field.relatedTable.name) &&
     hasTablePermission(field.relatedTable.name, 'create', targetCollectionId);
 
   const isReadOnly = React.useContext(ReadOnlyContext);
 
-  const viewButton = (
+  const viewButton = hostTaxonRelationship === undefined && (
     <DataEntry.View
       aria-pressed={state.type === 'ViewResourceState'}
       className="ml-1"
@@ -774,6 +843,7 @@ export function QueryComboBox({
           <SearchDialog
             extraFilters={state.extraConditions}
             forceCollection={targetCollectionId}
+            hostTaxonRelationship={hostTaxonRelationship}
             multiple={false}
             searchView={searchView}
             table={relatedTable}

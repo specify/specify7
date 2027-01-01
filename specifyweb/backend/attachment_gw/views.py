@@ -15,9 +15,10 @@ from stat import S_IFREG
 
 import requests
 from django.conf import settings
-from django.http import HttpResponse, HttpResponseBadRequest, \
+from django.http import HttpResponse, HttpResponseBadRequest, HttpResponseForbidden, \
     StreamingHttpResponse
 from django.db import transaction
+from django.db.models import Q
 from django.utils.translation import gettext as _
 from django.views.decorators.cache import cache_control, never_cache
 from django.views.decorators.http import require_POST
@@ -26,7 +27,8 @@ from django.utils.text import get_valid_filename
 from specifyweb.middleware.general import require_http_methods
 from specifyweb.specify.views import login_maybe_required, openapi
 from specifyweb.specify import models
-from specifyweb.specify.models import Recordsetitem
+from specifyweb.backend.permissions.permissions import enforce
+from specifyweb.specify.api.filter_by_col import filter_by_collection
 from specifyweb.specify.models_utils.models_by_table_id import get_model_by_table_id
 
 from .dataset_views import dataset_view, datasets_view
@@ -432,28 +434,72 @@ def download_all(request):
     except ValueError as e:
         return HttpResponseBadRequest(e)
 
-    attachment_locations = r['attachmentlocations']
-    orig_filenames = r['origfilenames']
+    if not isinstance(r, dict):
+        return HttpResponseBadRequest('Expected an object')
 
-    # Optional record set parameter
-    # Fetches all the attachment locations instead of using the ones provided by the frontend
-    recordSetId = r.get('recordsetid', None)
-    if recordSetId is not None:
+    collection = request.specify_collection
+    user = request.specify_user
+    enforce(collection, user, ['/table/attachment'], 'read')
+    visible = filter_by_collection(models.Attachment.objects.all(), collection)
+    recordset_id = r.get('recordsetid')
+    if recordset_id is not None:
+        if not isinstance(recordset_id, int) or isinstance(recordset_id, bool):
+            return HttpResponseBadRequest('Invalid record set ID')
+        enforce(collection, user, ['/table/recordset'], 'read')
+        recordset = models.Recordset.objects.filter(
+            pk=recordset_id, collectionmemberid=collection.id, specifyuser=user,
+        ).first()
+        if recordset is None:
+            return HttpResponseForbidden()
+
+        try:
+            table = get_model_by_table_id(recordset.dbtableid)
+        except ValueError:
+            return HttpResponseBadRequest('Unknown record set table')
+        name = table._meta.model_name
+        enforce(collection, user, [f'/table/{name}'], 'read')
+        try:
+            join_table = apps.get_model(table._meta.app_label, name + 'attachment')
+        except LookupError:
+            return HttpResponseBadRequest('This table does not support attachments')
+
+        # Scope both sides of the join, even when the record set itself is visible.
+        items = recordset.recordsetitems.values('recordid')
+        if table in (models.Conservdescription, models.Treatmentevent):
+            # These records can belong directly to a division without a collection object.
+            records = table.objects.filter(
+                Q(collectionobject__collection=collection)
+                | Q(collectionobject__isnull=True, division=collection.discipline.division)
+            )
+        else:
+            records = filter_by_collection(table.objects.all(), collection, strict=False)
+
+        # Check every link in the same query, before sending any part of the ZIP.
+        links = join_table.objects.filter(**{f'{name}_id__in': items}).values_list(
+            Q(**{f'{name}__in': records}, attachment__in=visible),
+            'attachment__attachmentlocation', 'attachment__origfilename',
+        )
         attachment_locations = []
         orig_filenames = []
-        recordset = models.Recordset.objects.get(id=recordSetId)
-        table = get_model_by_table_id(recordset.dbtableid)
-        join_table = apps.get_model(table._meta.app_label, table.__name__ + 'attachment')
-
-        # Reach all attachments (record set -> record set item -> record -> record_attachment -> attachment)
-        recordsetitems = models.Recordsetitem.objects.filter(recordset__id=recordSetId).values_list('recordid', flat=True)
-        join_records = join_table.objects.filter(**{table.__name__.lower() + '_id__in': list(recordsetitems)}).select_related('attachment')
-        
-        for join_record in join_records:
-            attachment = join_record.attachment
-            if attachment.attachmentlocation is not None:
-                attachment_locations.append(attachment.attachmentlocation)
-                orig_filenames.append(os.path.basename(attachment.origfilename or attachment.attachmentlocation))
+        for allowed, location, original in links:
+            if not allowed:
+                return HttpResponseForbidden()
+            if location:
+                attachment_locations.append(location)
+                orig_filenames.append(os.path.basename(original or location))
+    else:
+        attachment_locations = r.get('attachmentlocations')
+        orig_filenames = r.get('origfilenames')
+        if not all(
+            isinstance(values, list) and all(isinstance(v, str) for v in values)
+            for values in (attachment_locations, orig_filenames)
+        ):
+            return HttpResponseBadRequest('Expected attachment locations and filenames')
+        allowed = visible.filter(attachmentlocation__in=attachment_locations).values_list(
+            'attachmentlocation', flat=True
+        )
+        if set(attachment_locations).difference(allowed):
+            return HttpResponseForbidden()
 
     filename = 'attachments_%s.zip' % datetime.now().isoformat()
 

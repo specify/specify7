@@ -9,9 +9,11 @@ import { UnloadProtectsContext } from '../../Router/UnloadProtect';
 import { OverlayContext } from '../../Router/Router';
 import { BackupDatabaseOverlay } from '../BackupDatabase';
 
+const downloadUrl = '/api/backup/download/';
+
 overrideAjax('/api/backup/previous/', {
   exists: true,
-  url: '/api/backup/download/test/',
+  url: downloadUrl,
   filename: 'backup.sql.gz',
   size: 1_500_000,
   last_modified: '2026-12-17T10:00:00Z',
@@ -58,6 +60,22 @@ test('shows previous backup details', async () => {
   expect(getByRole('button', { name: commonText.new() })).toBeInTheDocument();
 
   unmount();
+});
+
+test('downloads the previous backup from the URL returned by the API', async () => {
+  // jsdom supports same-document navigation, so start one fragment away.
+  const originalUrl = window.location.href;
+  window.history.replaceState(null, '', `${downloadUrl}#before-download`);
+  const { findByRole, user, unmount } = renderOverlay();
+  try {
+    await user.click(
+      await findByRole('button', { name: notificationsText.download() })
+    );
+    expect(window.location.href).toBe(new URL(downloadUrl, originalUrl).href);
+  } finally {
+    unmount();
+    window.history.replaceState(null, '', originalUrl);
+  }
 });
 
 // [Toolbar] Start a new backup

@@ -23,6 +23,19 @@ def rows(request, model: str) -> HttpResponse:
     if not form.is_valid():
         return HttpResponseBadRequest(toJson(form.errors), content_type='application/json')
 
+    fields = form.cleaned_data['fields'].split(',')
+    filter_paths = [
+        key for key in request.GET.keys() if key not in form.cleaned_data
+    ]
+    order_by = form.cleaned_data['orderby']
+    if order_by:
+        filter_paths.extend(key.removeprefix('-') for key in order_by.split(','))
+
+    # values_list bypasses the normal serializer. Keep password fields out of
+    # every row operation, including paths through related users.
+    if any('password' in path.lower().split('__') for path in fields + filter_paths):
+        return HttpResponseBadRequest('This field is unavailable in table rows.')
+
     query = apply_filters(request.specify_collection, request.GET, model, form.cleaned_data)
     if model.lower() == 'spquery':
         from specifyweb.backend.stored_queries.access import filter_queries_for_user
@@ -37,13 +50,6 @@ def rows(request, model: str) -> HttpResponse:
         )
         query = query.filter(query__in=visible_queries)
 
-    fields = form.cleaned_data['fields'].split(',')
-    filter_paths = [
-        key for key in request.GET.keys() if key not in form.cleaned_data
-    ]
-    order_by = form.cleaned_data['orderby']
-    if order_by:
-        filter_paths.append(order_by.removeprefix('-'))
     if any(
         _has_unfiltered_query_projection(query.model, field) for field in fields
     ) or any(
