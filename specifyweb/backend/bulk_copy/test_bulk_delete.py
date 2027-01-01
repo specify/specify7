@@ -900,6 +900,37 @@ class TestBulkDeleteTask(SQLAlchemySetup):
         self.assert_deleted()
         self.assertEqual(project.collectionobjects.get(), protected)
 
+    def test_agent_preview_blocks_a_linked_user_and_keeps_other_blockers(self):
+        user = Specifyuser.objects.create(name="linked", isloggedin=False, isloggedinreport=False)
+        linked = Agent.objects.create(
+            agenttype=0, division=self.division, lastname="Linked", specifyuser=user
+        )
+        creator = Agent.objects.create(agenttype=0, division=self.division, lastname="Creator")
+        Collectionobject.objects.filter(pk=self.collectionobjects[0].pk).update(createdbyagent=creator)
+
+        self.assertEqual(self.check_blockers("Agent", ids=[linked.pk]).json(), {
+            "count": 1, "blocked": True, "tables": ["Specifyuser"],
+        })
+        self.assertEqual(self.check_blockers("Agent", ids=[creator.pk, linked.pk]).json(), {
+            "count": 2, "blocked": True, "tables": ["Collectionobject", "Specifyuser"],
+        })
+
+    def test_agent_linked_after_preview_stops_the_batch_before_deletion(self):
+        first, second = [
+            Agent.objects.create(agenttype=0, division=self.division, lastname=name)
+            for name in ("First", "Second")
+        ]
+        ids = [first.pk, second.pk]
+        self.assertFalse(self.check_blockers("Agent", ids=ids).json()["blocked"])
+        user = Specifyuser.objects.create(name="linked", isloggedin=False, isloggedinreport=False)
+        Agent.objects.filter(pk=second.pk).update(specifyuser=user)
+
+        progress = Mock()
+        with self.assertRaises(ProtectedError):
+            do_bulk_delete(self.collection, self.agent, "Agent", ids, progress=progress)
+        progress.assert_not_called()
+        self.assertEqual(Agent.objects.filter(pk__in=ids).count(), 2)
+
     def test_agent_preview_loads_one_audit_row_per_blocking_field(self):
         agent = Agent.objects.create(agenttype=0, division=self.division, lastname="Creator")
         Spauditlog.objects.bulk_create([

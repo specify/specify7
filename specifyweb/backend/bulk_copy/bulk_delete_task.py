@@ -343,6 +343,9 @@ def bulk_delete_impact(
         objects = list(targets.filter(pk__in=batch))
         if len(objects) != len(batch):
             raise Http404
+        # The collector does not run the Agent pre_delete rule.
+        if target is spmodels.Agent and any(obj.specifyuser_id is not None for obj in objects):
+            blocked_by.add(spmodels.Specifyuser.__name__)
         if target in (spmodels.Spquery, spmodels.Spqueryfield):
             for obj in objects:
                 ensure_query_write_access(obj, user.id)
