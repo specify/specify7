@@ -11,14 +11,14 @@ import { f } from '../../utils/functools';
 import { defined, filterArray, type GetSet, type RA } from '../../utils/types';
 import { Container, H3 } from '../Atoms';
 import { Button } from '../Atoms/Button';
-import { RecordMergingContext } from '../Core/Contexts';
+import { ReadOnlyContext, RecordMergingContext } from '../Core/Contexts';
 import type { SpecifyResource } from '../DataModel/legacyTypes';
 import { serializeResource } from '../DataModel/serializers';
 import { schema } from '../DataModel/schema';
 import type { SpecifyTable } from '../DataModel/specifyTable';
 import type { SpQuery, Tables } from '../DataModel/types';
 import { fetchFormatters } from '../Formatters/formatters';
-import { treeRanksPromise } from '../InitialContext/treeRanks';
+import { isTreeTable, treeRanksPromise } from '../InitialContext/treeRanks';
 import { RecordMergingLink } from '../Merging';
 import { loadingGif } from '../Molecules';
 import { SortIndicator } from '../Molecules/Sorting';
@@ -32,6 +32,7 @@ import { fetchPickList } from '../PickLists/fetch';
 import { userPreferences } from '../Preferences/userPreferences';
 import { generateMappingPathPreview } from '../WbPlanView/mappingPreview';
 import { mappingPathToString } from '../WbPlanView/mappingHelpers';
+import { QueryBulkDelete, useBulkDeleteJob } from './BulkDelete';
 import { recordSetFromQueryLoading } from './Components';
 import { CreateRecordSet } from './CreateRecordSet';
 import type { QueryFieldSpec } from './fieldSpec';
@@ -55,6 +56,48 @@ import { useSelectedQueryCount } from './useSelectedQuery';
 import { SelectedQueryForms } from './SelectedQueryForms';
 
 export type QueryResultRow = RA<number | string | null>;
+
+type QueryDelete = {
+  readonly executedQuery: ExecutedQuery;
+  readonly wholeQuery: boolean;
+  readonly ids: ReadonlySet<number>;
+};
+
+function useQueryDeleteJob(
+  waitingForResults: boolean,
+  onSuccess: (target: QueryDelete) => void
+): ReturnType<typeof useBulkDeleteJob<QueryDelete>> {
+  const [completed, setCompleted] = React.useState<QueryDelete>();
+  const [pending, ...job] = useBulkDeleteJob<QueryDelete>(setCompleted);
+  // Wait for both initial responses so neither can overwrite the refresh.
+  React.useLayoutEffect(() => {
+    if (completed === undefined || waitingForResults) return;
+    setCompleted(undefined);
+    onSuccess(completed);
+  }, [completed, waitingForResults, onSuccess]);
+  return [pending || completed !== undefined, ...job];
+}
+
+function retainVisibleSelection(
+  { selectedRows, selection }: QueryResultsProps,
+  page: RA<QueryResultRow>,
+  count: number
+): boolean {
+  if (selection === undefined || selection[0].ids.size === 0) return true;
+  const [selected, setSelection] = selection;
+  const visible = new Set(page.flatMap(getResultRecordIds));
+  const remaining = new Set(
+    Array.from(selected.ids).filter((id) => visible.has(id))
+  );
+  if (remaining.size === selected.ids.size) return true;
+  // An absent ID can still be on another page. Require a rerun before deleting again.
+  if (page.length !== count) return false;
+  setSelection({ ...selected, ids: remaining });
+  selectedRows[1](
+    new Set(Array.from(selectedRows[0]).filter((id) => visible.has(id)))
+  );
+  return true;
+}
 
 type ResultFormatDefinition = {
   readonly table: { readonly name: string } | undefined;
@@ -117,6 +160,11 @@ const clampAutoSizedColumnWidth = (width: number): number =>
     Math.max(minAutoSizedQueryResultColumnWidth, Math.ceil(width))
   );
 
+export const hasBulkDeletePermission = (table: SpecifyTable): boolean =>
+  hasPermission('/record/bulk_delete', 'delete') &&
+  hasTablePermission(table.name, 'read') &&
+  hasTablePermission(table.name, 'delete');
+
 export type QueryResultsProps = {
   readonly table: SpecifyTable;
   readonly label?: LocalizedString;
@@ -138,6 +186,7 @@ export type QueryResultsProps = {
   readonly allFields: RA<QueryField>;
   // This is undefined when running query in countOnly mode
   readonly initialData: RA<QueryResultRow> | undefined;
+  readonly targetDigest?: string;
   readonly sortConfig?: RA<QueryField['sortType']>;
   readonly onSelected?: (selected: RA<number>) => void;
   readonly onSortChange?: (
@@ -152,6 +201,7 @@ export type QueryResultsProps = {
   readonly selectedRows: GetSet<ReadonlySet<number>>;
   readonly selection?: GetSet<QuerySelection>;
   readonly executedQuery?: ExecutedQuery;
+  readonly isQueryStale?: boolean;
   readonly showSelectionControls?: boolean;
   readonly onResults?: (results: RA<QueryResultRow | undefined>) => void;
   readonly renderSplitPane?: (props: QueryResultsSplitPaneProps) => JSX.Element;
@@ -191,6 +241,7 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
     fieldSpecs,
     allFields,
     initialData,
+    targetDigest,
     sortConfig,
     onSelected: handleSelected,
     onSortChange: handleSortChange,
@@ -252,6 +303,13 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
     appliedRefresh.executedQuery === props.executedQuery &&
     appliedRefresh.initialData === initialData &&
     appliedRefresh.token !== refreshToken;
+  const markRefreshApplied = React.useCallback(() => {
+    setAppliedRefresh({
+      executedQuery: props.executedQuery,
+      initialData,
+      token: refreshToken,
+    });
+  }, [props.executedQuery, initialData, refreshToken]);
   const { count: selectedCount, exactCount: exactSelectedCount } =
     useSelectedQueryCount(selectedQuery, totalCount, results);
   /*
@@ -272,11 +330,19 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
   currentResultsRef.current = results;
   const executedQueryRef = React.useRef(props.executedQuery);
   executedQueryRef.current = props.executedQuery;
+  const [staleQuery, setStaleQuery] = React.useState<ExecutedQuery>();
+  const [recountingQuery, setRecountingQuery] = React.useState<ExecutedQuery>();
   const previousRefreshToken = React.useRef(refreshToken);
+  // Form saves and deletions replace the same rows and count. Only the
+  // most recent refresh may apply either response.
   const refreshGenerationRef = React.useRef(0);
 
   React.useLayoutEffect(() => {
     refreshGenerationRef.current += 1;
+    setRecountingQuery(undefined);
+  }, [props.executedQuery, initialData, refreshToken]);
+
+  React.useLayoutEffect(() => {
     setAppliedRefresh((previous) =>
       previous.executedQuery === props.executedQuery &&
       previous.initialData === initialData &&
@@ -297,6 +363,9 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
     )
       return;
     previousRefreshToken.current = refreshToken;
+    // A split form save can remove a selected ID from the query even
+    // after the visible pages have refreshed.
+    setStaleQuery(props.executedQuery);
     const currentResults = currentResultsRef.current;
     if (
       !Array.isArray(currentResults) ||
@@ -305,7 +374,7 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
     )
       return;
 
-    const generation = ++refreshGenerationRef.current;
+    const generation = refreshGenerationRef.current;
     fetchCount()
       .then(async (refreshedTotalCount) => {
         if (generation !== refreshGenerationRef.current) return;
@@ -347,17 +416,13 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
         );
         setTotalCount(refreshedResultCount);
         setResults(refreshedResults);
-        setAppliedRefresh({
-          executedQuery: props.executedQuery,
-          initialData,
-          token: refreshToken,
-        });
+        markRefreshApplied();
       })
       .catch(() => undefined);
   }, [
     fetchCount,
     fetchResults,
-    initialData,
+    markRefreshApplied,
     props.executedQuery,
     props.fetchSize,
     refreshToken,
@@ -469,83 +534,175 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
     scrollerRef
   );
 
-  const undefinedResult = results?.indexOf(undefined);
+  const undefinedResult = results?.findIndex((row) => row === undefined);
   const loadedResults = (
     undefinedResult === -1 ? results : results?.slice(0, undefinedResult)
   ) as RA<QueryResultRow> | undefined;
 
   /* eslint-disable functional/prefer-readonly-type */
   const deletingRef = React.useRef<Set<number>>(new Set()); // Track recent deleted IDs to prevent duplicate deletion
-  const deleteCountGenerationRef = React.useRef(0);
+  const latestProps = React.useRef(props);
+  latestProps.current = props;
 
-  // TEST: try deleting while records are being fetched
-  /**
-   * Note: this may be called with a recordId that is not part of query results
-   */
+  const reconcileDeletedRows = React.useCallback(
+    (deleted?: ReadonlySet<number>): boolean => {
+      // Refresh reruns using their own saved filters.
+      const reload = deleted === undefined || isRefreshPending;
+      let removed = 0;
+      setResults((rows) => {
+        if (rows === undefined || deleted === undefined) return rows;
+        // Cache gaps are unloaded rows. Shift each page by the number of
+        // deleted rows before it, without compacting the gaps with filter().
+        const remaining: Array<QueryResultRow | undefined> = [];
+        rows.forEach((row, index) => {
+          const id = row?.[queryIdField];
+          if (typeof id === 'number' && deleted.has(id)) removed++;
+          else remaining[index - removed] = row;
+        });
+        remaining.length = rows.length - removed;
+        if (resultsRef !== undefined) resultsRef.current = remaining;
+        return remaining;
+      });
+      if (removed === 0 && explicitSelection === undefined && !reload)
+        return false;
+      setTotalCount((totalCount) =>
+        totalCount === undefined ? undefined : Math.max(0, totalCount - removed)
+      );
+      if (
+        (explicitSelection !== undefined || reload) &&
+        fetchCount !== undefined
+      ) {
+        const executedQuery = props.executedQuery;
+        const generation = ++refreshGenerationRef.current;
+        const isCurrent = (): boolean =>
+          executedQueryRef.current === executedQuery &&
+          generation === refreshGenerationRef.current;
+        setRecountingQuery(executedQuery);
+        fetchCount()
+          .then(async (count) => {
+            if (!isCurrent()) return;
+            // Cascades can shift offsets. Reruns and form saves can change rows at the same offset.
+            const reloadPage =
+              reload ||
+              totalCount === undefined ||
+              count !== totalCount - removed;
+            const page =
+              count === 0
+                ? []
+                : reloadPage
+                  ? await fetchResults?.(0)
+                  : undefined;
+            if (!isCurrent()) return;
+            if (page !== undefined) {
+              setResults(page);
+              if (!retainVisibleSelection(latestProps.current, page, count))
+                setStaleQuery(executedQuery);
+            }
+            setTotalCount(count);
+            if (isRefreshPending) markRefreshApplied();
+            setRecountingQuery(undefined);
+          })
+          .catch((error) => {
+            if (!isCurrent()) return;
+            setStaleQuery(executedQuery);
+            setRecountingQuery(undefined);
+            softFail(error);
+          });
+      }
+      return true;
+    },
+    [
+      resultsRef,
+      setResults,
+      setTotalCount,
+      totalCount,
+      isRefreshPending,
+      markRefreshApplied,
+      explicitSelection,
+      fetchCount,
+      fetchResults,
+      props.executedQuery,
+    ]
+  );
+
   const handleDelete = React.useCallback(
     (recordId: number): void => {
-      if (deletingRef.current.has(recordId)) return; // Prevents duplicate deletion calls for the same record
+      if (deletingRef.current.has(recordId)) return;
+      if (!reconcileDeletedRows(new Set([recordId]))) return;
       deletingRef.current.add(recordId);
-
-      let removeCount = 0;
-      function newResults(results: RA<QueryResultRow | undefined> | undefined) {
-        if (!Array.isArray(results) || totalCount === undefined) return;
-        const newResults = results.filter(
-          (result) => result?.[queryIdField] !== recordId
-        );
-        removeCount = results.length - newResults.length;
-        if (resultsRef !== undefined) resultsRef.current = newResults;
-        return newResults;
-      }
-      setResults(newResults);
-      // Delete deletingRef if no records are able to be removed
-      if (removeCount === 0 && explicitSelection === undefined) {
-        deletingRef.current.delete(recordId);
-        return;
-      }
-      setTotalCount((totalCount) =>
-        totalCount === undefined
-          ? undefined
-          : Math.max(0, totalCount - removeCount)
-      );
       const newSelectedRows = (selectedRows: ReadonlySet<number>) =>
         new Set(Array.from(selectedRows).filter((id) => id !== recordId));
       setSelectedRows(newSelectedRows(selectedRows));
       if (explicitSelection !== undefined) {
         setExplicitSelection?.({
           ...explicitSelection,
-          ids: new Set(
-            Array.from(explicitSelection.ids).filter((id) => id !== recordId)
-          ),
+          ids: newSelectedRows(explicitSelection.ids),
         });
-      }
-      if (explicitSelection !== undefined && fetchCount !== undefined) {
-        const executedQuery = props.executedQuery;
-        const generation = ++deleteCountGenerationRef.current;
-        fetchCount()
-          .then((count) => {
-            if (
-              executedQueryRef.current === executedQuery &&
-              generation === deleteCountGenerationRef.current
-            )
-              setTotalCount(count);
-          })
-          .catch(softFail);
       }
       setTimeout(() => deletingRef.current.delete(recordId), 100); // Remove the record from the deletingRef
     },
     [
-      resultsRef,
+      reconcileDeletedRows,
       selectedRows,
-      setResults,
       setSelectedRows,
-      setTotalCount,
-      totalCount,
       explicitSelection,
       setExplicitSelection,
-      fetchCount,
-      props.executedQuery,
     ]
+  );
+
+  const [deletePending, queueDelete, unverifiedQuery] = useQueryDeleteJob(
+    isLoading || totalCount === undefined,
+    ({ executedQuery, wholeQuery, ids: deleted }) => {
+      const sameRun = executedQuery === props.executedQuery;
+      if (!sameRun) {
+        const current = props.executedQuery;
+        if (
+          current === undefined ||
+          current.contextTableId !== executedQuery.contextTableId ||
+          current.collectionId !== executedQuery.collectionId
+        )
+          return;
+        // A rerun can show children deleted with a parent outside its results.
+        if (
+          table.name !== 'Container' &&
+          !isTreeTable(table.name) &&
+          deleted.size > 0 &&
+          loadedResults !== undefined &&
+          loadedResults.length === totalCount &&
+          !loadedResults.some((row) =>
+            getResultRecordIds(row).some((id) => deleted.has(id))
+          )
+        )
+          return;
+        reconcileDeletedRows();
+        if (deleted.size === 0) return;
+      } else if (wholeQuery) {
+        refreshGenerationRef.current++;
+        setRecountingQuery(undefined);
+        setResults([]);
+        setTotalCount(0);
+        if (isRefreshPending) markRefreshApplied();
+      } else reconcileDeletedRows(deleted);
+      setSelectedRows(
+        sameRun
+          ? new Set()
+          : new Set(Array.from(selectedRows).filter((id) => !deleted.has(id)))
+      );
+      // A user may have changed their selection while the worker was running.
+      setExplicitSelection?.(
+        (sameRun && wholeQuery) || explicitSelection === undefined
+          ? emptySelection()
+          : {
+              ...explicitSelection,
+              ids: new Set(
+                Array.from(explicitSelection.ids).filter(
+                  (id) => !deleted.has(id)
+                )
+              ),
+            }
+      );
+      lastSelectedRow.current = undefined;
+    }
   );
 
   const [showLineNumber] = userPreferences.use(
@@ -663,6 +820,20 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
     typeof loadedResults?.[0]?.[0] === 'string' && loadedResults !== undefined;
   const metaColumns = (showLineNumber ? 1 : 0) + 2;
 
+  const canBulkDelete =
+    !React.useContext(ReadOnlyContext) &&
+    selectedQuery !== undefined &&
+    queryResource !== undefined &&
+    selectedQuery.query.collectionId === undefined &&
+    !isDistinct &&
+    !isLoading &&
+    !isRefreshPending &&
+    hasBulkDeletePermission(table);
+  const bulkDeleteIds =
+    canBulkDelete && loadedResults !== undefined
+      ? getBulkDeleteIds(selectedQuery, loadedResults, totalCount)
+      : undefined;
+
   const queryResults = (
     <Container.Base
       className={`w-full !bg-[color:var(--form-background)] ${containerClassName}`}
@@ -763,6 +934,39 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
                 onMerged={handleMerged ?? handleReRun}
               />
             ) : undefined}
+            {bulkDeleteIds !== undefined && selectedQuery !== undefined ? (
+              <QueryBulkDelete
+                allMatches={selectedQuery.selection.ids.size === 0}
+                targetDigest={targetDigest}
+                table={table}
+                totalCount={totalCount ?? 0}
+                recordIds={bulkDeleteIds}
+                executedQuery={selectedQuery.query}
+                isQueryStale={
+                  props.isQueryStale === true ||
+                  staleQuery === selectedQuery.query ||
+                  unverifiedQuery?.executedQuery === selectedQuery.query
+                }
+                isPending={
+                  deletePending || recountingQuery === selectedQuery.query
+                }
+                onQueued={({ taskId, target }): void => {
+                  const wholeQuery = target.recordIds.length === 0;
+                  const ids =
+                    wholeQuery && loadedResults.length === totalCount
+                      ? loadedResults.flatMap(getResultRecordIds)
+                      : target.recordIds;
+                  queueDelete({
+                    taskId,
+                    target: {
+                      executedQuery: target.executedQuery,
+                      wholeQuery,
+                      ids: new Set(ids),
+                    },
+                  });
+                }}
+              />
+            ) : undefined}
             {hasToolPermission('recordSets', 'create') &&
             totalCount !== 0 &&
             !isLoading ? (
@@ -830,6 +1034,7 @@ export function QueryResults(props: QueryResultsProps): JSX.Element {
                     })}
                 table={table}
                 onDelete={handleDelete}
+                onSaved={(): void => setStaleQuery(props.executedQuery)}
               />
             )}
           </>
@@ -1120,6 +1325,28 @@ export function isResultRowSelected(
 ): boolean {
   const recordIds = getResultRecordIds(row);
   return recordIds.length > 0 && recordIds.every((id) => selectedRows.has(id));
+}
+
+// The bulk endpoint interprets [] as the entire query. Never send a partial
+// list or turn a selection with no matching records into a whole-query delete.
+function getBulkDeleteIds(
+  { query, selection }: SelectedQuery,
+  rows: RA<QueryResultRow | undefined>,
+  totalCount: number | undefined
+): RA<number> | undefined {
+  if (selection.mode === 'include' && selection.ids.size > 0)
+    return Array.from(selection.ids);
+  if (selection.ids.size === 0 && query.recordSetId === undefined) return [];
+
+  // The worker cannot apply exclusions or a Record Set filter yet.
+  if (rows.length !== totalCount) return undefined;
+  const ids = new Set<number>();
+  for (const row of rows) {
+    const id = row?.[queryIdField];
+    if (typeof id !== 'number') return undefined;
+    if (!selection.ids.has(id)) ids.add(id);
+  }
+  return ids.size > 0 ? Array.from(ids) : undefined;
 }
 
 export function canMerge(table: SpecifyTable): boolean {

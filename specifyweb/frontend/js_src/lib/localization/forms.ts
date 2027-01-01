@@ -271,6 +271,87 @@ export const formsText = createDictionary({
     'hr-hr': 'Ova se radnja ne može poništiti.',
     nb: 'Denne handlingen kan ikke angres.',
   },
+  bulkDeleteConfirmation: {
+    'en-us':
+      'Are you sure you want to permanently delete {count:number} {tableName:string} {{count:record|records}} from the database?',
+  },
+  bulkDeleteOnlyMatch: {
+    'en-us':
+      'Permanently delete the only {tableName:string} record matching this query?',
+  },
+  bulkDeleteAllMatches: {
+    'en-us':
+      'Permanently delete all {count:number} {tableName:string} records matching this query?',
+  },
+  bulkDeleteRecordSet: {
+    'en-us':
+      'Permanently delete all {count:number} {tableName:string} records in the Record Set “{recordSetName:string}”?',
+  },
+  bulkDeleteRecordSetOnlyMember: {
+    'en-us':
+      'Permanently delete the only {tableName:string} record in the Record Set “{recordSetName:string}”?',
+  },
+  bulkDeleteKeepSet: {
+    'en-us':
+      'The Record Set will be kept. These records will be deleted from the database and removed from any other Record Sets that contain them.',
+  },
+  bulkDeleteEmptyRecordSet: {
+    'en-us': 'This Record Set is empty. There are no records to delete.',
+  },
+  bulkDeleteRecordSetChanged: {
+    'en-us':
+      'The records in this set could not be verified. Close this dialog and try Bulk Delete again.',
+  },
+  bulkDeleteRecordSetConfirm: {
+    'en-us':
+      'Type {count:number} to delete {{count:the only record|all records}} in “{recordSetName:string}” from the database. The Record Set will remain.',
+  },
+  bulkDeleteStatusUnknown: {
+    'en-us':
+      'Check your notifications before trying to delete these records again.',
+  },
+  bulkDeleteBlocked: {
+    'en-us':
+      'One or more records in this batch cannot be deleted. No records will be deleted.',
+  },
+  bulkDeleteBlockingTables: {
+    'en-us': 'Blocking tables',
+  },
+  bulkDeleteRelated: {
+    'en-us': 'These related records would also be deleted.',
+  },
+  bulkDeleteRelatedChanges: {
+    'en-us':
+      'If the list of related records changes before deletion, no records will be deleted.',
+  },
+  bulkDeleteRelatedCount: {
+    'en-us': '{count:number} {tableName:string} {{count:record|records}}',
+  },
+  bulkDeleteHiddenRelated: {
+    'en-us': 'This will also delete related records you cannot view.',
+  },
+  bulkDeleteCheckFailed: {
+    'en-us':
+      'Could not check for related records. Close this window and try again.',
+  },
+  bulkDeleteFinalConfirmation: {
+    'en-us': 'Are you sure you want to proceed?',
+  },
+  bulkDeleteFinalConfirmationDescription: {
+    'en-us':
+      'Type {count:number} to delete the selected {{count:record|records}}.',
+  },
+  bulkDeleteQueryConfirmationDescription: {
+    'en-us':
+      'Type {count:number} to delete {{count:the only record|all records}} matching this query.',
+  },
+  bulkDeleteFinalConfirmationOption: {
+    'en-us': 'I want to delete {count:number} {{count:record|records}}',
+  },
+  bulkDeleteWithRelated: {
+    'en-us':
+      'Delete {count:number} {tableName:string} {{count:record|records}} and related records',
+  },
   datePrecision: {
     'en-us': 'Date Precision',
     'ru-ru': 'Точность даты',

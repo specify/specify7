@@ -147,6 +147,41 @@ test('ignores page requests from the previous result set', async () => {
   expect(result.current.results[0]).toEqual([3, 4]);
 });
 
+test('can fetch the same offset again after replacing rows during a request', async () => {
+  let resolvePage!: (rows: number[]) => void;
+  const page = new Promise<number[]>((resolve) => {
+    resolvePage = resolve;
+  });
+  const fetchMore = jest
+    .fn()
+    .mockReturnValueOnce(page)
+    .mockResolvedValue([4, 5]);
+  const initialRecords = [1, 2];
+  const { result } = renderHook(() =>
+    usePaginatedCollection({
+      initialRecords,
+      totalCount: 5,
+      fetchMore,
+      fetchSize: 2,
+    })
+  );
+
+  const request = result.current.onFetchMore(2);
+  act(() => {
+    result.current.results[1]([2, 3]);
+    result.current.totalCount[1](4);
+  });
+  await act(async () => {
+    resolvePage([3, 4]);
+    await request;
+  });
+  expect(result.current.results[0]).toEqual([2, 3]);
+  await act(async () => result.current.onFetchMore(2));
+  expect(fetchMore.mock.calls).toEqual([[2], [2]]);
+  expect(result.current.results[0]).toEqual([2, 3, 4, 5]);
+  expect(result.current.canFetchMore).toBe(false);
+});
+
 test('appends the next page of results', async () => {
   const fetchMore = jest.fn(async (offset: number) =>
     offset === 2 ? [3, 4] : []

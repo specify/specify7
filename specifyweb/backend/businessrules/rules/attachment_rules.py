@@ -1,17 +1,37 @@
 
+import logging
 import re
+from contextlib import contextmanager
+from contextvars import ContextVar
 
-from specifyweb.backend.businessrules.orm_signal_handler import orm_signal_handler
-from specifyweb.specify.utils.scoping import Scoping
-from specifyweb.specify import models
-from specifyweb.specify.models_utils.models_by_table_id import get_model_by_table_id, models_iterator
-from specifyweb.backend.workbench.models import Spdataset, Spdatasetattachment
-from django.db import transaction
+from celery import shared_task
 from django.apps import apps
+from django.conf import settings
+from django.db import OperationalError, transaction
+from requests import RequestException
 
 from specifyweb.backend.businessrules.exceptions import AbortSave
+from specifyweb.backend.businessrules.orm_signal_handler import orm_signal_handler
+from specifyweb.backend.workbench.models import Spdataset, Spdatasetattachment
+from specifyweb.specify import models
+from specifyweb.specify.models_utils.models_by_table_id import get_model_by_table_id, models_iterator
+from specifyweb.specify.utils.scoping import Scoping
 
+logger = logging.getLogger(__name__)
 JOINTABLE_NAME_RE = re.compile('(.*)attachment')
+
+_defer_file_deletion = ContextVar('defer_file_deletion', default=False)
+
+
+@contextmanager
+def defer_attachment_file_deletion():
+    """Keep external file deletes out of a transaction that can still roll back."""
+    token = _defer_file_deletion.set(True)
+    try:
+        yield
+    finally:
+        _defer_file_deletion.reset(token)
+
 
 attachment_tables = {model for model in models_iterator()
                      if model.__name__.endswith('attachment')}
@@ -63,11 +83,46 @@ def attachment_save(attachment):
         attachment.tableid = models.Attachment.specify_model.tableId
 
 
+@shared_task(bind=True, ignore_result=True, acks_late=True, max_retries=None)
+def delete_unused_attachment_file(self, location, using):
+    """Check for new references before each attempt to delete the file."""
+    from specifyweb.backend.attachment_gw import views as gateway
+
+    try:
+        if models.Attachment.objects.using(using).filter(attachmentlocation=location).exists():
+            return
+        if settings.WEB_ATTACHMENT_URL in (None, ''):
+            logger.warning(
+                "Skipped cleanup for %r on %r because the asset server is not configured.", location, using
+            )
+            return
+        if gateway.server_urls is None and not gateway.retry_initialization():
+            raise gateway.AttachmentError("Asset server unavailable")
+        gateway.delete_attachment_file(location, timeout=settings.WEB_ATTACHMENT_TIMEOUT)
+    except (gateway.AttachmentError, RequestException, OperationalError) as exc:
+        # Keep the location in the log even if the broker cannot accept the retry.
+        logger.warning("Bulk attachment cleanup failed for %r on %r (%s).", location, using, type(exc).__name__)
+        raise self.retry(exc=exc)
+
+
 @orm_signal_handler('post_delete', 'Attachment')
 def attachment_deletion(attachment):
-    from specifyweb.backend.attachment_gw.views import delete_attachment_file
-    if attachment.attachmentlocation is not None:
-        delete_attachment_file(attachment.attachmentlocation)
+    location = attachment.attachmentlocation
+    if location is None:
+        return
+    if _defer_file_deletion.get():
+        using = attachment._state.db
+
+        def queue_cleanup():
+            try:
+                delete_unused_attachment_file.delay(location, using)
+            except Exception:
+                logger.exception("Could not queue bulk attachment cleanup for %r on %r.", location, using)
+
+        transaction.on_commit(queue_cleanup, using=using, robust=True)
+    else:
+        from specifyweb.backend.attachment_gw.views import delete_attachment_file
+        delete_attachment_file(location)
 
 
 def get_attachee(jointable_inst):

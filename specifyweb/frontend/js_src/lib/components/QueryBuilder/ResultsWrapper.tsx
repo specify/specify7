@@ -1,8 +1,10 @@
 import React from 'react';
+import _ from 'underscore';
 
 import { ajax } from '../../utils/ajax';
 import type { GetSet, RA } from '../../utils/types';
 import { keysToLowerCase, replaceItem } from '../../utils/utils';
+import { ReadOnlyContext } from '../Core/Contexts';
 import type {
   SerializedRecord,
   SerializedResource,
@@ -23,13 +25,18 @@ import {
   unParseQueryFields,
 } from './helpers';
 import type { QueryResultRow, QueryResultsSplitPaneProps } from './Results';
-import { QueryResults } from './Results';
+import { hasBulkDeletePermission, QueryResults } from './Results';
 import { SplitView } from './SplitView';
 import type { ExecutedQuery, QuerySelection } from './selection';
 import { emptySelection } from './selection';
 
 // TODO: [FEATURE] allow customizing this and other constants as make sense
 const fetchSize = 40;
+const queryOptionKeys = [
+  'selectDistinct',
+  'smushed',
+  'searchSynonymy',
+] as const;
 
 export function QueryResultsWrapper({
   createRecordSet,
@@ -140,6 +147,10 @@ type ResultsProps = {
   readonly queryRunCount: number;
   readonly countOnly?: boolean;
   readonly queryResource: SpecifyResource<SpQuery>;
+  readonly queryOptions?: Pick<
+    SerializedResource<SpQuery>,
+    (typeof queryOptionKeys)[number]
+  >;
   readonly fields: RA<QueryField>;
   readonly recordSetId: number | undefined;
   readonly forceCollection: number | undefined;
@@ -176,17 +187,19 @@ type PartialProps = Omit<
   | 'onSelected'
 >;
 
-export const runQuery = async <ROW_TYPE extends QueryResultRow>(
+const runQueryPage = async <ROW_TYPE extends QueryResultRow>(
   query: SerializedRecord<SpQuery> | SerializedResource<SpQuery>,
   extras: Partial<{
     readonly collectionId: number;
     readonly limit: number;
     readonly offset: number;
     readonly recordSetId: number;
+    readonly includeTargetDigest: boolean;
   }> = {}
-): Promise<RA<ROW_TYPE>> =>
+) =>
   ajax<{
     readonly results: RA<ROW_TYPE>;
+    readonly target_digest?: string;
   }>('/stored_query/ephemeral/', {
     method: 'POST',
     errorMode: 'dismissible',
@@ -196,7 +209,12 @@ export const runQuery = async <ROW_TYPE extends QueryResultRow>(
       ...query,
       ...extras,
     }),
-  }).then(({ data }) => data.results);
+  }).then(({ data }) => data);
+
+export const runQuery = async <ROW_TYPE extends QueryResultRow>(
+  ...args: Parameters<typeof runQueryPage>
+): Promise<RA<ROW_TYPE>> =>
+  runQueryPage<ROW_TYPE>(...args).then(({ results }) => results);
 
 const runQueryCount = async (
   query: SerializedRecord<SpQuery> | SerializedResource<SpQuery>,
@@ -226,6 +244,7 @@ export function useQueryResultsWrapper({
   queryRunCount,
   countOnly,
   queryResource,
+  queryOptions,
   fields,
   recordSetId,
   forceCollection,
@@ -263,7 +282,13 @@ export function useQueryResultsWrapper({
   );
 
   const previousQueryRunCount = React.useRef(0);
+  const readOnly = React.useContext(ReadOnlyContext);
   const requestGeneration = React.useRef(0);
+  const sourceFields = React.useMemo(
+    () =>
+      fields.filter(({ mappingPath }) => mappingPathIsComplete(mappingPath)),
+    [fields]
+  );
 
   React.useEffect(
     () => (): void => {
@@ -281,9 +306,6 @@ export function useQueryResultsWrapper({
     setTotalCount(undefined);
 
     const isDistinct = queryResource.get('selectDistinct') === true;
-    const sourceFields = fields.filter(({ mappingPath }) =>
-      mappingPathIsComplete(mappingPath)
-    );
     const allFields = augmentQueryFields(table.name, sourceFields, isDistinct);
 
     const fetchPayload = {
@@ -314,9 +336,21 @@ export function useQueryResultsWrapper({
       })
       .catch(raise);
 
-    const initialData = isCountOnly
+    const includeTargetDigest =
+      selection !== undefined &&
+      !readOnly &&
+      !isDistinct &&
+      query.smushed !== true &&
+      recordSetId === undefined &&
+      forceCollection === undefined &&
+      hasBulkDeletePermission(table);
+    const initialPage = isCountOnly
       ? Promise.resolve(undefined)
-      : runQuery(query, { offset: 0, ...fetchPayload });
+      : runQueryPage(query, {
+          offset: 0,
+          ...fetchPayload,
+          includeTargetDigest,
+        });
     const fieldSpecsAndFields = queryFieldsToFieldSpecs(
       table.name,
       displayedFields
@@ -326,8 +360,8 @@ export function useQueryResultsWrapper({
     );
     const queryFields = fieldSpecsAndFields.map(([field]) => field);
 
-    initialData
-      .then((initialData) => {
+    initialPage
+      .then((page) => {
         if (generation !== requestGeneration.current) return;
         setProps({
           sourceFields,
@@ -344,12 +378,14 @@ export function useQueryResultsWrapper({
           table,
           fetchResults: isCountOnly
             ? undefined
-            : async (offset) => runQuery(query, { ...fetchPayload, offset }),
+            : async (offset): Promise<RA<QueryResultRow>> =>
+                runQuery(query, { ...fetchPayload, offset }),
           fetchCount,
           allFields,
           displayedFields: queryFields,
           fieldSpecs,
-          initialData,
+          initialData: page?.results,
+          targetDigest: page?.target_digest,
           onResults: handleResults,
           onMerged: handleMerged,
           scrollRef,
@@ -387,9 +423,10 @@ export function useQueryResultsWrapper({
         raise(error);
       });
   }, [
-    fields,
+    sourceFields,
     table,
     forceCollection,
+    readOnly,
     queryResource,
     queryRunCount,
     recordSetId,
@@ -397,14 +434,28 @@ export function useQueryResultsWrapper({
     countOnly,
   ]);
 
-  return props === undefined
-    ? undefined
-    : {
-        ...props,
-        totalCount,
-        selectedRows: [selectedRows, setSelectedRows],
-        selection,
-        resultsRef,
-        isLoading,
-      };
+  if (props === undefined) return undefined;
+  const { executedQuery } = props;
+  // The editor can update an option before it syncs to the query resource.
+  const isQueryStale =
+    executedQuery !== undefined &&
+    (executedQuery.recordSetId !== recordSetId ||
+      executedQuery.collectionId !== forceCollection ||
+      !_.isEqual(props.sourceFields, sourceFields) ||
+      queryOptionKeys.some((key) => {
+        const value =
+          queryOptions === undefined
+            ? queryResource.get(key)
+            : queryOptions[key];
+        return Boolean(executedQuery[key]) !== Boolean(value);
+      }));
+  return {
+    ...props,
+    isQueryStale,
+    totalCount,
+    selectedRows: [selectedRows, setSelectedRows],
+    selection,
+    resultsRef,
+    isLoading,
+  };
 }

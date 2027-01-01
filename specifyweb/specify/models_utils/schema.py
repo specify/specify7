@@ -220,6 +220,60 @@ def generate_openapi_for_tables():
                     table.django_name: table_to_schema(table)
                     for table in datamodel.tables
                 },
+                "_bulk_delete_request": {
+                    "oneOf": [
+                        {
+                            "type": "object",
+                            "required": ["ids"],
+                            "properties": {
+                                "ids": {
+                                    "type": "array",
+                                    "items": {"type": "integer", "minimum": 1},
+                                    "minItems": 1,
+                                    "uniqueItems": True,
+                                },
+                                "related_digest": {"type": "string", "minLength": 1},
+                            },
+                            "additionalProperties": False,
+                        },
+                        {
+                            "type": "object",
+                            "required": ["query"],
+                            "properties": {
+                                "ids": {
+                                    "type": "array",
+                                    "items": {"type": "integer"},
+                                    "maxItems": 0,
+                                },
+                                "query": {
+                                    "type": "object",
+                                    "required": ["contexttableid", "fields"],
+                                    "properties": {
+                                        "contexttableid": {"type": "integer"},
+                                        "fields": {
+                                            "type": "array",
+                                            "items": {"type": "object"},
+                                            "minItems": 1,
+                                        },
+                                    },
+                                },
+                                "target_digest": {"type": "string", "minLength": 1},
+                                "related_digest": {"type": "string", "minLength": 1},
+                            },
+                            "additionalProperties": False,
+                        },
+                        {
+                            "type": "object",
+                            "required": ["record_set_id", "target_digest"],
+                            "properties": {
+                                "record_set_id": {"type": "integer", "minimum": 1},
+                                "target_digest": {"type": "string", "minLength": 1},
+                                "related_digest": {"type": "string", "minLength": 1},
+                            },
+                            "additionalProperties": False,
+                        },
+                    ],
+                },
                 "_permission_denied_error": {
                     "type": "object",
                     "properties": {
@@ -551,6 +605,46 @@ def table_to_endpoint(table: Table) -> list[tuple[str, dict]]:
                                 }
                             },
                         }
+                    },
+                },
+            }
+        ),
+        (
+            f"/bulk_copy/bulk_delete/{table.django_name}/",
+            {
+                "post": {
+                    "tags": [table.django_name],
+                    "summary": f"Delete multiple records from the {table.django_name} table",
+                    "description": (
+                        "Queue a deletion for selected records, a query, or the members of a "
+                        "saved Record Set. Use the target_digest from the blocker check to "
+                        "guard against changes to the query results or Record Set. Include "
+                        "related_digest when returned. Omitting it confirms no related records."
+                    ),
+                    "parameters": [],
+                    "requestBody": {
+                        "required": True,
+                        "content": {
+                            "application/json": {
+                                "schema": {"$ref": "#/components/schemas/_bulk_delete_request"}
+                            }
+                        }
+                    },
+                    "responses": {
+                        "200": {
+                            "description": "Deletion queued for background processing.",
+                            "content": {
+                                "application/json": {
+                                    "schema": {
+                                        "type": "object",
+                                        "required": ["task_id"],
+                                        "properties": {"task_id": {"type": "string", "format": "uuid"}},
+                                    }
+                                }
+                            },
+                        },
+                        "400": {"description": "Invalid bulk delete request."},
+                        "409": {"description": "Record Set members changed after confirmation."},
                     },
                 },
             }

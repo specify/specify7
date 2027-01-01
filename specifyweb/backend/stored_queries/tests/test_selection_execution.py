@@ -107,6 +107,7 @@ class TestSelectionExecution(TestCase):
             "recordsetid": 42,
             "formatauditobjs": False,
             "selection": selection,
+            "include_target_digest": False,
         })
 
     @patch.object(views, "check_permission_targets")

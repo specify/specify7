@@ -83,6 +83,27 @@ const notificationHeadings: IR<
   'create-default-tree-completed': () => treeText.defaultTreeTaskCompleted(),
   'collection-creation-starting': () =>
     setupToolText.collectionCreationStarted(),
+  'bulk-delete-started': ({ payload: { table } }) =>
+    notificationsText.bulkDeleteHasStartedForTable({
+      tableName: getTable(table)?.label ?? table,
+    }),
+  'bulk-delete-succeeded': ({ payload }) => {
+    const tableName = getTable(payload.table)?.label ?? payload.table;
+    const rawCount: unknown = payload.count;
+    const count =
+      typeof rawCount === 'string' && /^\d+$/u.test(rawCount)
+        ? Number(rawCount)
+        : rawCount;
+    return typeof count === 'number' &&
+      Number.isSafeInteger(count) &&
+      count >= 0
+      ? notificationsText.bulkDeleteHasSucceeded({ count, tableName })
+      : notificationsText.bulkDeleteHasSucceededWithoutCount({ tableName });
+  },
+  'bulk-delete-failed': ({ payload: { table } }) =>
+    notificationsText.bulkDeleteHasFailed({
+      tableName: getTable(table)?.label ?? table,
+    }),
 };
 
 export const getNotificationHeading = (
@@ -544,6 +565,15 @@ export const notificationRenderers: IR<
     );
   },
   'collection-creation-starting'(notification) {
+    return <p>{getNotificationHeading(notification)}</p>;
+  },
+  'bulk-delete-started'(notification) {
+    return <p>{getNotificationHeading(notification)}</p>;
+  },
+  'bulk-delete-succeeded'(notification) {
+    return <p>{getNotificationHeading(notification)}</p>;
+  },
+  'bulk-delete-failed'(notification) {
     return <p>{getNotificationHeading(notification)}</p>;
   },
   default(notification) {

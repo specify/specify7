@@ -187,15 +187,11 @@ def delete_obj(obj, deleter: Callable[[Any, Any], None] | None=None, version=Non
     
     if hasattr(obj, 'pre_constraints_delete'):
         obj.pre_constraints_delete()
-    # Tree nodes are deleted through the database cascade when their parent is
-    # deleted. Audit those descendants explicitly because Django's collector
-    # does not invoke the API deleter for cascaded objects.
+    # Tree nodes and nested containers cascade when their parent is deleted.
+    # Django's collector does not invoke the API deleter for those descendants.
     model_fields = {field.name for field in obj._meta.get_fields()}
     is_tree_model = 'parent' in model_fields and 'rankid' in model_fields
-    if (
-        deleter
-        and is_tree_model
-    ):
+    if deleter and (is_tree_model or isinstance(obj, models.Container)):
         collector = Collector(using=obj._state.db)
         collector.collect([obj])
         descendants = {
@@ -297,10 +293,7 @@ def get_discipline_delete_guard_blockers(discipline) -> list[dict[str, Any]]:
             )
     return blockers
 
-def _raw_delete_queryset(queryset) -> None:
-    queryset._raw_delete(queryset.db)
-
-def delete_discipline_owned_setup_data(obj) -> None:
+def delete_discipline_owned_setup_data(obj, *, related_ids: dict[str, set[int]] | None = None) -> None:
     """
     Remove discipline-scoped setup/config rows in bulk before the final
     discipline delete so Django doesn't need to build one large collector graph.
@@ -312,6 +305,13 @@ def delete_discipline_owned_setup_data(obj) -> None:
         UniquenessRule,
         UniquenessRuleField,
     )
+
+    def _raw_delete_queryset(queryset) -> None:
+        # The preview's collector cannot see setup rows after preparation.
+        if related_ids is not None and hasattr(queryset.model, 'specify_model'):
+            ids = related_ids.setdefault(queryset.model.specify_model.name, set())
+            ids.update(queryset.values_list('pk', flat=True).iterator())
+        queryset._raw_delete(queryset.db)
 
     schema_ids = models.Spexportschema.objects.filter(
         discipline_id=obj.id
@@ -369,7 +369,7 @@ def delete_discipline_owned_setup_data(obj) -> None:
     _raw_delete_queryset(models.Sptasksemaphore.objects.filter(discipline_id=obj.id))
     _raw_delete_queryset(models.Autonumschdsp.objects.filter(discipline_id=obj.id))
 
-def prepare_discipline_for_delete(obj) -> None:
+def prepare_discipline_for_delete(obj, *, related_ids: dict[str, set[int]] | None = None) -> None:
     """
     Detach discipline owned tree defs and bulk delete discipline-scoped setup
     data before deletion so empty disciplines delete quickly.
@@ -386,7 +386,7 @@ def prepare_discipline_for_delete(obj) -> None:
     ):
         tree_def_model.objects.filter(discipline_id=obj.id).update(discipline_id=None)
 
-    delete_discipline_owned_setup_data(obj)
+    delete_discipline_owned_setup_data(obj, related_ids=related_ids)
 
 @transaction.atomic
 def put_resource(collection, agent, name: str, id, version, data: dict[str, Any]):
