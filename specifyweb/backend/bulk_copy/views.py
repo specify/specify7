@@ -1,13 +1,10 @@
 import json
 import logging
-from collections import defaultdict
 from contextlib import suppress
 from datetime import timedelta
-from itertools import batched
 from uuid import uuid4
 
 from django import http
-from django.db import transaction
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 from kombu.exceptions import OperationalError  # type: ignore[import-untyped]
@@ -16,27 +13,21 @@ from redis.exceptions import RedisError
 from specifyweb.backend.bulk_copy import bulk_copy
 from specifyweb.backend.bulk_copy.bulk_delete_task import (
     _checked_delete_ids,
-    _deletion_targets,
     _parse_delete_query,
     _query_record_ids,
     _record_set_ids,
     _valid_delete_target,
+    bulk_delete_impact,
     bulk_delete_task,
     query_target_digest,
+    related_record_digest,
 )
 from specifyweb.backend.bulk_copy.permissions import check_bulk_delete_permissions
 from specifyweb.backend.cache.redis.connect import RedisConnection, RedisString
-from specifyweb.backend.delete_blockers.views import collect_delete_impact
 from specifyweb.backend.permissions.permissions import has_table_permission
-from specifyweb.backend.stored_queries.access import ensure_query_write_access
 from specifyweb.middleware.general import require_GET
-from specifyweb.specify.api.crud import (
-    get_discipline_delete_guard_blockers,
-    get_model_or_404,
-    is_discipline,
-    prepare_discipline_for_delete,
-)
-from specifyweb.specify.models import Collection, Container, Spquery, Spqueryfield
+from specifyweb.specify.api.crud import get_model_or_404
+from specifyweb.specify.models import Collection, Container
 from specifyweb.specify.views import api_view, login_maybe_required
 
 logger = logging.getLogger(__name__)
@@ -104,49 +95,14 @@ def bulk_delete_blockers(request, model: str) -> http.HttpResponse:
         }
 
     _checked_delete_ids(collection, target, ids)
-    targets = _deletion_targets(collection, target)
-    if target is Spqueryfield:
-        targets = targets.select_related('query')
-    blocked_by: set[str] = set()
-    related_ids: dict[str, set[int]] = defaultdict(set)
-    # Follow protected relationships once per batch instead of once per row.
-    for batch in batched(ids, 500):
-        objects = list(targets.filter(pk__in=batch))
-        if len(objects) != len(batch):
-            raise http.Http404
-        if target in (Spquery, Spqueryfield):
-            for obj in objects:
-                ensure_query_write_access(obj, user.id)
-        if is_discipline(target):
-            for obj in objects:
-                guards = get_discipline_delete_guard_blockers(obj)
-                if guards:
-                    blocked_by.update(blocker['table'] for blocker in guards)
-                    continue
-                # Match single-record deletion without keeping any setup or tree changes.
-                with transaction.atomic(using=targets.db):
-                    prepare_discipline_for_delete(obj, related_ids=related_ids)
-                    blocked_by.update(
-                        collect_delete_impact(
-                            [obj], targets.db, collection, user, related_ids, known_blockers=blocked_by
-                        )
-                    )
-                    transaction.set_rollback(True, using=targets.db)
-            continue
-        blocked_by.update(
-            collect_delete_impact(
-                objects, targets.db, collection, user, related_ids, known_blockers=blocked_by
-            )
-        )
+    blocked_by, related_ids = bulk_delete_impact(collection, user, target, ids)
 
     # Never return related record IDs or identify tables the user cannot read.
     if not blocked_by:
-        # A tree descendant can also be one of the selected records.
-        related_ids[target.specify_model.name].difference_update(ids)
+        if related_ids:
+            query_details['related_digest'] = related_record_digest(related_ids)
         counts = {}
         for name, record_ids in sorted(related_ids.items()):
-            if not record_ids:
-                continue
             if has_table_permission(collection.id, user.id, name, 'read'):
                 counts[name] = len(record_ids)
             else:
@@ -232,7 +188,8 @@ def bulk_delete_background(request, model: str) -> http.HttpResponse:
                 ids,
                 spquery,
                 data.get('target_digest'),
-                *([record_set_id] if record_set_id is not None else []),
+                record_set_id,
+                data.get('related_digest'),
             ],
             task_id=task_id,
         )

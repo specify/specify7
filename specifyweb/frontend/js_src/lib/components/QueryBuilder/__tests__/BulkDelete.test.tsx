@@ -11,6 +11,7 @@ import { overrideAjax } from '../../../tests/ajax';
 import { requireContext } from '../../../tests/helpers';
 import { mount } from '../../../tests/reactUtils';
 import * as ajaxModule from '../../../utils/ajax';
+import { LoadingContext } from '../../Core/Contexts';
 import { serializeResource } from '../../DataModel/serializers';
 import { tables } from '../../DataModel/tables';
 import { makeDataViewQuery } from '../../DataViews/queries';
@@ -86,16 +87,18 @@ async function openBulkDelete(
     <MemoryRouter>
       <UnloadProtectsContext.Provider value={[]}>
         <SetUnloadProtectsContext.Provider value={jest.fn()}>
-          <QueryBulkDelete
-            executedQuery={serializeResource(
-              makeDataViewQuery('CollectionObject', { fields: [] })
-            )}
-            recordIds={selectedIds}
-            table={tables.CollectionObject}
-            totalCount={3}
-            targetDigest="checked"
-            onQueued={jest.fn()}
-          />
+          <LoadingContext.Provider value={jest.fn()}>
+            <QueryBulkDelete
+              executedQuery={serializeResource(
+                makeDataViewQuery('CollectionObject', { fields: [] })
+              )}
+              recordIds={selectedIds}
+              table={tables.CollectionObject}
+              totalCount={3}
+              targetDigest="checked"
+              onQueued={jest.fn()}
+            />
+          </LoadingContext.Provider>
         </SetUnloadProtectsContext.Provider>
       </UnloadProtectsContext.Provider>
     </MemoryRouter>,
@@ -176,7 +179,7 @@ test.each([
     await user.click(summary);
     expect(rows[1]).not.toBeVisible();
     expect(
-      dialog.queryByText(/added after this check/u)
+      dialog.queryByText(formsText.bulkDeleteRelatedChanges())
     ).not.toBeInTheDocument();
     expect(
       dialog.queryByRole('button', { name: commonText.delete() })
@@ -186,10 +189,11 @@ test.each([
   }
 );
 
-// [QueryBuilder] The preview only knows which related records exist now
-test('warns in both dialogs even before the first related record is added', async () => {
+// [QueryBuilder] Even an empty list of related records can change
+test('explains in both dialogs when a change will stop deletion', async () => {
   const user = await openBulkDelete();
-  const warning = 'Related records added after this check may also be deleted.';
+  const warning =
+    /if the list of related records changes before deletion, no records will be deleted/iu;
   const first = within(screen.getByRole('dialog'));
   expect(first.getByText(warning)).toBeVisible();
   expect(first.queryByRole('list')).not.toBeInTheDocument();
@@ -215,13 +219,14 @@ test.each([
       blocked: false,
       tables: [],
       related: { CollectionObjectAttribute: 1, OtherIdentifier: 2 },
+      related_digest: 'previewed',
     });
     const first = within(screen.getByRole('dialog'));
     const expected = [
       `1 ${tables.CollectionObjectAttribute.label} record`,
       `2 ${tables.OtherIdentifier.label} records`,
     ];
-    expect(first.getByText(/added after this check/u)).toBeVisible();
+    expect(first.getByText(formsText.bulkDeleteRelatedChanges())).toBeVisible();
     expect(
       first.getAllByRole('listitem').map((item) => item.textContent)
     ).toEqual(expected);
@@ -248,6 +253,22 @@ test.each([
     await user.clear(input);
     await user.type(input, String(count));
     expect(confirm).toBeEnabled();
+    const submit = jest.spyOn(ajaxModule, 'ajax').mockResolvedValueOnce({
+      data: { task_id: 'job' },
+      response: new Response('', { status: 200 }),
+      status: 200,
+    });
+    try {
+      await user.click(confirm);
+      expect(submit).toHaveBeenCalledWith(
+        '/bulk_copy/bulk_delete/CollectionObject/',
+        expect.objectContaining({
+          body: expect.objectContaining({ ids, related_digest: 'previewed' }),
+        })
+      );
+    } finally {
+      submit.mockRestore();
+    }
   }
 );
 
@@ -269,7 +290,7 @@ test('warns about restricted related records without listing details', async () 
     })
   );
   expect(final.getByText(/cannot view/u)).toBeVisible();
-  expect(final.getByText(/added after this check/u)).toBeVisible();
+  expect(final.getByText(formsText.bulkDeleteRelatedChanges())).toBeVisible();
   expect(final.queryByRole('list')).not.toBeInTheDocument();
 });
 

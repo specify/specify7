@@ -51,6 +51,7 @@ from specifyweb.specify.models import (
     Picklistitem,
     Project,
     Recordset,
+    Referencework,
     Spauditlog,
     Specifyuser,
     Spexportschema,
@@ -72,7 +73,7 @@ class TestBulkDeleteTask(SQLAlchemySetup):
             patch.object(query_models, "session_context", type(self).test_session_context)
         )
 
-    def run_delete(self, query=None, ids=None):
+    def run_delete(self, query=None, ids=None, *, related_digest=None):
         bulk_delete_task(
             self.collection.id,
             self.specifyuser.id,
@@ -80,6 +81,7 @@ class TestBulkDeleteTask(SQLAlchemySetup):
             "CollectionObject",
             [] if ids is None else ids,
             query,
+            related_digest=related_digest,
         )
 
     def assert_deleted(self, *deleted):
@@ -260,6 +262,9 @@ class TestBulkDeleteTask(SQLAlchemySetup):
         first = self.collectionobjects[0]
         query = get_simple_query(self.specifyuser)
         record_set = self.make_record_set(first)
+        Otheridentifier.objects.create(
+            collectionobject=first, collectionmemberid=self.collection.id, identifier="test"
+        )
         for body in (
             {"ids": [first.pk]},
             {"ids": [], "query": query},
@@ -267,6 +272,7 @@ class TestBulkDeleteTask(SQLAlchemySetup):
         ):
             with self.subTest(body=body):
                 preview = self.check_blockers(**body).json()
+                body["related_digest"] = preview["related_digest"]
                 if "target_digest" in preview:
                     body["target_digest"] = preview["target_digest"]
                 validator.validate(body)
@@ -297,6 +303,8 @@ class TestBulkDeleteTask(SQLAlchemySetup):
                 "CollectionObject",
                 [],
                 query,
+                None,
+                None,
                 None,
             ],
         )
@@ -485,7 +493,8 @@ class TestBulkDeleteTask(SQLAlchemySetup):
         preview = self.check_blockers(record_set_id=record_set.pk).json()
         self.assertFalse(preview["blocked"])
         return self.queue_delete(
-            record_set_id=record_set.pk, target_digest=preview["target_digest"]
+            record_set_id=record_set.pk, target_digest=preview["target_digest"],
+            related_digest=preview.get("related_digest"),
         )
 
     def test_record_set_delete_counts_and_audits_distinct_members_and_keeps_the_set(self):
@@ -524,6 +533,24 @@ class TestBulkDeleteTask(SQLAlchemySetup):
             bulk_delete_task(*args)
         self.assert_deleted()
         self.assertEqual(record_set.recordsetitems.get().recordid, replacement.pk)
+
+    def test_record_set_rechecks_removed_related_records_and_accepts_a_fresh_preview(self):
+        obj = self.collectionobjects[0]
+        record_set = self.make_record_set(obj)
+        related = Otheridentifier.objects.create(
+            collectionobject=obj, collectionmemberid=self.collection.id, identifier="old"
+        )
+        _, args = self.queue_record_set(record_set)
+        related.delete()
+
+        with self.assertRaisesRegex(ValueError, "Related records changed"):
+            bulk_delete_task(*args)
+        self.assert_deleted()
+        self.assertEqual(record_set.recordsetitems.get().recordid, obj.pk)
+
+        _, refreshed = self.queue_record_set(record_set)
+        bulk_delete_task(*refreshed)
+        self.assert_deleted(obj)
 
     def test_new_record_set_blocker_rolls_back_records_and_memberships(self):
         first, protected = self.collectionobjects[:2]
@@ -572,8 +599,9 @@ class TestBulkDeleteTask(SQLAlchemySetup):
         )
         Attachment.objects.create(attachmentlocation="shared.jpg")
 
+        preview = self.check_blockers(ids=[obj.pk]).json()
         with self.captureOnCommitCallbacks(execute=True):
-            self.run_delete(ids=[obj.pk])
+            self.run_delete(ids=[obj.pk], related_digest=preview["related_digest"])
 
         self.assertFalse(Attachment.objects.filter(pk=attachment.pk).exists())
         enqueue.assert_called_once_with("shared.jpg", self.collection._state.db)
@@ -592,8 +620,10 @@ class TestBulkDeleteTask(SQLAlchemySetup):
                 collectionmemberid=self.collection.pk, ordinal=0, attachment=attachment, collectionobject=obj
             )
 
+        ids = [first.pk, second.pk]
+        preview = self.check_blockers(ids=ids).json()
         with self.captureOnCommitCallbacks(execute=True):
-            self.run_delete(ids=[first.pk, second.pk])
+            self.run_delete(ids=ids, related_digest=preview["related_digest"])
             delete_file.assert_not_called()
             enqueue.assert_not_called()
 
@@ -662,9 +692,10 @@ class TestBulkDeleteTask(SQLAlchemySetup):
             collectionmemberid=self.collection.pk, ordinal=0, attachment=attachment, collectionobject=obj
         )
         using = self.collection._state.db
+        preview = self.check_blockers(ids=[obj.pk]).json()
         with self.assertLogs(delete_unused_attachment_file.__module__, level="ERROR") as logs:
             with self.captureOnCommitCallbacks(execute=True):
-                self.run_delete(ids=[obj.pk])
+                self.run_delete(ids=[obj.pk], related_digest=preview["related_digest"])
         self.assert_deleted(obj)
         enqueue.assert_called_once_with("unpublished.jpg", using)
         self.assertIn("unpublished.jpg", logs.output[0])
@@ -815,8 +846,8 @@ class TestBulkDeleteTask(SQLAlchemySetup):
 
     def test_project_blocker_rolls_back_prior_deletes_and_audit_entries(self):
         first, protected = self.collectionobjects[:2]
-        project = self.protect_with_project(protected)
-        progress = Mock()
+        # Introduce the blocker after the worker's final check and first delete.
+        progress = Mock(side_effect=lambda *_: self.protect_with_project(protected))
         audits = Spauditlog.objects.filter(
             tablenum=Collectionobject.specify_model.tableId,
             recordid__in=[first.id, protected.id],
@@ -834,7 +865,7 @@ class TestBulkDeleteTask(SQLAlchemySetup):
 
         progress.assert_called_once_with(1, 2)
         self.assert_deleted()
-        self.assertEqual(project.collectionobjects.get(), protected)
+        self.assertFalse(Project.objects.filter(projectname="Protected specimen").exists())
         self.assertEqual(audits.count(), before)
 
     def check_blockers(self, table="CollectionObject", **data):
@@ -911,7 +942,7 @@ class TestBulkDeleteTask(SQLAlchemySetup):
         )
 
         with (
-            patch("specifyweb.backend.bulk_copy.views.batched", return_value=[(first.pk,), (last.pk,)]),
+            patch("specifyweb.backend.bulk_copy.bulk_delete_task.batched", return_value=[(first.pk,), (last.pk,)]),
             patch.object(Collectionobject, "from_db", wraps=Collectionobject.from_db) as load,
         ):
             response = self.check_blockers("Agent", ids=[first.pk, last.pk])
@@ -927,7 +958,7 @@ class TestBulkDeleteTask(SQLAlchemySetup):
         first, outside = self.collectionobjects[:2]
         self.protect_with_project(first)
         self.move_to_other_collection(outside)
-        with patch("specifyweb.backend.bulk_copy.views.batched", return_value=[(first.pk,), (outside.pk,)]):
+        with patch("specifyweb.backend.bulk_copy.bulk_delete_task.batched", return_value=[(first.pk,), (outside.pk,)]):
             response = self.check_blockers(ids=[first.pk, outside.pk])
         self.assertEqual(response.status_code, 404)
 
@@ -1093,7 +1124,9 @@ class TestBulkDeleteTask(SQLAlchemySetup):
         response = self.check_blockers("Discipline", ids=[discipline.pk])
 
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json(), {
+        preview = response.json()
+        digest = preview.pop("related_digest")
+        self.assertEqual(preview, {
             "count": 1, "blocked": False, "tables": [],
             "related": {"SpExportSchema": 1, "SpExportSchemaItem": 1},
         })
@@ -1102,11 +1135,67 @@ class TestBulkDeleteTask(SQLAlchemySetup):
         self.assertTrue(Spexportschema.objects.filter(pk=schema.pk).exists())
         self.assertTrue(Spexportschemaitem.objects.filter(pk=item.pk, spexportschema=schema).exists())
 
-        do_bulk_delete(self.collection, self.agent, "Discipline", [discipline.pk])
+        do_bulk_delete(self.collection, self.agent, "Discipline", [discipline.pk], related_digest=digest)
         tree.refresh_from_db()
         self.assertIsNone(tree.discipline_id)
         self.assertFalse(Spexportschema.objects.filter(pk=schema.pk).exists())
         self.assertFalse(Spexportschemaitem.objects.filter(pk=item.pk).exists())
+
+    def test_worker_rejects_first_related_record_added_after_preview(self):
+        first, second = self.collectionobjects[:2]
+        ids = [first.pk, second.pk]
+        preview = self.check_blockers(ids=ids).json()
+        self.assertNotIn("related", preview)
+        _, args = self.queue_delete(ids=ids)
+        added = Otheridentifier.objects.create(
+            collectionobject=second, collectionmemberid=self.collection.id, identifier="new"
+        )
+
+        with self.assertRaisesRegex(ValueError, "Related records changed"):
+            bulk_delete_task(*args)
+        self.assert_deleted()
+        added.refresh_from_db()
+
+    def test_worker_rejects_a_new_citation_on_a_previewed_determination(self):
+        obj = self.collectionobjects[0]
+        determination = Determination.objects.create(collectionobject=obj, iscurrent=True)
+        preview = self.check_blockers(ids=[obj.pk]).json()
+        self.assertEqual(preview["related"], {"Determination": 1})
+        _, args = self.queue_delete(ids=[obj.pk], related_digest=preview["related_digest"])
+        reference = Referencework.objects.create(
+            institution=self.institution, referenceworktype=0, title="New reference"
+        )
+        citation = determination.determinationcitations.create(
+            collectionmemberid=self.collection.pk, referencework=reference
+        )
+
+        with self.assertRaisesRegex(ValueError, "Related records changed"):
+            bulk_delete_task(*args)
+        self.assert_deleted()
+        determination.refresh_from_db()
+        citation.refresh_from_db()
+
+    def test_worker_rejects_replaced_related_record_with_the_same_count(self):
+        obj = self.collectionobjects[0]
+        query = get_simple_query(self.specifyuser)
+        query["fields"][0].update(operstart=1, startvalue=obj.catalognumber)
+        original = Otheridentifier.objects.create(
+            collectionobject=obj, collectionmemberid=self.collection.id, identifier="old"
+        )
+        preview = self.check_blockers(query=query).json()
+        self.assertEqual(preview["related"], {"OtherIdentifier": 1})
+        original.delete()
+        replacement = Otheridentifier.objects.create(
+            collectionobject=obj, collectionmemberid=self.collection.id, identifier="new"
+        )
+        _, args = self.queue_delete(
+            query=query, target_digest=preview["target_digest"], related_digest=preview["related_digest"]
+        )
+
+        with self.assertRaisesRegex(ValueError, "Related records changed"):
+            bulk_delete_task(*args)
+        self.assert_deleted()
+        replacement.refresh_from_db()
 
     def test_preview_counts_only_related_records_of_selected_objects(self):
         first, second, other = self.collectionobjects[:3]
@@ -1121,7 +1210,7 @@ class TestBulkDeleteTask(SQLAlchemySetup):
         self.assertEqual(Otheridentifier.objects.count(), 3)
         self.assert_deleted()
 
-        self.run_delete(ids=ids)
+        self.run_delete(ids=ids, related_digest=preview["related_digest"])
         self.assert_deleted(first, second)
         self.assertEqual(Otheridentifier.objects.get().collectionobject_id, other.id)
 
@@ -1149,7 +1238,7 @@ class TestBulkDeleteTask(SQLAlchemySetup):
         self.assertNotIn("Attachment", dataset_preview["related"])
 
         with self.captureOnCommitCallbacks(execute=True):
-            self.run_delete(ids=[obj.pk])
+            self.run_delete(ids=[obj.pk], related_digest=preview["related_digest"])
             enqueue.assert_not_called()
         delete_file.assert_not_called()
         enqueue.assert_called_once_with(local.attachmentlocation, self.collection._state.db)
@@ -1182,7 +1271,7 @@ class TestBulkDeleteTask(SQLAlchemySetup):
         self.assertEqual(preview["related"], {"CollectionObjectAttribute": 1})
         self.assertTrue(Collectionobjectattribute.objects.filter(pk=attribute.id).exists())
 
-        self.run_delete(ids=[obj.id])
+        self.run_delete(ids=[obj.id], related_digest=preview["related_digest"])
         self.assertFalse(Collectionobjectattribute.objects.filter(pk=attribute.id).exists())
 
     def test_preview_hides_unreadable_related_tables_and_counts(self):
@@ -1191,10 +1280,15 @@ class TestBulkDeleteTask(SQLAlchemySetup):
             collectionobject=obj, collectionmemberid=self.collection.id, identifier="private"
         )
         self.grant_all_except(None)
-        self.assertEqual(
-            self.check_blockers(ids=[obj.id]).json(),
-            {"count": 1, "blocked": False, "tables": [], "has_hidden_related": True},
+        preview = self.check_blockers(ids=[obj.id]).json()
+        digest = preview.pop("related_digest")
+        self.assertEqual(preview, {"count": 1, "blocked": False, "tables": [], "has_hidden_related": True})
+        Otheridentifier.objects.create(
+            collectionobject=obj, collectionmemberid=self.collection.id, identifier="another"
         )
+        with self.assertRaisesRegex(ValueError, "Related records changed"):
+            self.run_delete(ids=[obj.id], related_digest=digest)
+        self.assert_deleted()
 
     def test_preview_blocks_a_shared_attribute_even_if_both_parents_are_selected(self):
         ids = [obj.pk for obj in self.collectionobjects[:2]]
@@ -1263,7 +1357,7 @@ class TestBulkDeleteTask(SQLAlchemySetup):
         preview = self.check_blockers(table, ids=[child.pk]).json()
         self.assertFalse(preview["blocked"])
         self.assertEqual(preview["related"], {"CollectionObjectGroupJoin": 1})
-        do_bulk_delete(self.collection, self.agent, table, [child.pk])
+        do_bulk_delete(self.collection, self.agent, table, [child.pk], related_digest=preview["related_digest"])
         self.assertFalse(Collectionobjectgroupjoin.objects.filter(pk=link.pk).exists())
         self.assertTrue(Collectionobjectgroup.objects.filter(pk=parent.pk).exists())
 
@@ -1317,6 +1411,7 @@ class TestBulkDeleteTask(SQLAlchemySetup):
             [],
             query,
             response.json()["target_digest"],
+            related_digest=response.json()["related_digest"],
         )
         self.assert_deleted(obj)
         self.assertFalse(Otheridentifier.objects.filter(collectionobject=obj).exists())
@@ -1391,7 +1486,7 @@ class TestBulkDeleteTask(SQLAlchemySetup):
         bulk_delete_task(
             self.collection.id, self.specifyuser.id, self.agent.id, "Taxon",
             body.get("ids", []), body.get("query"), preview.get("target_digest"),
-            body.get("record_set_id"),
+            body.get("record_set_id"), preview["related_digest"],
         )
         self.assertFalse(Taxon.objects.filter(pk__in=branch).exists())
         audits = Spauditlog.objects.filter(
@@ -1476,7 +1571,7 @@ class TestBulkDeleteTask(SQLAlchemySetup):
         ids = [first.pk, parent.pk]
         preview = self.check_blockers("Container", ids=ids).json()
         self.assertEqual(preview["related"], {"Container": 1})
-        _, args = self.queue_delete("Container", ids=ids)
+        _, args = self.queue_delete("Container", ids=ids, related_digest=preview["related_digest"])
 
         outside = self.make_container(child, collection=self.make_other_collection())
         with self.assertRaises(PermissionDenied):
@@ -1541,7 +1636,9 @@ class TestBulkDeleteTask(SQLAlchemySetup):
         self.assertFalse(preview.json()["blocked"])
         self.assertEqual(preview.json()["related"], {"Container": 1})
         self.assertEqual(
-            do_bulk_delete(self.collection, self.agent, "Container", targets), 2
+            do_bulk_delete(
+                self.collection, self.agent, "Container", targets, related_digest=preview.json()["related_digest"]
+            ), 2
         )
         self.assertFalse(Container.objects.filter(pk__in=[*targets, child.pk]).exists())
         self.assertTrue(Container.objects.filter(pk=other.pk).exists())
@@ -1558,11 +1655,16 @@ class TestBulkDeleteTask(SQLAlchemySetup):
         parent = self.make_container()
         child = self.make_container(parent)
         grandchild = self.make_container(child)
-        Collectionobject.objects.filter(pk=self.collectionobjects[0].pk).update(container=parent)
         ids = [parent.pk, child.pk, grandchild.pk]
-        progress = Mock()
+        preview = self.check_blockers("Container", ids=ids[:2]).json()
+        progress = Mock(side_effect=lambda *_: Collectionobject.objects.filter(
+            pk=self.collectionobjects[0].pk
+        ).update(container=parent))
         with self.assertRaises(ProtectedError):
-            do_bulk_delete(self.collection, self.agent, "Container", ids[:2], progress=progress)
+            do_bulk_delete(
+                self.collection, self.agent, "Container", ids[:2], progress=progress,
+                related_digest=preview["related_digest"],
+            )
         progress.assert_called_once_with(1, 2)
         self.assertEqual(Container.objects.filter(pk__in=ids).count(), 3)
         self.assertFalse(Spauditlog.objects.filter(
@@ -1621,14 +1723,15 @@ class TestBulkDeleteTask(SQLAlchemySetup):
         self.assertEqual(preview["row_count"], count["count"])
         self.assertEqual(preview["target_digest"], results["target_digest"])
         self.assertEqual(preview["target_digest"], page["target_digest"])
+        return preview
 
     def test_search_synonyms_stays_in_the_requesting_collection(self):
         first, second, outside = self.collectionobjects[:3]
         self.move_to_other_collection(outside)
         query = self.make_synonym_query(first, second, outside)
 
-        self.assert_synonym_matches(query, first, second)
-        self.run_delete(query)
+        preview = self.assert_synonym_matches(query, first, second)
+        self.run_delete(query, related_digest=preview["related_digest"])
 
         self.assert_deleted(first, second)
 
@@ -1638,8 +1741,8 @@ class TestBulkDeleteTask(SQLAlchemySetup):
         query["recordsetid"] = self.make_record_set(first, second).pk
         self.make_record_set(first, outside, name="Overlapping set")
 
-        self.assert_synonym_matches(query, first, second)
-        self.run_delete(query)
+        preview = self.assert_synonym_matches(query, first, second)
+        self.run_delete(query, related_digest=preview["related_digest"])
 
         self.assert_deleted(first, second)
 

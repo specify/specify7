@@ -41,6 +41,7 @@ export type BlockerCheck = {
   readonly count: number;
   readonly row_count?: number;
   readonly target_digest?: string;
+  readonly related_digest?: string;
   readonly blocked: boolean;
   readonly tables: RA<string>;
   readonly related?: IR<number>;
@@ -306,10 +307,13 @@ export function BulkDeletionDialog({
           method: 'POST',
           headers: { Accept: 'application/json' },
           expectedErrors: fromSet ? [Http.CONFLICT] : [],
-          body:
-            wholeQuery || fromSet
-              ? { ...body, target_digest: check.target_digest }
-              : body,
+          body: {
+            ...body,
+            ...(wholeQuery || fromSet
+              ? { target_digest: check.target_digest }
+              : {}),
+            related_digest: check.related_digest,
+          },
         }
       )
         .then(({ data, status }) => {

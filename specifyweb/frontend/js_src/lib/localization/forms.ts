@@ -321,7 +321,8 @@ export const formsText = createDictionary({
     'en-us': 'These related records would also be deleted.',
   },
   bulkDeleteRelatedChanges: {
-    'en-us': 'Related records added after this check may also be deleted.',
+    'en-us':
+      'If the list of related records changes before deletion, no records will be deleted.',
   },
   bulkDeleteRelatedCount: {
     'en-us': '{count:number} {tableName:string} {{count:record|records}}',

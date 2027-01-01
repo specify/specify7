@@ -21,7 +21,7 @@ from specifyweb.backend.businessrules.rules.attachment_rules import (
 )
 from specifyweb.backend.delete_blockers.validators import DeleteBlockerRequestForm
 from specifyweb.backend.delete_blockers.filter import DeleteBlockerFilters
-from specifyweb.backend.permissions.permissions import has_table_permission
+from specifyweb.backend.permissions.permissions import enforce, has_table_permission
 from specifyweb.backend.workbench.models import Spdataset, Spdatasetattachment
 from specifyweb.specify.models import Attachment, protect_with_blockers
 from specifyweb.specify.models_utils.models_by_table_id import get_model_by_table_id
@@ -101,13 +101,18 @@ def _collect_delete_blockers(obj, using) -> list[dict]:
 
 class _BulkPreviewCollector(Collector):
     known_blockers: set[str] | None = None
+    lock_related = False
+
+    def related_rows(self, queryset):
+        # The worker locks each level before checking its children.
+        return queryset.select_for_update() if self.lock_related else queryset
 
     def related_objects(self, related_model, related_fields, objs):
         if (
             self.known_blockers is None or len(related_fields) != 1
             or related_fields[0].remote_field.on_delete is not protect_with_blockers
         ):
-            return super().related_objects(related_model, related_fields, objs)
+            return self.related_rows(super().related_objects(related_model, related_fields, objs))
 
         # Skip tables found in earlier batches. Through tables still need a
         # row to identify the other end of the relationship.
@@ -116,12 +121,13 @@ class _BulkPreviewCollector(Collector):
         return super().related_objects(related_model, related_fields, objs)[:1]
 
 
-def _deletion_collector(objects, using, *, known_blockers=None):
+def _deletion_collector(objects, using, *, known_blockers=None, lock=False):
     if known_blockers is None:
         collector = Collector(using=using)
     else:
         collector = _BulkPreviewCollector(using=using)
         collector.known_blockers = known_blockers
+        collector.lock_related = lock
     collector.delete_blockers = []
     collector.collect(objects)
     return collector
@@ -136,7 +142,7 @@ def _collect_to_one_dependents(collector, objects, collection):
         if not is_dependent_field_collection(collection, model, field.name):
             continue
         related = field.related_model
-        targets = related.objects.using(collector.using)
+        targets = collector.related_rows(related.objects.using(collector.using))
         if field.concrete:
             ids = {getattr(obj, field.attname) for obj in objects} - {None}
             ids.difference_update(obj.pk for obj in collector.data.get(related, ()))
@@ -161,7 +167,7 @@ def _deleted_attachment_ids(collector) -> set[int]:
     }
     if ids:
         retained = Spdatasetattachment.objects.using(collector.using).filter(attachment_id__in=ids)
-        ids.difference_update(retained.values_list('attachment_id', flat=True))
+        ids.difference_update(collector.related_rows(retained).values_list('attachment_id', flat=True))
 
     dataset_links = collector.data.get(Spdatasetattachment, ())
     if dataset_links:
@@ -169,21 +175,23 @@ def _deleted_attachment_ids(collector) -> set[int]:
             pk__in=[link.attachment_id for link in dataset_links]
         )
         by_table: dict[int, set[int]] = {}
-        for pk, table_id in files.values_list('pk', 'tableid'):
+        for pk, table_id in collector.related_rows(files).values_list('pk', 'tableid'):
             by_table.setdefault(table_id, set()).add(pk)
         for table_id, file_ids in by_table.items():
             owner = get_model_by_table_id(table_id)
             if owner is not Spdataset:
                 links = get_jointable_model(owner)
                 retained = links.objects.using(collector.using).filter(attachment_id__in=file_ids)
-                file_ids.difference_update(retained.values_list('attachment_id', flat=True))
+                file_ids.difference_update(collector.related_rows(retained).values_list('attachment_id', flat=True))
             ids.update(file_ids)
     return ids
 
 
-def collect_delete_impact(objects, using, collection, user, related_ids, *, known_blockers: set[str]) -> set[str]:
+def collect_delete_impact(
+    objects, using, collection, user, related_ids, *, known_blockers: set[str], lock=False
+) -> set[str]:
     """Return blocking tables and accumulate distinct cascade IDs across batches."""
-    collector = _deletion_collector(objects, using, known_blockers=known_blockers)
+    collector = _deletion_collector(objects, using, known_blockers=known_blockers, lock=lock)
     if collector.delete_blockers:
         return {
             _serialize_delete_blocker(field, refs)['table']
@@ -195,13 +203,18 @@ def collect_delete_impact(objects, using, collection, user, related_ids, *, know
     # delete_obj checks permissions on explicit deletes, including to-one
     # dependents. Django's own cascades do not require a separate grant.
     explicit_tables = set(_collect_to_one_dependents(collector, objects, collection))
-    blockers = {
-        name for name in explicit_tables
-        if not has_table_permission(collection.id, user.id, name, 'delete')
-    }
+    blockers: set[str] = set()
+    if lock:
+        enforce(collection, user, [f'/table/{name.lower()}' for name in explicit_tables], 'delete')
+    else:
+        blockers = {
+            name for name in explicit_tables
+            if not has_table_permission(collection.id, user.id, name, 'delete')
+        }
     # Tags and metadata can protect the file even when its link can be removed.
     if attachment_ids := _deleted_attachment_ids(collector):
-        collector.collect(Attachment.objects.using(using).filter(pk__in=attachment_ids))
+        files = Attachment.objects.using(using).filter(pk__in=attachment_ids)
+        collector.collect(collector.related_rows(files))
 
     # The worker deletes each parent before its dependent. A second parent
     # still protects a shared dependent even when both parents were selected.

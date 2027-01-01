@@ -232,6 +232,7 @@ def generate_openapi_for_tables():
                                     "minItems": 1,
                                     "uniqueItems": True,
                                 },
+                                "related_digest": {"type": "string", "minLength": 1},
                             },
                             "additionalProperties": False,
                         },
@@ -257,6 +258,7 @@ def generate_openapi_for_tables():
                                     },
                                 },
                                 "target_digest": {"type": "string", "minLength": 1},
+                                "related_digest": {"type": "string", "minLength": 1},
                             },
                             "additionalProperties": False,
                         },
@@ -266,6 +268,7 @@ def generate_openapi_for_tables():
                             "properties": {
                                 "record_set_id": {"type": "integer", "minimum": 1},
                                 "target_digest": {"type": "string", "minLength": 1},
+                                "related_digest": {"type": "string", "minLength": 1},
                             },
                             "additionalProperties": False,
                         },
@@ -615,7 +618,8 @@ def table_to_endpoint(table: Table) -> list[tuple[str, dict]]:
                     "description": (
                         "Queue a deletion for selected records, a query, or the members of a "
                         "saved Record Set. Use the target_digest from the blocker check to "
-                        "guard against changes to the query results or Record Set."
+                        "guard against changes to the query results or Record Set. Include "
+                        "related_digest when returned. Omitting it confirms no related records."
                     ),
                     "parameters": [],
                     "requestBody": {

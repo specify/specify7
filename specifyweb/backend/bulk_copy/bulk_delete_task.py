@@ -1,9 +1,13 @@
 import json
 import logging
+from collections import defaultdict
 from graphlib import CycleError, TopologicalSorter
+from itertools import batched
 
 from django.core.exceptions import BadRequest
+from django.core.signing import Signer
 from django.db import transaction
+from django.db.models.deletion import ProtectedError
 from django.http import Http404
 from sqlalchemy import func
 
@@ -13,15 +17,24 @@ from specifyweb.backend.bulk_copy.permissions import (
     check_bulk_delete_permissions,
 )
 from specifyweb.backend.businessrules.rules.attachment_rules import defer_attachment_file_deletion
+from specifyweb.backend.delete_blockers.views import collect_delete_impact
 from specifyweb.backend.notifications.models import Message
 from specifyweb.backend.stored_queries import models
+from specifyweb.backend.stored_queries.access import ensure_query_write_access
 from specifyweb.backend.stored_queries.execution import BuildQueryProps, QuerySort, build_query, record_id_digest
 from specifyweb.backend.stored_queries.query_ops import QueryOps
 from specifyweb.backend.stored_queries.queryfield import QueryField, fields_from_json
 from specifyweb.backend.stored_queries.selection import parse_selection
 from specifyweb.backend.trees.utils import get_treedef_scope_filters
 from specifyweb.specify import models as spmodels
-from specifyweb.specify.api.crud import delete_resource, get_model, get_object_or_404
+from specifyweb.specify.api.crud import (
+    delete_resource,
+    get_discipline_delete_guard_blockers,
+    get_model,
+    get_object_or_404,
+    is_discipline,
+    prepare_discipline_for_delete,
+)
 from specifyweb.specify.api.filter_by_col import filter_by_collection
 from specifyweb.specify.datamodel import is_tree_table
 from specifyweb.specify.models_utils.load_datamodel import DoesNotExistError, Relationship
@@ -40,6 +53,7 @@ def bulk_delete_task(
     spquery: dict | None = None,
     target_digest: str | None = None,
     record_set_id: int | None = None,
+    related_digest: str | None = None,
 ) -> None:
     """Run bulk deletion as a background Celery task within a single transaction.
 
@@ -77,7 +91,7 @@ def bulk_delete_task(
             }),
         )
         total = do_bulk_delete(
-            collection, agent, table_name, ids, spquery, progress, target_digest, record_set_id
+            collection, agent, table_name, ids, spquery, progress, target_digest, record_set_id, related_digest
         )
 
     except Exception:
@@ -313,6 +327,61 @@ def _checked_delete_ids(collection, model, ids: list[int], *, lock: bool = False
     return ids
 
 
+def bulk_delete_impact(
+    collection, user, target, ids: list[int], *, lock: bool = False
+) -> tuple[set[str], dict[str, set[int]]]:
+    """Use the same related records for the preview and the worker's final check."""
+    targets = _deletion_targets(collection, target)
+    if lock:
+        targets = targets.select_for_update()
+    if target is spmodels.Spqueryfield:
+        targets = targets.select_related('query')
+    blocked_by: set[str] = set()
+    related_ids: dict[str, set[int]] = defaultdict(set)
+    # Follow protected relationships once per batch instead of once per row.
+    for batch in batched(ids, 500):
+        objects = list(targets.filter(pk__in=batch))
+        if len(objects) != len(batch):
+            raise Http404
+        if target in (spmodels.Spquery, spmodels.Spqueryfield):
+            for obj in objects:
+                ensure_query_write_access(obj, user.id)
+        if is_discipline(target):
+            for obj in objects:
+                guards = get_discipline_delete_guard_blockers(obj)
+                if guards:
+                    blocked_by.update(blocker['table'] for blocker in guards)
+                    continue
+                # Match single-record deletion without keeping any setup or tree changes.
+                with transaction.atomic(using=targets.db):
+                    prepare_discipline_for_delete(obj, related_ids=related_ids)
+                    blocked_by.update(
+                        collect_delete_impact(
+                            [obj], targets.db, collection, user, related_ids, known_blockers=blocked_by, lock=lock
+                        )
+                    )
+                    transaction.set_rollback(True, using=targets.db)
+            continue
+        blocked_by.update(
+            collect_delete_impact(
+                objects, targets.db, collection, user, related_ids, known_blockers=blocked_by, lock=lock
+            )
+        )
+
+    # A tree descendant can also be one of the selected records.
+    related_ids[target.specify_model.name].difference_update(ids)
+    return blocked_by, {name: pks for name, pks in related_ids.items() if pks}
+
+
+def related_record_digest(related_ids: dict[str, set[int]]) -> str | None:
+    # Missing means the preview had no related records. Include hidden tables
+    # without exposing their IDs or letting clients guess them from a plain hash.
+    if not related_ids:
+        return None
+    records = {name: sorted(pks) for name, pks in related_ids.items()}
+    return Signer(salt='bulk-delete-related').signature(json.dumps(records, sort_keys=True))
+
+
 @transaction.atomic
 @defer_attachment_file_deletion()
 def do_bulk_delete(
@@ -324,6 +393,7 @@ def do_bulk_delete(
     progress=None,
     target_digest: str | None = None,
     record_set_id: int | None = None,
+    related_digest: str | None = None,
 ) -> int:
     """Delete the batch atomically and return the number of records deleted."""
 
@@ -355,6 +425,11 @@ def do_bulk_delete(
     if not ids:
         raise ValueError('No record IDs to delete.')
     ids = _checked_delete_ids(collection, model, ids, lock=True)
+    blockers, related_ids = bulk_delete_impact(collection, agent.specifyuser, model, ids, lock=True)
+    if blockers:
+        raise ProtectedError('Bulk deletion is blocked.', set())
+    if related_record_digest(related_ids) != related_digest:
+        raise ValueError('Related records changed after the deletion check.')
 
     # An explicit selection skips query execution. Scope each lookup as well
     # so an ID from another collection aborts the transaction.
