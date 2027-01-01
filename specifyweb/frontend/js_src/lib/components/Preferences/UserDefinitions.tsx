@@ -192,6 +192,31 @@ export const userPreferenceDefinitions = {
   general: {
     title: preferencesText.general(),
     subCategories: {
+      telemetry: {
+        title: preferencesText.telemetry(),
+        items: {
+          usage: definePref<boolean>({
+            title: preferencesText.shareUsageStatistics(),
+            description: preferencesText.usageDescription(),
+            requiresReload: true,
+            ignoreDefaultResource: true,
+            visible: ({ allowUsage, isRedirecting }) =>
+              allowUsage && !isRedirecting,
+            defaultValue: true,
+            type: 'java.lang.Boolean',
+          }),
+          organization: definePref<boolean>({
+            title: preferencesText.shareOrganizationDetails(),
+            description: preferencesText.organizationDetailsDescription(),
+            requiresReload: true,
+            ignoreDefaultResource: true,
+            visible: ({ allowOrganization, isRedirecting }) =>
+              allowOrganization && !isRedirecting,
+            defaultValue: true,
+            type: 'java.lang.Boolean',
+          }),
+        },
+      },
       ui: {
         title: preferencesText.ui(),
         items: {

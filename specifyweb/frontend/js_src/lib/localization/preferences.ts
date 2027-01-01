@@ -9,6 +9,101 @@ import { createDictionary } from './utils';
 // Refer to "Guidelines for Programmers" in ./README.md before editing this file
 
 export const preferencesText = createDictionary({
+  telemetry: {
+    'en-us': 'Usage Statistics',
+    'de-ch': 'Nutzungsstatistiken',
+    'es-es': 'Estadísticas de uso',
+    'fr-fr': 'Statistiques d’utilisation',
+    'hr-hr': 'Statistika korištenja',
+    nb: 'Bruksstatistikk',
+    'pt-br': 'Estatísticas de uso',
+    'ru-ru': 'Статистика использования',
+    'uk-ua': 'Статистика використання',
+  },
+  allowUsageStatistics: {
+    'en-us': 'Allow users to share usage statistics',
+    'de-ch': 'Benutzern erlauben, Nutzungsstatistiken zu teilen',
+    'es-es': 'Permitir que los usuarios compartan estadísticas de uso',
+    'fr-fr':
+      'Autoriser les utilisateurs à partager des statistiques d’utilisation',
+    'hr-hr': 'Dopusti korisnicima dijeljenje statistike korištenja',
+    nb: 'La brukere dele bruksstatistikk',
+    'pt-br': 'Permitir que os usuários compartilhem estatísticas de uso',
+    'ru-ru': 'Разрешить пользователям делиться статистикой использования',
+    'uk-ua': 'Дозволити користувачам ділитися статистикою використання',
+  },
+  shareUsageStatistics: {
+    'en-us': 'Share usage statistics',
+    'de-ch': 'Nutzungsstatistiken teilen',
+    'es-es': 'Compartir estadísticas de uso',
+    'fr-fr': 'Partager des statistiques d’utilisation',
+    'hr-hr': 'Dijeli statistiku korištenja',
+    nb: 'Del bruksstatistikk',
+    'pt-br': 'Compartilhar estatísticas de uso',
+    'ru-ru': 'Делиться статистикой использования',
+    'uk-ua': 'Ділитися статистикою використання',
+  },
+  usageDescription: {
+    'en-us':
+      'Sends the Specify Collections Consortium your Specify version and visit counts by tool, subpage and standard table.',
+    'de-ch':
+      'Übermittelt die Specify-Version und die Aufrufzahlen pro Werkzeug, Unterseite und Standardtabelle an das Specify Collections Consortium.',
+    'es-es':
+      'Envía al Specify Collections Consortium la versión de Specify y el número de visitas por herramienta, subpágina y tabla estándar.',
+    'fr-fr':
+      'Transmet au Specify Collections Consortium la version de Specify et le nombre de visites par outil, sous-page et table standard.',
+    'hr-hr':
+      'Šalje konzorciju Specify Collections Consortium verziju programa Specify i broj otvaranja po alatu, podstranici i standardnoj tablici.',
+    nb: 'Sender Specify Collections Consortium din Specify-versjon og antall besøk per verktøy, underside og standardtabell.',
+    'pt-br':
+      'Envia ao Specify Collections Consortium a versão do Specify e o número de acessos por ferramenta, subpágina e tabela padrão.',
+    'ru-ru':
+      'Передаёт консорциуму Specify Collections Consortium версию Specify и число открытий каждого инструмента, каждой подстраницы и каждой стандартной таблицы.',
+    'uk-ua':
+      'Надсилає консорціуму Specify Collections Consortium версію Specify та кількість відкриттів кожного інструмента, кожної підсторінки й кожної стандартної таблиці.',
+  },
+  allowOrganizationDetails: {
+    'en-us': 'Allow users to include organization details',
+    'de-ch': 'Benutzern erlauben, Organisationsangaben zu übermitteln',
+    'es-es': 'Permitir que los usuarios incluyan datos de la organización',
+    'fr-fr':
+      'Autoriser les utilisateurs à inclure les informations sur leur organisation',
+    'hr-hr': 'Dopusti korisnicima uključivanje podataka o organizaciji',
+    nb: 'La brukere inkludere organisasjonsopplysninger',
+    'pt-br': 'Permitir que os usuários incluam dados da organização',
+    'ru-ru': 'Разрешить пользователям передавать данные организации',
+    'uk-ua': 'Дозволити користувачам надавати відомості про організацію',
+  },
+  shareOrganizationDetails: {
+    'en-us': 'Include organization details',
+    'de-ch': 'Organisationsangaben übermitteln',
+    'es-es': 'Incluir datos de la organización',
+    'fr-fr': 'Inclure les informations sur l’organisation',
+    'hr-hr': 'Uključi podatke o organizaciji',
+    nb: 'Inkluder organisasjonsopplysninger',
+    'pt-br': 'Incluir dados da organização',
+    'ru-ru': 'Включать данные организации',
+    'uk-ua': 'Включати відомості про організацію',
+  },
+  organizationDetailsDescription: {
+    'en-us':
+      'By default, usage counts include database, institution, division, discipline and collection names, plus discipline type. These details can identify your organization.',
+    'de-ch':
+      'Standardmässig enthalten die Nutzungsstatistiken die Namen von Datenbank, Institution, Abteilung, Disziplin und Sammlung sowie den Disziplinstyp. Diese Angaben können Ihre Organisation identifizieren.',
+    'es-es':
+      'Por defecto, las estadísticas de uso incluyen los nombres de la base de datos, la institución, la división, la disciplina y la colección, así como el tipo de disciplina. Estos datos pueden identificar a su organización.',
+    'fr-fr':
+      'Par défaut, les statistiques d’utilisation incluent les noms de la base de données, de l’institution, de la division, de la discipline et de la collection, ainsi que le type de discipline. Ces données peuvent identifier votre organisation.',
+    'hr-hr':
+      'Statistika korištenja prema zadanim postavkama uključuje nazive baze podataka, ustanove, odjela, discipline i zbirke te vrstu discipline. Ti podaci mogu otkriti identitet vaše organizacije.',
+    nb: 'Som standard inneholder bruksstatistikken navn på database, institusjon, avdeling, fagområde og samling samt type fagområde. Opplysningene kan identifisere organisasjonen din.',
+    'pt-br':
+      'Por padrão, as estatísticas de uso incluem os nomes do banco de dados, da instituição, da divisão, da disciplina e da coleção, além do tipo de disciplina. Esses dados podem identificar sua organização.',
+    'ru-ru':
+      'По умолчанию статистика использования включает названия базы данных, учреждения, подразделения, дисциплины и коллекции, а также тип дисциплины. По этим данным можно определить вашу организацию.',
+    'uk-ua':
+      'За замовчуванням статистика використання містить назви бази даних, установи, підрозділу, дисципліни й колекції, а також тип дисципліни. За цими даними можна визначити вашу організацію.',
+  },
   shortcutConflict: {
     'en-us':
       'Also assigned to the following actions. Only one action may run when they are available together.',

@@ -201,12 +201,21 @@ function Preferences({
 export function usePrefDefinitions(prefType: PreferenceType = 'user') {
   const isDarkMode = useDarkMode();
   const isRedirecting = React.useContext(userPreferences.Context) !== undefined;
+  const [allowUsage] = globalPreferences.use('general', 'telemetry', 'usage');
+  const [shareUsage] = userPreferences.use('general', 'telemetry', 'usage');
+  const [allowOrganization] = globalPreferences.use(
+    'general',
+    'telemetry',
+    'organization'
+  );
   const preferencesVisibilityContext = React.useMemo(
     () => ({
       isDarkMode,
       isRedirecting,
+      allowUsage,
+      allowOrganization: allowUsage && shareUsage && allowOrganization,
     }),
-    [isDarkMode, isRedirecting]
+    [isDarkMode, isRedirecting, allowUsage, shareUsage, allowOrganization]
   );
 
   const definitions = preferenceDefinitions[prefType];

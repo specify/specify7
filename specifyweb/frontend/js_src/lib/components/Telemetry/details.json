@@ -1,0 +1,94 @@
+{
+  "tables": {
+    "all": [
+      "accession",
+      "agent",
+      "appraisal",
+      "author",
+      "borrow",
+      "collectingevent",
+      "collectingtrip",
+      "collectionobject",
+      "collectionobjectgroup",
+      "collector",
+      "commonnametx",
+      "conservdescription",
+      "container",
+      "deaccession",
+      "determination",
+      "disposal",
+      "dnasequence",
+      "dnasequencingrun",
+      "exchangein",
+      "exchangeout",
+      "exsiccata",
+      "fieldnotebook",
+      "fieldnotebookpage",
+      "geography",
+      "geologictimeperiod",
+      "gift",
+      "inforequest",
+      "journal",
+      "lithostrat",
+      "loan",
+      "locality",
+      "materialsample",
+      "paleocontext",
+      "permit",
+      "preparation",
+      "project",
+      "referencework",
+      "repositoryagreement",
+      "shipment",
+      "storage",
+      "taxon",
+      "tectonicunit",
+      "treatmentevent"
+    ],
+    "trees": [
+      "geography",
+      "geologictimeperiod",
+      "lithostrat",
+      "storage",
+      "taxon",
+      "tectonicunit"
+    ],
+    "interactions": ["disposal", "exchangein", "exchangeout", "gift", "loan"]
+  },
+  "routes": {
+    "dataviews.table": "all",
+    "record.view": "all",
+    "query.new": "all",
+    "merge.open": "all",
+    "schema-config.uniqueness": "all",
+    "tree.view": "trees",
+    "query.fromtree": "trees",
+    "interactions.create": "interactions"
+  },
+  "subpages": {
+    "security.open": {
+      "security/institution": "institution",
+      "security/institution/role/create": "institution-role-new",
+      "security/institution/role/new": "institution-role-new",
+      "security/institution/role/:roleId": "institution-role",
+      "security/collection/:collectionId": "collection",
+      "security/collection/:collectionId/role/create": "collection-role-new",
+      "security/collection/:collectionId/role/new": "collection-role-new",
+      "security/collection/:collectionId/role/:roleId": "collection-role",
+      "security/user/new": "user-new",
+      "security/user/:userId": "user"
+    },
+    "resources.open": {
+      "resources/create/:directoryKey": "create",
+      "resources/app-resource/:id/*": "app-resource",
+      "resources/view-set/:id/*": "view-set"
+    },
+    "schema-config.open": {
+      "schema-config/add-language": "add-language",
+      "schema-config/:language/:tableName": "table"
+    },
+    "queries.open": {
+      "overlay/queries/new": "new"
+    }
+  }
+}

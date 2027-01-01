@@ -55,6 +55,27 @@ export const globalPreferenceDefinitions = {
   general: {
     title: preferencesText.general(),
     subCategories: {
+      telemetry: {
+        title: preferencesText.telemetry(),
+        items: {
+          usage: definePref<boolean>({
+            title: preferencesText.allowUsageStatistics(),
+            description: preferencesText.usageDescription(),
+            requiresReload: true,
+            visible: true,
+            defaultValue: true,
+            type: 'java.lang.Boolean',
+          }),
+          organization: definePref<boolean>({
+            title: preferencesText.allowOrganizationDetails(),
+            description: preferencesText.organizationDetailsDescription(),
+            requiresReload: true,
+            visible: ({ allowUsage }) => allowUsage,
+            defaultValue: true,
+            type: 'java.lang.Boolean',
+          }),
+        },
+      },
       auditing: {
         title: preferencesText.globalAuditing(),
         items: {

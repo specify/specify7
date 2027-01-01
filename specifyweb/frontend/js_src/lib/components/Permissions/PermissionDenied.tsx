@@ -16,6 +16,7 @@ import {
   tableNameToResourceName,
   toolPermissionPrefix,
 } from '../Security/utils';
+import { useRejectedRoute } from '../Telemetry/visits';
 import type { tableActions } from './definitions';
 import { FormatPermissionError } from './FormatError';
 import {
@@ -204,6 +205,7 @@ export function PermissionError({
   readonly error: JSX.Element | undefined;
   readonly onClose: (() => void) | undefined;
 }): JSX.Element {
+  useRejectedRoute();
   return typeof error === 'object' ? (
     <Dialog
       buttons={

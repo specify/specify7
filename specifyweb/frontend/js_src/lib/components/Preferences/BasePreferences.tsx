@@ -175,7 +175,7 @@ export class BasePreferences<DEFINITIONS extends GenericPreferences> {
 
     const defaultValue = this.defaults[category]?.[subcategory]?.[item];
     const resolvedDefinition =
-      defaultValue === undefined
+      defaultValue === undefined || definition.ignoreDefaultResource === true
         ? definition
         : replaceKey(definition, 'defaultValue', defaultValue);
     return resolvedDefinition as DEFINITIONS[CATEGORY]['subCategories'][SUBCATEGORY]['items'][ITEM];
@@ -198,7 +198,6 @@ export class BasePreferences<DEFINITIONS extends GenericPreferences> {
   ): DEFINITIONS[CATEGORY]['subCategories'][SUBCATEGORY]['items'][ITEM]['defaultValue'] {
     return (
       this.values[category]?.[subcategory]?.[item] ??
-      this.defaults[category]?.[subcategory]?.[item] ??
       this.definition(category, subcategory, item).defaultValue
     );
   }

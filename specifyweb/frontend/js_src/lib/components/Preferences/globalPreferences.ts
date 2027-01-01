@@ -1,12 +1,6 @@
-import _ from 'underscore';
-
-import { cacheEvents, getCache, setCache } from '../../utils/cache';
-import { SECOND } from '../Atoms/timeUnits';
 import { BasePreferences } from './BasePreferences';
+import { syncCachedPreferences } from './cache';
 import { globalPreferenceDefinitions } from './GlobalDefinitions';
-
-const cacheKey = 'globalPreferences';
-const throttleRate = 5 * SECOND;
 
 export const globalPreferences = new BasePreferences({
   definitions: globalPreferenceDefinitions,
@@ -19,21 +13,5 @@ export const globalPreferences = new BasePreferences({
   syncChanges: true,
 });
 
-globalPreferences.setRaw(getCache(cacheKey, 'cached') ?? {});
-
-globalPreferences.events.on(
-  'update',
-  _.debounce(
-    () => setCache(cacheKey, 'cached', { ...globalPreferences.getRaw() }),
-    throttleRate
-  )
-);
-
+syncCachedPreferences('globalPreferences', globalPreferences);
 globalPreferences.fetch().catch(console.error);
-
-cacheEvents.on('change', ({ category, key }) => {
-  if (category !== cacheKey || key !== 'cached') return;
-  globalPreferences.setRaw(
-    getCache(cacheKey, 'cached') ?? globalPreferences.getRaw()
-  );
-});

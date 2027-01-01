@@ -148,7 +148,9 @@ function genericSet<T>(
   if (!eventListenerIsInitialized) initialize();
 
   const formattedKey = formatCacheKey(category, key);
-  if (cache[formattedKey] === undefined) fetchBucket(formattedKey);
+  // On a storage event, localStorage already contains the incoming value.
+  if (!skipStorageWrite && cache[formattedKey] === undefined)
+    fetchBucket(formattedKey);
   if (
     cache[formattedKey] === value ||
     (typeof value === 'object' &&
