@@ -166,10 +166,10 @@ jobs:
                 break
               elif ! jq -e '
                 type == "object" and
-                has("count") and has("next") and has("results") and
-                (.count | type == "number") and
-                (.results | type == "array") and
-                (.next == null or (.next | type == "string")) and
+                has("next") and has("results") and
+                (has("count") == false or (.count | type == "number" and . > 0 and . == floor)) and
+                (.results | type == "array" and length > 0) and
+                (.next == null or (.next | type == "string" and length > 0)) and
                 all(.results[];
                   (.slug | type == "string" and test("^[A-Za-z0-9_.-]+$")) and
                   (.locked | type == "boolean")
@@ -179,12 +179,15 @@ jobs:
                 break
               fi
 
-              page_total=$(jq -r '.count' "$components_file")
-              if [ -z "$component_total" ]; then
+              # Cursor pagination omits count. Follow next to the last page and
+              # cross-check any total that Weblate does provide.
+              page_total=$(jq -r '.count // empty' "$components_file")
+              if [ -n "$page_total" ]; then
+                if [ -n "$component_total" ] && [ "$component_total" != "$page_total" ]; then
+                  component_error="Weblate component count changed during the status check."
+                  break
+                fi
                 component_total="$page_total"
-              elif [ "$component_total" != "$page_total" ]; then
-                component_error="Weblate component count changed during the status check."
-                break
               fi
 
               jq -r '.results[] | [.slug, (.locked | tostring)] | @tsv' \
@@ -206,6 +209,7 @@ jobs:
             else
               component_count=$(awk 'END { print NR + 0 }' "$component_status_file")
               unique_component_count=$(cut -f1 "$component_status_file" | sort -u | awk 'END { print NR + 0 }')
+              component_total="${component_total:-$component_count}"
               if [ "$component_count" != "$component_total" ] || [ "$unique_component_count" != "$component_total" ]; then
                 result="error"
                 detail="Weblate returned $unique_component_count unique components out of $component_total; lock status is incomplete."
